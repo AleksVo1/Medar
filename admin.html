@@ -126,7 +126,41 @@
 <body>
 
   <!-- TOAST -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- PASSWORD / PIN AUTH GATE -->
+  <div id="admin-auth-gate" class="fixed inset-0 z-[60] bg-[#F7F6F3]/95 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="bg-white border border-[#E8E4DC] rounded-3xl max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
+      <div class="flex flex-col items-center gap-2">
+        <img id="auth-brand-logo" src="./assets/logo_medar.png" alt="Медар™" class="h-12 w-auto max-w-[165px] object-contain" />
+        <span class="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-[10px] font-extrabold uppercase tracking-wider">Закритий доступ Admin</span>
+      </div>
+      <div class="space-y-1">
+        <h2 class="text-base font-extrabold text-[#18181B]">Вхід в адмін-панель</h2>
+        <p class="text-xs text-[#71717A]">Введіть PIN-код або пароль власника чи продавця</p>
+      </div>
+      <form onsubmit="submitAdminAuth(event)" class="space-y-3 text-left">
+        <div class="space-y-1">
+          <label for="auth-pin-input" class="block text-[11px] font-semibold text-[#71717A]">PIN / Пароль</label>
+          <input id="auth-pin-input" type="password" required autocomplete="current-password" placeholder="Введіть PIN-код..."
+            class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-4 py-3 text-sm font-mono tracking-widest text-center focus:outline-none focus:border-[#C87A14]" />
+        </div>
+        <div id="auth-error" class="hidden px-3 py-2 rounded-xl bg-[#FEE2E2] text-[#B91C1C] text-xs font-semibold text-center">
+          Невірний PIN-код або пароль. Спробуйте ще раз.
+        </div>
+        <button type="submit" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer">
+          Увійти в адмін-панель
+        </button>
+      </form>
+      <div class="pt-2 border-t border-[#F0ECE6] space-y-2">
+        <div class="text-[11px] text-[#71717A]">
+          Стартовий PIN: власник <span class="font-mono font-bold text-[#18181B]">2026</span> • продавець <span class="font-mono font-bold text-[#18181B]">1111</span>
+          <div class="text-[10px] text-[#A1A1AA] mt-0.5">Змінюється у вкладці «Оплати, Доставка і Фіди»</div>
+        </div>
+        <a href="./index.html" class="inline-block text-xs font-semibold text-[#52525B] hover:text-[#18181B] transition">← Повернутися на вітрину</a>
+      </div>
+    </div>
+  </div>
 
   <section class="min-h-screen flex flex-col lg:flex-row">
     <!-- Sticky Left Sidebar (Faithful to Approved Admin UI) -->
@@ -140,7 +174,10 @@
               <div class="text-[10px] font-semibold text-[#71717A]">Закритий вхід</div>
             </div>
           </div>
-          <a href="./index.html" target="_blank" class="lg:hidden px-3 py-1.5 rounded-lg border border-[#E4E4E7] text-xs font-semibold">Вітрина ↗</a>
+          <div class="lg:hidden flex items-center gap-1.5">
+            <button type="button" onclick="lockAdmin()" class="px-2.5 py-1.5 rounded-lg border border-[#E4E4E7] text-xs font-semibold text-[#71717A] cursor-pointer" title="Вийти">🔒</button>
+            <a href="./index.html" target="_blank" class="px-3 py-1.5 rounded-lg border border-[#E4E4E7] text-xs font-semibold">Вітрина ↗</a>
+          </div>
         </div>
 
         <div class="p-3">
@@ -157,8 +194,8 @@
         </div>
       </div>
 
-      <!-- Bottom RBAC Switcher + Open Storefront in New Tab -->
-      <div class="hidden lg:block p-4 border-t border-[#F0ECE6] space-y-3">
+      <!-- Bottom RBAC Switcher + Lock + Open Storefront in New Tab -->
+      <div class="hidden lg:block p-4 border-t border-[#F0ECE6] space-y-2.5">
         <div class="space-y-1.5">
           <div class="text-[11px] font-semibold text-[#71717A]">Роль доступу (RBAC)</div>
           <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F4F3EF]">
@@ -169,6 +206,9 @@
         <a href="./index.html" target="_blank" class="block text-center w-full py-2.5 rounded-xl border border-[#E4E4E7] hover:bg-[#F7F6F3] text-xs font-semibold text-[#18181B] transition">
           Відкрити вітрину клієнта ↗
         </a>
+        <button type="button" onclick="lockAdmin()" class="w-full py-2 rounded-xl bg-[#FAF9F6] hover:bg-[#FEE2E2] hover:text-[#B91C1C] border border-[#E8E4DC] text-xs font-semibold text-[#52525B] cursor-pointer transition">
+          🔒 Вийти (Заблокувати)
+        </button>
       </div>
     </aside>
 
@@ -305,7 +345,7 @@
                     <th class="py-3 px-3 font-semibold">Залишок</th>
                     <th class="py-3 px-3 font-semibold owner-col">Маржа</th>
                     <th class="py-3 px-3 font-semibold">Канали продажів</th>
-                    <th class="py-3 px-4 font-semibold text-right">Прихід</th>
+                    <th class="py-3 px-4 font-semibold text-right">Дії</th>
                   </tr>
                 </thead>
                 <tbody id="admin-inv-body" class="divide-y divide-[#F0ECE6]"></tbody>
@@ -426,6 +466,53 @@
 
               <div class="pt-2 border-t border-[#F0ECE6] space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
+                  <div class="font-extrabold text-[#18181B]">ШІ-генерація (Gemini / OpenAI)</div>
+                  <span id="ai-status-badge" class="px-2 py-0.5 rounded-full bg-[#F4F3EF] text-[#52525B] font-semibold text-[11px]">Офлайн-шаблон</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F4F3EF] text-[11px]">
+                  <button type="button" id="aip-auto" onclick="setAiProvider('auto')" class="py-1.5 rounded-lg font-semibold cursor-pointer">Авто</button>
+                  <button type="button" id="aip-gemini" onclick="setAiProvider('gemini')" class="py-1.5 rounded-lg font-semibold cursor-pointer">Gemini (Free)</button>
+                  <button type="button" id="aip-openai" onclick="setAiProvider('openai')" class="py-1.5 rounded-lg font-semibold cursor-pointer">OpenAI</button>
+                </div>
+                <div class="space-y-1">
+                  <label for="api-gemini-key" class="block text-[11px] font-semibold text-[#71717A]">Google Gemini API Key (безкоштовний рівень AI Studio)</label>
+                  <input id="api-gemini-key" type="password" autocomplete="off" placeholder="AIza... (gemini-2.5-flash + генерація фото)"
+                    class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-2 text-xs focus:outline-none focus:border-[#C87A14]" />
+                </div>
+                <div class="space-y-1">
+                  <label for="api-openai-key" class="block text-[11px] font-semibold text-[#71717A]">OpenAI API Key (gpt-4o-mini / gpt-image-1)</label>
+                  <input id="api-openai-key" type="password" autocomplete="off" placeholder="sk-... (опційно)"
+                    class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-2 text-xs focus:outline-none focus:border-[#C87A14]" />
+                </div>
+                <button type="button" onclick="saveAiSettings()" class="btn-amber w-full py-2.5 rounded-xl font-bold cursor-pointer">
+                  Зберегти ШІ-налаштування
+                </button>
+              </div>
+
+              <div class="pt-2 border-t border-[#F0ECE6] space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-extrabold text-[#18181B]">Безпека входу (PIN / Пароль)</div>
+                  <span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold text-[11px]">Захищено</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="space-y-1">
+                    <label for="auth-owner-pin-set" class="block text-[11px] font-semibold text-[#71717A]">PIN Власника</label>
+                    <input id="auth-owner-pin-set" type="password" autocomplete="off" placeholder="2026"
+                      class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-2 text-xs font-mono focus:outline-none focus:border-[#C87A14]" />
+                  </div>
+                  <div class="space-y-1">
+                    <label for="auth-seller-pin-set" class="block text-[11px] font-semibold text-[#71717A]">PIN Продавця</label>
+                    <input id="auth-seller-pin-set" type="password" autocomplete="off" placeholder="1111"
+                      class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-2 text-xs font-mono focus:outline-none focus:border-[#C87A14]" />
+                  </div>
+                </div>
+                <button type="button" onclick="saveAdminPins()" class="w-full py-2 rounded-xl border border-[#E4E4E7] bg-white hover:bg-[#FAF9F6] font-bold text-[#18181B] cursor-pointer transition">
+                  Оновити PIN-коди входу
+                </button>
+              </div>
+
+              <div class="pt-2 border-t border-[#F0ECE6] space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
                   <div class="font-extrabold text-[#18181B]">Логотип вітрини та адмін-панелі</div>
                   <button type="button" onclick="openLogoModal()" class="text-[#C87A14] hover:underline font-bold cursor-pointer">Змінити логотип</button>
                 </div>
@@ -481,6 +568,34 @@
           <input id="np-cost" required type="number" value="170" placeholder="Закуп" class="rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
           <input id="np-stock" required type="number" value="15" placeholder="Залишок" class="rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
         </div>
+
+        <!-- Photo + AI Assistant bar for New Product -->
+        <div class="p-3 rounded-2xl bg-[#FAF9F6] border border-[#E8E4DC] space-y-2.5">
+          <div class="flex items-center gap-3">
+            <img id="np-img-preview" src="./assets/prod_acacia.webp" alt="Фото" class="w-12 h-12 rounded-xl bg-white border border-[#E4E4E7] object-contain p-1 shrink-0" />
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div class="flex flex-wrap gap-1.5">
+                <label class="px-2.5 py-1.5 rounded-lg border border-[#E4E4E7] bg-white hover:bg-[#F4F3EF] font-semibold cursor-pointer">
+                  <input id="np-img-file" type="file" accept="image/*" onchange="handleProductPhotoUpload(event, 'add')" class="hidden" />
+                  📷 Завантажити фото
+                </label>
+                <button type="button" id="np-ai-img-btn" onclick="generateAiProductImage('add')" class="px-2.5 py-1.5 rounded-lg bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] font-bold cursor-pointer transition">
+                  🎨 ШІ-фото
+                </button>
+                <button type="button" id="np-ai-desc-btn" onclick="generateAiProductDescription('add')" class="px-2.5 py-1.5 rounded-lg bg-[#18181B] hover:bg-[#27272A] text-white font-bold cursor-pointer transition">
+                  ✨ ШІ-опис
+                </button>
+              </div>
+              <input id="np-img-url" type="text" value="./assets/prod_acacia.webp" oninput="document.getElementById('np-img-preview').src=this.value||'./assets/prod_acacia.webp'" placeholder="URL фото товару"
+                class="w-full rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-[11px]" />
+            </div>
+          </div>
+          <textarea id="np-desc" rows="2" placeholder="Опис товару (введіть назву вище та натисніть «✨ ШІ-опис» для генерації через Gemini / OpenAI)"
+            class="w-full rounded-xl border border-[#E4E4E7] bg-white px-3 py-2 text-xs resize-none"></textarea>
+          <input id="np-sub" type="hidden" value="Нова партія 2026" />
+          <input id="np-comp" type="hidden" value="100% натуральний продукт." />
+        </div>
+
         <label class="flex items-center gap-2"><input id="np-g" type="checkbox" checked class="accent-[#C87A14]" /> Експортувати у Google Shopping</label>
         <div id="np-gwarn" class="hidden px-3 py-2 rounded-xl bg-[#FEE2E2] text-[#B91C1C]">Для апітерапії Google Shopping автоматично вимкнено (захист домену).</div>
         <button type="submit" class="btn-amber w-full py-3 rounded-xl font-bold cursor-pointer">Зберегти й опублікувати на вітрині</button>
@@ -566,6 +681,126 @@
           Відновити фірмовий логотип Медар™
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- EDIT PRODUCT MODAL (FULL EDIT + PHOTO + AI + VARIANTS + DELETE) -->
+  <div id="edit-product-modal" role="dialog" aria-modal="true" aria-labelledby="ep-modal-title" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeEditProductModal()">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl text-xs">
+      <div class="flex justify-between items-center sticky top-0 bg-white pb-2 border-b border-[#F0ECE6] z-10">
+        <div>
+          <h3 id="ep-modal-title" class="text-base font-extrabold text-[#18181B]">Редагування товару</h3>
+          <div id="ep-modal-sku-hint" class="text-[11px] text-[#71717A]">Оновлення миттєво синхронізуються з вітриною</div>
+        </div>
+        <button type="button" onclick="closeEditProductModal()" class="w-7 h-7 rounded-full bg-[#F5F5F7] hover:bg-[#EAE8E2] cursor-pointer font-bold">✕</button>
+      </div>
+
+      <form onsubmit="saveEditedProduct(event)" class="space-y-4">
+        <input type="hidden" id="ep-id" />
+
+        <!-- Photo & AI Generation Block -->
+        <div class="p-4 rounded-2xl bg-[#FAF9F6] border border-[#E8E4DC] flex flex-col sm:flex-row items-center gap-4">
+          <img id="ep-img-preview" src="./assets/prod_acacia.webp" alt="Фото товару" class="w-24 h-24 rounded-2xl bg-white border border-[#E4E4E7] object-contain p-2 shrink-0" />
+          <div class="flex-1 w-full space-y-2">
+            <div class="font-bold text-[#18181B]">Фотографія товару та ШІ-генерація</div>
+            <div class="flex flex-wrap gap-2">
+              <label class="px-3 py-1.5 rounded-xl border border-[#E4E4E7] bg-white hover:bg-[#F4F3EF] font-semibold cursor-pointer">
+                <input id="ep-img-file" type="file" accept="image/*" onchange="handleProductPhotoUpload(event, 'edit')" class="hidden" />
+                📷 Завантажити фото
+              </label>
+              <button type="button" id="ep-ai-img-btn" onclick="generateAiProductImage('edit')" class="px-3 py-1.5 rounded-xl bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] font-bold cursor-pointer transition">
+                🎨 Згенерувати фото (ШІ)
+              </button>
+              <button type="button" id="ep-ai-desc-btn" onclick="generateAiProductDescription('edit')" class="px-3 py-1.5 rounded-xl bg-[#18181B] hover:bg-[#27272A] text-white font-bold cursor-pointer transition">
+                ✨ Згенерувати опис (ШІ)
+              </button>
+            </div>
+            <input id="ep-img-url" type="text" oninput="document.getElementById('ep-img-preview').src=this.value||'./assets/prod_acacia.webp'" placeholder="URL або Data URI зображення"
+              class="w-full rounded-xl border border-[#E4E4E7] bg-white px-3 py-2 text-xs" />
+          </div>
+        </div>
+
+        <!-- Core Fields -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-8 space-y-1">
+            <label for="ep-name" class="block font-semibold text-[#52525B]">Назва товару *</label>
+            <input id="ep-name" required type="text" class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5 font-semibold" />
+          </div>
+          <div class="sm:col-span-4 space-y-1">
+            <label for="ep-sku" class="block font-semibold text-[#52525B]">Артикул (SKU) *</label>
+            <input id="ep-sku" required type="text" class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5 font-mono" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="space-y-1">
+            <label class="block font-semibold text-[#52525B]">Категорія</label>
+            <div class="relative" data-admin-dd="ep-cat">
+              <input type="hidden" id="ep-cat" value="honey" />
+              <button type="button" onclick="toggleEditCatMenu(event)" class="w-full flex items-center justify-between gap-2 rounded-xl border border-[#E4E4E7] hover:border-[#18181B]/30 px-3 py-2.5 bg-white font-semibold text-[#18181B] cursor-pointer transition text-left">
+                <span id="ep-cat-label" class="truncate">Сортовий мед</span>
+                <svg id="ep-cat-chev" class="w-4 h-4 text-[#71717A] shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div id="ep-cat-menu" class="hidden absolute z-50 mt-2 left-0 right-0 bg-white/95 backdrop-blur-xl border border-black/[0.08] rounded-2xl p-1.5 shadow-2xl space-y-0.5 max-h-60 overflow-y-auto">
+                <button type="button" data-ep-cat-opt="honey" onclick="selectEditCat('honey','Сортовий мед')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer"><span>Сортовий мед</span><span></span></button>
+                <button type="button" data-ep-cat-opt="cream" onclick="selectEditCat('cream','Крем-мед')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer"><span>Крем-мед</span><span></span></button>
+                <button type="button" data-ep-cat-opt="nuts" onclick="selectEditCat('nuts','Горіхи в меді')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer"><span>Горіхи в меді</span><span></span></button>
+                <button type="button" data-ep-cat-opt="gifts" onclick="selectEditCat('gifts','Подарункові бокси')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer"><span>Подарункові бокси</span><span></span></button>
+                <button type="button" data-ep-cat-opt="apitherapy" onclick="selectEditCat('apitherapy','Апітерапія')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer"><span>Апітерапія</span><span></span></button>
+                <button type="button" data-ep-cat-opt="extras" onclick="selectEditCat('extras','Декор та чай')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer"><span>Декор та чай</span><span></span></button>
+              </div>
+            </div>
+          </div>
+          <div class="space-y-1">
+            <label for="ep-badge" class="block font-semibold text-[#52525B]">Бейдж (опційно)</label>
+            <input id="ep-badge" type="text" placeholder="Хіт продажів / Ліміт" class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
+          </div>
+          <div class="space-y-1">
+            <label for="ep-sub" class="block font-semibold text-[#52525B]">Короткий підзаголовок</label>
+            <input id="ep-sub" type="text" placeholder="Ніжний квітковий • Одещина" class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
+          </div>
+        </div>
+
+        <!-- Description & Composition -->
+        <div class="space-y-2.5">
+          <div class="space-y-1">
+            <label for="ep-desc" class="block font-semibold text-[#52525B]">Опис товару (відображається в картці на сайті)</label>
+            <textarea id="ep-desc" rows="3" class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label for="ep-comp" class="block font-semibold text-[#52525B]">Склад</label>
+              <input id="ep-comp" type="text" class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2" />
+            </div>
+            <div class="space-y-1">
+              <label for="ep-origin" class="block font-semibold text-[#52525B]">Походження / Партія</label>
+              <input id="ep-origin" type="text" class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Variants (Volumes, Prices, Cost, Stock) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="font-bold text-[#18181B]">Фасування, ціни та залишки</div>
+            <button type="button" onclick="addEditVariant()" class="px-2.5 py-1 rounded-lg bg-[#F4F3EF] hover:bg-[#EAE8E2] font-semibold cursor-pointer">+ Додати фасування</button>
+          </div>
+          <div id="ep-variants-list" class="space-y-2"></div>
+        </div>
+
+        <label class="flex items-center gap-2"><input id="ep-g" type="checkbox" class="accent-[#C87A14]" /> Експортувати у Google Shopping</label>
+        <div id="ep-gwarn" class="hidden px-3 py-2 rounded-xl bg-[#FEE2E2] text-[#B91C1C]">Для апітерапії Google Shopping автоматично вимкнено (захист домену).</div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#F0ECE6]">
+          <button type="button" onclick="deleteProduct(document.getElementById('ep-id').value, true)" class="px-4 py-2.5 rounded-xl bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B91C1C] font-bold cursor-pointer transition">
+            Видалити товар
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeEditProductModal()" class="px-4 py-2.5 rounded-xl border border-[#E4E4E7] hover:bg-[#FAF9F6] font-semibold cursor-pointer">Скасувати</button>
+            <button type="submit" class="btn-amber px-5 py-2.5 rounded-xl font-bold cursor-pointer">Зберегти зміни</button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -664,12 +899,15 @@
       syncAddGoogle();
     }
     document.addEventListener('click', (e) => {
-      if (!e.target.closest('[data-admin-dd]')) closeAdminCatMenu();
+      if (!e.target.closest('[data-admin-dd]')) {
+        closeAdminCatMenu();
+        closeEditCatMenu();
+      }
     });
     document.addEventListener('keydown', (e) => {
       const modal = document.getElementById('add-modal');
       if (e.key === 'Tab' && !modal.classList.contains('hidden')) {
-        const controls = [...modal.querySelectorAll('input, select, button, summary, a[href]')].filter(el => !el.disabled && el.getClientRects().length);
+        const controls = [...modal.querySelectorAll('input, select, button, summary, a[href], textarea')].filter(el => !el.disabled && el.getClientRects().length);
         const first = controls[0], last = controls[controls.length - 1];
         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
@@ -677,9 +915,92 @@
       if (e.key === 'Escape') {
         closeAddModal();
         closeLogoModal();
+        closeEditProductModal();
       }
     });
 
+    // =========================================================================
+    // PASSWORD / PIN AUTH GATE
+    // =========================================================================
+    const AUTH_SESSION_KEY = 'medar_admin_auth_role';
+
+    function initAuthGate() {
+      const gate = document.getElementById('admin-auth-gate');
+      if (!gate) return;
+      const savedRole = sessionStorage.getItem(AUTH_SESSION_KEY);
+      if (savedRole === 'owner' || savedRole === 'seller') {
+        adminUi.role = savedRole;
+        gate.classList.add('hidden');
+      } else {
+        gate.classList.remove('hidden');
+        setTimeout(() => document.getElementById('auth-pin-input')?.focus(), 50);
+      }
+    }
+
+    function submitAdminAuth(e) {
+      e.preventDefault();
+      const inp = document.getElementById('auth-pin-input');
+      const err = document.getElementById('auth-error');
+      const pin = (inp?.value || '').trim();
+      const ownerPin = String(store.adminAuth?.ownerPin || '2026');
+      const sellerPin = String(store.adminAuth?.sellerPin || '1111');
+
+      if (pin === ownerPin) {
+        sessionStorage.setItem(AUTH_SESSION_KEY, 'owner');
+        adminUi.role = 'owner';
+        if (err) err.classList.add('hidden');
+        if (inp) inp.value = '';
+        document.getElementById('admin-auth-gate').classList.add('hidden');
+        renderAdmin();
+        toast('Вхід виконано: Власник', 'ok');
+      } else if (pin === sellerPin) {
+        sessionStorage.setItem(AUTH_SESSION_KEY, 'seller');
+        adminUi.role = 'seller';
+        if (err) err.classList.add('hidden');
+        if (inp) inp.value = '';
+        document.getElementById('admin-auth-gate').classList.add('hidden');
+        if (['blog', 'comments'].includes(adminUi.tab)) adminUi.tab = 'inv';
+        renderAdmin();
+        toast('Вхід виконано: Продавець (Одеса)', 'ok');
+      } else {
+        if (err) err.classList.remove('hidden');
+        if (inp) { inp.value = ''; inp.focus(); }
+      }
+    }
+
+    function lockAdmin() {
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
+      closeAddModal();
+      closeLogoModal();
+      closeEditProductModal();
+      const gate = document.getElementById('admin-auth-gate');
+      if (gate) gate.classList.remove('hidden');
+      const err = document.getElementById('auth-error');
+      if (err) err.classList.add('hidden');
+      setTimeout(() => document.getElementById('auth-pin-input')?.focus(), 50);
+      toast('Адмін-панель заблоковано', 'ok');
+    }
+
+    function saveAdminPins() {
+      const oPin = (document.getElementById('auth-owner-pin-set')?.value || '').trim();
+      const sPin = (document.getElementById('auth-seller-pin-set')?.value || '').trim();
+      if (oPin.length < 4 || sPin.length < 4) {
+        toast('PIN-код або пароль має містити щонайменше 4 символи.', 'warn');
+        return;
+      }
+      if (oPin === sPin) {
+        toast('PIN власника та продавця мають відрізнятися.', 'warn');
+        return;
+      }
+      store.adminAuth = { enabled: true, ownerPin: oPin, sellerPin: sPin };
+      persist();
+      renderAdmin();
+      toast('PIN-коди входу оновлено!', 'ok');
+    }
+
+    // =========================================================================
+    // LOGO MODAL
+    // =========================================================================
     function openLogoModal() {
       const url = store.branding?.logoUrl || MedarStore.DEFAULT_LOGO;
       const inp = document.getElementById('logo-url-input');
@@ -741,14 +1062,17 @@
       document.getElementById('np-gwarn').classList.toggle('hidden', !a);
     }
 
+    // =========================================================================
+    // DELIVERY & AI API SETTINGS (GEMINI FREE TIER / OPENAI)
+    // =========================================================================
     async function saveAndTestDeliveryApi() {
       const npEl = document.getElementById('api-np-key');
       const upEl = document.getElementById('api-up-token');
       const badge = document.getElementById('api-status-badge');
-      store.apiSettings = {
+      store.apiSettings = Object.assign({}, store.apiSettings, {
         npApiKey: (npEl?.value || '').trim(),
         upToken: (upEl?.value || '').trim()
-      };
+      });
       persist();
       if (badge) {
         badge.textContent = 'Перевірка...';
@@ -775,15 +1099,389 @@
       }
     }
 
+    function setAiProvider(p) {
+      store.apiSettings = Object.assign({}, store.apiSettings, { aiProvider: p });
+      persist();
+      renderAdmin();
+    }
+
+    function saveAiSettings() {
+      const gKey = (document.getElementById('api-gemini-key')?.value || '').trim();
+      const oKey = (document.getElementById('api-openai-key')?.value || '').trim();
+      store.apiSettings = Object.assign({}, store.apiSettings, {
+        geminiApiKey: gKey,
+        openaiApiKey: oKey
+      });
+      persist();
+      renderAdmin();
+      const active = gKey ? 'Gemini (Free Tier)' : (oKey ? 'OpenAI' : 'Офлайн-шаблон');
+      toast(`ШІ-налаштування збережено (${active})!`, 'ok');
+    }
+
+    function resolveAiProvider() {
+      const s = store.apiSettings || {};
+      const pref = s.aiProvider || 'auto';
+      const hasG = Boolean((s.geminiApiKey || '').trim());
+      const hasO = Boolean((s.openaiApiKey || '').trim());
+      if (pref === 'gemini' && hasG) return 'gemini';
+      if (pref === 'openai' && hasO) return 'openai';
+      if (hasG) return 'gemini';
+      if (hasO) return 'openai';
+      return 'template';
+    }
+
+    function compressImageDataUrl(dataUrl, maxDim = 560, quality = 0.82) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          try {
+            resolve(canvas.toDataURL('image/webp', quality));
+          } catch (e) {
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    function handleProductPhotoUpload(ev, mode) {
+      const file = ev.target?.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        toast('Оберіть файл зображення (PNG, WebP або JPG).', 'warn');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const compressed = await compressImageDataUrl(String(reader.result || ''), 560, 0.82);
+        const prefix = mode === 'edit' ? 'ep' : 'np';
+        const prev = document.getElementById(prefix + '-img-preview');
+        const urlInp = document.getElementById(prefix + '-img-url');
+        if (prev) prev.src = compressed;
+        if (urlInp) urlInp.value = compressed;
+        toast('Фото завантажено та оптимізовано!', 'ok');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function buildOfflineSmartCopy(name, cat, vol, price) {
+      const low = (name || '').toLowerCase();
+      let sub = `${catMap[cat] || 'Натуральний мед'} • Сезон 2026`;
+      let composition = '100% натуральний продукт від перевірених пасічників України, без додавання цукру та консервантів.';
+      let origin = 'Одещина / Карпати • Перевірена пасіка-партнер';
+      let desc = `${name} (${vol || '350 мл'}) — відбірна свіжа партія 2026 року з багатим природним ароматом та збалансованим смаком. Ретельно фасований у скло без нагрівання, щоб зберегти всі природні ферменти та корисні властивості. Ідеально підходить для щоденного чаювання або як корисний подарунок.`;
+
+      if (cat === 'cream' || low.includes('крем')) {
+        sub = 'Холодне кремування • Ніжна текстура';
+        composition = 'Крем-мед квітковий холодного збивання, натуральні сублімовані ягоди / спеції. Без цукру.';
+        desc = `${name} (${vol || '200 мл'}) — повітряний крем-мед, збитий за технологією холодного кремування до шовковистої консистенції. Має насичений смак без зайвої приторності, не розшаровується та чудово смакує з тостами, сирниками й ранковою кавою.`;
+      } else if (cat === 'nuts' || low.includes('горіх')) {
+        sub = 'Цілісні горіхи • Мед білої акації';
+        composition = 'Натуральний рідкий мед білої акації, добірні цілісні горіхи (волоський, мигдаль, фундук).';
+        desc = `${name} (${vol || '350 мл'}) — преміальне поєднання хрустких відбірних горіхів у прозорому меді білої акації, який не кристалізується. Натуральне джерело енергії для сніданку, перекусу або стильного подарунка.`;
+      } else if (cat === 'apitherapy' || low.includes('витяжк') || low.includes('підмор') || low.includes('суглоб')) {
+        sub = 'Природний збір • Перевірені партнери';
+        composition = 'Концентрований натуральний фітоекстракт та апіпродукти. Дієтична добавка, не є лікарським засобом.';
+        desc = `${name} (${vol || '100 мл'}) — натуральний продукт на основі добірних карпатських трав та апіпродуктів від перевірених партнерів «Медар». Зручне фасування для щоденного курсу. Дієтична добавка, не є лікарським засобом.`;
+      } else if (cat === 'gifts' || low.includes('бокс') || low.includes('набір')) {
+        sub = 'Подарункове пакування • Готовий сет';
+        composition = 'Добірні позиції натурального меду, крем-меду та крафтового декору у фірмовій подарунковій коробці.';
+        desc = `${name} — готовий подарунковий набір у стильному крафтовому пакуванні від медової крамнички «Медар». Надійно фіксується для пересилання Новою Поштою та Укрпоштою або швидкого самовивозу в Одесі.`;
+      } else if (low.includes('лип')) {
+        sub = 'Запашний літній • Легка м’ятна нотка';
+        desc = `${name} (${vol || '350 мл'}) — ароматний липовий мед свіжого врожаю з вираженими квітковими нотками та ніжним післясмаком. Відібраний у перевірених пасічників-партнерів України, не піддавався термічній обробці.`;
+      } else if (low.includes('греч')) {
+        sub = 'Пряний темний • Насичений аромат';
+        desc = `${name} (${vol || '350 мл'}) — глибокий темно-бурштиновий гречаний мед із благородною карамельною терпкістю. Багатий на мікроелементи та природні антиоксиданти, чудово зігріває в прохолодну пору.`;
+      }
+      return { sub, desc, composition, origin };
+    }
+
+    function buildStudioCanvasPlaceholder(name, cat, vol) {
+      const palettes = {
+        honey: ['#FEF3C7', '#D97706', '#92400E'],
+        cream: ['#FFEDD5', '#EA580C', '#9A3412'],
+        nuts: ['#FDE68A', '#B45309', '#78350F'],
+        gifts: ['#F3E8FF', '#9333EA', '#581C87'],
+        apitherapy: ['#ECFDF5', '#059669', '#065F46'],
+        extras: ['#F5F5F4', '#78716C', '#44403C']
+      };
+      const [bg, mid, dark] = palettes[cat] || palettes.honey;
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createRadialGradient(256, 200, 40, 256, 256, 280);
+      grad.addColorStop(0, '#FFFFFF');
+      grad.addColorStop(1, bg);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Minimalist stylized glass honey jar
+      ctx.fillStyle = 'rgba(0,0,0,0.07)';
+      ctx.beginPath(); ctx.ellipse(256, 422, 118, 20, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Jar body
+      ctx.fillStyle = mid;
+      ctx.beginPath();
+      ctx.roundRect(148, 152, 216, 258, 36);
+      ctx.fill();
+
+      // Specular glass highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath();
+      ctx.roundRect(166, 174, 28, 214, 14);
+      ctx.fill();
+
+      // Wooden/gold lid
+      ctx.fillStyle = dark;
+      ctx.beginPath();
+      ctx.roundRect(166, 108, 180, 52, 16);
+      ctx.fill();
+
+      // Minimalist cream label
+      ctx.fillStyle = '#FAF8F5';
+      ctx.beginPath();
+      ctx.roundRect(174, 218, 164, 128, 14);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(180,83,9,0.25)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#92400E';
+      ctx.font = 'bold 15px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('МЕДАР • ОДЕСА', 256, 250);
+
+      ctx.fillStyle = '#18181B';
+      ctx.font = 'bold 19px Inter, sans-serif';
+      const title = (name || 'Натуральний мед').slice(0, 22);
+      ctx.fillText(title, 256, 286);
+
+      ctx.fillStyle = '#71717A';
+      ctx.font = '600 14px Inter, sans-serif';
+      ctx.fillText(vol || '350 мл', 256, 318);
+
+      return canvas.toDataURL('image/webp', 0.9);
+    }
+
+    async function generateAiProductDescription(mode) {
+      const prefix = mode === 'edit' ? 'ep' : 'np';
+      const name = (document.getElementById(prefix + '-name')?.value || '').trim();
+      const cat = document.getElementById(prefix + '-cat')?.value || 'honey';
+      const vol = mode === 'edit'
+        ? (adminUi.editVariants[0]?.label || '350 мл')
+        : ((document.getElementById('np-vol')?.value || '350 мл').trim());
+      const price = mode === 'edit'
+        ? (adminUi.editVariants[0]?.price || 320)
+        : (document.getElementById('np-price')?.value || 320);
+
+      if (!name) {
+        toast('Спочатку введіть назву товару, щоб ШІ згенерував опис.', 'warn');
+        document.getElementById(prefix + '-name')?.focus();
+        return;
+      }
+
+      const btn = document.getElementById(prefix + '-ai-desc-btn');
+      const prevTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Генерація...'; }
+
+      const provider = resolveAiProvider();
+      const prompt = `Ти копірайтер інтернет-магазину меду «Медар» (Одеса, Україна). Ми закуповуємо відбірний натуральний мед і апіпродукти у перевірених партнерів-пасічників (НІКОЛИ не пиши "з власної пасіки" та НІКОЛИ не згадуй дегустацію в магазині). Для категорії Апітерапія обов'язково додай фразу "Дієтична добавка, не є лікарським засобом."
+Згенеруй українською мовою JSON (без markdown-обгортки) для товару:
+Назва: "${name}"
+Категорія: "${catMap[cat] || cat}"
+Фасування: "${vol}", Ціна: ${price} грн.
+Поверни ТІЛЬКИ валідний JSON формату:
+{"sub":"короткий підзаголовок до 42 символів","desc":"продаючий опис 2-3 речення українською","composition":"склад продукту 1 речення","origin":"походження або партія до 40 символів"}`;
+
+      let parsed = null;
+      let usedSource = 'Офлайн-шаблон';
+
+      try {
+        if (provider === 'gemini') {
+          const gKey = store.apiSettings.geminiApiKey.trim();
+          for (const model of ['gemini-2.5-flash', 'gemini-2.0-flash']) {
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(gKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { temperature: 0.7, responseMimeType: 'application/json' }
+              })
+            });
+            if (resp.ok) {
+              const data = await resp.json();
+              const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              const m = txt.match(/\{[\s\S]*\}/);
+              if (m) { parsed = JSON.parse(m[0]); usedSource = `Gemini (${model})`; break; }
+            }
+          }
+        } else if (provider === 'openai') {
+          const oKey = store.apiSettings.openaiApiKey.trim();
+          const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + oKey },
+            body: JSON.stringify({
+              model: 'gpt-4o-mini',
+              temperature: 0.7,
+              response_format: { type: 'json_object' },
+              messages: [{ role: 'user', content: prompt }]
+            })
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            const txt = data?.choices?.[0]?.message?.content || '';
+            const m = txt.match(/\{[\s\S]*\}/);
+            if (m) { parsed = JSON.parse(m[0]); usedSource = 'OpenAI (gpt-4o-mini)'; }
+          }
+        }
+      } catch (e) {}
+
+      if (!parsed) {
+        parsed = buildOfflineSmartCopy(name, cat, vol, price);
+      }
+
+      const descEl = document.getElementById(prefix + '-desc');
+      const subEl = document.getElementById(prefix + '-sub');
+      const compEl = document.getElementById(prefix + '-comp');
+      const origEl = document.getElementById(prefix + '-origin');
+      if (descEl && parsed.desc) descEl.value = parsed.desc;
+      if (subEl && parsed.sub) subEl.value = parsed.sub;
+      if (compEl && parsed.composition) compEl.value = parsed.composition;
+      if (origEl && parsed.origin) origEl.value = parsed.origin;
+
+      if (btn) { btn.disabled = false; btn.textContent = prevTxt; }
+      toast(usedSource === 'Офлайн-шаблон'
+        ? 'Опис згенеровано за смарт-шаблоном (додайте безкоштовний ключ Gemini у Налаштуваннях для ШІ).'
+        : `Опис згенеровано через ${usedSource}!`, 'ok');
+    }
+
+    async function generateAiProductImage(mode) {
+      const prefix = mode === 'edit' ? 'ep' : 'np';
+      const name = (document.getElementById(prefix + '-name')?.value || '').trim();
+      const cat = document.getElementById(prefix + '-cat')?.value || 'honey';
+      const vol = mode === 'edit'
+        ? (adminUi.editVariants[0]?.label || '350 мл')
+        : ((document.getElementById('np-vol')?.value || '350 мл').trim());
+
+      if (!name) {
+        toast('Спочатку введіть назву товару, щоб згенерувати зображення.', 'warn');
+        document.getElementById(prefix + '-name')?.focus();
+        return;
+      }
+
+      const btn = document.getElementById(prefix + '-ai-img-btn');
+      const prevTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Малюю...'; }
+
+      const provider = resolveAiProvider();
+      const imgPrompt = `Minimalist Apple-style 2026 studio e-commerce product photography of Ukrainian natural honey product: "${name}" (${catMap[cat] || cat}, ${vol}). Clean glass jar with warm wooden or matte gold lid, centered on pure soft light neutral studio background #F5F5F7, crisp natural daylight reflections, appetizing golden texture, ultra-clean commercial catalog photo, no watermark, no messy text.`;
+
+      let resultDataUrl = null;
+      let usedSource = 'Студійний макет';
+
+      try {
+        if (provider === 'gemini') {
+          const gKey = store.apiSettings.geminiApiKey.trim();
+          // Try Gemini native image generation model first (free tier eligible)
+          try {
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(gKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: imgPrompt }] }],
+                generationConfig: { responseModalities: ['IMAGE'] }
+              })
+            });
+            if (resp.ok) {
+              const data = await resp.json();
+              const parts = data?.candidates?.[0]?.content?.parts || [];
+              const imgPart = parts.find(p => p.inlineData?.data);
+              if (imgPart) {
+                const mime = imgPart.inlineData.mimeType || 'image/png';
+                resultDataUrl = await compressImageDataUrl(`data:${mime};base64,${imgPart.inlineData.data}`, 512, 0.82);
+                usedSource = 'Gemini Image AI';
+              }
+            }
+          } catch (e) {}
+
+          if (!resultDataUrl) {
+            const resp2 = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${encodeURIComponent(gKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ instances: [{ prompt: imgPrompt }], parameters: { sampleCount: 1, aspectRatio: '1:1' } })
+            });
+            if (resp2.ok) {
+              const data2 = await resp2.json();
+              const b64 = data2?.predictions?.[0]?.bytesBase64Encoded;
+              if (b64) {
+                resultDataUrl = await compressImageDataUrl(`data:image/png;base64,${b64}`, 512, 0.82);
+                usedSource = 'Google Imagen 3';
+              }
+            }
+          }
+        } else if (provider === 'openai') {
+          const oKey = store.apiSettings.openaiApiKey.trim();
+          for (const model of ['gpt-image-1', 'dall-e-3']) {
+            const body = model === 'gpt-image-1'
+              ? { model, prompt: imgPrompt, size: '1024x1024' }
+              : { model, prompt: imgPrompt, size: '1024x1024', response_format: 'b64_json' };
+            const resp = await fetch('https://api.openai.com/v1/images/generations', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + oKey },
+              body: JSON.stringify(body)
+            });
+            if (resp.ok) {
+              const data = await resp.json();
+              const b64 = data?.data?.[0]?.b64_json;
+              if (b64) {
+                resultDataUrl = await compressImageDataUrl(`data:image/png;base64,${b64}`, 512, 0.82);
+                usedSource = `OpenAI (${model})`;
+                break;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+
+      if (!resultDataUrl) {
+        resultDataUrl = buildStudioCanvasPlaceholder(name, cat, vol);
+      }
+
+      const prev = document.getElementById(prefix + '-img-preview');
+      const urlInp = document.getElementById(prefix + '-img-url');
+      if (prev) prev.src = resultDataUrl;
+      if (urlInp) urlInp.value = resultDataUrl;
+
+      if (btn) { btn.disabled = false; btn.textContent = prevTxt; }
+      toast(usedSource === 'Студійний макет'
+        ? 'Створено студійний макет баночки (додайте ключ Gemini або OpenAI у Налаштуваннях для ШІ-фото).'
+        : `Зображення згенеровано через ${usedSource}!`, 'ok');
+    }
+
+    // =========================================================================
+    // PRODUCT CREATE, EDIT & DELETE
+    // =========================================================================
     const catMap = { honey: 'Сортовий мед', cream: 'Крем-мед', nuts: 'Горіхи в меді', gifts: 'Подарункові бокси', apitherapy: 'Апітерапія', extras: 'Декор та чай' };
-    function buildAdminProduct({ id, sku, name, cat, label, price, cost, stock, google, prom, volKey }) {
+    function buildAdminProduct({ id, sku, name, cat, label, price, cost, stock, google, prom, volKey, img, desc, sub, composition }) {
+      const pic = img || './assets/prod_acacia.webp';
       return {
         id, sku, name, cat, catName: catMap[cat] || cat,
-        img: './assets/prod_acacia.webp', gallery: ['./assets/prod_acacia.webp'], blend: true, bestseller: false,
+        img: pic, gallery: [pic], blend: true, bestseller: false,
         origin: 'Перевірена пасіка-партнер', harvest: 'Сезон 2026', consistency: 'liquid', consistencyLabel: 'Натуральний',
-        sub: 'Нова партія 2026', badge: 'Новинка', rating: 5.0, reviewsCount: 1,
+        sub: sub || 'Нова партія 2026', badge: 'Новинка', rating: 5.0, reviewsCount: 1,
         taste: { sweet: 65, rich: 65, texture: 'Натуральний' }, pairings: ['До чаю'],
-        composition: '100% натуральний продукт.', storage: 'При +5..+20°C', desc: 'Додано в адмін-панелі.', reviews: [],
+        composition: composition || '100% натуральний продукт.', storage: 'При +5..+20°C', desc: desc || 'Додано в адмін-панелі.', reviews: [],
         isBom: false, ch: { site: true, prom, google: cat !== 'apitherapy' && google },
         variants: [{ label, volKey, price, cost, stock }]
       };
@@ -794,13 +1492,208 @@
       let next = 100 + store.products.length;
       while (store.products.some(p => p.sku === 'MDR-' + next)) next++;
       store.products.unshift(buildAdminProduct({
-        id: 'n-' + Date.now(), sku: 'MDR-' + next, name: document.getElementById('np-name').value,
+        id: 'n-' + Date.now(), sku: 'MDR-' + next, name: document.getElementById('np-name').value.trim(),
         cat: document.getElementById('np-cat').value, google: document.getElementById('np-g').checked, prom: true,
-        label: document.getElementById('np-vol').value, volKey: '350', price: Number(document.getElementById('np-price').value),
-        cost: Number(document.getElementById('np-cost').value), stock: Number(document.getElementById('np-stock').value)
+        label: document.getElementById('np-vol').value.trim(), volKey: '350', price: Number(document.getElementById('np-price').value),
+        cost: Number(document.getElementById('np-cost').value), stock: Number(document.getElementById('np-stock').value),
+        img: (document.getElementById('np-img-url')?.value || './assets/prod_acacia.webp').trim(),
+        desc: (document.getElementById('np-desc')?.value || '').trim(),
+        sub: (document.getElementById('np-sub')?.value || '').trim(),
+        composition: (document.getElementById('np-comp')?.value || '').trim()
       }));
-      persist(); closeAddModal(); e.target.reset(); selectAdminCat('honey', 'Сортовий мед'); renderAdmin();
+      persist(); closeAddModal(); e.target.reset();
+      selectAdminCat('honey', 'Сортовий мед');
+      document.getElementById('np-img-preview').src = './assets/prod_acacia.webp';
+      document.getElementById('np-img-url').value = './assets/prod_acacia.webp';
+      renderAdmin();
       toast('Товар збережено — вже доступний на вітрині!', 'ok');
+    }
+
+    adminUi.editVariants = [];
+
+    function closeEditCatMenu() {
+      const m = document.getElementById('ep-cat-menu');
+      const c = document.getElementById('ep-cat-chev');
+      if (m) m.classList.add('hidden');
+      if (c) c.style.transform = '';
+    }
+    function toggleEditCatMenu(ev) {
+      if (ev) ev.stopPropagation();
+      const m = document.getElementById('ep-cat-menu');
+      const c = document.getElementById('ep-cat-chev');
+      if (!m) return;
+      const open = m.classList.toggle('hidden') === false;
+      if (c) c.style.transform = open ? 'rotate(180deg)' : '';
+    }
+    function selectEditCat(val, label) {
+      const inp = document.getElementById('ep-cat');
+      const lbl = document.getElementById('ep-cat-label');
+      if (inp) inp.value = val;
+      if (lbl) lbl.textContent = label || catMap[val] || val;
+      document.querySelectorAll('[data-ep-cat-opt]').forEach(btn => {
+        const active = btn.dataset.epCatOpt === val;
+        btn.className = 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer ' +
+          (active ? 'bg-[#18181B] text-white' : 'text-[#18181B] hover:bg-black/[0.05]');
+        const check = btn.querySelector('span:last-child');
+        if (check) check.textContent = active ? '✓' : '';
+      });
+      closeEditCatMenu();
+      syncEditGoogle();
+    }
+    function syncEditGoogle() {
+      const a = document.getElementById('ep-cat').value === 'apitherapy';
+      const g = document.getElementById('ep-g');
+      if (a) g.checked = false;
+      g.disabled = a;
+      document.getElementById('ep-gwarn').classList.toggle('hidden', !a);
+    }
+
+    function openEditProductModal(id) {
+      if (adminUi.role !== 'owner') {
+        toast('Редагування товарів доступне лише для ролі Власник.', 'warn');
+        return;
+      }
+      const p = getP(id);
+      if (!p) return;
+      document.getElementById('ep-id').value = p.id;
+      document.getElementById('ep-modal-title').textContent = `Редагування: ${p.name}`;
+      document.getElementById('ep-modal-sku-hint').textContent = `SKU: ${p.sku} • Зміни одразу оновляться на вітрині`;
+      document.getElementById('ep-name').value = p.name || '';
+      document.getElementById('ep-sku').value = p.sku || '';
+      document.getElementById('ep-badge').value = p.badge || '';
+      document.getElementById('ep-sub').value = p.sub || '';
+      document.getElementById('ep-desc').value = p.desc || '';
+      document.getElementById('ep-comp').value = p.composition || '';
+      document.getElementById('ep-origin').value = p.origin || '';
+      document.getElementById('ep-img-url').value = p.img || './assets/prod_acacia.webp';
+      document.getElementById('ep-img-preview').src = p.img || './assets/prod_acacia.webp';
+      document.getElementById('ep-img-file').value = '';
+      selectEditCat(p.cat || 'honey', catMap[p.cat] || p.catName || 'Сортовий мед');
+      document.getElementById('ep-g').checked = Boolean(p.ch?.google);
+      syncEditGoogle();
+
+      adminUi.editVariants = (p.variants || []).map(v => ({
+        label: v.label || '350 мл',
+        volKey: v.volKey || '350',
+        price: Number(v.price || 0),
+        cost: Number(v.cost ?? 0),
+        stock: Number(v.stock || 0),
+        old: v.old
+      }));
+      renderEditVariants();
+      document.getElementById('edit-product-modal').classList.remove('hidden');
+    }
+
+    function closeEditProductModal() {
+      closeEditCatMenu();
+      document.getElementById('edit-product-modal')?.classList.add('hidden');
+    }
+
+    function renderEditVariants() {
+      const box = document.getElementById('ep-variants-list');
+      if (!box) return;
+      box.innerHTML = adminUi.editVariants.map((v, i) => `
+        <div class="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl bg-[#FAF9F6] border border-[#E8E4DC]">
+          <div class="col-span-3">
+            <label class="block text-[10px] text-[#71717A] mb-0.5">Об’єм / Назва</label>
+            <input type="text" required value="${String(v.label).replace(/"/g, '&quot;')}" oninput="adminUi.editVariants[${i}].label=this.value"
+              class="w-full rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-semibold" />
+          </div>
+          <div class="col-span-3">
+            <label class="block text-[10px] text-[#71717A] mb-0.5">Ціна (₴)</label>
+            <input type="number" required min="0" value="${v.price}" oninput="adminUi.editVariants[${i}].price=Number(this.value)"
+              class="w-full rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs tabular font-bold" />
+          </div>
+          <div class="col-span-3">
+            <label class="block text-[10px] text-[#71717A] mb-0.5">Закуп (₴)</label>
+            <input type="number" min="0" value="${v.cost}" oninput="adminUi.editVariants[${i}].cost=Number(this.value)"
+              class="w-full rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs tabular" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[10px] text-[#71717A] mb-0.5">Залишок</label>
+            <input type="number" required min="0" value="${v.stock}" oninput="adminUi.editVariants[${i}].stock=Number(this.value)"
+              class="w-full rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs tabular" />
+          </div>
+          <div class="col-span-1 text-right pt-3.5">
+            ${adminUi.editVariants.length > 1
+              ? `<button type="button" onclick="removeEditVariant(${i})" class="w-7 h-7 rounded-lg bg-[#FEE2E2] text-[#B91C1C] font-bold cursor-pointer" title="Видалити фасування">✕</button>`
+              : '<span class="text-[#A1A1AA]">—</span>'}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addEditVariant() {
+      adminUi.editVariants.push({ label: '550 мл', volKey: '550', price: 420, cost: 220, stock: 10 });
+      renderEditVariants();
+    }
+
+    function removeEditVariant(idx) {
+      if (adminUi.editVariants.length <= 1) return;
+      adminUi.editVariants.splice(idx, 1);
+      renderEditVariants();
+    }
+
+    function saveEditedProduct(e) {
+      e.preventDefault();
+      const id = document.getElementById('ep-id').value;
+      const p = getP(id);
+      if (!p) return;
+
+      const cat = document.getElementById('ep-cat').value || 'honey';
+      const newImg = (document.getElementById('ep-img-url').value || './assets/prod_acacia.webp').trim();
+      p.name = document.getElementById('ep-name').value.trim();
+      p.sku = document.getElementById('ep-sku').value.trim();
+      p.cat = cat;
+      p.catName = catMap[cat] || cat;
+      p.badge = document.getElementById('ep-badge').value.trim();
+      p.sub = document.getElementById('ep-sub').value.trim();
+      p.desc = document.getElementById('ep-desc').value.trim();
+      p.composition = document.getElementById('ep-comp').value.trim();
+      p.origin = document.getElementById('ep-origin').value.trim();
+      p.img = newImg;
+      if (Array.isArray(p.gallery) && p.gallery.length) p.gallery[0] = newImg;
+      else p.gallery = [newImg];
+      p.ch.google = cat !== 'apitherapy' && document.getElementById('ep-g').checked;
+      p.variants = adminUi.editVariants.map(v => ({
+        label: v.label.trim() || '350 мл',
+        volKey: (v.label.match(/\d+/) || [v.volKey || '350'])[0],
+        price: Math.max(0, Number(v.price) || 0),
+        cost: Math.max(0, Number(v.cost) || 0),
+        stock: Math.max(0, Number(v.stock) || 0),
+        ...(v.old ? { old: v.old } : {})
+      }));
+
+      persist();
+      closeEditProductModal();
+      renderAdmin();
+      toast(`Товар «${p.name}» оновлено на вітрині!`, 'ok');
+    }
+
+    function deleteProduct(id, fromModal = false) {
+      if (adminUi.role !== 'owner') {
+        toast('Видалення товарів доступне лише для ролі Власник.', 'warn');
+        return;
+      }
+      const p = getP(id);
+      if (!p) return;
+      if (!confirm(`Видалити товар «${p.name}» (${p.sku}) з каталогу та вітрини?`)) return;
+
+      store.products = store.products.filter(x => x.id !== id);
+      store.cart = (store.cart || []).filter(c => c.prodId !== id);
+      adminUi.posCart = adminUi.posCart.filter(c => c.prodId !== id);
+      store.logs.unshift({
+        t: new Date().toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }),
+        sku: p.sku,
+        d: 'Видалено',
+        r: `Видалення товару: ${p.name}`,
+        a: 'Власник'
+      });
+
+      if (fromModal) closeEditProductModal();
+      persist();
+      renderAdmin();
+      toast(`Товар «${p.name}» видалено з каталогу.`, 'ok');
     }
 
     function renderAdmin() {
@@ -837,7 +1730,7 @@
       document.getElementById('pay-box').classList.toggle('hidden', !own);
 
       const logoUrl = store.branding?.logoUrl || MedarStore.DEFAULT_LOGO;
-      ['admin-brand-logo', 'pay-logo-preview', 'logo-preview-img'].forEach(id => {
+      ['admin-brand-logo', 'auth-brand-logo', 'pay-logo-preview', 'logo-preview-img'].forEach(id => {
         const el = document.getElementById(id);
         if (el && el.getAttribute('src') !== logoUrl) el.setAttribute('src', logoUrl);
       });
@@ -846,8 +1739,31 @@
 
       const npEl = document.getElementById('api-np-key');
       const upEl = document.getElementById('api-up-token');
+      const gmEl = document.getElementById('api-gemini-key');
+      const oaEl = document.getElementById('api-openai-key');
       if (npEl && document.activeElement !== npEl) npEl.value = store.apiSettings?.npApiKey || '';
       if (upEl && document.activeElement !== upEl) upEl.value = store.apiSettings?.upToken || '';
+      if (gmEl && document.activeElement !== gmEl) gmEl.value = store.apiSettings?.geminiApiKey || '';
+      if (oaEl && document.activeElement !== oaEl) oaEl.value = store.apiSettings?.openaiApiKey || '';
+
+      const aiPref = store.apiSettings?.aiProvider || 'auto';
+      ['auto', 'gemini', 'openai'].forEach(k => {
+        const b = document.getElementById('aip-' + k);
+        if (b) b.style.cssText = aiPref === k ? 'background:#18181B;color:#FFF;' : 'color:#52525B;';
+      });
+      const aiBadge = document.getElementById('ai-status-badge');
+      if (aiBadge) {
+        const prov = resolveAiProvider();
+        aiBadge.textContent = prov === 'gemini' ? 'Gemini Live' : prov === 'openai' ? 'OpenAI Live' : 'Офлайн-шаблон';
+        aiBadge.className = prov === 'template'
+          ? 'px-2 py-0.5 rounded-full bg-[#F4F3EF] text-[#52525B] font-semibold text-[11px]'
+          : 'px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold text-[11px]';
+      }
+
+      const oPinEl = document.getElementById('auth-owner-pin-set');
+      const sPinEl = document.getElementById('auth-seller-pin-set');
+      if (oPinEl && document.activeElement !== oPinEl) oPinEl.value = store.adminAuth?.ownerPin || '2026';
+      if (sPinEl && document.activeElement !== sPinEl) sPinEl.value = store.adminAuth?.sellerPin || '1111';
 
       const showInv = adminUi.tab === 'inv' || adminUi.tab === 'bom';
       document.getElementById('apanel-inv').classList.toggle('hidden', !showInv);
@@ -887,11 +1803,11 @@
         const v = p.variants[0], qty = getStock(p, 0), m = v.cost == null || !v.price ? '—' : Math.round((v.price - v.cost) / v.price * 100) + '%';
         return `<tr class="hover:bg-[#FAF9F6]">
           <td class="py-3 px-4">
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3 ${own ? 'cursor-pointer group' : ''}" ${own ? `onclick="openEditProductModal('${p.id}')"` : ''}>
               <img src="${p.img}" alt="" class="w-10 h-10 rounded-xl bg-[#F5F5F7] object-contain p-1 shrink-0" />
               <div>
-                <div class="font-bold text-[#18181B]">${p.name} ${p.isBom ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10px]">BOM</span>' : ''}</div>
-                <div class="text-[#71717A] font-mono text-[11px]">${p.sku} • ${v.label}</div>
+                <div class="font-bold text-[#18181B] ${own ? 'group-hover:text-[#C87A14] transition' : ''}">${p.name} ${p.isBom ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10px]">BOM</span>' : ''}</div>
+                <div class="text-[#71717A] font-mono text-[11px]">${p.sku} • ${v.label}${p.variants.length > 1 ? ` (+${p.variants.length - 1})` : ''}</div>
               </div>
             </div>
           </td>
@@ -916,7 +1832,13 @@
               <button onclick="togCh('${p.id}','google')" class="flex items-center gap-1.5 cursor-pointer"><span class="toggle-pill ${p.ch.google ? 'toggle-on' : (p.cat === 'apitherapy' ? 'toggle-blocked' : 'toggle-off')}"></span><span>Google</span></button>
             </div>
           </td>
-          <td class="py-3 px-4 text-right">${!p.isBom ? `<button onclick="adj('${p.id}',10)" class="px-2.5 py-1.5 rounded-lg border border-[#E4E4E7] bg-white hover:bg-[#FAF9F6] font-semibold cursor-pointer">+10</button>` : '—'}</td>
+          <td class="py-3 px-4 text-right">
+            <div class="inline-flex items-center justify-end gap-1.5">
+              ${!p.isBom ? `<button onclick="adj('${p.id}',10)" class="px-2 py-1.5 rounded-lg border border-[#E4E4E7] bg-white hover:bg-[#FAF9F6] font-semibold cursor-pointer" title="Прихід +10 шт">+10</button>` : ''}
+              ${own ? `<button onclick="openEditProductModal('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#F4F3EF] hover:bg-[#EAE8E2] text-[#18181B] font-semibold cursor-pointer" title="Редагувати товар і фото">Ред.</button>` : ''}
+              ${own ? `<button onclick="deleteProduct('${p.id}')" class="px-2 py-1.5 rounded-lg bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B91C1C] font-bold cursor-pointer" title="Видалити товар">✕</button>` : ''}
+            </div>
+          </td>
         </tr>`;
       }).join('');
 
@@ -1004,6 +1926,7 @@
       persist(); renderAdmin(); toast(`Повернення ${o.id}: залишки відновлено!`, 'ok');
     }
 
+    initAuthGate();
     renderAdmin();
   </script>
   <script src="./admin-preview/integrated.js" defer></script>

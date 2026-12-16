@@ -379,7 +379,15 @@
     inquiries: [],
     apiSettings: {
       npApiKey: '',
-      upToken: ''
+      upToken: '',
+      aiProvider: 'auto',
+      geminiApiKey: '',
+      openaiApiKey: ''
+    },
+    adminAuth: {
+      enabled: true,
+      ownerPin: '2026',
+      sellerPin: '1111'
     },
     branding: {
       logoUrl: DEFAULT_LOGO
@@ -396,7 +404,14 @@
       if (!raw) return clone(DEFAULT_STATE);
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.products) || !parsed.products.length) return clone(DEFAULT_STATE);
-      if (!parsed.apiSettings) parsed.apiSettings = { npApiKey: '', upToken: '' };
+      parsed.apiSettings = Object.assign(
+        { npApiKey: '', upToken: '', aiProvider: 'auto', geminiApiKey: '', openaiApiKey: '' },
+        parsed.apiSettings || {}
+      );
+      parsed.adminAuth = Object.assign(
+        { enabled: true, ownerPin: '2026', sellerPin: '1111' },
+        parsed.adminAuth || {}
+      );
       if (!parsed.branding || !parsed.branding.logoUrl) parsed.branding = { logoUrl: DEFAULT_LOGO };
       return parsed;
     } catch (e) {
