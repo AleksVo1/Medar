@@ -549,17 +549,10 @@
           <div class="relative" data-admin-dd="np-cat">
             <input type="hidden" id="np-cat" value="honey" />
             <button type="button" onclick="toggleAdminCatMenu(event)" class="w-full flex items-center justify-between gap-2 rounded-xl border border-[#E4E4E7] hover:border-[#18181B]/30 px-3 py-2.5 bg-white font-semibold text-[#18181B] cursor-pointer transition text-left">
-              <span id="np-cat-label" class="truncate">Сортовий мед</span>
+              <span id="np-cat-label" class="truncate">Мед натуральний</span>
               <svg id="np-cat-chev" class="w-4 h-4 text-[#71717A] shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
             </button>
-            <div id="np-cat-menu" class="hidden absolute z-50 mt-2 left-0 right-0 bg-white/95 backdrop-blur-xl border border-black/[0.08] rounded-2xl p-1.5 shadow-2xl space-y-0.5 max-h-60 overflow-y-auto">
-              <button type="button" data-cat-opt="honey" onclick="selectAdminCat('honey','Сортовий мед')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold bg-[#18181B] text-white cursor-pointer"><span>Сортовий мед</span><span>✓</span></button>
-              <button type="button" data-cat-opt="cream" onclick="selectAdminCat('cream','Крем-мед')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer"><span>Крем-мед</span><span></span></button>
-              <button type="button" data-cat-opt="nuts" onclick="selectAdminCat('nuts','Горіхи в меді')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer"><span>Горіхи в меді</span><span></span></button>
-              <button type="button" data-cat-opt="gifts" onclick="selectAdminCat('gifts','Подарункові бокси')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer"><span>Подарункові бокси</span><span></span></button>
-              <button type="button" data-cat-opt="apitherapy" onclick="selectAdminCat('apitherapy','Апітерапія')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer"><span>Апітерапія</span><span></span></button>
-              <button type="button" data-cat-opt="extras" onclick="selectAdminCat('extras','Декор та чай')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer"><span>Декор та чай</span><span></span></button>
-            </div>
+            <div id="np-cat-menu" class="hidden absolute z-50 mt-2 left-0 right-0 min-w-[230px] bg-white/95 backdrop-blur-xl border border-black/[0.08] rounded-2xl p-1.5 shadow-2xl space-y-0.5 max-h-60 overflow-y-auto"></div>
           </div>
           <input id="np-vol" required type="text" value="350 мл" class="rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
         </div>
@@ -738,17 +731,10 @@
             <div class="relative" data-admin-dd="ep-cat">
               <input type="hidden" id="ep-cat" value="honey" />
               <button type="button" onclick="toggleEditCatMenu(event)" class="w-full flex items-center justify-between gap-2 rounded-xl border border-[#E4E4E7] hover:border-[#18181B]/30 px-3 py-2.5 bg-white font-semibold text-[#18181B] cursor-pointer transition text-left">
-                <span id="ep-cat-label" class="truncate">Сортовий мед</span>
+                <span id="ep-cat-label" class="truncate">Мед натуральний</span>
                 <svg id="ep-cat-chev" class="w-4 h-4 text-[#71717A] shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
               </button>
-              <div id="ep-cat-menu" class="hidden absolute z-50 mt-2 left-0 right-0 bg-white/95 backdrop-blur-xl border border-black/[0.08] rounded-2xl p-1.5 shadow-2xl space-y-0.5 max-h-60 overflow-y-auto">
-                <button type="button" data-ep-cat-opt="honey" onclick="selectEditCat('honey','Сортовий мед')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer"><span>Сортовий мед</span><span></span></button>
-                <button type="button" data-ep-cat-opt="cream" onclick="selectEditCat('cream','Крем-мед')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer"><span>Крем-мед</span><span></span></button>
-                <button type="button" data-ep-cat-opt="nuts" onclick="selectEditCat('nuts','Горіхи в меді')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer"><span>Горіхи в меді</span><span></span></button>
-                <button type="button" data-ep-cat-opt="gifts" onclick="selectEditCat('gifts','Подарункові бокси')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer"><span>Подарункові бокси</span><span></span></button>
-                <button type="button" data-ep-cat-opt="apitherapy" onclick="selectEditCat('apitherapy','Апітерапія')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer"><span>Апітерапія</span><span></span></button>
-                <button type="button" data-ep-cat-opt="extras" onclick="selectEditCat('extras','Декор та чай')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer"><span>Декор та чай</span><span></span></button>
-              </div>
+              <div id="ep-cat-menu" class="hidden absolute z-50 mt-2 left-0 right-0 min-w-[230px] bg-white/95 backdrop-blur-xl border border-black/[0.08] rounded-2xl p-1.5 shadow-2xl space-y-0.5 max-h-60 overflow-y-auto"></div>
             </div>
           </div>
           <div class="space-y-1">
@@ -853,8 +839,24 @@
     }
     function setPosMethod(m) { if (!['Готівка', 'Термінал', 'Переказ IBAN'].includes(m)) return; adminUi.posMethod = m; renderAdmin(); }
     function toggleEnv() { adminUi.env = adminUi.env === 'SANDBOX' ? 'PROD' : 'SANDBOX'; document.getElementById('env-btn').textContent = adminUi.env; }
+    function populateAdminCatMenus() {
+      const cats = MedarStore.CATEGORIES || [];
+      const addMenu = document.getElementById('np-cat-menu');
+      const editMenu = document.getElementById('ep-cat-menu');
+      if (addMenu && !addMenu.children.length) {
+        addMenu.innerHTML = cats.map(c =>
+          `<button type="button" data-cat-opt="${c.id}" onclick="selectAdminCat('${c.id}',${JSON.stringify(c.label).replace(/"/g, '&quot;')})" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer"><span class="truncate">${c.label}</span><span class="shrink-0"></span></button>`
+        ).join('');
+      }
+      if (editMenu && !editMenu.children.length) {
+        editMenu.innerHTML = cats.map(c =>
+          `<button type="button" data-ep-cat-opt="${c.id}" onclick="selectEditCat('${c.id}',${JSON.stringify(c.label).replace(/"/g, '&quot;')})" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer"><span class="truncate">${c.label}</span><span class="shrink-0"></span></button>`
+        ).join('');
+      }
+    }
     function openAddModal() {
-      selectAdminCat('honey', 'Сортовий мед');
+      populateAdminCatMenus();
+      selectAdminCat('honey', MedarStore.CAT_MAP?.honey || 'Мед натуральний');
       closeAdminCatMenu();
       const modal = document.getElementById('add-modal');
       modal.classList.remove('hidden');
@@ -1472,7 +1474,8 @@
     // =========================================================================
     // PRODUCT CREATE, EDIT & DELETE
     // =========================================================================
-    const catMap = { honey: 'Сортовий мед', cream: 'Крем-мед', nuts: 'Горіхи в меді', gifts: 'Подарункові бокси', apitherapy: 'Апітерапія', extras: 'Декор та чай' };
+    const catMap = MedarStore.CAT_MAP || { honey: 'Мед натуральний' };
+    const GOOGLE_RESTRICTED_CATS = new Set(['apitherapy', 'ointments', 'suppositories', 'pidmor']);
     function buildAdminProduct({ id, sku, name, cat, label, price, cost, stock, google, prom, volKey, img, desc, sub, composition }) {
       const pic = img || './assets/prod_acacia.webp';
       return {
@@ -1482,7 +1485,7 @@
         sub: sub || 'Нова партія 2026', badge: 'Новинка', rating: 5.0, reviewsCount: 1,
         taste: { sweet: 65, rich: 65, texture: 'Натуральний' }, pairings: ['До чаю'],
         composition: composition || '100% натуральний продукт.', storage: 'При +5..+20°C', desc: desc || 'Додано в адмін-панелі.', reviews: [],
-        isBom: false, ch: { site: true, prom, google: cat !== 'apitherapy' && google },
+        isBom: false, ch: { site: true, prom, google: !GOOGLE_RESTRICTED_CATS.has(cat) && google },
         variants: [{ label, volKey, price, cost, stock }]
       };
     }
@@ -1502,7 +1505,7 @@
         composition: (document.getElementById('np-comp')?.value || '').trim()
       }));
       persist(); closeAddModal(); e.target.reset();
-      selectAdminCat('honey', 'Сортовий мед');
+      selectAdminCat('honey', catMap.honey || 'Мед натуральний');
       document.getElementById('np-img-preview').src = './assets/prod_acacia.webp';
       document.getElementById('np-img-url').value = './assets/prod_acacia.webp';
       renderAdmin();
@@ -1532,7 +1535,7 @@
       if (lbl) lbl.textContent = label || catMap[val] || val;
       document.querySelectorAll('[data-ep-cat-opt]').forEach(btn => {
         const active = btn.dataset.epCatOpt === val;
-        btn.className = 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer ' +
+        btn.className = 'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left font-semibold cursor-pointer ' +
           (active ? 'bg-[#18181B] text-white' : 'text-[#18181B] hover:bg-black/[0.05]');
         const check = btn.querySelector('span:last-child');
         if (check) check.textContent = active ? '✓' : '';
@@ -1541,7 +1544,7 @@
       syncEditGoogle();
     }
     function syncEditGoogle() {
-      const a = document.getElementById('ep-cat').value === 'apitherapy';
+      const a = GOOGLE_RESTRICTED_CATS.has(document.getElementById('ep-cat').value);
       const g = document.getElementById('ep-g');
       if (a) g.checked = false;
       g.disabled = a;
@@ -1555,6 +1558,7 @@
       }
       const p = getP(id);
       if (!p) return;
+      populateAdminCatMenus();
       document.getElementById('ep-id').value = p.id;
       document.getElementById('ep-modal-title').textContent = `Редагування: ${p.name}`;
       document.getElementById('ep-modal-sku-hint').textContent = `SKU: ${p.sku} • Зміни одразу оновляться на вітрині`;
@@ -1568,7 +1572,7 @@
       document.getElementById('ep-img-url').value = p.img || './assets/prod_acacia.webp';
       document.getElementById('ep-img-preview').src = p.img || './assets/prod_acacia.webp';
       document.getElementById('ep-img-file').value = '';
-      selectEditCat(p.cat || 'honey', catMap[p.cat] || p.catName || 'Сортовий мед');
+      selectEditCat(p.cat || 'honey', catMap[p.cat] || p.catName || 'Мед натуральний');
       document.getElementById('ep-g').checked = Boolean(p.ch?.google);
       syncEditGoogle();
 

@@ -217,7 +217,7 @@
         <div class="font-bold text-[#111113]">Крамничка в Одесі</div>
         <div class="space-y-1.5 leading-relaxed">
           <div>просп. Князя Володимира Великого, 137г (колишн. Добровольського)</div>
-          <div>Щодня: 09:00 – 18:00</div>
+          <div>Пн–Сб: 09:00 – 18:00 • Нд: 09:00 – 17:00</div>
           <div class="font-semibold text-[#111113]">+380 (99) 623-52-83</div>
           <div class="font-semibold text-[#111113]">+380 (97) 429-29-29</div>
         </div>
@@ -680,7 +680,7 @@
         { q: 'Чи не розіб’ється скляна банка під час доставки Новою Поштою або Укрпоштою?', a: 'Кожну скляну банку ми загортаємо у багатошаровий повітряний захист та щільний гофрокартон із фіксаторами. Якщо банка все ж пошкодиться в дорозі — безкоштовно надішлемо нову в той же день.' },
         { q: 'Звідки мед і чи справді він без цукру та нагрівання?', a: 'Ми працюємо з 2018 року та напряму відбираємо лімітовані партії у перевірених пасічників-партнерів Одещини, Чернігівщини та Карпат. Кожна партія проходить перевірку вологості й смаку до фасування.' },
         { q: 'Як швидко відправляєте замовлення і які способи оплати?', a: 'Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата: карткою онлайн або післяплатою при отриманні. Від 1 100 ₴ — доставка безкоштовна.' },
-        { q: 'Чи можна забрати замовлення самовивозом у магазині в Одесі?', a: 'Так! У нашій фірмовій крамничці на просп. Князя Володимира Великого, 137г (колишн. Добровольського) щодня з 09:00 до 18:00 можна безкоштовно забрати замовлення вже за 15 хвилин після оформлення або обрати готовий подарунковий бокс на місці.' }
+        { q: 'Чи можна забрати замовлення самовивозом у магазині в Одесі?', a: 'Так! У нашій фірмовій крамничці на просп. Князя Володимира Великого, 137г (колишн. Добровольського) з понеділка по суботу 09:00–18:00, а в неділю 09:00–17:00 можна безкоштовно забрати замовлення вже за 15 хвилин після оформлення або обрати готовий подарунковий бокс на місці.' }
       ];
 
       return `
@@ -841,6 +841,19 @@
             <span class="text-xs font-bold text-[#F59E0B] group-hover:translate-x-1 transition inline-block">Дивитись курси →</span>
           </a>
         </div>
+
+        <!-- Full Prom.ua Category Directory Chips -->
+        <div class="bento-surface rounded-[28px] p-5 sm:p-6 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Усі категорії крамнички «Медар» (${MedarStore.CATEGORIES.length})</div>
+            <a href="#/catalog" class="text-xs font-bold text-[#111113] hover:text-[#B45309] transition">Відкрити весь каталог →</a>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            ${MedarStore.CATEGORIES.map(c => `
+              <a href="#/catalog?cat=${c.id}" class="px-3.5 py-2 rounded-full bg-white border border-black/[0.07] hover:border-[#111113] hover:bg-[#111113] hover:text-white text-xs font-semibold text-[#111113] transition">${c.label}</a>
+            `).join('')}
+          </div>
+        </div>
       </section>
 
       <!-- 5. INTERACTIVE 3-SLOT GIFT BOX STUDIO -->
@@ -923,7 +936,7 @@
               <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
                 <div class="text-xs text-[#3F3F46] space-y-1">
                   <div><strong class="text-[#111113]">Адреса:</strong> просп. Князя Володимира Великого, 137г (колишн. Добровольського)</div>
-                  <div><strong class="text-[#111113]">Графік:</strong> Щодня 09:00 – 18:00 • +380 (99) 623-52-83</div>
+                  <div><strong class="text-[#111113]">Графік:</strong> Пн–Сб: 09:00 – 18:00, Нд: 09:00 – 17:00 • +380 (99) 623-52-83</div>
                 </div>
                 <a href="#/contacts" class="btn-ink px-4 py-2.5 rounded-full text-xs font-semibold shrink-0 text-center">Контакти та карта</a>
               </div>
@@ -1093,9 +1106,12 @@
     function renderFilterControlsHtml() {
       const f = ui.filters;
       const cats = [
-        { id: 'all', l: 'Усі товари' }, { id: 'honey', l: 'Сортовий мед' }, { id: 'cream', l: 'Крем-мед' },
-        { id: 'nuts', l: 'Горіхи в меді' }, { id: 'gifts', l: 'Подарункові бокси' }, { id: 'apitherapy', l: 'Апітерапія' }, { id: 'extras', l: 'Декор та чай' }
+        { id: 'all', l: 'Усі товари' },
+        ...(MedarStore.CATEGORIES || []).map(c => ({ id: c.id, l: c.label }))
       ];
+      const countByCat = (cid) => cid === 'all'
+        ? store.products.filter(p => p.ch.site).length
+        : store.products.filter(p => p.ch.site && p.cat === cid).length;
       const vols = [
         { id: 'all', l: 'Будь-який' }, { id: '100', l: '100 мл' }, { id: '200', l: '200 мл' }, { id: '350', l: '350 мл' }, { id: '550', l: '550 мл' }, { id: 'box', l: 'Бокс / Набір' }
       ];
@@ -1113,11 +1129,19 @@
         </div>
 
         <div class="space-y-2">
-          <div class="font-bold text-[#111113] uppercase tracking-wider text-[11px]">Категорія</div>
-          <div class="flex flex-col gap-1">
-            ${cats.map(c => `
-              <button onclick="setFilter('cat','${c.id}')" class="text-left px-3 py-2 rounded-xl font-semibold transition cursor-pointer ${f.cat === c.id ? 'bg-[#111113] text-white' : 'text-[#52525B] hover:bg-black/[0.04]'}">${c.l}</button>
-            `).join('')}
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[#111113] uppercase tracking-wider text-[11px]">Категорія</span>
+            <span class="text-[10px] font-semibold text-[#8E8E93]">${cats.length - 1} груп</span>
+          </div>
+          <div class="flex flex-col gap-1 max-h-[340px] overflow-y-auto pr-1">
+            ${cats.map(c => {
+              const cnt = countByCat(c.id);
+              return `
+              <button onclick="setFilter('cat','${c.id}')" class="flex items-center justify-between gap-2 text-left px-3 py-2 rounded-xl font-semibold transition cursor-pointer ${f.cat === c.id ? 'bg-[#111113] text-white' : 'text-[#52525B] hover:bg-black/[0.04]'}">
+                <span class="leading-snug">${c.l}</span>
+                ${cnt > 0 ? `<span class="text-[10px] tabular shrink-0 px-1.5 py-0.5 rounded-full ${f.cat === c.id ? 'bg-white/20 text-white' : 'bg-black/[0.06] text-[#6E6E73]'}">${cnt}</span>` : ''}
+              </button>`;
+            }).join('')}
           </div>
         </div>
 
@@ -1433,7 +1457,7 @@
                   <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-white shadow-sm">★ 5.0 Google Maps</span>
                 </div>
                 <div class="text-lg sm:text-xl font-extrabold text-[#111113]">м. Одеса, просп. Князя Володимира Великого, 137г</div>
-                <div class="text-xs text-[#52525B]">Колишній просп. Добровольського (селище Котовського). Щодня 09:00 – 18:00 без вихідних.</div>
+                <div class="text-xs text-[#52525B]">Колишній просп. Добровольського (селище Котовського). Пн–Сб: 09:00 – 18:00, Нд: 09:00 – 17:00 без вихідних.</div>
                 <div class="flex flex-wrap gap-2 pt-1">
                   <button onclick="copyOdesaAddress()" class="btn-ink px-4 py-2 rounded-full text-xs font-semibold cursor-pointer">Скопіювати адресу</button>
                   <a href="https://maps.google.com/?q=Одеса,+проспект+Князя+Володимира+Великого+137г" target="_blank" rel="noopener" class="btn-glass px-4 py-2 rounded-full text-xs font-semibold">Відкрити на Google Картах ↗</a>
@@ -1449,7 +1473,8 @@
               </div>
               <div class="bento-surface rounded-[24px] p-5 space-y-1.5">
                 <div class="text-xs font-bold text-[#6E6E73]">Графік роботи</div>
-                <div class="text-sm font-extrabold text-[#111113]">Пн–Нд: 09:00 – 18:00</div>
+                <div class="text-sm font-extrabold text-[#111113]">Пн–Сб: 09:00 – 18:00</div>
+                <div class="text-sm font-extrabold text-[#111113]">Нд: 09:00 – 17:00</div>
                 <div class="text-xs text-[#6E6E73]">Відправка день у день до 16:00</div>
               </div>
               <div class="bento-surface rounded-[24px] p-5 space-y-1.5">
@@ -2041,7 +2066,7 @@
               ${c.carrier === 'pickup' ? `
                 <div class="bg-white rounded-2xl p-4 border border-black/[0.06] text-xs space-y-1">
                   <div class="font-bold text-[#111113]">Крамничка «Медар» — Одеса</div>
-                  <div class="text-[#52525B]">просп. Князя Володимира Великого, 137г (колишн. Добровольського) • Щодня 09:00 – 18:00</div>
+                  <div class="text-[#52525B]">просп. Князя Володимира Великого, 137г (колишн. Добровольського) • Пн–Сб: 09:00 – 18:00, Нд: 09:00 – 17:00</div>
                   <div class="text-[#047857] font-semibold">Замовлення готове до видачі за 15 хв без оплати за доставку!</div>
                 </div>` : ''}
             </div>
@@ -2250,7 +2275,7 @@
             ['1. Загальні положення', '1.1. Продавець здійснює реалізацію натурального меду, крем-меду, бджолопродуктів та подарункових наборів через каталог сайту. 1.2. Оформлення замовлення на сторінці Чекауту означає повне й безумовне прийняття Покупцем умов цієї публічної оферти.'],
             ['2. Товар, ціна та наявність', '2.1. Фотографії, фасування та вартість у гривнях (₴) актуальні на момент оформлення замовлення. 2.2. Після підтвердження замовлення ціна на зарезервовані позиції є фіксованою й не змінюється. 2.3. Продукція категорії «Апітерапія» є дієтичними добавками та не належить до лікарських засобів.'],
             ['3. Порядок оформлення та виконання замовлення', '3.1. Замовлення приймаються цілодобово на сайті; комплектація та передача перевізникам (Нова Пошта, Укрпошта) здійснюються щодня: при оформленні до 16:00 — у той же день. 3.2. Після відправлення Покупець отримує номер ТТН у SMS / Viber / Telegram.'],
-            ['4. Реквізити та зв’язок', 'ФОП «Медар», м. Одеса, просп. Князя Володимира Великого, 137г. Телефони підтримки: +380 (99) 623-52-83, +380 (97) 429-29-29. Графік: щодня 09:00 – 18:00.']
+            ['4. Реквізити та зв’язок', 'ФОП «Медар», м. Одеса, просп. Князя Володимира Великого, 137г. Телефони підтримки: +380 (99) 623-52-83, +380 (97) 429-29-29. Графік: Пн–Сб 09:00 – 18:00, Нд 09:00 – 17:00.']
           ]
         },
         '/payment-returns': {

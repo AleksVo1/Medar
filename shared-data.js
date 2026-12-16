@@ -4,6 +4,35 @@
   const FREE_SHIPPING = 1100;
   const DEFAULT_LOGO = './assets/logo_medar.png';
 
+  const CATEGORIES = [
+    { id: 'honey', label: 'Мед натуральний' },
+    { id: 'comb-honey', label: 'Мед в сотах, стільниковий мед' },
+    { id: 'cream', label: 'Крем-мед з ягодами' },
+    { id: 'cream-milk', label: 'Крем-мед молочний' },
+    { id: 'cream-choco', label: 'Крем-мед шоколадний' },
+    { id: 'nuts', label: 'Горіхи та сухофрукти з медом акації' },
+    { id: 'honey-mixes', label: 'Корисні суміші з медом' },
+    { id: 'gifts', label: 'Подарункові бокси' },
+    { id: 'zabrus', label: 'Медовий забрус' },
+    { id: 'pollen', label: 'Перга та квітковий пилок' },
+    { id: 'royal-jelly', label: 'Маткове та трутневе молочко' },
+    { id: 'propolis', label: 'Прополіс та продукти з нього' },
+    { id: 'pidmor', label: 'Бджолиний підмор' },
+    { id: 'apitherapy', label: 'Настоянки (підмор, прополіс, воскова міль)' },
+    { id: 'ointments', label: 'Мазі (з прополісом, на травах)' },
+    { id: 'suppositories', label: 'Свічки ректальні' },
+    { id: 'phytosyrups', label: 'Фітосиропи' },
+    { id: 'teas', label: 'Карпатські трав’яні чаї' },
+    { id: 'oils', label: 'Олія сиродавлена' },
+    { id: 'extras', label: 'Віск та воскові свічки' },
+    { id: 'cosmetics', label: 'Косметичні засоби на основі бджолопродуктів' },
+    { id: 'sweets', label: 'Пряники та цукерки медові' },
+    { id: 'books', label: 'Література' },
+    { id: 'other', label: 'Інші цікаві речі' }
+  ];
+
+  const CAT_MAP = CATEGORIES.reduce((acc, c) => { acc[c.id] = c.label; return acc; }, {});
+
   const DEFAULT_PRODUCTS = [
     {
       id: 'honey-acacia',
@@ -211,8 +240,8 @@
       id: 'cream-choco',
       sku: 'CRM-CHK',
       name: 'Шоколадний із фундуком',
-      cat: 'cream',
-      catName: 'Крем-мед',
+      cat: 'cream-choco',
+      catName: 'Крем-мед шоколадний',
       img: './assets/prod_choco.webp',
       gallery: ['./assets/prod_choco.webp', './assets/hero_tabletop.webp'],
       blend: true,
@@ -849,6 +878,8 @@
     STORAGE_KEY,
     FREE_SHIPPING,
     DEFAULT_LOGO,
+    CATEGORIES,
+    CAT_MAP,
     load,
     save,
     getProduct,
