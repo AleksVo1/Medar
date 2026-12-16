@@ -195,25 +195,14 @@
   <!-- PURE CUSTOMER ARCHITECTURAL FOOTER (ZERO ADMIN LINKS!) -->
   <footer class="max-w-[1320px] mx-auto px-4 sm:px-6 pt-12 pb-12 mt-14 border-t border-black/[0.07] text-xs text-[#6E6E73]">
     <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8">
-      <div class="md:col-span-4 space-y-3">
+      <div class="md:col-span-5 space-y-3">
         <a href="#/" class="inline-flex items-center">
           <img id="footer-brand-logo" src="./assets/logo_medar.png" alt="Медар™" class="h-12 w-auto max-w-[180px] object-contain" />
         </a>
-        <p class="leading-relaxed max-w-xs">Медова крамничка в Одесі. Відбираємо натуральні монофлорні партії меду, крем-меду та апіпродуктів у перевірених пасічників України з 2018 року.</p>
+        <p class="leading-relaxed max-w-sm">Медова крамничка в Одесі. Натуральний мед із власної сімейної пасіки, повітряний крем-мед, горіхи в акації та бджолопродукти з 2018 року.</p>
       </div>
 
-      <div class="md:col-span-3 space-y-2.5">
-        <div class="font-bold text-[#111113]">Навігація</div>
-        <div class="flex flex-col gap-2">
-          <a href="#/" class="hover:text-[#111113] transition">Головна</a>
-          <a href="#/catalog" class="hover:text-[#111113] transition">Весь каталог</a>
-          <a href="#/contacts" class="hover:text-[#111113] transition">Контакти та крамничка</a>
-          <a href="#/cart" class="hover:text-[#111113] transition">Кошик</a>
-          <a href="#/checkout" class="hover:text-[#111113] transition">Оформлення замовлення</a>
-        </div>
-      </div>
-
-      <div class="md:col-span-3 space-y-2.5">
+      <div class="md:col-span-4 space-y-2.5">
         <div class="font-bold text-[#111113]">Крамничка в Одесі</div>
         <div class="space-y-1.5 leading-relaxed">
           <div>просп. Князя Володимира Великого, 137г (колишн. Добровольського)</div>
@@ -223,19 +212,49 @@
         </div>
       </div>
 
-      <div class="md:col-span-2 space-y-2.5">
+      <div class="md:col-span-3 space-y-2.5">
         <div class="font-bold text-[#111113]">Доставка та оплата</div>
-        <div class="flex flex-wrap gap-1.5 font-semibold text-[#111113]">
-          <span class="px-2.5 py-1 rounded-lg bg-[#F5F5F7]">Нова Пошта</span>
-          <span class="px-2.5 py-1 rounded-lg bg-[#F5F5F7]">Укрпошта</span>
-          <span class="px-2.5 py-1 rounded-lg bg-[#F5F5F7]">Visa / MC</span>
-          <span class="px-2.5 py-1 rounded-lg bg-[#F5F5F7]">Післяплата</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Nova Poshta Icon -->
+          <span title="Нова Пошта" aria-label="Нова Пошта" class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#FEF2F2] border border-[#FECACA]/60">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2L15.5 6.5H13.3V10.7H17.5V8.5L22 12L17.5 15.5V13.3H13.3V17.5H15.5L12 22L8.5 17.5H10.7V13.3H6.5V15.5L2 12L6.5 8.5V10.7H10.7V6.5H8.5L12 2Z" fill="#E11D48"/>
+            </svg>
+          </span>
+          <!-- Ukrposhta Icon -->
+          <span title="Укрпошта" aria-label="Укрпошта" class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#FEF9C3] border border-[#FDE047]/70">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2C7.86 2 4.5 5.36 4.5 9.5C4.5 14.9 12 22 12 22C12 22 19.5 14.9 19.5 9.5C19.5 5.36 16.14 2 12 2Z" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5"/>
+              <path d="M8.5 9.5C8.5 8.1 9.6 7 11 7H14.5L16 5.8V12.2L14.5 11H11C9.6 11 8.5 10.4 8.5 9.5Z" fill="#18181B"/>
+            </svg>
+          </span>
+          <!-- Visa Icon -->
+          <span title="Visa" aria-label="Visa" class="inline-flex items-center justify-center h-10 px-2.5 rounded-xl bg-[#F5F5F7] border border-black/[0.06]">
+            <svg width="32" height="12" viewBox="0 0 48 16" fill="none" aria-hidden="true">
+              <text x="2" y="13" fill="#1A1F71" font-family="Inter, Arial, sans-serif" font-weight="900" font-style="italic" font-size="14" letter-spacing="0.5">VISA</text>
+            </svg>
+          </span>
+          <!-- Mastercard Icon -->
+          <span title="Mastercard" aria-label="Mastercard" class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#F5F5F7] border border-black/[0.06]">
+            <svg width="26" height="16" viewBox="0 0 28 18" fill="none" aria-hidden="true">
+              <circle cx="10.5" cy="9" r="7" fill="#EB001B"/>
+              <circle cx="17.5" cy="9" r="7" fill="#F79E1B" fill-opacity="0.88"/>
+            </svg>
+          </span>
+          <!-- Cash on delivery Icon -->
+          <span title="Післяплата при отриманні" aria-label="Післяплата" class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0]/70">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="6" width="20" height="12" rx="2.5"/>
+              <circle cx="12" cy="12" r="2.5"/>
+              <path d="M6 12h.01M18 12h.01"/>
+            </svg>
+          </span>
         </div>
       </div>
     </div>
 
     <div class="pt-6 border-t border-black/[0.06] flex flex-wrap justify-between gap-2 text-[#8E8E93]">
-      <span>© 2018–2026 Медова крамничка «Медар» (Одеса). Офіційний ФОП.</span>
+      <span>© 2018–2026 Медова крамничка «Медар»</span>
       <div class="flex flex-wrap gap-4">
         <a href="#/terms" class="hover:text-[#111113] transition">Публічна оферта</a>
         <a href="#/payment-returns" class="hover:text-[#111113] transition">Оплата і повернення</a>
@@ -655,6 +674,13 @@
       </article>`;
     }
 
+    function getHomeBestsellers() {
+      const siteProds = store.products.filter(p => p.ch.site);
+      const primary = siteProds.filter(p => p.bestseller);
+      const rest = siteProds.filter(p => !p.bestseller);
+      return [...primary, ...rest].slice(0, 8);
+    }
+
     function selectCardVariant(pid, idx) {
       ui.selVar[pid] = idx;
       const { path } = parseRoute();
@@ -662,9 +688,7 @@
       else if (path === '/') {
         const el = document.getElementById('home-bestsellers-grid');
         if (el) {
-          const previousLeft = el.scrollLeft;
-          el.innerHTML = store.products.filter(p => p.ch.site && p.bestseller).slice(0, 4).map(productCardHtml).join('');
-          el.scrollLeft = previousLeft;
+          el.innerHTML = getHomeBestsellers().map(productCardHtml).join('');
         }
       } else if (path.startsWith('/product/')) {
         renderRoute();
@@ -675,10 +699,10 @@
     // PAGE 1: HOME (CONVERSION LANDING + BESTSELLERS + MOTIVATION BLOCKS)
     // =========================================================================
     function viewHome() {
-      const bestsellers = store.products.filter(p => p.ch.site && p.bestseller).slice(0, 4);
+      const bestsellers = getHomeBestsellers();
       const faqs = [
         { q: 'Чи не розіб’ється скляна банка під час доставки Новою Поштою або Укрпоштою?', a: 'Кожну скляну банку ми загортаємо у багатошаровий повітряний захист та щільний гофрокартон із фіксаторами. Якщо банка все ж пошкодиться в дорозі — безкоштовно надішлемо нову в той же день.' },
-        { q: 'Звідки мед і чи справді він без цукру та нагрівання?', a: 'Ми працюємо з 2018 року та напряму відбираємо лімітовані партії у перевірених пасічників-партнерів Одещини, Чернігівщини та Карпат. Кожна партія проходить перевірку вологості й смаку до фасування.' },
+        { q: 'Звідки мед і чи справді він без цукру та нагрівання?', a: 'Ми займаємося бджільництвом з 2018 року на власній сімейній пасіці. Збираємо та фасуємо чистий сирий мед без цукру, нагрівання й фільтрації, з контролем вологості та смаку кожної партії.' },
         { q: 'Як швидко відправляєте замовлення і які способи оплати?', a: 'Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата: карткою онлайн або післяплатою при отриманні. Від 1 100 ₴ — доставка безкоштовна.' },
         { q: 'Чи можна забрати замовлення самовивозом у магазині в Одесі?', a: 'Так! У нашій фірмовій крамничці на просп. Князя Володимира Великого, 137г (колишн. Добровольського) з понеділка по суботу 09:00–18:00, а в неділю 09:00–17:00 можна безкоштовно забрати замовлення вже за 15 хвилин після оформлення або обрати готовий подарунковий бокс на місці.' }
       ];
@@ -688,17 +712,13 @@
       <section class="max-w-[1320px] mx-auto px-4 sm:px-6">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <div class="lg:col-span-7 rounded-[32px] sm:rounded-[36px] bento-surface p-5 sm:p-10 lg:p-12 flex flex-col justify-between gap-7 lg:gap-10">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-[#6E6E73]">Працюємо з 2018 • Магазин в Одесі</span>
-            </div>
-
             <div class="space-y-4 sm:space-y-5">
               <h1 class="display-title text-[36px] sm:text-[54px] lg:text-[64px] font-extrabold text-[#111113]">
                 Справжній мед<br/>
                 нової культури <span class="honey-text">смаку.</span>
               </h1>
               <p class="text-sm sm:text-base text-[#52525B] max-w-lg leading-relaxed">
-                Відбираємо лімітовані монофлорні партії у перевірених пасічників України — 9 сортів сирого меду, повітряний крем-мед, горіхи в акації та курси апітерапії.
+                Збираємо натуральний мед із власної сімейної пасіки — монофлорні сорти сирого меду, повітряний крем-мед, горіхи в акації та природні продукти бджільництва.
               </p>
               <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
                 <a href="#/catalog" class="btn-ink px-5 sm:px-6 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2">
@@ -718,10 +738,43 @@
               </div>
               <div>
                 <div class="text-base sm:text-xl font-extrabold text-[#111113]">Сьогодні</div>
-                <div class="text-[11px] sm:text-xs text-[#6E6E73] mt-0.5">Нова Пошта / УП</div>
+                <div class="flex items-center gap-1.5 mt-1.5" aria-label="Нова Пошта та Укрпошта">
+                  <span title="Нова Пошта" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white border border-black/[0.07] shadow-xs">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <rect x="2" y="2" width="20" height="20" rx="5" fill="#E11D48"/>
+                      <path d="M12 5.5L15.2 9H13.1V15H15.2L12 18.5L8.8 15H10.9V9H8.8L12 5.5Z" fill="#fff"/>
+                      <path d="M5.5 12L9 8.8V10.9H15V8.8L18.5 12L15 15.2V13.1H9V15.2L5.5 12Z" fill="#fff"/>
+                    </svg>
+                  </span>
+                  <span title="Укрпошта" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white border border-black/[0.07] shadow-xs">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <rect x="2" y="2" width="20" height="20" rx="5" fill="#FACC15"/>
+                      <path d="M12 5.5C9.2 5.5 7 7.7 7 10.5C7 14.3 12 19 12 19C12 19 17 14.3 17 10.5C17 7.7 14.8 5.5 12 5.5ZM12 12.6C10.8 12.6 9.9 11.7 9.9 10.5C9.9 9.3 10.8 8.4 12 8.4C13.2 8.4 14.1 9.3 14.1 10.5C14.1 11.7 13.2 12.6 12 12.6Z" fill="#111113"/>
+                    </svg>
+                  </span>
+                </div>
               </div>
               <div>
-                <div class="text-[11px] sm:text-xs text-[#6E6E73] mt-0.5">Картка • Післяплата</div>
+                <div class="text-base sm:text-xl font-extrabold text-[#111113]">Оплата</div>
+                <div class="flex items-center gap-1.5 mt-1.5" aria-label="Visa, Mastercard та післяплата">
+                  <span title="Visa" class="inline-flex items-center justify-center h-7 px-2 rounded-lg bg-white border border-black/[0.07] shadow-xs">
+                    <svg class="w-7 h-3.5" viewBox="0 0 42 16" fill="none" aria-hidden="true">
+                      <text x="1" y="13" fill="#1A1F71" font-family="Inter, sans-serif" font-weight="900" font-style="italic" font-size="13">VISA</text>
+                    </svg>
+                  </span>
+                  <span title="Mastercard" class="inline-flex items-center justify-center w-8 h-7 rounded-lg bg-white border border-black/[0.07] shadow-xs">
+                    <svg class="w-5 h-3.5" viewBox="0 0 24 16" fill="none" aria-hidden="true">
+                      <circle cx="9" cy="8" r="6" fill="#EB001B"/>
+                      <circle cx="15" cy="8" r="6" fill="#F79E1B" fill-opacity="0.9"/>
+                    </svg>
+                  </span>
+                  <span title="Післяплата при отриманні" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white border border-black/[0.07] shadow-xs text-[#047857]">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <rect x="2" y="6" width="20" height="12" rx="2.5"/>
+                      <circle cx="12" cy="12" r="2.5"/>
+                    </svg>
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -750,7 +803,7 @@
         </div>
       </section>
 
-      <!-- 2. TOP BESTSELLERS (ONLY TOP-4 FLAGSHIPS -> LINK TO FULL CATALOG) -->
+      <!-- 2. TOP BESTSELLERS (8 PRODUCTS ON DESKTOP 4-COL GRID -> LINK TO FULL CATALOG) -->
       <section class="max-w-[1320px] mx-auto px-4 sm:px-6 pt-16 pb-14 space-y-7">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
@@ -762,7 +815,7 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
         </div>
-        <div id="home-bestsellers-grid" class="medar-card-rail" role="region" aria-labelledby="home-bestsellers-title" tabindex="0">
+        <div id="home-bestsellers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" role="region" aria-labelledby="home-bestsellers-title">
           ${bestsellers.map(productCardHtml).join('')}
         </div>
       </section>
@@ -777,8 +830,8 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bento-surface rounded-[28px] p-6 space-y-3">
             <div class="w-10 h-10 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#B45309] font-extrabold text-sm">01</div>
-            <h3 class="text-base font-extrabold text-[#111113]">Відбір без посередників</h3>
-            <p class="text-xs text-[#52525B] leading-relaxed">Закуповуємо мед напряму у перевірених сімейних пасік України. Жодного нагрівання, фільтрації чи підсолоджувачів.</p>
+            <h3 class="text-base font-extrabold text-[#111113]">Власна сімейна пасіка</h3>
+            <p class="text-xs text-[#52525B] leading-relaxed">Збираємо мед на власній сімейній пасіці та контролюємо кожен етап — від викачки до фасування в скло. Жодного нагрівання, фільтрації чи підсолоджувачів.</p>
           </div>
           <div class="bento-surface rounded-[28px] p-6 space-y-3">
             <div class="w-10 h-10 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#B45309] font-extrabold text-sm">02</div>
@@ -841,83 +894,98 @@
             <span class="text-xs font-bold text-[#F59E0B] group-hover:translate-x-1 transition inline-block">Дивитись курси →</span>
           </a>
         </div>
-
-        <!-- Full Prom.ua Category Directory Chips -->
-        <div class="bento-surface rounded-[28px] p-5 sm:p-6 space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Усі категорії крамнички «Медар» (${MedarStore.CATEGORIES.length})</div>
-            <a href="#/catalog" class="text-xs font-bold text-[#111113] hover:text-[#B45309] transition">Відкрити весь каталог →</a>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            ${MedarStore.CATEGORIES.map(c => `
-              <a href="#/catalog?cat=${c.id}" class="px-3.5 py-2 rounded-full bg-white border border-black/[0.07] hover:border-[#111113] hover:bg-[#111113] hover:text-white text-xs font-semibold text-[#111113] transition">${c.label}</a>
-            `).join('')}
-          </div>
-        </div>
       </section>
 
-      <!-- 5. INTERACTIVE 3-SLOT GIFT BOX STUDIO -->
+      <!-- 5. INTERACTIVE GIFT BOX BUILDER (2-COLUMN CONVENIENT STUDIO) -->
       <section id="home-box-builder" class="scroll-mt-24 max-w-[1320px] mx-auto px-4 sm:px-6 pb-16">
-        <div class="rounded-[36px] bento-surface p-6 sm:p-10 lg:p-12 space-y-8">
-          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-            <div class="space-y-2 max-w-xl">
+        <div class="rounded-[36px] bento-surface p-5 sm:p-8 lg:p-10 space-y-6">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div class="space-y-1.5 max-w-xl">
               <span class="inline-block text-xs font-bold uppercase tracking-wider text-[#B45309]">Подарункова студія • Знижка −10%</span>
               <h2 class="section-title text-3xl sm:text-4xl font-extrabold text-[#111113]">Зберіть власний медовий бокс</h2>
-              <p class="text-sm text-[#52525B]">Оберіть 3 будь-які позиції. Крафтова коробка зі стружкою й листівкою — у подарунок, знижка −10% рахується автоматично.</p>
+              <p class="text-sm text-[#52525B]">Додайте 3 будь-які позиції кнопкою «+» — крафтова коробка зі стружкою й листівкою у подарунок, знижка −10% рахується автоматично.</p>
             </div>
-            <div class="flex items-center gap-4 shrink-0 bg-white rounded-full pl-5 pr-2 py-2 shadow-sm border border-black/[0.06]">
-              <div>
-                <div class="text-[11px] font-medium text-[#6E6E73]">Вартість боксу</div>
-                <div class="flex items-baseline gap-1.5">
-                  <span id="box-old-price" class="text-xs line-through text-[#8E8E93] tabular"></span>
-                  <span id="box-final-price" class="text-xl font-extrabold text-[#111113] tabular">0 ₴</span>
-                </div>
-              </div>
-              <button id="box-add-btn" onclick="addCustomBoxToCart()" class="btn-ink px-5 py-3 rounded-full text-xs font-semibold cursor-pointer">Додати бокс</button>
-            </div>
+            <button type="button" onclick="clearBoxSlots()" class="self-start md:self-auto text-xs font-bold text-[#6E6E73] hover:text-[#111113] px-3.5 py-2 rounded-full bg-white border border-black/[0.07] cursor-pointer transition">
+              Очистити бокс
+            </button>
           </div>
-          <div id="box-slots" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
-          <div class="space-y-3">
-            <div class="text-xs font-semibold text-[#6E6E73]">Натисніть, щоб додати у вільний слот:</div>
-            <div id="box-picker" class="flex flex-wrap gap-2"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Left: Visual Product Picker -->
+            <div class="lg:col-span-8">
+              <div id="box-picker" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- Right: Sticky Live Box Summary -->
+            <aside class="lg:col-span-4 bg-white rounded-[28px] p-5 border border-black/[0.06] shadow-sm space-y-4 lg:sticky lg:top-24">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-sm font-extrabold text-[#111113]">Ваш медовий бокс</div>
+                <span id="box-progress-label" class="text-xs font-bold text-[#B45309] tabular">0 / 3</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-black/[0.07] overflow-hidden">
+                <div id="box-progress-bar" class="h-full rounded-full bg-[#D97706] transition-all duration-300" style="width:0%"></div>
+              </div>
+
+              <div id="box-slots" class="space-y-2.5"></div>
+
+              <div class="pt-3 border-t border-black/[0.06] space-y-3">
+                <div class="flex items-baseline justify-between gap-2">
+                  <span class="text-xs font-semibold text-[#6E6E73]">Вартість боксу</span>
+                  <div class="flex items-baseline gap-2">
+                    <span id="box-old-price" class="text-xs line-through text-[#8E8E93] tabular"></span>
+                    <span id="box-final-price" class="text-2xl font-extrabold text-[#111113] tabular">0 ₴</span>
+                  </div>
+                </div>
+                <button id="box-add-btn" onclick="addCustomBoxToCart()" class="btn-ink w-full py-3.5 rounded-full text-xs sm:text-sm font-bold cursor-pointer">Додати бокс у кошик</button>
+              </div>
+            </aside>
           </div>
         </div>
       </section>
 
-      <!-- 6. SOCIAL PROOF / REAL REVIEWS BENTO -->
+      <!-- 6. SOCIAL PROOF / REAL PROM.UA REVIEWS CAROUSEL -->
       <section class="max-w-[1320px] mx-auto px-4 sm:px-6 pb-16 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Перевірені відгуки</span>
             <h2 class="section-title text-3xl sm:text-4xl font-extrabold text-[#111113] mt-1">Що кажуть покупці «Медар»</h2>
           </div>
-          <div class="inline-flex items-center gap-2 text-xs font-bold px-3.5 py-2 rounded-full bento-surface">
-            <span>★ 4.9 / 5 на Prom.ua</span>
-            <span class="opacity-30">•</span>
-            <span>★ 5.0 Google Maps Одеса</span>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <a href="https://prom.ua/opinions/list/2936559" target="_blank" rel="noopener"
+              class="inline-flex items-center gap-2 text-xs font-bold px-3.5 py-2 rounded-full bento-surface hover:bg-[#ECECF0] transition">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-[#F5F3FF] text-[#6D28D9] text-[10px] font-extrabold">Prom.ua</span>
+              <span>★ 4.9 / 5 • 322 відгуки ↗</span>
+            </a>
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" onclick="scrollRailBy('prom-reviews-rail', -360)" aria-label="Попередні відгуки"
+                class="w-9 h-9 rounded-full bg-white border border-black/[0.08] hover:border-[#111113] flex items-center justify-center text-sm font-bold text-[#111113] cursor-pointer transition">←</button>
+              <button type="button" onclick="scrollRailBy('prom-reviews-rail', 360)" aria-label="Наступні відгуки"
+                class="w-9 h-9 rounded-full bg-white border border-black/[0.08] hover:border-[#111113] flex items-center justify-center text-sm font-bold text-[#111113] cursor-pointer transition">→</button>
+            </div>
           </div>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="bento-surface rounded-[28px] p-6 flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-              <div class="text-xs font-bold text-[#D97706]">★★★★★</div>
-              <p class="text-sm text-[#111113] leading-relaxed">«Брала мед білої акації та крем-мед обліпиха з доставкою у Київ. Упакували скло так надійно, що жодної подряпини. Смак натуральний, не приторний — дитина в захваті!»</p>
-            </div>
-            <div class="flex items-center justify-between pt-3 border-t border-black/[0.06] text-xs">
-              <span class="font-bold text-[#111113]">Олена М. • Київ</span>
-              <a href="#/product/honey-acacia" class="text-[#B45309] font-semibold hover:underline">Мед акації →</a>
-            </div>
-          </div>
-          <div class="bento-surface rounded-[28px] p-6 flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-              <div class="text-xs font-bold text-[#D97706]">★★★★★</div>
-              <p class="text-sm text-[#111113] leading-relaxed">«Заїхали в магазин на просп. Володимира Великого — за 5 хвилин підібрали горіхи в меді та готовий подарунковий бокс батькам із гарною листівкою. Сервіс топ!»</p>
-            </div>
-            <div class="flex items-center justify-between pt-3 border-t border-black/[0.06] text-xs">
-              <span class="font-bold text-[#111113]">Марина С. • Одеса</span>
-              <a href="#/product/set-family" class="text-[#B45309] font-semibold hover:underline">Набір традицій →</a>
-            </div>
-          </div>
+        <div id="prom-reviews-rail" class="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-3 -mx-1 px-1" style="scrollbar-width:thin;">
+          ${(MedarStore.PROM_REVIEWS || []).map(r => `
+            <article class="bento-surface rounded-[28px] p-6 flex flex-col justify-between gap-4 min-w-[290px] sm:min-w-[350px] max-w-[360px] shrink-0 snap-start">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-xs font-bold text-[#D97706]" aria-label="Оцінка 5 з 5">★★★★★</div>
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F5F3FF] border border-[#DDD6FE] text-[#6D28D9] text-[10px] font-extrabold">
+                    <span>✓</span>
+                    <span>${r.source || 'Prom.ua'}</span>
+                  </span>
+                </div>
+                <p class="text-sm text-[#111113] leading-relaxed">«${r.text}»</p>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-3 border-t border-black/[0.06] text-xs">
+                <div>
+                  <div class="font-bold text-[#111113]">${r.author}</div>
+                  ${r.product ? `<div class="text-[11px] text-[#6E6E73] truncate max-w-[210px]">${r.product}</div>` : ''}
+                </div>
+                <span class="text-[11px] text-[#8E8E93] shrink-0">${r.date}</span>
+              </div>
+            </article>
+          `).join('')}
         </div>
       </section>
 
@@ -930,7 +998,6 @@
             <div class="liquid-glass-card relative z-10 rounded-[26px] p-5 sm:p-6 space-y-3.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Крамничка в Одесі • Самовивіз 0 ₴</span>
-                <span class="text-xs font-bold text-[#111113] bg-white px-2.5 py-1 rounded-full shadow-sm">★ 5.0 Google Maps</span>
               </div>
               <h3 class="section-title text-xl sm:text-2xl font-extrabold text-[#111113]">Швидкий самовивіз за 15 хвилин та готовий вибір подарункових боксів</h3>
               <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
@@ -987,6 +1054,11 @@
       </section>`;
     }
 
+    function scrollRailBy(id, delta) {
+      const el = document.getElementById(id);
+      if (el) el.scrollBy({ left: delta, behavior: 'smooth' });
+    }
+
     function toggleFaq(idx) {
       ui.openFaq = ui.openFaq === idx ? -1 : idx;
       renderRoute();
@@ -1013,41 +1085,81 @@
       });
     }
 
-    // BOX BUILDER (HOME)
-    const boxPool = ['honey-acacia', 'cream-seabuck', 'nuts-mix', 'cream-berry', 'honey-buckwheat', 'cream-choco', 'wax-candle'];
+    // BOX BUILDER (HOME — 2-COLUMN CONVENIENT CONFIGURATOR)
+    const boxPool = ['honey-acacia', 'cream-seabuck', 'nuts-mix', 'cream-berry', 'honey-buckwheat', 'cream-choco', 'wax-candle', 'api-extract'];
     function renderBoxBuilderDom() {
       const slotsEl = document.getElementById('box-slots');
-      if (!slotsEl) return;
+      const pickerEl = document.getElementById('box-picker');
+      if (!slotsEl || !pickerEl) return;
+
       let sum = 0, filled = 0;
+      const counts = {};
+      store.boxSlots.forEach(sl => {
+        if (sl && getP(sl.prodId)) {
+          filled++;
+          counts[sl.prodId] = (counts[sl.prodId] || 0) + 1;
+          sum += getP(sl.prodId).variants[sl.vIdx]?.price || 0;
+        }
+      });
+
+      const pct = Math.round((filled / 3) * 100);
+      const progLbl = document.getElementById('box-progress-label');
+      const progBar = document.getElementById('box-progress-bar');
+      if (progLbl) progLbl.textContent = filled === 3 ? '3 / 3 • Знижка −10% активна!' : `${filled} / 3 обрано`;
+      if (progBar) {
+        progBar.style.width = `${pct}%`;
+        progBar.style.background = filled === 3 ? '#047857' : '#D97706';
+      }
+
       slotsEl.innerHTML = store.boxSlots.map((sl, i) => {
-        if (sl) {
-          const p = getP(sl.prodId), v = p.variants[sl.vIdx];
-          sum += v.price; filled++;
-          return `<div class="bg-white rounded-[24px] p-4 flex items-center gap-4 border border-black/[0.05] shadow-sm">
-            <div class="w-16 h-16 rounded-2xl bg-[#F5F5F7] flex items-center justify-center shrink-0 overflow-hidden p-1.5">
-              <img src="${p.img}" alt="${p.name}" class="${p.blend ? 'max-h-14 w-auto object-contain blend-multiply' : 'w-14 h-14 object-cover rounded-xl'}" />
+        if (sl && getP(sl.prodId)) {
+          const p = getP(sl.prodId), v = p.variants[sl.vIdx] || p.variants[0];
+          return `<div class="rounded-2xl p-2.5 bg-[#F5F5F7] flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center shrink-0 overflow-hidden p-1">
+              <img src="${p.img}" alt="${p.name}" class="${p.blend ? 'max-h-9 w-auto object-contain blend-multiply' : 'w-9 h-9 object-cover rounded-lg'}" />
             </div>
             <div class="min-w-0 flex-1">
-              <div class="text-[11px] font-bold text-[#B45309]">Слот ${i + 1}</div>
-              <div class="text-sm font-bold text-[#111113] truncate">${p.name}</div>
-              <div class="text-xs text-[#6E6E73] tabular">${v.label} • ${v.price} ₴</div>
-              <button onclick="store.boxSlots[${i}]=null;persist();renderBoxBuilderDom()" class="mt-1 text-xs font-semibold text-[#8E8E93] hover:text-[#111113] underline cursor-pointer">Замінити</button>
+              <div class="text-xs font-bold text-[#111113] truncate">${p.name}</div>
+              <div class="text-[11px] text-[#6E6E73] tabular">${v.label} • ${v.price} ₴</div>
             </div>
+            <button type="button" onclick="removeBoxSlotAt(${i})" aria-label="Видалити позицію"
+              class="w-7 h-7 rounded-full bg-white hover:bg-[#FEE2E2] hover:text-[#DC2626] text-[#8E8E93] text-xs font-bold flex items-center justify-center shrink-0 cursor-pointer transition">✕</button>
           </div>`;
         }
-        return `<div class="rounded-[24px] p-5 border-2 border-dashed border-[#D1D1D6] flex flex-col justify-center min-h-[104px] bg-white/55">
-          <div class="text-xs font-bold text-[#8E8E93]">Слот ${i + 1} — вільний</div>
-          <div class="text-xs text-[#6E6E73] mt-0.5">Оберіть позицію нижче для знижки −10%</div>
+        return `<div class="rounded-2xl p-3 border border-dashed border-[#D1D1D6] flex items-center justify-between text-xs text-[#8E8E93]">
+          <span class="font-semibold">Позиція ${i + 1}</span>
+          <span>Оберіть зліва</span>
         </div>`;
       }).join('');
 
-      document.getElementById('box-picker').innerHTML = boxPool.map(id => {
-        const p = getP(id), qty = getStock(p, 0);
-        return `<button ${qty === 0 ? 'disabled' : ''} onclick="pickBoxItem('${id}')" class="inline-flex items-center gap-2 bg-white hover:bg-[#111113] hover:text-white border border-black/[0.08] px-3 py-1.5 rounded-full text-xs font-semibold transition shadow-sm cursor-pointer disabled:opacity-40">
-          <img src="${p.img}" alt="" class="w-5 h-5 object-contain rounded" />
-          <span>${p.name}</span>
-          <span class="opacity-65 tabular">${p.variants[0].price} ₴</span>
-        </button>`;
+      pickerEl.innerHTML = boxPool.map(id => {
+        const p = getP(id);
+        if (!p) return '';
+        const qty = getStock(p, 0);
+        const cnt = counts[id] || 0;
+        const canAdd = qty > cnt && filled < 3;
+        return `<div class="bg-white rounded-[22px] p-3.5 border transition flex items-center gap-3 ${cnt > 0 ? 'border-[#111113] ring-1 ring-[#111113]/15' : 'border-black/[0.06]'}">
+          <div class="w-14 h-14 rounded-2xl bg-[#F5F5F7] flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
+            <img src="${p.img}" alt="${p.name}" class="${p.blend ? 'max-h-12 w-auto object-contain blend-multiply' : 'w-12 h-12 object-cover rounded-xl'}" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs sm:text-sm font-bold text-[#111113] truncate">${p.name}</div>
+            <div class="text-[11px] text-[#6E6E73] truncate">${p.variants[0].label}</div>
+            <div class="text-xs font-extrabold text-[#B45309] tabular mt-0.5">${p.variants[0].price} ₴</div>
+          </div>
+          <div class="shrink-0">
+            ${cnt > 0 ? `
+              <div class="inline-flex items-center gap-1.5 bg-[#111113] text-white rounded-full px-2 py-1 text-xs font-bold">
+                <button type="button" onclick="decrementBoxItem('${id}')" class="w-5 h-5 rounded-full hover:bg-white/20 flex items-center justify-center cursor-pointer">−</button>
+                <span class="w-4 text-center tabular">${cnt}</span>
+                <button type="button" ${canAdd ? '' : 'disabled'} onclick="pickBoxItem('${id}')" class="w-5 h-5 rounded-full hover:bg-white/20 flex items-center justify-center cursor-pointer disabled:opacity-35">+</button>
+              </div>
+            ` : `
+              <button type="button" ${canAdd ? '' : 'disabled'} onclick="pickBoxItem('${id}')"
+                class="px-3 py-1.5 rounded-full bg-[#F5F5F7] hover:bg-[#111113] hover:text-white text-[#111113] text-xs font-bold transition cursor-pointer disabled:opacity-35">+ У бокс</button>
+            `}
+          </div>
+        </div>`;
       }).join('');
 
       const disc = filled === 3 ? Math.round(sum * 0.9) : sum;
@@ -1055,12 +1167,36 @@
       document.getElementById('box-final-price').textContent = `${disc} ₴`;
       const btn = document.getElementById('box-add-btn');
       btn.disabled = filled < 3;
-      btn.textContent = filled < 3 ? `Оберіть ще ${3 - filled}` : `Додати бокс (${disc} ₴)`;
+      btn.textContent = filled < 3 ? `Оберіть ще ${3 - filled} поз.` : `Додати бокс у кошик (${disc} ₴)`;
     }
 
     function pickBoxItem(id) {
       const idx = store.boxSlots.findIndex(s => !s);
-      store.boxSlots[idx !== -1 ? idx : 2] = { prodId: id, vIdx: 0 };
+      if (idx === -1) { toast('Усі 3 слоти заповнені. Видаліть позицію, щоб замінити.', 'warn'); return; }
+      store.boxSlots[idx] = { prodId: id, vIdx: 0 };
+      persist();
+      renderBoxBuilderDom();
+    }
+
+    function decrementBoxItem(id) {
+      for (let i = store.boxSlots.length - 1; i >= 0; i--) {
+        if (store.boxSlots[i]?.prodId === id) {
+          store.boxSlots[i] = null;
+          break;
+        }
+      }
+      persist();
+      renderBoxBuilderDom();
+    }
+
+    function removeBoxSlotAt(i) {
+      store.boxSlots[i] = null;
+      persist();
+      renderBoxBuilderDom();
+    }
+
+    function clearBoxSlots() {
+      store.boxSlots = [null, null, null];
       persist();
       renderBoxBuilderDom();
     }
@@ -1454,7 +1590,6 @@
               <div class="liquid-glass-card relative z-10 rounded-[26px] p-5 sm:p-6 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Фізичний магазин • Пересипський р-н</span>
-                  <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-white shadow-sm">★ 5.0 Google Maps</span>
                 </div>
                 <div class="text-lg sm:text-xl font-extrabold text-[#111113]">м. Одеса, просп. Князя Володимира Великого, 137г</div>
                 <div class="text-xs text-[#52525B]">Колишній просп. Добровольського (селище Котовського). Пн–Сб: 09:00 – 18:00, Нд: 09:00 – 17:00 без вихідних.</div>
@@ -1514,6 +1649,28 @@
             </form>
           </div>
         </div>
+
+        <!-- Interactive Google Map with Pin -->
+        <div class="bento-surface rounded-[32px] p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-[#B45309]">На карті</div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-[#111113]">Медова крамничка «Медар» — м. Одеса, просп. Князя Володимира Великого, 137г</h2>
+            </div>
+            <a href="https://maps.google.com/?q=Одеса,+проспект+Князя+Володимира+Великого+137г" target="_blank" rel="noopener"
+              class="text-xs font-bold text-[#111113] hover:text-[#B45309] transition">Прокласти маршрут ↗</a>
+          </div>
+          <div class="rounded-[24px] overflow-hidden border border-black/[0.07] bg-white h-[340px] sm:h-[400px]">
+            <iframe
+              title="Крамничка Медар на Google Картах"
+              src="https://maps.google.com/maps?q=%D0%9E%D0%B4%D0%B5%D1%81%D0%B0,+%D0%BF%D1%80%D0%BE%D1%81%D0%BF%D0%B5%D0%BA%D1%82+%D0%9A%D0%BD%D1%8F%D0%B7%D1%8F+%D0%92%D0%BE%D0%BB%D0%BE%D0%B4%D0%B8%D0%BC%D0%B8%D1%80%D0%B0+%D0%92%D0%B5%D0%BB%D0%B8%D0%BA%D0%BE%D0%B3%D0%BE,+137%D0%B3&t=&z=16&ie=UTF8&iwloc=&output=embed"
+              class="w-full h-full border-0"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen>
+            </iframe>
+          </div>
+        </div>
       </section>`;
     }
 
@@ -1558,7 +1715,11 @@
       const { subtotal, discount, afterDiscount } = cartTotals();
       const rem = Math.max(0, MedarStore.FREE_SHIPPING - afterDiscount);
       const pct = Math.min(100, Math.round(afterDiscount / MedarStore.FREE_SHIPPING * 100));
-      const crossSells = ['wax-candle', 'cream-seabuck', 'api-extract'].map(getP).filter(Boolean);
+      const inCartIds = new Set(store.cart.filter(it => it.type === 'prod').map(it => it.prodId));
+      const priorityIds = ['wax-candle', 'cream-seabuck', 'nuts-mix', 'cream-berry', 'cream-choco', 'api-extract', 'honey-acacia', 'honey-buckwheat', 'set-family'];
+      const priorityProds = priorityIds.map(getP).filter(p => p && p.ch.site && !inCartIds.has(p.id));
+      const extraProds = store.products.filter(p => p.ch.site && !inCartIds.has(p.id) && !priorityIds.includes(p.id));
+      const crossSells = [...priorityProds, ...extraProds].slice(0, 8);
 
       return `
       <section class="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-8">
@@ -1613,18 +1774,29 @@
               }).join('')}
             </div>
 
-            <!-- Impulse Cross-Sell to reach Free Shipping -->
+            <!-- Impulse Cross-Sell Horizontal Scroll Carousel -->
             <div class="pt-4 space-y-3">
-              <div class="text-xs font-bold uppercase tracking-wider text-[#6E6E73]">Додати до замовлення</div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-bold uppercase tracking-wider text-[#6E6E73]">Додати до замовлення</div>
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" onclick="scrollRailBy('cart-upsell-rail', -280)" aria-label="Попередні товари"
+                    class="w-7 h-7 rounded-full bg-white border border-black/[0.08] hover:border-[#111113] flex items-center justify-center text-xs font-bold text-[#111113] cursor-pointer transition">←</button>
+                  <button type="button" onclick="scrollRailBy('cart-upsell-rail', 280)" aria-label="Наступні товари"
+                    class="w-7 h-7 rounded-full bg-white border border-black/[0.08] hover:border-[#111113] flex items-center justify-center text-xs font-bold text-[#111113] cursor-pointer transition">→</button>
+                </div>
+              </div>
+              <div id="cart-upsell-rail" class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-1 px-1" style="scrollbar-width:thin;">
                 ${crossSells.map(cp => `
-                  <div class="bento-surface rounded-2xl p-3.5 flex items-center gap-3">
-                    <img src="${cp.img}" alt="" class="w-12 h-12 rounded-xl bg-white object-contain p-1 shrink-0" />
+                  <div class="bento-surface rounded-2xl p-3.5 flex items-center gap-3 min-w-[235px] max-w-[255px] shrink-0 snap-start">
+                    <a href="#/product/${cp.id}" class="w-12 h-12 rounded-xl bg-white flex items-center justify-center p-1 shrink-0 overflow-hidden">
+                      <img src="${cp.img}" alt="${cp.name}" class="max-h-10 w-auto object-contain" />
+                    </a>
                     <div class="min-w-0 flex-1">
-                      <div class="text-xs font-bold text-[#111113] truncate">${cp.name}</div>
+                      <a href="#/product/${cp.id}" class="block text-xs font-bold text-[#111113] hover:text-[#B45309] truncate">${cp.name}</a>
+                      <div class="text-[11px] text-[#6E6E73] truncate">${cp.variants[0].label}</div>
                       <div class="text-xs font-extrabold tabular text-[#B45309]">${cp.variants[0].price} ₴</div>
                     </div>
-                    <button onclick="addProductToCart('${cp.id}',0);renderRoute()" class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer">+</button>
+                    <button onclick="addProductToCart('${cp.id}',0);renderRoute()" class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer" title="Додати">+</button>
                   </div>`).join('')}
               </div>
             </div>
@@ -1692,8 +1864,6 @@
 
     function searchableApiDropdownHtml(id, labelValue, queryVal, placeholder, loading, source, options, queryHandler, selectHandler) {
       const isOpen = ui.openDd === id;
-      const badgeText = loading ? 'Завантаження API...' : (source === 'live-api' ? 'Live API' : 'Довідник');
-      const badgeCls = source === 'live-api' ? 'bg-[#ECFDF5] text-[#047857]' : 'bg-[#F5F5F7] text-[#6E6E73]';
 
       return `
       <div class="relative" data-dd-wrap="${id}">
@@ -1710,8 +1880,7 @@
               class="w-full bg-transparent text-xs font-medium text-[#111113] placeholder-[#8E8E93] focus:outline-none" />
           </div>
           <div class="flex items-center justify-between px-1.5 text-[10px] font-bold">
-            <span class="text-[#8E8E93]">Оберіть зі списку</span>
-            <span class="px-2 py-0.5 rounded-full ${badgeCls}">${badgeText}</span>
+            <span class="text-[#8E8E93]">${loading ? 'Пошук...' : 'Оберіть зі списку'}</span>
           </div>
           <div class="max-h-56 overflow-y-auto space-y-1">
             ${options.length ? options.map((opt, idx) => `
@@ -1977,14 +2146,13 @@
               </div>
             </div>
 
-            <!-- STEP 2: DELIVERY (NOVA POSHTA API + UKRPOSHTA API + ODESA PICKUP) -->
+            <!-- STEP 2: DELIVERY -->
             <div class="bento-surface rounded-[32px] p-6 sm:p-7 space-y-4">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
                   <span class="w-7 h-7 rounded-full bg-[#111113] text-white text-xs font-extrabold flex items-center justify-center">2</span>
                   <h2 class="text-lg font-extrabold text-[#111113]">Спосіб доставки</h2>
                 </div>
-                <span class="text-[11px] font-semibold text-[#6E6E73]">API відділень та адрес</span>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -2022,7 +2190,6 @@
                         <button type="button" onclick="switchNpType('${k}')" class="px-3 py-1.5 rounded-full font-bold cursor-pointer ${c.npType === k ? 'bg-[#111113] text-white' : 'bg-[#F5F5F7] text-[#52525B]'}">${l}</button>
                       `).join('')}
                     </div>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#BE123C]">API Нова Пошта v2</span>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -2044,7 +2211,6 @@
                         <button type="button" onclick="ui.checkout.upTariff='${k}';renderRoute()" class="px-3 py-1.5 rounded-full font-bold cursor-pointer ${c.upTariff === k ? 'bg-[#111113] text-white' : 'bg-[#F5F5F7] text-[#52525B]'}">${l}</button>
                       `).join('')}
                     </div>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309]">API Укрпошти</span>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
                     <div class="sm:col-span-4">
@@ -2263,11 +2429,18 @@
     }
 
     // =========================================================================
-    // LEGAL PAGES (#/terms, #/payment-returns, #/privacy)
+    // LEGAL PAGE (UNIFIED: #/terms, #/payment-returns, #/privacy)
     // =========================================================================
+    function scrollToLegalSection(sectionId) {
+      const el = document.getElementById(sectionId);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     function viewLegal(path) {
-      const docs = {
-        '/terms': {
+      const docs = [
+        {
+          route: '/terms',
+          id: 'legal-terms',
           title: 'Публічна оферта',
           updated: 'Редакція від 01.01.2026',
           lead: 'Цей документ є офіційною пропозицією ФОП «Медар» (м. Одеса) укласти договір купівлі-продажу товарів дистанційним способом через інтернет-магазин.',
@@ -2278,7 +2451,9 @@
             ['4. Реквізити та зв’язок', 'ФОП «Медар», м. Одеса, просп. Князя Володимира Великого, 137г. Телефони підтримки: +380 (99) 623-52-83, +380 (97) 429-29-29. Графік: Пн–Сб 09:00 – 18:00, Нд 09:00 – 17:00.']
           ]
         },
-        '/payment-returns': {
+        {
+          route: '/payment-returns',
+          id: 'legal-payment-returns',
           title: 'Оплата і повернення',
           updated: 'Актуальні умови 2026',
           lead: 'Прозорі умови онлайн-оплати, доставки по Україні та гарантія цілісності кожної скляної банки під час транспортування.',
@@ -2289,48 +2464,60 @@
             ['4. Повернення та обмін', 'Харчові продукти належної якості згідно з Постановою КМУ №172 поверненню не підлягають. Непродовольчі товари (подарункові свічки, пакування) та товари неналежної якості (з порушенням цілісності пломби до отримання чи невідповідністю замовленню) підлягають обміну або повному поверненню коштів протягом 14 календарних днів.']
           ]
         },
-        '/privacy': {
+        {
+          route: '/privacy',
+          id: 'legal-privacy',
           title: 'Політика конфіденційності',
           updated: 'Редакція від 01.01.2026',
           lead: 'Ми з повагою ставимося до приватних даних клієнтів і обробляємо лише мінімально необхідну інформацію для доставки вашого замовлення.',
           sections: [
             ['1. Які дані ми збираємо', 'Під час оформлення замовлення або зворотного зв’язку ви надаєте ім’я, прізвище, контактний номер телефону, адресу email (за бажанням, для електронного чеку) та адресу або номер відділення Нової Пошти / Укрпошти.'],
-            ['2. Мета використання даних', 'Персональні дані використовуються виключно для: комплектації замовлення, створення експрес-накладних (ТТН) в API Нової Пошти та Укрпошти, надсилання сповіщень про статус доставки та видачі фіскальних чеків.'],
+            ['2. Мета використання даних', 'Персональні дані використовуються виключно для: комплектації замовлення, створення експрес-накладних (ТТН) Нової Пошти та Укрпошти, надсилання сповіщень про статус доставки та видачі фіскальних чеків.'],
             ['3. Захист платіжної інформації', 'Усі онлайн-платежі карткою проходять на захищених сторінках сертифікованих платіжних провайдерів (PCI DSS). Інтернет-магазин «Медар» не зберігає і не має доступу до повних номерів карток чи CVV-кодів.'],
             ['4. Права користувача', 'Відповідно до Закону України «Про захист персональних даних», ви можете в будь-який момент звернутися за телефоном +380 (99) 623-52-83 або через форму на сторінці Контактів для уточнення чи видалення своїх контактних даних.']
           ]
         }
-      };
-
-      const doc = docs[path] || docs['/terms'];
-      const tabs = [
-        ['/terms', 'Публічна оферта'],
-        ['/payment-returns', 'Оплата і повернення'],
-        ['/privacy', 'Політика конфіденційності']
       ];
 
+      const activeDoc = docs.find(d => d.route === path) || docs[0];
+      if (path === '/payment-returns' || path === '/privacy') {
+        setTimeout(() => scrollToLegalSection(activeDoc.id), 60);
+      }
+
       return `
-      <section class="max-w-[960px] mx-auto px-4 sm:px-6 space-y-8">
+      <section class="max-w-[960px] mx-auto px-4 sm:px-6 space-y-10">
         <div class="space-y-4">
-          <div class="text-xs text-[#6E6E73]"><a href="#/" class="hover:text-[#111113]">Головна</a> / <span class="text-[#111113] font-semibold">${doc.title}</span></div>
-          <div class="flex flex-wrap gap-2">
-            ${tabs.map(([href, label]) => `
-              <a href="#${href}" class="px-4 py-2 rounded-full text-xs font-bold transition ${path === href ? 'bg-[#111113] text-white' : 'bg-[#F5F5F7] text-[#52525B] hover:text-[#111113]'}">${label}</a>
-            `).join('')}
+          <div class="text-xs text-[#6E6E73]"><a href="#/" class="hover:text-[#111113]">Головна</a> / <span class="text-[#111113] font-semibold">Юридична інформація та умови</span></div>
+          <div class="space-y-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Єдиний довідник покупця • 2026</span>
+            <h1 class="display-title text-3xl sm:text-4xl font-extrabold text-[#111113]">Публічна оферта, оплата і конфіденційність</h1>
+            <p class="text-sm sm:text-base text-[#52525B] leading-relaxed">Усі правові документи, умови доставки, оплати, повернення та захисту персональних даних «Медар» об’єднані на одній сторінці для швидкого ознайомлення.</p>
           </div>
-          <div class="space-y-2 pt-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">${doc.updated}</span>
-            <h1 class="display-title text-3xl sm:text-4xl font-extrabold text-[#111113]">${doc.title}</h1>
-            <p class="text-sm sm:text-base text-[#52525B] leading-relaxed">${doc.lead}</p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            ${docs.map(d => `
+              <button type="button" onclick="scrollToLegalSection('${d.id}')"
+                class="px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer ${activeDoc.id === d.id ? 'bg-[#111113] text-white' : 'bg-[#F5F5F7] text-[#52525B] hover:text-[#111113]'}">${d.title}</button>
+            `).join('')}
           </div>
         </div>
 
-        <div class="space-y-4">
-          ${doc.sections.map(([heading, body]) => `
-            <article class="bento-surface rounded-[28px] p-6 sm:p-7 space-y-2">
-              <h2 class="text-base sm:text-lg font-extrabold text-[#111113]">${heading}</h2>
-              <p class="text-xs sm:text-sm text-[#3F3F46] leading-relaxed">${body}</p>
-            </article>
+        <div class="space-y-10">
+          ${docs.map((doc, idx) => `
+            <div id="${doc.id}" class="scroll-mt-24 space-y-4 ${idx > 0 ? 'pt-6 border-t border-black/[0.08]' : ''}">
+              <div class="space-y-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">${doc.updated}</span>
+                <h2 class="section-title text-2xl sm:text-3xl font-extrabold text-[#111113]">${doc.title}</h2>
+                <p class="text-xs sm:text-sm text-[#52525B] leading-relaxed">${doc.lead}</p>
+              </div>
+              <div class="space-y-3">
+                ${doc.sections.map(([heading, body]) => `
+                  <article class="bento-surface rounded-[24px] p-5 sm:p-6 space-y-1.5">
+                    <h3 class="text-sm sm:text-base font-extrabold text-[#111113]">${heading}</h3>
+                    <p class="text-xs sm:text-sm text-[#3F3F46] leading-relaxed">${body}</p>
+                  </article>
+                `).join('')}
+              </div>
+            </div>
           `).join('')}
         </div>
 

@@ -544,7 +544,12 @@
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-xs">
       <div class="flex justify-between items-center"><h3 id="add-modal-title" class="text-base font-extrabold">Новий товар</h3><button type="button" onclick="closeAddModal()" class="w-7 h-7 rounded-full bg-[#F5F5F7] cursor-pointer">✕</button></div>
       <form onsubmit="createProduct(event)" class="space-y-3">
-        <input id="np-name" required type="text" placeholder="Назва товару (напр.: Мед липовий відбірний)" class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="np-name" required type="text" placeholder="Назва товару (напр.: Мед липовий відбірний)" class="flex-1 rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
+          <button type="button" onclick="generateAiProductDescription('add')" class="px-3.5 py-2.5 rounded-xl bg-[#18181B] hover:bg-[#27272A] text-white font-bold whitespace-nowrap cursor-pointer transition" title="Згенерувати опис товару по назві через ШІ">
+            ✨ Опис по назві (ШІ)
+          </button>
+        </div>
         <div class="grid grid-cols-2 gap-3">
           <div class="relative" data-admin-dd="np-cat">
             <input type="hidden" id="np-cat" value="honey" />
@@ -717,7 +722,12 @@
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
           <div class="sm:col-span-8 space-y-1">
             <label for="ep-name" class="block font-semibold text-[#52525B]">Назва товару *</label>
-            <input id="ep-name" required type="text" class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5 font-semibold" />
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="ep-name" required type="text" class="flex-1 rounded-xl border border-[#E4E4E7] px-3.5 py-2.5 font-semibold" />
+              <button type="button" onclick="generateAiProductDescription('edit')" class="px-3.5 py-2.5 rounded-xl bg-[#18181B] hover:bg-[#27272A] text-white font-bold whitespace-nowrap cursor-pointer transition" title="Згенерувати опис товару по назві через ШІ">
+                ✨ Опис по назві (ШІ)
+              </button>
+            </div>
           </div>
           <div class="sm:col-span-4 space-y-1">
             <label for="ep-sku" class="block font-semibold text-[#52525B]">Артикул (SKU) *</label>
@@ -1298,7 +1308,7 @@
       if (btn) { btn.disabled = true; btn.textContent = '⏳ Генерація...'; }
 
       const provider = resolveAiProvider();
-      const prompt = `Ти копірайтер інтернет-магазину меду «Медар» (Одеса, Україна). Ми закуповуємо відбірний натуральний мед і апіпродукти у перевірених партнерів-пасічників (НІКОЛИ не пиши "з власної пасіки" та НІКОЛИ не згадуй дегустацію в магазині). Для категорії Апітерапія обов'язково додай фразу "Дієтична добавка, не є лікарським засобом."
+      const prompt = `Ти копірайтер інтернет-магазину меду «Медар» (Одеса, Україна). У нас власна сімейна пасіка — ми збираємо чистий натуральний мед та бджолопродукти без нагрівання, фільтрації й цукру (НІКОЛИ не згадуй дегустацію в магазині). Для категорії Апітерапія обов'язково додай фразу "Дієтична добавка, не є лікарським засобом."
 Згенеруй українською мовою JSON (без markdown-обгортки) для товару:
 Назва: "${name}"
 Категорія: "${catMap[cat] || cat}"
