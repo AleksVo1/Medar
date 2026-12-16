@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /Medar/admin.html
+Disallow: /admin-preview/
+Disallow: /Medar/admin-preview/
+
+Sitemap: https://aleksvo1.github.io/Medar/sitemap.xml
