@@ -86,3 +86,8 @@
 @media (min-width: 640px){.sm\:space-y-6 > :not([hidden]) ~ :not([hidden]){margin-top:1.5rem}}
 @media (min-width: 1024px){.lg\:gap-8{gap:2rem}}
 @media (min-width: 1024px){.lg\:space-y-12 > :not([hidden]) ~ :not([hidden]){margin-top:3rem}}
+[data-dd-wrap="up-branch"] button .truncate { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  [data-dd-wrap="up-branch"] [data-dd-menu],
+  [data-dd-wrap="up-branch"] input { min-width: 0; }
+}
