@@ -7,6 +7,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='12' fill='%23C87A14'/%3E%3Cpath d='M12 4.5L18.5 8.2V15.8L12 19.5L5.5 15.8V8.2L12 4.5Z' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%23FFFFFF'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./tailwind.css" />
+  <link rel="stylesheet" href="./blog/blog-editor.css" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script src="./shared-data.js"></script>
   <style>
@@ -18,6 +19,11 @@
       background: #F7F6F3;
       color: #18181B;
     }
+    #atab-blog:focus-visible { outline:2px solid #C87A14; outline-offset:-2px; }
+    #atab-blog { flex-shrink:0; min-height:44px; }
+    #apanel-blog { min-width:0; }
+    #atab-blog[hidden], #apanel-blog[hidden], #admin-workspace-title[hidden], #stage-a-kpis[hidden], #admin-q[hidden] { display:none; }
+    @media (min-width:1024px) { #admin-workspace-header[data-blog-active] { display:none; } }
     .tabular { font-variant-numeric: tabular-nums; }
     .admin-card { background: #FFFFFF; border: 1px solid #E8E4DC; }
     .btn-amber { background: #C87A14; color: #FFFFFF; transition: background-color 0.2s ease, transform 0.14s ease; }
@@ -143,6 +149,7 @@
             <button id="atab-pos" onclick="switchAdminTab('pos')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Швидка каса Одеса</button>
             <button id="atab-ord" onclick="switchAdminTab('ord')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Замовлення та журнал</button>
             <button id="atab-pay" onclick="switchAdminTab('pay')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Оплати, Доставка і Фіди</button>
+            <button id="atab-blog" type="button" aria-controls="apanel-blog" aria-pressed="false" onclick="switchAdminTab('blog')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition" hidden>Блог</button>
           </nav>
         </div>
       </div>
@@ -164,8 +171,8 @@
 
     <!-- Main Workspace -->
     <div class="flex-1 min-w-0 flex flex-col">
-      <header class="bg-white border-b border-[#E8E4DC] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <header id="admin-workspace-header" class="bg-white border-b border-[#E8E4DC] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div id="admin-workspace-title">
           <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-[#18181B]">Товари, складські залишки та замовлення</h1>
           <div id="admin-sub-count" class="text-xs text-[#71717A]">Жива синхронізація з сайтом, Новою Поштою, Укрпоштою та Prom YML</div>
         </div>
@@ -216,6 +223,70 @@
         </div>
 
         <!-- PANEL 1 & 2: INVENTORY / BOM + PINNED QUICK-POS DOCK -->
+        <div id="apanel-blog" hidden>
+<section id="medar-blog" lang="uk" aria-labelledby="mb-heading">
+  <div class="mb-line mb-top">
+    <div>
+      <h2 id="mb-heading">Блог</h2>
+      <p class="mb-help">Чернетки зберігаються тільки в цьому браузері. На сайті їх не видно.</p>
+    </div>
+    <button id="mb-new" type="button">+ Додати статтю</button>
+  </div>
+  <div class="mb-grid">
+    <aside class="admin-card mb-card mb-drafts">
+      <div class="mb-line"><h3>Чернетки</h3><span class="mb-pill" id="mb-count">0</span></div>
+      <p class="mb-help" id="mb-empty">Немає збережених статей</p>
+      <ul id="mb-list" aria-label="Збережені чернетки"></ul>
+    </aside>
+    <form class="admin-card mb-card" id="mb-editor" autocomplete="off" novalidate>
+      <div class="mb-line">
+        <h3 id="mb-edit-heading">Нова стаття</h3>
+        <span class="mb-pill" id="mb-state">Чернетка</span>
+      </div>
+      <div class="mb-field">
+        <label for="mb-title">Заголовок</label>
+        <input id="mb-title" name="title" type="text" maxlength="160" required>
+      </div>
+      <div class="mb-pair">
+        <div class="mb-field">
+          <label for="mb-category">Тема</label>
+          <select id="mb-category" name="category">
+            <option>Мед</option><option>Карпатські трави</option>
+          </select>
+        </div>
+        <div class="mb-field">
+          <label for="mb-image">Посилання на зображення</label>
+          <input id="mb-image" name="image" type="url" inputmode="url" placeholder="https://" maxlength="2048" spellcheck="false" autocapitalize="off">
+        </div>
+      </div>
+      <div class="mb-field">
+        <label for="mb-description">Короткий опис</label>
+        <textarea id="mb-description" name="description" rows="3" maxlength="600"></textarea>
+      </div>
+      <div class="mb-field">
+        <label for="mb-body">Текст статті</label>
+        <textarea id="mb-body" name="body" rows="9" maxlength="60000"></textarea>
+      </div>
+      <div class="mb-actions">
+        <button type="submit" class="btn-amber mb-primary" id="mb-save">Зберегти чернетку</button>
+        <button type="button" id="mb-preview">Переглянути статтю</button>
+        <button type="button" id="mb-export">Завантажити JSON</button>
+      </div>
+      <p class="mb-help" id="mb-message" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+  <dialog id="mb-reader" aria-labelledby="mb-article-title">
+    <div class="mb-back"><button id="mb-close" autofocus type="button">← До редактора</button><span class="mb-pill">Чернетка</span></div>
+    <article>
+      <div id="mb-article-category"></div>
+      <h2 id="mb-article-title"></h2>
+      <p id="mb-article-description"></p>
+      <div id="mb-cover"></div>
+      <div id="mb-article-body"></div>
+    </article>
+  </dialog>
+</section>
+        </div>
         <div id="apanel-inv" class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           <div class="xl:col-span-8 admin-card rounded-2xl overflow-hidden">
             <div class="px-4 py-3 border-b border-[#F0ECE6] flex flex-wrap items-center justify-between gap-2">
@@ -525,13 +596,21 @@
     }
 
     function switchAdminTab(t) {
+      if (t === 'blog' && adminUi.role !== 'owner') return;
       adminUi.tab = t;
       if (t === 'bom') adminUi.filter = 'bom';
       else if (t === 'inv' && adminUi.filter === 'bom') adminUi.filter = 'all';
       renderAdmin();
     }
     function setAdminFilter(f) { adminUi.filter = f; renderAdmin(); }
-    function setAdminRole(r) { adminUi.role = r; renderAdmin(); }
+    function setAdminRole(r) {
+      adminUi.role = r;
+      if (r !== 'owner' && adminUi.tab === 'blog') {
+        switchAdminTab('inv');
+        return;
+      }
+      renderAdmin();
+    }
     function setPosMethod(m) { if (!['Готівка', 'Термінал', 'Переказ IBAN'].includes(m)) return; adminUi.posMethod = m; renderAdmin(); }
     function toggleEnv() { adminUi.env = adminUi.env === 'SANDBOX' ? 'PROD' : 'SANDBOX'; document.getElementById('env-btn').textContent = adminUi.env; }
     function openAddModal() {
@@ -721,10 +800,23 @@
 
     function renderAdmin() {
       const own = adminUi.role === 'owner';
+      const showBlog = adminUi.tab === 'blog' && own;
+      const blogTab = document.getElementById('atab-blog');
+      blogTab.hidden = !own;
+      blogTab.setAttribute('aria-pressed', String(showBlog));
+      document.getElementById('apanel-blog').hidden = !showBlog;
+      document.getElementById('admin-workspace-header').toggleAttribute('data-blog-active', showBlog);
+      document.getElementById('admin-workspace-title').hidden = showBlog;
+      document.getElementById('admin-q').hidden = showBlog;
+      document.getElementById('stage-a-kpis').hidden = showBlog;
+      if (!showBlog) {
+        const reader = document.getElementById('mb-reader');
+        if (reader.open) reader.close();
+      }
       ['role-owner', 'role-owner-m'].forEach(id => { const el = document.getElementById(id); if (el) el.style.cssText = own ? 'background:#18181B;color:#FFF;' : 'color:#52525B;'; });
       ['role-seller', 'role-seller-m'].forEach(id => { const el = document.getElementById(id); if (el) el.style.cssText = !own ? 'background:#18181B;color:#FFF;' : 'color:#52525B;'; });
-      document.getElementById('btn-add-prod').classList.toggle('hidden', !own);
-      document.getElementById('btn-logo-modal')?.classList.toggle('hidden', !own);
+      document.getElementById('btn-add-prod').classList.toggle('hidden', !own || showBlog);
+      document.getElementById('btn-logo-modal')?.classList.toggle('hidden', !own || showBlog);
       document.getElementById('rbac-note').classList.toggle('hidden', own);
       document.querySelectorAll('.owner-col').forEach(el => el.classList.toggle('hidden', !own));
       document.getElementById('pay-lock').classList.toggle('hidden', own);
@@ -749,7 +841,7 @@
       document.getElementById('apanel-ord').classList.toggle('hidden', adminUi.tab !== 'ord');
       document.getElementById('apanel-pay').classList.toggle('hidden', adminUi.tab !== 'pay');
 
-      ['inv', 'bom', 'pos', 'ord', 'pay'].forEach(t => {
+      ['inv', 'bom', 'pos', 'ord', 'pay', 'blog'].forEach(t => {
         const btn = document.getElementById('atab-' + t);
         if (btn) btn.style.cssText = t === adminUi.tab ? 'background:#FEF3C7;color:#92400E;' : 'background:transparent;color:#52525B;';
       });
@@ -901,5 +993,6 @@
     renderAdmin();
   </script>
   <script src="./admin-preview/integrated.js" defer></script>
+  <script src="./blog/blog-editor.js" defer></script>
 </body>
 </html>

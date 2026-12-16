@@ -78,6 +78,7 @@
     }
 
     .nav-link-active { color: #111113 !important; background: rgba(17, 17, 19, 0.06); }
+    @media (min-width: 768px) and (max-width: 1023px) { .blog-nav-links .nav-link { padding-inline: 8px; white-space: nowrap; } }
 
     .btn-ink {
       background: #111113;
@@ -147,12 +148,13 @@
       </a>
 
       <!-- Centered Desktop Navigation -->
-      <div class="hidden md:flex items-center gap-1.5 text-[13px] font-semibold text-[#52525B]">
+      <div class="blog-nav-links hidden md:flex items-center gap-1.5 text-[13px] font-semibold text-[#52525B]">
         <a href="#/" data-nav="home" class="nav-link px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Головна</a>
         <a href="#/catalog" data-nav="catalog" class="nav-link px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Каталог</a>
         <a href="#/catalog?cat=gifts" data-nav="gifts" class="nav-link px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Бокси −10%</a>
         <a href="#/catalog?cat=apitherapy" data-nav="apitherapy" class="nav-link px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Апітерапія</a>
         <a href="#/contacts" data-nav="contacts" class="nav-link px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Контакти</a>
+        <a href="./blog/" class="nav-link px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Блог</a>
       </div>
 
       <!-- Right Controls: Live Search Modal + Cart Page Link + Mobile Menu -->
@@ -180,6 +182,7 @@
       <a href="#/catalog?cat=gifts" onclick="closeMobileNav()" class="block px-4 py-2.5 rounded-2xl hover:bg-black/5">Подарункові бокси −10%</a>
       <a href="#/catalog?cat=apitherapy" onclick="closeMobileNav()" class="block px-4 py-2.5 rounded-2xl hover:bg-black/5">Апітерапія</a>
       <a href="#/contacts" onclick="closeMobileNav()" class="block px-4 py-2.5 rounded-2xl hover:bg-black/5">Контакти та крамничка в Одесі</a>
+      <a href="./blog/" onclick="closeMobileNav()" class="block px-4 py-2.5 rounded-2xl hover:bg-black/5">Блог</a>
       <a href="#/checkout" onclick="closeMobileNav()" class="block px-4 py-2.5 rounded-2xl bg-[#111113] text-white text-center mt-2">Оформлення замовлення</a>
     </div>
   </div>

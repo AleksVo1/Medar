@@ -1,0 +1,59 @@
+#medar-blog{color-scheme:only light;min-width:0;color:#18181b;font:14px/1.5 "SF Pro Display",Inter,"Segoe UI Variable",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;container:mb / inline-size}
+#medar-blog *,#medar-blog *::before,#medar-blog *::after{box-sizing:border-box}
+#medar-blog :is(p,h2,h3,ul){margin:0}
+#medar-blog h2{font-weight:800;font-size:22px;letter-spacing:-.03em;line-height:1.18}
+#medar-blog h3{font-weight:750;font-size:16px;letter-spacing:-.02em}
+#medar-blog .mb-help{color:#52525b;font-size:13px;margin-top:6px;overflow-wrap:anywhere}
+#medar-blog .mb-help:empty{display:none}
+#medar-blog .mb-line,#medar-blog .mb-actions,#medar-blog .mb-back{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#medar-blog .mb-top{margin-bottom:18px}
+#medar-blog .mb-grid,#medar-blog .mb-pair{display:grid;gap:16px;align-items:start}
+#medar-blog .mb-grid{grid-template-columns:minmax(210px,27%) minmax(0,1fr)}
+#medar-blog .mb-pair{grid-template-columns:minmax(155px,35%) minmax(0,1fr)}
+#medar-blog .mb-card{min-width:0;background:#fff;border:1px solid #e8e4dc;border-radius:16px;padding:20px}
+#medar-blog .mb-pill{background:#fef3c7;color:#92400e;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px}
+#medar-blog :is(button,input,textarea,select){color:#18181b;font:inherit;line-height:1.45;border:1px solid #e4e4e7;border-radius:12px;background:#fff;min-height:44px;padding:10px 12px;max-width:100%}
+#medar-blog button{font-size:13px;font-weight:650;cursor:pointer}
+#medar-blog button:hover{background:#faf9f6}
+#medar-blog button.mb-primary{background:#c87a14;border-color:#c87a14;color:#18181b}
+#medar-blog button.mb-primary:hover{background:#c87a14;border-color:#b06a0f;text-decoration:underline;text-underline-offset:2px}
+#medar-blog :is(input,textarea,select){display:block;width:100%;font-size:16px;background:#faf9f6}
+#medar-blog textarea{resize:vertical}
+#medar-blog :focus-visible{outline:2px solid #c87a14;outline-offset:2px}
+#medar-blog .mb-field{display:grid;min-width:0;margin-top:16px;gap:5px}
+#medar-blog label{font-size:13px;font-weight:650;color:#52525b}
+#medar-blog .mb-actions{justify-content:flex-start;margin-top:20px}
+#medar-blog #mb-list{margin-top:12px;list-style:none;padding:0;display:grid;gap:8px;max-height:70vh;overflow:auto}
+#medar-blog #mb-list:empty{display:none}
+#medar-blog #mb-list button{display:grid;gap:4px;overflow-wrap:anywhere;text-align:left;width:100%;border-color:#e8e4dc}
+#medar-blog #mb-list button[aria-current="true"]{border-color:#f59e0b;background:#fef3c7}
+#medar-blog #mb-list time{font-weight:450;font-size:12px;color:#71717a}
+#medar-blog #mb-message{margin-top:12px;color:#047857}
+#medar-blog #mb-message[data-error="true"]{color:#b91c1c}
+#medar-blog [aria-invalid="true"]{border-color:#b91c1c}
+#medar-blog #mb-reader{color-scheme:only light;margin:auto;padding:0;width:min(900px,96vw);max-width:100vw;max-height:92dvh;border:1px solid #e8e4dc;border-radius:20px;background:#fff;color:#18181b;overscroll-behavior:contain;overflow-y:auto}
+#medar-blog #mb-reader::backdrop{background:rgb(24 24 27 / .42)}
+#medar-blog .mb-back{position:sticky;top:0;padding:12px 20px;background:#fff;border-bottom:1px solid #e8e4dc}
+#medar-blog article{max-width:750px;margin:auto;padding:clamp(20px,4vw,50px);overflow-wrap:anywhere}
+#medar-blog #mb-article-category{font-weight:700;color:#92400e;margin-bottom:10px}
+#medar-blog #mb-article-title{font-size:clamp(26px,4vw,42px);letter-spacing:-.04em}
+#medar-blog #mb-article-description{font-size:18px;line-height:1.55;color:#52525b;margin:18px 0;white-space:pre-wrap}
+#medar-blog #mb-cover img{display:block;border-radius:16px;max-height:48dvh;object-fit:contain;width:100%;background:#faf9f6}
+#medar-blog #mb-article-body{font-size:17px;line-height:1.75;margin:22px 0;white-space:pre-wrap}
+@container mb (max-width:750px){
+  #medar-blog .mb-grid{grid-template-columns:1fr}
+  #medar-blog .mb-drafts{order:2}
+  #medar-blog .mb-card{padding:16px}
+  #medar-blog .mb-pair{grid-template-columns:minmax(0,1fr);gap:0}
+  #medar-blog #mb-list{max-height:none}
+}
+@container mb (max-width:410px){
+  #medar-blog .mb-actions button{width:100%}
+  #medar-blog .mb-back{padding:10px 12px}
+}
+#medar-blog #mb-export{background:transparent;color:#92400e;border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+#medar-blog #mb-reader article{max-width:920px;color:#18181b}
+#medar-blog #mb-article-body{max-width:66ch;margin-inline:auto}
+#medar-blog #mb-cover img{aspect-ratio:2.05;object-fit:contain}
+#medar-blog #mb-category{appearance:none;padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,#52525b 50%),linear-gradient(135deg,#52525b 50%,transparent 50%);background-repeat:no-repeat;background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px}
+@media (forced-colors:active){#medar-blog #mb-category{appearance:auto;background-image:none}}
