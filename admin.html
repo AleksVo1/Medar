@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>МЕДАР Admin — Склад, Замовлення та Каса Одеса (Закритий доступ)</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='12' fill='%23C87A14'/%3E%3Cpath d='M12 4.5L18.5 8.2V15.8L12 19.5L5.5 15.8V8.2L12 4.5Z' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script src="./shared-data.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'SF Pro Display', 'Inter', 'Segoe UI Variable', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+      background: #F7F6F3;
+      color: #18181B;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .admin-card { background: #FFFFFF; border: 1px solid #E8E4DC; }
+    .btn-amber { background: #C87A14; color: #FFFFFF; transition: background-color 0.2s ease, transform 0.14s ease; }
+    .btn-amber:hover { background: #B06A0F; }
+    .btn-amber:active { transform: scale(0.98); }
+
+    .toggle-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 28px;
+      height: 16px;
+      border-radius: 9999px;
+      transition: background-color 0.2s ease;
+      flex-shrink: 0;
+    }
+    .toggle-pill::after {
+      content: '';
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+      transition: transform 0.2s ease;
+      left: 2px;
+    }
+    .toggle-on { background: #C87A14; }
+    .toggle-on::after { transform: translateX(12px); }
+    .toggle-off { background: #D4D4D8; }
+    .toggle-blocked { background: #FCA5A5; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+
+  <!-- TOAST -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <section class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Sticky Left Sidebar (Faithful to Approved Admin UI) -->
+    <aside class="w-full lg:w-60 lg:sticky lg:top-0 lg:h-screen bg-white border-b lg:border-b-0 lg:border-r border-[#E8E4DC] flex flex-col justify-between shrink-0">
+      <div>
+        <div class="px-5 py-4 border-b border-[#F0ECE6] flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-[#FEF3C7] border border-[#F59E0B]/30 flex items-center justify-center">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3L19.5 7.3V15.9L12 20.2L4.5 15.9V7.3L12 3Z" stroke="#B45309" stroke-width="2"/><circle cx="12" cy="11.6" r="2.6" fill="#C87A14"/></svg>
+            </span>
+            <div>
+              <div class="text-sm font-extrabold tracking-wide text-[#18181B]">МЕДАР <span class="text-[#C87A14]">Admin</span></div>
+              <div class="text-[10px] font-semibold text-[#71717A]">Окремий захищений вхід</div>
+            </div>
+          </div>
+          <a href="./index.html" target="_blank" class="lg:hidden px-3 py-1.5 rounded-lg border border-[#E4E4E7] text-xs font-semibold">Вітрина ↗</a>
+        </div>
+
+        <div class="p-3">
+          <div class="hidden lg:block px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Керування</div>
+          <nav class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar">
+            <button id="atab-inv" onclick="switchAdminTab('inv')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Товари та залишки</button>
+            <button id="atab-bom" onclick="switchAdminTab('bom')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Композитні набори (BOM)</button>
+            <button id="atab-pos" onclick="switchAdminTab('pos')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Швидка каса Одеса</button>
+            <button id="atab-ord" onclick="switchAdminTab('ord')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Замовлення та журнал</button>
+            <button id="atab-pay" onclick="switchAdminTab('pay')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Оплати, Доставка і Фіди</button>
+          </nav>
+        </div>
+      </div>
+
+      <!-- Bottom RBAC Switcher + Open Storefront in New Tab -->
+      <div class="hidden lg:block p-4 border-t border-[#F0ECE6] space-y-3">
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-semibold text-[#71717A]">Роль доступу (RBAC)</div>
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F4F3EF]">
+            <button id="role-owner" onclick="setAdminRole('owner')" class="py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Власник</button>
+            <button id="role-seller" onclick="setAdminRole('seller')" class="py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Продавець</button>
+          </div>
+        </div>
+        <a href="./index.html" target="_blank" class="block text-center w-full py-2.5 rounded-xl border border-[#E4E4E7] hover:bg-[#F7F6F3] text-xs font-semibold text-[#18181B] transition">
+          Відкрити вітрину клієнта ↗
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-white border-b border-[#E8E4DC] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-[#18181B]">Товари, складські залишки та замовлення</h1>
+          <div id="admin-sub-count" class="text-xs text-[#71717A]">Жива синхронізація з сайтом, Новою Поштою, Укрпоштою та Prom YML</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="admin-q" oninput="renderAdmin()" type="text" placeholder="Пошук за назвою або SKU..."
+            class="text-xs rounded-xl px-3.5 py-2 border border-[#E4E4E7] bg-[#FAF9F6] w-48 sm:w-56 focus:outline-none focus:border-[#C87A14]" />
+          <div class="lg:hidden inline-flex rounded-xl p-0.5 bg-[#F4F3EF] text-xs">
+            <button id="role-owner-m" onclick="setAdminRole('owner')" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Власник</button>
+            <button id="role-seller-m" onclick="setAdminRole('seller')" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Продавець</button>
+          </div>
+          <button id="btn-add-prod" onclick="openAddModal()" class="btn-amber px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">+ Додати товар</button>
+        </div>
+      </header>
+
+      <div class="p-4 sm:p-6 space-y-5 flex-1">
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <div class="admin-card rounded-2xl p-4 flex items-end justify-between gap-2">
+            <div>
+              <div class="text-xs text-[#71717A]">Виторг сьогодні</div>
+              <div id="kpi-rev" class="text-2xl font-extrabold mt-1 tabular">0 ₴</div>
+              <div class="text-xs text-[#047857] font-semibold mt-1">Онлайн + Каса Одеса</div>
+            </div>
+            <svg width="56" height="28" viewBox="0 0 56 28" fill="none" class="shrink-0 mb-1">
+              <path d="M2 24L14 17L24 20L38 9L46 12L54 4" stroke="#C87A14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="admin-card rounded-2xl p-4">
+            <div class="text-xs text-[#71717A]">Замовлення</div>
+            <div id="kpi-ord" class="text-2xl font-extrabold mt-1 tabular">0</div>
+            <div class="text-xs text-[#71717A] mt-1">НП • Укрпошта • Каса</div>
+          </div>
+          <div class="admin-card rounded-2xl p-4">
+            <div class="text-xs text-[#71717A]">Критичні залишки (&lt; 5)</div>
+            <div id="kpi-low" class="text-2xl font-extrabold mt-1 tabular text-[#DC2626]">0</div>
+            <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#B91C1C] mt-1">Потрібно поповнити</span>
+          </div>
+          <div class="admin-card rounded-2xl p-4">
+            <div class="text-xs text-[#71717A]">Prom YML / Google Safe</div>
+            <div id="kpi-feed" class="text-sm font-bold mt-1.5 text-[#18181B]">Google Safe: 8</div>
+            <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] mt-1.5">Синхронізовано</span>
+          </div>
+        </div>
+
+        <div id="rbac-note" class="hidden text-xs px-4 py-2.5 rounded-xl bg-[#FEF3C7] text-[#92400E] font-medium border border-[#F59E0B]/30">
+          Режим «Продавець (Одеса)»: маржа, повернення (Refund) та ключі еквайрингу приховані.
+        </div>
+
+        <!-- PANEL 1 & 2: INVENTORY / BOM + PINNED QUICK-POS DOCK -->
+        <div id="apanel-inv" class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+          <div class="xl:col-span-8 admin-card rounded-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-[#F0ECE6] flex flex-wrap items-center justify-between gap-2">
+              <div id="admin-filter-pills" class="flex flex-wrap gap-1.5 text-xs"></div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-[#FAF9F6] border-b border-[#E8E4DC] text-[#71717A]">
+                    <th class="py-3 px-4 font-semibold">Товар / SKU</th>
+                    <th class="py-3 px-3 font-semibold">Ціна</th>
+                    <th class="py-3 px-3 font-semibold">Залишок</th>
+                    <th class="py-3 px-3 font-semibold owner-col">Маржа</th>
+                    <th class="py-3 px-3 font-semibold">Канали продажів</th>
+                    <th class="py-3 px-4 font-semibold text-right">Прихід</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-inv-body" class="divide-y divide-[#F0ECE6]"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Pinned Right Quick-POS Dock -->
+          <div class="xl:col-span-4 admin-card rounded-2xl p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#18181B]">Швидка каса — Одеса</h3>
+                <div class="text-xs text-[#047857] font-semibold mt-0.5 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
+                  <span>Онлайн (Checkbox ПРРО)</span>
+                </div>
+              </div>
+              <button onclick="adminUi.posCart=[];renderAdmin()" class="text-xs text-[#B45309] hover:underline font-semibold cursor-pointer">Очистити</button>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-semibold text-[#71717A]">Швидке списання за 2 кліки</div>
+              <div id="pos-quick-dock" class="space-y-1.5"></div>
+            </div>
+
+            <div id="pos-dock-list" class="space-y-1.5 pt-2 border-t border-[#F0ECE6] text-xs"></div>
+
+            <div class="space-y-2.5 pt-2 border-t border-[#F0ECE6]">
+              <div class="grid grid-cols-2 gap-1.5 text-xs">
+                <button onclick="setPosMethod('Готівка')" data-pm="Готівка" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">Готівка</button>
+                <button onclick="setPosMethod('Термінал')" data-pm="Термінал" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">Картка (Термінал)</button>
+                <button onclick="setPosMethod('LiqPay QR')" data-pm="LiqPay QR" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">LiqPay QR</button>
+                <button onclick="setPosMethod('Дегустація')" data-pm="Дегустація" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">Дегустація</button>
+              </div>
+              <label class="flex items-center gap-2 text-xs text-[#52525B] cursor-pointer">
+                <input id="pos-prro" type="checkbox" checked class="accent-[#C87A14]" />
+                <span>Фіскалізувати (Checkbox ПРРО)</span>
+              </label>
+              <div class="flex justify-between items-baseline pt-1">
+                <span class="text-sm font-bold text-[#52525B]">Разом:</span>
+                <span id="pos-dock-sum" class="text-xl font-extrabold tabular text-[#18181B]">0 ₴</span>
+              </div>
+              <button onclick="submitPos()" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer">Провести та видати чек</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 3: FULLSCREEN POS -->
+        <div id="apanel-pos" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-8 admin-card rounded-2xl p-5">
+            <h3 class="text-sm font-extrabold mb-3">Усі позиції для каси — Бутік Одеса</h3>
+            <div id="pos-full-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+          </div>
+          <div class="lg:col-span-4 admin-card rounded-2xl p-5 space-y-4 h-fit">
+            <div class="flex justify-between items-center"><h3 class="text-sm font-extrabold">Поточний чек</h3><button onclick="adminUi.posCart=[];renderAdmin()" class="text-xs text-[#B45309] underline cursor-pointer">Очистити</button></div>
+            <div id="pos-full-list" class="space-y-2 text-xs min-h-[70px]"></div>
+            <div class="flex justify-between text-lg font-extrabold pt-2 border-t border-[#F0ECE6] tabular"><span>Разом:</span><span id="pos-full-sum">0 ₴</span></div>
+            <button onclick="submitPos()" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer">Провести та списати</button>
+          </div>
+        </div>
+
+        <!-- PANEL 4: ORDERS & STOCK MOVEMENTS -->
+        <div id="apanel-ord" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-8 admin-card rounded-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-[#F0ECE6] text-sm font-extrabold">Замовлення (Сайт: НП / Укрпошта + Каса Одеса)</div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-[#FAF9F6] border-b border-[#E8E4DC] text-[#71717A]">
+                    <th class="py-2.5 px-3">№ / Канал</th>
+                    <th class="py-2.5 px-3">Клієнт і Доставка</th>
+                    <th class="py-2.5 px-3">Склад</th>
+                    <th class="py-2.5 px-3">Оплата</th>
+                    <th class="py-2.5 px-3 text-right">Дія</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-ord-body" class="divide-y divide-[#F0ECE6]"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="lg:col-span-4 admin-card rounded-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-[#F0ECE6] text-sm font-extrabold">Журнал складу (stock_movements)</div>
+            <div id="admin-log-body" class="divide-y divide-[#F0ECE6] max-h-[440px] overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+
+        <!-- PANEL 5: PAYMENTS, DELIVERY & FEEDS -->
+        <div id="apanel-pay" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5">
+            <div id="pay-lock" class="hidden admin-card rounded-2xl p-6 text-center space-y-2">
+              <div class="text-sm font-bold text-[#DC2626]">403 Forbidden — Тільки для Власника</div>
+              <p class="text-xs text-[#71717A]">Продавець не має доступу до API-ключів LiqPay, еквайрингу, Нової Пошти та Укрпошти.</p>
+            </div>
+            <div id="pay-box" class="admin-card rounded-2xl p-5 space-y-3 text-xs">
+              <div class="flex justify-between items-center"><h3 class="text-sm font-extrabold">Оплати, Доставка та ПРРО</h3><button id="env-btn" onclick="toggleEnv()" class="px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] font-bold cursor-pointer">SANDBOX</button></div>
+              <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">LiqPay (ПриватБанк)</div><div class="text-[#71717A]">Приват24 / QR / Callback підпис</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
+              <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">Картка онлайн (Visa / MC / Apple Pay)</div><div class="text-[#71717A]">3D-Secure • 0% комісії покупцю</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
+              <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">Нова Пошта API 2.0 + Укрпошта API</div><div class="text-[#71717A]">Авто-ТТН • Післяплата та Контроль оплати</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
+              <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">Checkbox ПРРО</div><div class="text-[#71717A]">Авточек LiqPay / Картка + Каса Одеса</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
+            </div>
+          </div>
+          <div class="lg:col-span-7 admin-card rounded-2xl p-5 space-y-3">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <h3 class="text-sm font-extrabold">Живий інспектор XML/YML-фідів</h3>
+              <div class="inline-flex rounded-lg p-0.5 bg-[#F4F3EF] text-xs">
+                <button id="fbtn-g" onclick="adminUi.feed='google';renderAdmin()" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer">Google Shopping</button>
+                <button id="fbtn-p" onclick="adminUi.feed='prom';renderAdmin()" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer">Prom.ua YML</button>
+              </div>
+            </div>
+            <div id="feed-note" class="text-xs px-3 py-2 rounded-xl bg-[#ECFDF5] text-[#047857]"></div>
+            <pre id="feed-xml" class="text-xs font-mono p-4 rounded-xl bg-[#141416] text-[#E4E4E7] overflow-x-auto max-h-[290px]"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADD PRODUCT MODAL -->
+  <div id="add-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeAddModal()">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-xs">
+      <div class="flex justify-between items-center"><h3 class="text-base font-extrabold">Новий товар</h3><button onclick="closeAddModal()" class="w-7 h-7 rounded-full bg-[#F5F5F7] cursor-pointer">✕</button></div>
+      <form onsubmit="createProduct(event)" class="space-y-3">
+        <input id="np-name" required type="text" placeholder="Назва товару (напр.: Мед липовий відбірний)" class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
+        <div class="grid grid-cols-2 gap-3">
+          <select id="np-cat" onchange="syncAddGoogle()" class="rounded-xl border border-[#E4E4E7] px-3 py-2.5 bg-white">
+            <option value="honey">Сортовий мед</option><option value="cream">Крем-мед</option><option value="nuts">Горіхи в меді</option><option value="gifts">Подарункові бокси</option><option value="apitherapy">Апітерапія</option><option value="extras">Декор та чай</option>
+          </select>
+          <input id="np-vol" required type="text" value="350 мл" class="rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <input id="np-price" required type="number" value="320" placeholder="Ціна" class="rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
+          <input id="np-cost" required type="number" value="170" placeholder="Закуп" class="rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
+          <input id="np-stock" required type="number" value="15" placeholder="Залишок" class="rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
+        </div>
+        <label class="flex items-center gap-2"><input id="np-g" type="checkbox" checked class="accent-[#C87A14]" /> Експортувати у Google Shopping</label>
+        <div id="np-gwarn" class="hidden px-3 py-2 rounded-xl bg-[#FEE2E2] text-[#B91C1C]">Для апітерапії Google Shopping автоматично вимкнено (захист домену).</div>
+        <button type="submit" class="btn-amber w-full py-3 rounded-xl font-bold cursor-pointer">Зберегти й опублікувати на вітрині</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let store = MedarStore.load();
+    const adminUi = {
+      tab: 'inv',
+      filter: 'all',
+      role: 'owner',
+      env: 'SANDBOX',
+      feed: 'google',
+      posCart: [{ prodId: 'honey-acacia', qty: 1 }],
+      posMethod: 'Термінал'
+    };
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === MedarStore.STORAGE_KEY) {
+        store = MedarStore.load();
+        renderAdmin();
+      }
+    });
+
+    const getP = id => MedarStore.getProduct(store, id);
+    const getStock = (p, vi = 0) => MedarStore.getStock(store, p, vi);
+    function persist() { MedarStore.save(store); }
+
+    function toast(msg, type = 'ok') {
+      const c = document.getElementById('toast-container'), el = document.createElement('div');
+      el.className = 'px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold text-white pointer-events-auto';
+      el.style.background = type === 'warn' ? '#B91C1C' : '#18181B';
+      el.textContent = msg; c.appendChild(el); setTimeout(() => el.remove(), 3200);
+    }
+
+    function switchAdminTab(t) {
+      adminUi.tab = t;
+      if (t === 'bom') adminUi.filter = 'bom';
+      else if (t === 'inv' && adminUi.filter === 'bom') adminUi.filter = 'all';
+      renderAdmin();
+    }
+    function setAdminFilter(f) { adminUi.filter = f; renderAdmin(); }
+    function setAdminRole(r) { adminUi.role = r; renderAdmin(); }
+    function setPosMethod(m) { adminUi.posMethod = m; renderAdmin(); }
+    function toggleEnv() { adminUi.env = adminUi.env === 'SANDBOX' ? 'PROD' : 'SANDBOX'; document.getElementById('env-btn').textContent = adminUi.env; }
+    function openAddModal() { document.getElementById('add-modal').classList.remove('hidden'); }
+    function closeAddModal() { document.getElementById('add-modal').classList.add('hidden'); }
+    function syncAddGoogle() {
+      const a = document.getElementById('np-cat').value === 'apitherapy';
+      const g = document.getElementById('np-g');
+      g.checked = !a; g.disabled = a;
+      document.getElementById('np-gwarn').classList.toggle('hidden', !a);
+    }
+
+    function createProduct(e) {
+      e.preventDefault();
+      const cat = document.getElementById('np-cat').value;
+      const catMap = { honey: 'Сортовий мед', cream: 'Крем-мед', nuts: 'Горіхи в меді', gifts: 'Подарункові бокси', apitherapy: 'Апітерапія', extras: 'Декор та чай' };
+      store.products.unshift({
+        id: 'n-' + Date.now(), sku: 'MDR-' + (100 + store.products.length),
+        name: document.getElementById('np-name').value, cat, catName: catMap[cat] || cat,
+        img: './assets/prod_acacia.webp', gallery: ['./assets/prod_acacia.webp'], blend: true, bestseller: false,
+        origin: 'Перевірена пасіка-партнер', harvest: 'Сезон 2026', consistency: 'liquid', consistencyLabel: 'Натуральний',
+        sub: 'Нова партія 2026', badge: 'Новинка', rating: 5.0, reviewsCount: 1,
+        taste: { sweet: 65, rich: 65, texture: 'Натуральний' }, pairings: ['До чаю'],
+        composition: '100% натуральний продукт.', storage: 'При +5..+20°C', desc: 'Додано в адмін-панелі.', reviews: [],
+        isBom: false, ch: { site: true, prom: true, google: cat === 'apitherapy' ? false : document.getElementById('np-g').checked },
+        variants: [{ label: document.getElementById('np-vol').value, volKey: '350', price: Number(document.getElementById('np-price').value), cost: Number(document.getElementById('np-cost').value), stock: Number(document.getElementById('np-stock').value) }]
+      });
+      persist(); closeAddModal(); e.target.reset(); renderAdmin();
+      toast('Товар збережено — вже доступний на вітрині!', 'ok');
+    }
+
+    function renderAdmin() {
+      const own = adminUi.role === 'owner';
+      ['role-owner', 'role-owner-m'].forEach(id => { const el = document.getElementById(id); if (el) el.style.cssText = own ? 'background:#18181B;color:#FFF;' : 'color:#52525B;'; });
+      ['role-seller', 'role-seller-m'].forEach(id => { const el = document.getElementById(id); if (el) el.style.cssText = !own ? 'background:#18181B;color:#FFF;' : 'color:#52525B;'; });
+      document.getElementById('btn-add-prod').classList.toggle('hidden', !own);
+      document.getElementById('rbac-note').classList.toggle('hidden', own);
+      document.querySelectorAll('.owner-col').forEach(el => el.classList.toggle('hidden', !own));
+      document.getElementById('pay-lock').classList.toggle('hidden', own);
+      document.getElementById('pay-box').classList.toggle('hidden', !own);
+
+      const showInv = adminUi.tab === 'inv' || adminUi.tab === 'bom';
+      document.getElementById('apanel-inv').classList.toggle('hidden', !showInv);
+      document.getElementById('apanel-pos').classList.toggle('hidden', adminUi.tab !== 'pos');
+      document.getElementById('apanel-ord').classList.toggle('hidden', adminUi.tab !== 'ord');
+      document.getElementById('apanel-pay').classList.toggle('hidden', adminUi.tab !== 'pay');
+
+      ['inv', 'bom', 'pos', 'ord', 'pay'].forEach(t => {
+        const btn = document.getElementById('atab-' + t);
+        if (btn) btn.style.cssText = t === adminUi.tab ? 'background:#FEF3C7;color:#92400E;' : 'background:transparent;color:#52525B;';
+      });
+
+      const rev = store.orders.filter(o => o.paySt !== 'Повернено').reduce((s, o) => s + o.total, 0);
+      let low = 0, gCnt = 0;
+      store.products.forEach(p => { if (p.ch.google) gCnt++; p.variants.forEach((v, i) => { if (getStock(p, i) < 5) low++; }); });
+      document.getElementById('kpi-rev').textContent = `${rev.toLocaleString('uk-UA')} ₴`;
+      document.getElementById('kpi-ord').textContent = `${store.orders.length} зам.`;
+      document.getElementById('kpi-low').textContent = `${low} позиції`;
+      document.getElementById('kpi-feed').textContent = `Google Safe: ${gCnt} з ${store.products.length}`;
+      document.getElementById('admin-sub-count').textContent = `${store.products.length} активних SKU в базі • Жива синхронізація з вітриною, НП, Укрпоштою та Prom YML`;
+
+      const fDefs = [
+        { id: 'all', l: `Усі товари (${store.products.length})` },
+        { id: 'low', l: `Критичні (${low})` },
+        { id: 'bom', l: 'BOM-набори' },
+        { id: 'apitherapy', l: 'Апітерапія (Google ✕)' }
+      ];
+      document.getElementById('admin-filter-pills').innerHTML = fDefs.map(fd => `
+        <button onclick="setAdminFilter('${fd.id}')" class="px-3 py-1.5 rounded-lg font-semibold cursor-pointer transition ${adminUi.filter === fd.id ? 'bg-[#18181B] text-white' : 'bg-[#F4F3EF] text-[#52525B] hover:bg-[#EAE8E2]'}">${fd.l}</button>
+      `).join('');
+
+      const q = (document.getElementById('admin-q')?.value || '').trim().toLowerCase();
+      const f = adminUi.filter;
+      const rows = store.products.filter(p => (!q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)) && (f === 'all' || (f === 'bom' && p.isBom) || (f === 'apitherapy' && p.cat === 'apitherapy') || (f === 'low' && p.variants.some((v, i) => getStock(p, i) < 5))));
+
+      document.getElementById('admin-inv-body').innerHTML = rows.map(p => {
+        const v = p.variants[0], qty = getStock(p, 0), m = Math.round((v.price - v.cost) / v.price * 100);
+        return `<tr class="hover:bg-[#FAF9F6]">
+          <td class="py-3 px-4">
+            <div class="flex items-center gap-3">
+              <img src="${p.img}" alt="" class="w-10 h-10 rounded-xl bg-[#F5F5F7] object-contain p-1 shrink-0" />
+              <div>
+                <div class="font-bold text-[#18181B]">${p.name} ${p.isBom ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10px]">BOM</span>' : ''}</div>
+                <div class="text-[#71717A] font-mono text-[11px]">${p.sku} • ${v.label}</div>
+              </div>
+            </div>
+          </td>
+          <td class="py-3 px-3 font-bold tabular">${v.price} ₴</td>
+          <td class="py-3 px-3">
+            ${p.isBom
+              ? `<span class="px-2.5 py-1 rounded-full font-bold text-[11px] ${qty < 5 ? 'bg-[#FEE2E2] text-[#B91C1C]' : 'bg-[#ECFDF5] text-[#047857]'}">Авто: ${qty} шт</span>`
+              : `<div class="space-y-1">
+                  <div class="inline-flex items-center gap-1.5 border border-[#E4E4E7] rounded-lg px-1.5 py-0.5 bg-white">
+                    <button onclick="adj('${p.id}',-1)" class="w-5 h-5 font-bold text-[#52525B] cursor-pointer">−</button>
+                    <span class="w-6 text-center font-bold tabular">${qty}</span>
+                    <button onclick="adj('${p.id}',1)" class="w-5 h-5 font-bold text-[#52525B] cursor-pointer">+</button>
+                  </div>
+                  <div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${qty < 5 ? 'bg-[#FEE2E2] text-[#B91C1C]' : 'bg-[#ECFDF5] text-[#047857]'}">${qty < 5 ? `Критично (${qty})` : 'В наявності'}</span></div>
+                </div>`}
+          </td>
+          <td class="py-3 px-3 tabular font-bold text-[#047857] ${own ? '' : 'hidden'}">${m}%</td>
+          <td class="py-3 px-3">
+            <div class="space-y-1.5 text-[11px]">
+              <button onclick="togCh('${p.id}','site')" class="flex items-center gap-1.5 cursor-pointer"><span class="toggle-pill ${p.ch.site ? 'toggle-on' : 'toggle-off'}"></span><span>Сайт</span></button>
+              <button onclick="togCh('${p.id}','prom')" class="flex items-center gap-1.5 cursor-pointer"><span class="toggle-pill ${p.ch.prom ? 'toggle-on' : 'toggle-off'}"></span><span>Prom</span></button>
+              <button onclick="togCh('${p.id}','google')" class="flex items-center gap-1.5 cursor-pointer"><span class="toggle-pill ${p.ch.google ? 'toggle-on' : (p.cat === 'apitherapy' ? 'toggle-blocked' : 'toggle-off')}"></span><span>Google</span></button>
+            </div>
+          </td>
+          <td class="py-3 px-4 text-right">${!p.isBom ? `<button onclick="adj('${p.id}',10)" class="px-2.5 py-1.5 rounded-lg border border-[#E4E4E7] bg-white hover:bg-[#FAF9F6] font-semibold cursor-pointer">+10</button>` : '—'}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('pos-quick-dock').innerHTML = store.products.slice(0, 4).map(p => {
+        const qty = getStock(p, 0);
+        return `<button ${qty === 0 ? 'disabled' : ''} onclick="addPos('${p.id}')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6] hover:border-[#C87A14] transition text-xs cursor-pointer disabled:opacity-40">
+          <span class="font-semibold text-[#18181B] truncate">${p.name}</span>
+          <span class="font-bold tabular shrink-0 ml-2">${p.variants[0].price} ₴</span>
+        </button>`;
+      }).join('');
+
+      document.getElementById('pos-full-grid').innerHTML = store.products.map(p => {
+        const qty = getStock(p, 0);
+        return `<button ${qty === 0 ? 'disabled' : ''} onclick="addPos('${p.id}')" class="text-left p-3 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6] hover:border-[#C87A14] transition cursor-pointer disabled:opacity-40 flex items-center gap-2.5">
+          <img src="${p.img}" alt="" class="w-10 h-10 object-contain rounded-lg bg-white p-1 shrink-0" />
+          <div class="min-w-0"><div class="text-xs font-bold truncate">${p.name}</div><div class="text-xs text-[#71717A] tabular"><strong>${p.variants[0].price} ₴</strong> • ${qty} шт</div></div>
+        </button>`;
+      }).join('');
+
+      document.querySelectorAll('.pm-btn').forEach(b => b.style.cssText = b.dataset.pm === adminUi.posMethod ? 'background:#18181B;color:#FFF;border-color:#18181B;' : 'background:#FFF;color:#52525B;border-color:#E4E4E7;');
+      let pt = 0;
+      const posListHtml = adminUi.posCart.length
+        ? adminUi.posCart.map(it => { const p = getP(it.prodId), s = adminUi.posMethod === 'Дегустація' ? 0 : p.variants[0].price * it.qty; pt += s; return `<div class="flex justify-between items-center px-2.5 py-2 rounded-lg bg-[#FAF9F6]"><span class="truncate pr-2">${p.name} × ${it.qty}</span><strong class="tabular shrink-0">${s} ₴</strong></div>`; }).join('')
+        : `<div class="py-3 text-center text-[#A1A1AA]">Натисніть позицію вище для чеку</div>`;
+      document.getElementById('pos-dock-list').innerHTML = posListHtml;
+      document.getElementById('pos-full-list').innerHTML = posListHtml;
+      document.getElementById('pos-dock-sum').textContent = `${pt} ₴`;
+      document.getElementById('pos-full-sum').textContent = `${pt} ₴`;
+
+      document.getElementById('admin-ord-body').innerHTML = store.orders.map((o, i) => `
+        <tr>
+          <td class="py-2.5 px-3"><strong>${o.id}</strong><div class="text-[#71717A]">${o.ch} • ${o.date}</div></td>
+          <td class="py-2.5 px-3"><div class="font-semibold">${o.cust}</div><div class="text-[#71717A]">${o.delivery || ''}</div></td>
+          <td class="py-2.5 px-3">${o.summary}</td>
+          <td class="py-2.5 px-3 tabular"><strong>${o.total} ₴</strong><div class="text-[#71717A]">${o.pay}</div><div class="text-[11px] font-semibold ${o.paySt==='Повернено'?'text-[#DC2626]':'text-[#047857]'}">${o.paySt}</div></td>
+          <td class="py-2.5 px-3 text-right">${own && o.paySt !== 'Повернено' ? `<button onclick="refundOrd(${i})" class="px-2 py-1 rounded bg-[#FEE2E2] text-[#B91C1C] font-bold cursor-pointer">Refund</button>` : '—'}</td>
+        </tr>`).join('');
+
+      document.getElementById('admin-log-body').innerHTML = store.logs.map(l => `
+        <div class="px-4 py-2.5 flex justify-between gap-2">
+          <div><strong>${l.sku}</strong> <span class="font-mono ${l.d.startsWith('+') ? 'text-[#047857]' : 'text-[#DC2626]'}">${l.d}</span><div class="text-[#71717A]">${l.r}</div></div>
+          <div class="text-right text-[#A1A1AA]">${l.t}<br/>${l.a}</div>
+        </div>`).join('');
+
+      document.getElementById('fbtn-g').style.cssText = adminUi.feed === 'google' ? 'background:#18181B;color:#FFF;' : '';
+      document.getElementById('fbtn-p').style.cssText = adminUi.feed === 'prom' ? 'background:#18181B;color:#FFF;' : '';
+      const fItems = adminUi.feed === 'google' ? store.products.filter(p => p.ch.google && getStock(p, 0) > 0) : store.products.filter(p => p.ch.prom);
+      document.getElementById('feed-note').textContent = adminUi.feed === 'google' ? `Google Merchant Safe: ${fItems.length} товарів (апітерапія захищена від експорту)` : `Prom.ua YML: ${fItems.length} товарів із живими залишками`;
+      document.getElementById('feed-xml').textContent = fItems.slice(0, 5).map(p => `<item id="${p.sku}" price="${p.variants[0].price} UAH" stock="${getStock(p,0)}">${p.name}</item>`).join('\n');
+    }
+
+    function adj(id, d) {
+      const a = adminUi.role === 'owner' ? 'Власник' : 'Продавець';
+      if (d > 0) MedarStore.restore(store, id, 0, d, d >= 10 ? 'Прихід від пасічника' : 'Коригування', a);
+      else { const w = MedarStore.deduct(store, id, 0, -d, 'Списання', a); if (w) toast(w, 'warn'); }
+      persist(); renderAdmin();
+    }
+    function togCh(id, ch) {
+      const p = getP(id);
+      if (ch === 'google' && !p.ch.google && p.cat === 'apitherapy') { toast('Апітерапію заблоковано для Google Shopping (захист домену)!', 'warn'); return; }
+      p.ch[ch] = !p.ch[ch]; persist(); renderAdmin();
+    }
+    function addPos(id) {
+      const ex = adminUi.posCart.find(i => i.prodId === id);
+      if (ex) ex.qty++; else adminUi.posCart.push({ prodId: id, qty: 1 });
+      renderAdmin();
+    }
+    function submitPos() {
+      if (!adminUi.posCart.length) return;
+      const isT = adminUi.posMethod === 'Дегустація', num = 'POS-' + (1049 + store.orders.length);
+      let tot = 0; const parts = [], its = adminUi.posCart.map(c => ({ type: 'prod', prodId: c.prodId, vIdx: 0, qty: c.qty }));
+      its.forEach(it => {
+        const p = getP(it.prodId);
+        if (!isT) tot += p.variants[0].price * it.qty;
+        parts.push(`${p.name} × ${it.qty}`);
+        const w = MedarStore.deduct(store, it.prodId, 0, it.qty, isT ? 'Дегустація Одеса' : `Каса ${num}`, adminUi.role === 'owner' ? 'Власник' : 'Продавець');
+        if (w) toast(w, 'warn');
+      });
+      if (!isT) store.orders.unshift({ id: num, date: 'Щойно', ch: 'Каса Одеса', cust: 'Офлайн-гість', delivery: 'Бутік Одеса', summary: parts.join(', '), total: tot, pay: adminUi.posMethod, paySt: 'Оплачено в магазині', prro: '#CHK-' + (88425 + store.orders.length), items: its });
+      adminUi.posCart = []; persist(); renderAdmin(); toast('Чек проведено — залишки на сайті оновлено!', 'ok');
+    }
+    function refundOrd(i) {
+      const o = store.orders[i]; o.paySt = 'Повернено';
+      o.items.forEach(it => MedarStore.restore(store, it.prodId, it.vIdx, it.qty, `Refund ${o.id}`, 'Власник'));
+      persist(); renderAdmin(); toast(`Повернення ${o.id}: залишки відновлено!`, 'ok');
+    }
+
+    renderAdmin();
+  </script>
+</body>
+</html>
