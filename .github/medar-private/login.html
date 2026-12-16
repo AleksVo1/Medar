@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>МЕДАР Admin — Склад, Замовлення та Каса Одеса (Закритий доступ)</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/tailwind.css" />
+  <link rel="stylesheet" href="/blog/blog-editor.css" />
+  <link rel="stylesheet" href="/tailwind.css">
+  <link rel="stylesheet" href="/comments/comments.css" />
+  <style>
+    * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'SF Pro Display', 'Inter', 'Segoe UI Variable', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+      background: #F7F6F3;
+      color: #18181B;
+    }
+    #atab-blog:focus-visible { outline:2px solid #C87A14; outline-offset:-2px; }
+    #atab-blog { flex-shrink:0; min-height:44px; }
+    #apanel-blog { min-width:0; }
+    #atab-blog[hidden], #apanel-blog[hidden], #admin-workspace-title[hidden], #stage-a-kpis[hidden], #admin-q[hidden] { display:none; }
+    @media (min-width:1024px) { #admin-workspace-header[data-blog-active] { display:none; } }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .admin-card { background: #FFFFFF; border: 1px solid #E8E4DC; }
+    .btn-amber { background: #C87A14; color: #FFFFFF; transition: background-color 0.2s ease, transform 0.14s ease; }
+    .btn-amber:hover { background: #B06A0F; }
+    .btn-amber:active { transform: scale(0.98); }
+
+    .toggle-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 28px;
+      height: 16px;
+      border-radius: 9999px;
+      transition: background-color 0.2s ease;
+      flex-shrink: 0;
+    }
+    .toggle-pill::after {
+      content: '';
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+      transition: transform 0.2s ease;
+      left: 2px;
+    }
+    .toggle-on { background: #C87A14; }
+    .toggle-on::after { transform: translateX(12px); }
+    .toggle-off { background: #D4D4D8; }
+    .toggle-blocked { background: #FCA5A5; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Scroll inside the dialog, not the page. */
+    html:has(#add-modal:not(.hidden)) { overflow:hidden; }
+    #add-modal > div {
+      min-width:0; max-width:32rem; max-height:calc(100vh - 2rem);
+      max-height:calc(100dvh - 2rem); overflow-y:auto; overscroll-behavior:contain; overflow-anchor:none;
+    }
+    #add-modal input, #add-modal select, #add-modal form > div > * { min-width:0; max-width:100%; }
+    #add-modal form input:not([type=checkbox]), #add-modal form button { min-height:42px; }
+    #add-modal #np-cat-menu button { min-height:36px; }
+    #product-import { display:grid; grid-template-columns:minmax(0,1fr); border-top:1px solid #E8E4DC; }
+    #product-import details { min-width:0; }
+    #product-import details + details { border-top:1px solid #F0ECE6; }
+    #product-import summary {
+      display:flex; align-items:center; justify-content:space-between; gap:.5rem; cursor:pointer;
+      min-height:44px; font-weight:700; list-style:none;
+    }
+    #product-import summary::-webkit-details-marker { display:none; }
+    #product-import summary::after {
+      content:""; width:.5rem; height:.5rem; margin-right:.4rem; border-right:2px solid #92400E;
+      border-bottom:2px solid #92400E; transform:rotate(45deg);
+    }
+    #product-import details[open] > summary::after { transform:rotate(225deg); }
+    #product-import .import-fields, #product-import label, #stage-a-preview:not([hidden]) {
+      display:grid; grid-template-columns:minmax(0,1fr); gap:.625rem; min-width:0;
+    }
+    #product-import .import-fields { padding-bottom:.75rem; }
+    #product-import label { gap:.25rem; color:#52525B; font-weight:600; }
+    #product-import input, #product-import select {
+      font:inherit; width:100%; min-height:44px; border:1px solid #E4E4E7;
+      background:#FAF9F6; color:#18181B; border-radius:.75rem; padding:.5rem .75rem;
+    }
+    #product-import .templates { display:flex; flex-wrap:wrap; gap:0 .875rem; }
+    #product-import a { display:inline-flex; align-items:center; min-height:44px; color:#92400E; font-weight:700; text-decoration:underline; }
+    #product-import p { color:#52525B; }
+    #product-import output { overflow-wrap:anywhere; }
+    #product-import output:empty, #product-import .scroll:empty { display:none; }
+    #product-import [hidden] { display:none !important; }
+    #product-import .scroll { min-width:0; max-height:40vh; overflow:auto; overscroll-behavior:contain; }
+    #product-import table { width:100%; border-collapse:collapse; text-align:left; font-size:.75rem; }
+    #product-import td, #product-import th { padding:.45rem; border-bottom:1px solid #F0ECE6; overflow-wrap:anywhere; }
+    #product-import th { position:sticky; top:0; background:#FAF9F6; color:#52525B; }
+    #product-import td input { width:7rem; }
+    #product-import td input[type=number] { width:5.5rem; }
+    #stage-a-preview { margin-bottom:.75rem; }
+    #stage-a-apply { min-height:44px; padding:.5rem 1rem; }
+    #stage-a-apply:disabled { opacity:.5; cursor:default; }
+    @media (max-width:480px) {
+      #add-modal > div { padding:1rem; }
+      #add-modal form .grid-cols-2 { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); }
+      #add-modal form .grid { gap:.5rem; }
+      #add-modal form input:not([type=checkbox]), #add-modal [data-admin-dd] > button { padding-inline:.5rem; }
+      #stage-a-kpis > div { min-width:0; padding:.75rem; overflow-wrap:anywhere; }
+      #stage-a-kpis > div:first-child { flex-wrap:wrap; gap:.25rem; }
+      #stage-a-kpis .text-2xl { font-size:1.125rem; line-height:1.4; }
+      #product-import table, #product-import tbody { display:block; }
+      #product-import thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+      #product-import tbody tr { display:grid; gap:.375rem; padding:.625rem 0; border-bottom:1px solid #E8E4DC; }
+      #product-import td { display:grid; grid-template-columns:minmax(4rem,32%) minmax(0,1fr); gap:.375rem; align-items:center; border:0; padding:0; }
+      #product-import td:empty { display:none; }
+      #product-import td::before { content:attr(data-label); font-weight:600; color:#52525B; }
+      #product-import td input, #product-import td input[type=number] { width:100%; }
+    }
+  </style>
+</head>
+<body class="bg-[#F7F6F3]">  <!-- PASSWORD / PIN AUTH GATE -->
+  <div id="admin-auth-gate" class="fixed inset-0 z-[60] bg-[#F7F6F3]/95 backdrop-blur-xl flex items-center justify-center p-4">
+    <div class="bg-white border border-[#E8E4DC] rounded-3xl max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
+      <div class="flex flex-col items-center gap-2">
+        <img id="auth-brand-logo" src="/assets/logo_medar.png" alt="Медар™" class="h-12 w-auto max-w-[165px] object-contain" />
+        <span class="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-[10px] font-extrabold uppercase tracking-wider">Закритий доступ Admin</span>
+      </div>
+      <div class="space-y-1">
+        <h2 class="text-base font-extrabold text-[#18181B]">Вхід в адмін-панель</h2>
+        <p class="text-xs text-[#71717A]"></p>
+      </div>
+      <form method="post" action="/api/medar-admin" class="space-y-3 text-left">
+        <div class="space-y-1">
+          <label for="auth-email" class="block text-[11px] font-semibold text-[#71717A]">Електронна пошта</label>
+          <input id="auth-email" type="email" name="email" required maxlength="254" autocomplete="username" class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-4 py-3 text-sm focus:outline-none focus:border-[#C87A14]" />
+        </div>
+        <div class="space-y-1">
+          <label for="auth-password" class="block text-[11px] font-semibold text-[#71717A]">Пароль</label>
+          <input id="auth-password" type="password" required autocomplete="current-password" name="password" maxlength="128"
+            class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-4 py-3 text-sm font-mono tracking-widest text-center focus:outline-none focus:border-[#C87A14]" />
+        </div>
+        <div id="auth-error" role="alert" class="__AUTH_ERROR__ px-3 py-2 rounded-xl bg-[#FEE2E2] text-[#B91C1C] text-xs font-semibold text-center">
+          Спробуйте ще раз.
+        </div>
+        <button type="submit" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer">
+          Увійти в адмін-панель
+        </button>
+      </form>
+      <a href="/index.html" class="inline-block text-xs font-semibold text-[#52525B]">← Повернутися на вітрину</a>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "functions": {
+    "api/medar-admin.js": {
+      "includeFiles": ".github/medar-private/*.html"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/admin",
+      "destination": "/api/medar-admin"
+    },
+    {
+      "source": "/admin.html",
+      "destination": "/api/medar-admin"
+    }
+  ],
+  "framework": null,
+  "buildCommand": "sh scripts/build-public.sh",
+  "outputDirectory": ".medar-output"
+}

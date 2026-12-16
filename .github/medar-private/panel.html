@@ -5,15 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>МЕДАР Admin — Склад, Замовлення та Каса Одеса (Закритий доступ)</title>
   <meta name="robots" content="noindex, nofollow" />
-  <link rel="icon" type="image/x-icon" href="./favicon.ico" />
-  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
-  <link rel="stylesheet" href="./tailwind.css" />
-  <link rel="stylesheet" href="./blog/blog-editor.css" />
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
-  <script src="./shared-data.js"></script>
-  <link rel="stylesheet" href="./comments/comments.css" />
-  <script src="./comments/comments.js" data-comments-enabled="false" data-comments-local-auth="false"></script>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/tailwind.css" />
+  <link rel="stylesheet" href="/blog/blog-editor.css" />
+  <script src="/shared-data.js"></script>
+  <link rel="stylesheet" href="/comments/comments.css" />
+  <script src="/comments/comments.js" data-comments-enabled="false" data-comments-local-auth="false"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     body {
@@ -130,47 +129,13 @@
   <!-- TOAST -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
-  <!-- PASSWORD / PIN AUTH GATE -->
-  <div id="admin-auth-gate" class="fixed inset-0 z-[60] bg-[#F7F6F3]/95 backdrop-blur-xl flex items-center justify-center p-4">
-    <div class="bg-white border border-[#E8E4DC] rounded-3xl max-w-sm w-full p-7 shadow-2xl space-y-5 text-center">
-      <div class="flex flex-col items-center gap-2">
-        <img id="auth-brand-logo" src="./assets/logo_medar.png" alt="Медар™" class="h-12 w-auto max-w-[165px] object-contain" />
-        <span class="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-[10px] font-extrabold uppercase tracking-wider">Закритий доступ Admin</span>
-      </div>
-      <div class="space-y-1">
-        <h2 class="text-base font-extrabold text-[#18181B]">Вхід в адмін-панель</h2>
-        <p class="text-xs text-[#71717A]">Введіть PIN-код або пароль власника чи продавця</p>
-      </div>
-      <form onsubmit="submitAdminAuth(event)" class="space-y-3 text-left">
-        <div class="space-y-1">
-          <label for="auth-pin-input" class="block text-[11px] font-semibold text-[#71717A]">PIN / Пароль</label>
-          <input id="auth-pin-input" type="password" required autocomplete="current-password" placeholder="Введіть PIN-код..."
-            class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-4 py-3 text-sm font-mono tracking-widest text-center focus:outline-none focus:border-[#C87A14]" />
-        </div>
-        <div id="auth-error" class="hidden px-3 py-2 rounded-xl bg-[#FEE2E2] text-[#B91C1C] text-xs font-semibold text-center">
-          Невірний PIN-код або пароль. Спробуйте ще раз.
-        </div>
-        <button type="submit" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer">
-          Увійти в адмін-панель
-        </button>
-      </form>
-      <div class="pt-2 border-t border-[#F0ECE6] space-y-2">
-        <div class="text-[11px] text-[#71717A]">
-          Стартовий PIN: власник <span class="font-mono font-bold text-[#18181B]">2026</span> • продавець <span class="font-mono font-bold text-[#18181B]">1111</span>
-          <div class="text-[10px] text-[#A1A1AA] mt-0.5">Змінюється у вкладці «Оплати, Доставка і Фіди»</div>
-        </div>
-        <a href="./index.html" class="inline-block text-xs font-semibold text-[#52525B] hover:text-[#18181B] transition">← Повернутися на вітрину</a>
-      </div>
-    </div>
-  </div>
-
   <section class="min-h-screen flex flex-col lg:flex-row">
     <!-- Sticky Left Sidebar (Faithful to Approved Admin UI) -->
     <aside class="w-full lg:w-60 lg:sticky lg:top-0 lg:h-screen bg-white border-b lg:border-b-0 lg:border-r border-[#E8E4DC] flex flex-col justify-between shrink-0">
       <div>
         <div class="px-5 py-4 border-b border-[#F0ECE6] flex items-center justify-between">
           <div class="flex items-center gap-2.5">
-            <img id="admin-brand-logo" src="./assets/logo_medar.png" alt="Медар™" class="h-9 w-auto max-w-[125px] object-contain shrink-0" />
+            <img id="admin-brand-logo" src="/assets/logo_medar.png" alt="Медар™" class="h-9 w-auto max-w-[125px] object-contain shrink-0" />
             <div class="border-l border-[#E8E4DC] pl-2.5">
               <div class="text-xs font-extrabold uppercase tracking-wider text-[#C87A14]">Admin</div>
               <div class="text-[10px] font-semibold text-[#71717A]">Закритий вхід</div>
@@ -178,7 +143,7 @@
           </div>
           <div class="lg:hidden flex items-center gap-1.5">
             <button type="button" onclick="lockAdmin()" class="px-2.5 py-1.5 rounded-lg border border-[#E4E4E7] text-xs font-semibold text-[#71717A] cursor-pointer" title="Вийти">🔒</button>
-            <a href="./index.html" target="_blank" class="px-3 py-1.5 rounded-lg border border-[#E4E4E7] text-xs font-semibold">Вітрина ↗</a>
+            <a href="/index.html" target="_blank" class="px-3 py-1.5 rounded-lg border border-[#E4E4E7] text-xs font-semibold">Вітрина ↗</a>
           </div>
         </div>
 
@@ -205,7 +170,7 @@
             <button id="role-seller" onclick="setAdminRole('seller')" class="py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Продавець</button>
           </div>
         </div>
-        <a href="./index.html" target="_blank" class="block text-center w-full py-2.5 rounded-xl border border-[#E4E4E7] hover:bg-[#F7F6F3] text-xs font-semibold text-[#18181B] transition">
+        <a href="/index.html" target="_blank" class="block text-center w-full py-2.5 rounded-xl border border-[#E4E4E7] hover:bg-[#F7F6F3] text-xs font-semibold text-[#18181B] transition">
           Відкрити вітрину клієнта ↗
         </a>
         <button type="button" onclick="lockAdmin()" class="w-full py-2 rounded-xl bg-[#FAF9F6] hover:bg-[#FEE2E2] hover:text-[#B91C1C] border border-[#E8E4DC] text-xs font-semibold text-[#52525B] cursor-pointer transition">
@@ -491,27 +456,6 @@
                 </button>
               </div>
 
-              <div class="pt-2 border-t border-[#F0ECE6] space-y-2.5">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="font-extrabold text-[#18181B]">Безпека входу (PIN / Пароль)</div>
-                  <span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold text-[11px]">Захищено</span>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <div class="space-y-1">
-                    <label for="auth-owner-pin-set" class="block text-[11px] font-semibold text-[#71717A]">PIN Власника</label>
-                    <input id="auth-owner-pin-set" type="password" autocomplete="off" placeholder="2026"
-                      class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-2 text-xs font-mono focus:outline-none focus:border-[#C87A14]" />
-                  </div>
-                  <div class="space-y-1">
-                    <label for="auth-seller-pin-set" class="block text-[11px] font-semibold text-[#71717A]">PIN Продавця</label>
-                    <input id="auth-seller-pin-set" type="password" autocomplete="off" placeholder="1111"
-                      class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-2 text-xs font-mono focus:outline-none focus:border-[#C87A14]" />
-                  </div>
-                </div>
-                <button type="button" onclick="saveAdminPins()" class="w-full py-2 rounded-xl border border-[#E4E4E7] bg-white hover:bg-[#FAF9F6] font-bold text-[#18181B] cursor-pointer transition">
-                  Оновити PIN-коди входу
-                </button>
-              </div>
 
               <div class="pt-2 border-t border-[#F0ECE6] space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
@@ -519,7 +463,7 @@
                   <button type="button" onclick="openLogoModal()" class="text-[#C87A14] hover:underline font-bold cursor-pointer">Змінити логотип</button>
                 </div>
                 <div class="p-3 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6] flex items-center justify-between gap-3">
-                  <img id="pay-logo-preview" src="./assets/logo_medar.png" alt="Медар™" class="h-9 w-auto max-w-[140px] object-contain" />
+                  <img id="pay-logo-preview" src="/assets/logo_medar.png" alt="Медар™" class="h-9 w-auto max-w-[140px] object-contain" />
                   <button type="button" onclick="openLogoModal()" class="px-3 py-1.5 rounded-lg border border-[#E4E4E7] bg-white hover:bg-[#F4F3EF] font-semibold cursor-pointer">Налаштувати</button>
                 </div>
               </div>
@@ -572,7 +516,7 @@
         <!-- Photo + AI Assistant bar for New Product -->
         <div class="p-3 rounded-2xl bg-[#FAF9F6] border border-[#E8E4DC] space-y-2.5">
           <div class="flex items-center gap-3">
-            <img id="np-img-preview" src="./assets/prod_acacia.webp" alt="Фото" class="w-12 h-12 rounded-xl bg-white border border-[#E4E4E7] object-contain p-1 shrink-0" />
+            <img id="np-img-preview" src="/assets/prod_acacia.webp" alt="Фото" class="w-12 h-12 rounded-xl bg-white border border-[#E4E4E7] object-contain p-1 shrink-0" />
             <div class="flex-1 min-w-0 space-y-1.5">
               <div class="flex flex-wrap gap-1.5">
                 <label class="px-2.5 py-1.5 rounded-lg border border-[#E4E4E7] bg-white hover:bg-[#F4F3EF] font-semibold cursor-pointer">
@@ -605,8 +549,8 @@
           <summary>Імпорт Excel</summary>
           <div class="import-fields">
             <div class="templates">
-              <a href="./admin-preview/products.xlsx" download>Товари (.xlsx)</a>
-              <a href="./admin-preview/stock.xlsx" download>Залишки (.xlsx)</a>
+              <a href="/admin-preview/products.xlsx" download>Товари (.xlsx)</a>
+              <a href="/admin-preview/stock.xlsx" download>Залишки (.xlsx)</a>
             </div>
             <label>Товари<input id="stage-a-productsFile" type="file" accept=".xlsx"></label>
             <label>Операція
@@ -658,7 +602,7 @@
       </div>
 
       <div class="rounded-2xl border border-dashed border-[#D4D4D8] bg-[#FAF9F6] p-6 flex flex-col items-center justify-center gap-2 min-h-[120px]">
-        <img id="logo-preview-img" src="./assets/logo_medar.png" alt="Поточний логотип Медар™" class="max-h-20 w-auto max-w-full object-contain" />
+        <img id="logo-preview-img" src="/assets/logo_medar.png" alt="Поточний логотип Медар™" class="max-h-20 w-auto max-w-full object-contain" />
         <span class="text-[11px] text-[#71717A]">Попередній перегляд у вітрині та адмін-панелі</span>
       </div>
 
@@ -700,7 +644,7 @@
 
         <!-- Photo & AI Generation Block -->
         <div class="p-4 rounded-2xl bg-[#FAF9F6] border border-[#E8E4DC] flex flex-col sm:flex-row items-center gap-4">
-          <img id="ep-img-preview" src="./assets/prod_acacia.webp" alt="Фото товару" class="w-24 h-24 rounded-2xl bg-white border border-[#E4E4E7] object-contain p-2 shrink-0" />
+          <img id="ep-img-preview" src="/assets/prod_acacia.webp" alt="Фото товару" class="w-24 h-24 rounded-2xl bg-white border border-[#E4E4E7] object-contain p-2 shrink-0" />
           <div class="flex-1 w-full space-y-2">
             <div class="font-bold text-[#18181B]">Фотографія товару та ШІ-генерація</div>
             <div class="flex flex-wrap gap-2">
@@ -807,7 +751,7 @@
     const adminUi = {
       tab: 'inv',
       filter: 'all',
-      role: 'owner',
+      role: '__MEDAR_SERVER_ROLE__',
       env: 'SANDBOX',
       feed: 'google',
       posCart: [{ prodId: 'honey-acacia', qty: 1 }],
@@ -934,82 +878,10 @@
     });
 
     // =========================================================================
-    // PASSWORD / PIN AUTH GATE
-    // =========================================================================
-    const AUTH_SESSION_KEY = 'medar_admin_auth_role';
-
-    function initAuthGate() {
-      const gate = document.getElementById('admin-auth-gate');
-      if (!gate) return;
-      const savedRole = sessionStorage.getItem(AUTH_SESSION_KEY);
-      if (savedRole === 'owner' || savedRole === 'seller') {
-        adminUi.role = savedRole;
-        gate.classList.add('hidden');
-      } else {
-        gate.classList.remove('hidden');
-        setTimeout(() => document.getElementById('auth-pin-input')?.focus(), 50);
-      }
-    }
-
-    function submitAdminAuth(e) {
-      e.preventDefault();
-      const inp = document.getElementById('auth-pin-input');
-      const err = document.getElementById('auth-error');
-      const pin = (inp?.value || '').trim();
-      const ownerPin = String(store.adminAuth?.ownerPin || '2026');
-      const sellerPin = String(store.adminAuth?.sellerPin || '1111');
-
-      if (pin === ownerPin) {
-        sessionStorage.setItem(AUTH_SESSION_KEY, 'owner');
-        adminUi.role = 'owner';
-        if (err) err.classList.add('hidden');
-        if (inp) inp.value = '';
-        document.getElementById('admin-auth-gate').classList.add('hidden');
-        renderAdmin();
-        toast('Вхід виконано: Власник', 'ok');
-      } else if (pin === sellerPin) {
-        sessionStorage.setItem(AUTH_SESSION_KEY, 'seller');
-        adminUi.role = 'seller';
-        if (err) err.classList.add('hidden');
-        if (inp) inp.value = '';
-        document.getElementById('admin-auth-gate').classList.add('hidden');
-        if (['blog', 'comments'].includes(adminUi.tab)) adminUi.tab = 'inv';
-        renderAdmin();
-        toast('Вхід виконано: Продавець (Одеса)', 'ok');
-      } else {
-        if (err) err.classList.remove('hidden');
-        if (inp) { inp.value = ''; inp.focus(); }
-      }
-    }
-
-    function lockAdmin() {
-      sessionStorage.removeItem(AUTH_SESSION_KEY);
-      closeAddModal();
-      closeLogoModal();
-      closeEditProductModal();
-      const gate = document.getElementById('admin-auth-gate');
-      if (gate) gate.classList.remove('hidden');
-      const err = document.getElementById('auth-error');
-      if (err) err.classList.add('hidden');
-      setTimeout(() => document.getElementById('auth-pin-input')?.focus(), 50);
-      toast('Адмін-панель заблоковано', 'ok');
-    }
-
-    function saveAdminPins() {
-      const oPin = (document.getElementById('auth-owner-pin-set')?.value || '').trim();
-      const sPin = (document.getElementById('auth-seller-pin-set')?.value || '').trim();
-      if (oPin.length < 4 || sPin.length < 4) {
-        toast('PIN-код або пароль має містити щонайменше 4 символи.', 'warn');
-        return;
-      }
-      if (oPin === sPin) {
-        toast('PIN власника та продавця мають відрізнятися.', 'warn');
-        return;
-      }
-      store.adminAuth = { enabled: true, ownerPin: oPin, sellerPin: sPin };
-      persist();
-      renderAdmin();
-      toast('PIN-коди входу оновлено!', 'ok');
+    async function lockAdmin() {
+      const response = await fetch('/api/medar-admin', {method:'POST', body:new URLSearchParams({action:'logout'})}).catch(() => null);
+      if (response?.ok) window.location.replace('/admin.html');
+      else toast('Спробуйте ще раз.', 'warn');
     }
 
     // =========================================================================
@@ -1776,11 +1648,6 @@
           : 'px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold text-[11px]';
       }
 
-      const oPinEl = document.getElementById('auth-owner-pin-set');
-      const sPinEl = document.getElementById('auth-seller-pin-set');
-      if (oPinEl && document.activeElement !== oPinEl) oPinEl.value = store.adminAuth?.ownerPin || '2026';
-      if (sPinEl && document.activeElement !== sPinEl) sPinEl.value = store.adminAuth?.sellerPin || '1111';
-
       const showInv = adminUi.tab === 'inv' || adminUi.tab === 'bom';
       document.getElementById('apanel-inv').classList.toggle('hidden', !showInv);
       document.getElementById('apanel-pos').classList.toggle('hidden', adminUi.tab !== 'pos');
@@ -1942,10 +1809,9 @@
       persist(); renderAdmin(); toast(`Повернення ${o.id}: залишки відновлено!`, 'ok');
     }
 
-    initAuthGate();
     renderAdmin();
   </script>
-  <script src="./admin-preview/integrated.js" defer></script>
-  <script src="./blog/blog-editor.js" defer></script>
+  <script src="/admin-preview/integrated.js" defer></script>
+  <script src="/blog/blog-editor.js" defer></script>
 </body>
 </html>

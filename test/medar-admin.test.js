@@ -1,0 +1,47 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {test} = require('node:test');
+const {handlerFactory} = require('../api/medar-admin');
+const owner = '11111111-1111-4111-8111-111111111111';
+const seller = '22222222-2222-4222-8222-222222222222';
+const token = 'test.fake.fixture';
+const origin = 'https://medar.example';
+const env = {SUPABASE_URL:'https://example.supabase.co', SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture', MEDAR_OWNER_IDS:owner,MEDAR_SELLER_IDS:seller,MEDAR_ORIGINS:origin};
+const user = id => ({id,email_confirmed_at:'2026-12-17'});
+const form = {email:'test@example.org',password:'SyntheticPassword1234'};
+const cookie = '__Host-medar-session=' + token;
+
+async function run({environment = env,method = 'GET',headers = {},body,respond} = {}) {
+  const out = {headers:{},setHeader(k,v){this.headers[k]=v},end(b=''){this.body=b}};
+  await handlerFactory(environment, async (...args) => {
+    assert.ok(respond,'unexpected outbound request');
+    return respond(...args);
+  })({method,headers,body},out);
+  return out;
+}
+const post = {method:'POST',headers:{origin,'content-type':'application/x-www-form-urlencoded'},body:form};
+test('signed-out HTML contains only the real login form, no panel', async () => {
+  const r=await run();assert.equal(r.statusCode,200);assert.match(r.body,/name="email"/);assert.match(r.body,/name="password"/);
+  assert.doesNotMatch(r.body,/apanel-inv|medar_admin_auth_role/);assert.match(r.headers['Cache-Control'],/no-store/);
+});
+test('missing config fails closed; password remains untouched', async () => {const r=await run({environment:{}});assert.equal(r.statusCode,503);assert.doesNotMatch(r.body,/apanel-inv/);});
+test('owner sign-in sets only a secure HttpOnly cookie and redirects', async () => {
+  const r=await run({...post,respond:(url,opts)=>{assert.match(url,/grant_type=password/);assert.deepEqual(JSON.parse(opts.body),form);return Response.json({access_token:token,expires_in:3600,user:user(owner)})}});
+  assert.equal(r.statusCode,303);assert.equal(r.headers.Location,'/admin.html');assert.match(r.headers['Set-Cookie'],/Max-Age=900; Path=\/; Secure; HttpOnly; SameSite=Strict/);assert.equal(r.body,'');
+});
+test('bad password, absent role, and provider rate limit do not create sessions', async () => {
+  for(const [status,response] of [[401,new Response('',{status:400})],[401,Response.json({access_token:token,expires_in:300,user:user('unknown')})],[429,new Response('',{status:429})]]){
+    const r=await run({...post,respond:()=>response});assert.equal(r.statusCode,status);assert.equal(r.headers['Set-Cookie'],undefined);
+  }
+});
+test('cross-origin POST is rejected without calling Auth', async () => {assert.equal((await run({...post,headers:{...post.headers,origin:'https://other.example'}})).statusCode,403);});
+test('owner and seller role come from verified Auth user ID on every GET', async () => {
+  for(const [id,role] of [[owner,'owner'],[seller,'seller']]){
+    const r=await run({headers:{cookie},respond:(url,opts)=>{assert.match(url,/\/user$/);assert.equal(opts.headers.Authorization,'Bearer '+token);return Response.json(user(id))}});
+    assert.equal(r.statusCode,200);assert.match(r.body,new RegExp("role: '"+role+"'"));assert.doesNotMatch(r.body,/auth-pin-input|__MEDAR_SERVER_ROLE__/);
+  }
+});
+test('expired or removed account does not receive administrative HTML', async () => {
+  for(const response of [new Response('',{status:401}),Response.json(user('removed'))]){const r=await run({headers:{cookie},respond:()=>response});assert.equal(r.statusCode,401);assert.match(r.headers['Set-Cookie'],/Max-Age=0/);assert.doesNotMatch(r.body,/apanel-inv/);}
+});
+test('logout clears browser cookie without exposing data', async () => {const r=await run({...post,body:{action:'logout'}});assert.equal(r.statusCode,204);assert.match(r.headers['Set-Cookie'],/Max-Age=0/);assert.equal(r.body,'');});

@@ -413,11 +413,6 @@
       geminiApiKey: '',
       openaiApiKey: ''
     },
-    adminAuth: {
-      enabled: true,
-      ownerPin: '2026',
-      sellerPin: '1111'
-    },
     branding: {
       logoUrl: DEFAULT_LOGO
     }
@@ -437,10 +432,7 @@
         { npApiKey: '', upToken: '', aiProvider: 'auto', geminiApiKey: '', openaiApiKey: '' },
         parsed.apiSettings || {}
       );
-      parsed.adminAuth = Object.assign(
-        { enabled: true, ownerPin: '2026', sellerPin: '1111' },
-        parsed.adminAuth || {}
-      );
+      delete parsed.adminAuth;
       if (!parsed.branding || !parsed.branding.logoUrl) parsed.branding = { logoUrl: DEFAULT_LOGO };
       return parsed;
     } catch (e) {

@@ -2,3 +2,7 @@
 Thumbs.db
 *.log
 node_modules/
+
+.medar-output/
+.vercel/
+.env*
