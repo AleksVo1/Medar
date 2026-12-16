@@ -1,0 +1,285 @@
+(() => {
+  'use strict';
+  const config = document.currentScript?.dataset;
+  const enabled = config?.commentsEnabled === 'true';
+  const devAuth = enabled && config?.commentsLocalAuth === 'true'
+    && ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  const statuses = {pending:'На модерації',approved:'Схвалені',rejected:'Відхилені',hidden:'Приховані'};
+  const actions = {approved:'Схвалити',rejected:'Відхилити',hidden:'Приховати'};
+  const transitions = {pending:['approved','rejected'],approved:['hidden'],rejected:[],hidden:['approved']};
+  const requests = '/api';
+  const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/;
+  const utfLen = value => Array.from(value).length;
+  const get = (root, sel) => root.querySelector(sel);
+  const dateFmt = new Intl.DateTimeFormat('uk-UA',{dateStyle:'short',timeStyle:'short'});
+  const publicTemplate = `
+    <h2 id="mc-public-heading" class="section-title">Коментарі</h2>
+    <p role="status" id="mc-public-status"></p>
+    <button id="mc-public-retry" type="button" class="btn-glass self-start" hidden>Повторити</button>
+    <ul id="mc-public-list" class="mc-list"></ul>
+    <form id="mc-public-form" class="mc-stack" hidden novalidate>
+      <div class="mc-field"><label for="mc-display-name">Ім’я (необов’язково)</label><input id="mc-display-name" name="displayName" maxlength="80" type="text" autocomplete="nickname"></div>
+      <div class="mc-field"><label for="mc-text">Коментар</label><textarea id="mc-text" name="text" maxlength="2000" rows="3" required aria-describedby="mc-public-hint"></textarea></div>
+      <div class="mc-row"><button type="submit" id="mc-send" class="btn-ink">Надіслати на модерацію</button></div>
+      <p class="mc-hint" id="mc-public-hint">Після схвалення коментар з’явиться на сайті.</p>
+      <p role="status" id="mc-public-receipt"></p>
+    </form>`;
+  const adminTemplate = `
+    <h2 id="mc-admin-heading">Модерація коментарів</h2>
+    <div class="mc-admin-card admin-card mc-stack">
+      <form id="mc-dev-auth" hidden class="mc-stack" autocomplete="off">
+        <div class="mc-field"><label for="mc-dev-token">Тестовий ключ</label><input id="mc-dev-token" type="password" autocomplete="off" required></div>
+        <div class="mc-row"><button type="submit" class="btn-amber">Підключити</button><button id="mc-dev-disconnect" type="button" hidden>Від’єднати</button></div>
+      </form>
+      <div class="mc-field mc-status">
+        <label for="mc-moderation-status">Статус</label>
+        <select id="mc-moderation-status" disabled></select>
+      </div>
+      <p role="status" id="mc-admin-status"></p>
+      <div class="mc-row"><button id="mc-admin-retry" type="button" hidden>Повторити</button></div>
+      <ul id="mc-admin-list" class="mc-list"></ul>
+    </div>`;
+
+  function node(tag, text, className) {
+    const item = document.createElement(tag);
+    if (text != null) item.textContent = text;
+    if (className) item.className = className;
+    return item;
+  }
+  function notify(el, message = '', tone = '') {
+    el.textContent = message;
+    el.dataset.tone = tone;
+  }
+  function validRow(row) {
+    return row && typeof row.id === 'string' && ID.test(row.id)
+      && typeof row.productId === 'string' && ID.test(row.productId)
+      && (row.displayName === null || typeof row.displayName === 'string' && utfLen(row.displayName) <= 80)
+      && typeof row.text === 'string' && !!row.text.trim() && utfLen(row.text) <= 2000
+      && typeof row.createdAt === 'string' && Number.isFinite(Date.parse(row.createdAt));
+  }
+  function rowsFrom(payload) {
+    if (!Array.isArray(payload?.comments) || payload.comments.length > 100 || !payload.comments.every(validRow)
+      || payload.comments.length !== new Set(payload.comments.map(comment => comment.id)).size) {
+      throw new Error('invalid comments receipt');
+    }
+    return payload.comments;
+  }
+  async function api(path, options = {}) {
+    const {method='GET', body, token} = options;
+    const url = new URL(path, location.origin);
+    if (url.origin !== location.origin || !url.pathname.startsWith(requests + '/')) throw new Error('invalid API route');
+    const headers = new Headers({Accept:'application/json'});
+    if (body !== undefined) headers.set('Content-Type','application/json');
+    if (devAuth && token) headers.set('Authorization','Bearer ' + token);
+    const ac = new AbortController();
+    const timeout = setTimeout(()=>ac.abort(), 9000);
+    try {
+      const r = await fetch(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body),
+        credentials:'same-origin',redirect:'error',cache:'no-store',mode:'same-origin',signal:ac.signal});
+      if (r.status === 401 || r.status === 403) {
+        const auth = new Error('unauthorized');
+        auth.status = r.status;
+        throw auth;
+      }
+      if (!r.ok || !r.headers.get('content-type')?.toLowerCase().includes('application/json')
+        || method==='POST' && r.status!==201) throw new Error('invalid API response');
+      return await r.json();
+    } finally { clearTimeout(timeout); }
+  }
+
+  function entry(comment, product = null) {
+    const row = node('li',null,'mc-entry');
+    row.dataset.commentId = comment.id;
+    const top = node('div', null, 'mc-entry-head');
+    const name = node('h3',comment.displayName?.trim() || 'Гість');
+    const date = node('time',dateFmt.format(new Date(comment.createdAt)));
+    date.dateTime = comment.createdAt;
+    top.append(name,date);
+    row.append(top);
+    if (product) row.append(node('p',product,'mc-product'));
+    row.append(node('p',comment.text,'mc-body'));
+    return row;
+  }
+
+  function mountPublic(anchor, productId, previous) {
+    if (!enabled || !anchor || typeof productId !== 'string' || !ID.test(productId)) return;
+    if (previous?.dataset.productComments === productId) {
+      anchor.replaceWith(previous);
+      return;
+    }
+    const root = node('section',null,'medar-comments medar-comments--public bento-surface mc-stack');
+    root.dataset.productComments = productId;
+    root.setAttribute('aria-labelledby','mc-public-heading');
+    root.innerHTML = publicTemplate; // Static interface text only. API data is rendered as text nodes.
+    anchor.replaceWith(root);
+    const route = requests+'/products/'+encodeURIComponent(productId)+'/comments';
+    const form = get(root,'#mc-public-form');
+    const name = get(root,'#mc-display-name');
+    const text = get(root,'#mc-text');
+    const receive = get(root,'#mc-public-receipt');
+    const list = get(root,'#mc-public-list');
+    const status = get(root,'#mc-public-status');
+    const retry = get(root,'#mc-public-retry');
+    const send = get(root,'#mc-send');
+    let ready=false, loading=false, posting=false;
+    async function loadList() {
+      if (loading || posting) return;
+      ready=false; loading=true; form.hidden=true; retry.hidden=true;
+      list.replaceChildren(); list.setAttribute('aria-busy','true');
+      notify(status,'Завантаження…');
+      try {
+        const data = rowsFrom(await api(route)).filter(comment=>comment.productId===productId
+          && (!Object.hasOwn(comment,'status') || comment.status==='approved'));
+        if (!root.isConnected) return;
+        list.replaceChildren(...data.map(comment=>entry(comment)));
+        form.hidden=false;
+        ready=true;
+        notify(status,data.length?'':'Поки немає коментарів.');
+      } catch {
+        if (!root.isConnected) return;
+        notify(status,'Коментарі тимчасово недоступні.','error');
+        retry.hidden=false;
+      } finally { loading=false; list.removeAttribute('aria-busy'); }
+    }
+    retry.addEventListener('click',loadList);
+    text.addEventListener('input',()=>text.removeAttribute('aria-invalid'));
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();
+      if (!ready || posting) return;
+      const body = {displayName:name.value.trim(), text:text.value.trim()};
+      if (!body.text || utfLen(body.text)>2000 || utfLen(body.displayName)>80) {
+        text.setAttribute('aria-invalid','true'); text.focus();
+        notify(receive,'Напишіть коментар.','error');
+        return;
+      }
+      posting=true; send.disabled=true; name.readOnly=true; text.readOnly=true;
+      notify(receive,'Завантаження…');
+      try {
+        const result = (await api(route,{method:'POST',body})).comment;
+        if (!validRow(result) || result.productId!==productId || result.status!=='pending') throw new Error('unexpected comment receipt');
+        form.reset();
+        notify(receive,'Коментар надіслано на модерацію.','success');
+      } catch {
+        notify(receive,'Не вдалося надіслати. Спробуйте ще раз.','error');
+      } finally { posting=false; send.disabled=false; name.readOnly=false; text.readOnly=false; }
+    });
+    void loadList();
+  }
+
+  let moderator = null;
+  let testToken = '';
+  function setModerator(container, show, isOwner, productLabel) {
+    if (!container || !enabled) return;
+    if (!isOwner) testToken='';
+    if (!show || !isOwner) {
+      moderator?.close();
+      moderator=null;
+      return;
+    }
+    if (moderator) return;
+    moderator = mountModerator(container,productLabel);
+  }
+
+  function mountModerator(container, productLabel) {
+    const root = node('section',null,'medar-comments medar-comments--admin mc-stack');
+    root.setAttribute('aria-labelledby','mc-admin-heading');
+    // Do not put any credentials or content from comments into template strings.
+    root.innerHTML=adminTemplate;
+    container.replaceChildren(root);
+    const filter = get(root,'#mc-moderation-status');
+    const list = get(root,'#mc-admin-list');
+    const status = get(root,'#mc-admin-status');
+    const retry = get(root,'#mc-admin-retry');
+    const auth = get(root,'#mc-dev-auth');
+    const tokenInput = get(root,'#mc-dev-token');
+    const disconnect = get(root,'#mc-dev-disconnect');
+    const tokenSubmit = get(auth,'button[type="submit"]');
+    // Public builds do not retain even the inactive local token form.
+    if (!devAuth) auth.remove();
+    else auth.hidden=false;
+    for (const [value,label] of Object.entries(statuses)) {
+      const x=node('option',label); x.value=value; filter.append(x);
+    }
+    let epoch=0, modifying=false, authorized=false;
+    const adminUrl=requests+'/admin/comments';
+    const current = version => root.isConnected && version===epoch;
+    function blocked(error, message) {
+      authorized=false; list.replaceChildren(); filter.disabled=true; retry.hidden=false;
+      if (error?.status===401 || error?.status===403) {
+        testToken=''; disconnect.hidden=true;
+        notify(status,'Увійдіть, щоб модерувати коментарі.','error');
+      } else notify(status,message,'error');
+    }
+
+    async function loadQueue(refreshNotice='') {
+      const version=++epoch;
+      const category=filter.value;
+      retry.hidden=true; tokenSubmit.disabled=true;
+      list.replaceChildren(); list.setAttribute('aria-busy','true');
+      notify(status,'Завантаження…');
+      try {
+        const payload = await api(adminUrl+'?status='+encodeURIComponent(category),{token:testToken});
+        const data = rowsFrom(payload);
+        if (!data.every(comment=>comment.status===category)) throw new Error('wrong moderation status');
+        if (!current(version)) return;
+        authorized=true; filter.disabled=false; disconnect.hidden=!testToken;
+        list.replaceChildren(...data.map(comment=>{
+          const row=entry(comment,productLabel?.(comment.productId)||comment.productId);
+          const controls=node('div',null,'mc-row');
+          for (const value of transitions[category]) {
+            const button=node('button',actions[value],value==='approved'?'btn-amber':'');
+            button.type='button'; button.dataset.action=value;
+            button.addEventListener('click',()=>change(comment,value));
+            controls.append(button);
+          }
+          if (controls.childElementCount) row.append(controls);
+          return row;
+        }));
+        notify(status,refreshNotice || (data.length?'':'Немає коментарів із цим статусом.'),refreshNotice?'success':'');
+      } catch(error) {
+        if (current(version)) blocked(error,'Не вдалося завантажити коментарі.');
+      } finally {
+        if (current(version)) { list.removeAttribute('aria-busy'); tokenSubmit.disabled=false; }
+      }
+    }
+
+    async function change(original, value) {
+      if (!authorized || modifying || original.status!==filter.value || !transitions[original.status]?.includes(value)) return;
+      modifying=true;
+      const version=epoch;
+      const buttons=Array.from(list.querySelectorAll('button'));
+      buttons.forEach(button=>{button.disabled=true;});
+      filter.disabled=true; tokenSubmit.disabled=true;
+      notify(status,'Завантаження…');
+      try {
+        const result = (await api(adminUrl+'/'+encodeURIComponent(original.id),{method:'PATCH',body:{status:value},token:testToken})).comment;
+        if (!validRow(result) || result.id!==original.id || result.productId!==original.productId || result.status!==value) throw new Error('invalid moderation receipt');
+        if (!current(version)) return;
+        modifying=false;
+        await loadQueue('Коментар оновлено.');
+      } catch(error) {
+        if (!current(version)) return;
+        if (error?.status===401 || error?.status===403) blocked(error,'Не вдалося оновити коментар.');
+        else {
+          filter.disabled=false; tokenSubmit.disabled=false; buttons.forEach(button=>{button.disabled=false;});
+          notify(status,'Не вдалося оновити коментар.','error');
+        }
+      } finally { modifying=false; }
+    }
+
+    filter.addEventListener('change',()=>{if (!modifying) void loadQueue();});
+    retry.addEventListener('click',()=>{if (!modifying) void loadQueue();});
+    auth.addEventListener('submit',event=>{
+      event.preventDefault();
+      if (!devAuth || modifying || !tokenInput.value.trim()) return;
+      testToken=tokenInput.value.trim();
+      tokenInput.value='';
+      void loadQueue();
+    });
+    disconnect.addEventListener('click',()=>{if (!modifying) {testToken=''; void loadQueue();}});
+    void loadQueue();
+    return {close(){ epoch++; container.replaceChildren(); }};
+  }
+
+  window.MedarComments=Object.freeze({enabled,mountPublic,setModerator});
+})();

@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="./tailwind.css" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script src="./shared-data.js"></script>
+  <link rel="stylesheet" href="./comments/comments.css" />
+  <script src="./comments/comments.js" data-comments-enabled="false" data-comments-local-auth="false"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -576,8 +578,11 @@
         attachCatalogListeners();
       } else if (path.startsWith('/product/')) {
         const pid = path.replace('/product/', '');
-        const prod = getP(pid) || store.products[0];
+        const foundProduct = getP(pid);
+        const prod = foundProduct || store.products[0];
+        const priorComments = samePage ? main.querySelector('[data-product-comments]') : null;
         main.innerHTML = viewProduct(prod);
+        if (foundProduct) window.MedarComments?.mountPublic(main.querySelector('#medar-product-comments-anchor'), prod.id, priorComments);
       } else if (path === '/contacts') {
         main.innerHTML = viewContacts();
       } else if (path === '/cart') {
@@ -1376,6 +1381,8 @@
           </div>
           <div>${tabBody}</div>
         </div>
+
+        <div id="medar-product-comments-anchor" hidden></div>
 
         <!-- Related Products -->
         <div class="space-y-5">

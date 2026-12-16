@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="./blog/blog-editor.css" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script src="./shared-data.js"></script>
+  <link rel="stylesheet" href="./comments/comments.css" />
+  <script src="./comments/comments.js" data-comments-enabled="false" data-comments-local-auth="false"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     body {
@@ -150,6 +152,7 @@
             <button id="atab-ord" onclick="switchAdminTab('ord')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Замовлення та журнал</button>
             <button id="atab-pay" onclick="switchAdminTab('pay')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Оплати, Доставка і Фіди</button>
             <button id="atab-blog" type="button" aria-controls="apanel-blog" aria-pressed="false" onclick="switchAdminTab('blog')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition" hidden>Блог</button>
+            <button id="atab-comments" type="button" aria-controls="apanel-comments" aria-pressed="false" onclick="switchAdminTab('comments')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition" hidden>Модерація коментарів</button>
           </nav>
         </div>
       </div>
@@ -223,6 +226,7 @@
         </div>
 
         <!-- PANEL 1 & 2: INVENTORY / BOM + PINNED QUICK-POS DOCK -->
+        <div id="apanel-comments" hidden></div>
         <div id="apanel-blog" hidden>
 <section id="medar-blog" lang="uk" aria-labelledby="mb-heading">
   <div class="mb-line mb-top">
@@ -597,6 +601,7 @@
 
     function switchAdminTab(t) {
       if (t === 'blog' && adminUi.role !== 'owner') return;
+      if (t === 'comments' && (adminUi.role !== 'owner' || !window.MedarComments?.enabled)) return;
       adminUi.tab = t;
       if (t === 'bom') adminUi.filter = 'bom';
       else if (t === 'inv' && adminUi.filter === 'bom') adminUi.filter = 'all';
@@ -605,7 +610,7 @@
     function setAdminFilter(f) { adminUi.filter = f; renderAdmin(); }
     function setAdminRole(r) {
       adminUi.role = r;
-      if (r !== 'owner' && adminUi.tab === 'blog') {
+      if (r !== 'owner' && ['blog','comments'].includes(adminUi.tab)) {
         switchAdminTab('inv');
         return;
       }
@@ -801,22 +806,31 @@
     function renderAdmin() {
       const own = adminUi.role === 'owner';
       const showBlog = adminUi.tab === 'blog' && own;
+      const hasComments = Boolean(window.MedarComments?.enabled);
+      const showComments = adminUi.tab === 'comments' && own && hasComments;
+      const commentsTab = document.getElementById('atab-comments');
+      const commentsPanel = document.getElementById('apanel-comments');
+      commentsTab.hidden = !own || !hasComments;
+      commentsTab.setAttribute('aria-pressed', String(showComments));
+      commentsPanel.hidden = !showComments;
+      window.MedarComments?.setModerator(commentsPanel, showComments, own, id => getP(id)?.name);
+      const hideToolbar = showBlog || showComments;
       const blogTab = document.getElementById('atab-blog');
       blogTab.hidden = !own;
       blogTab.setAttribute('aria-pressed', String(showBlog));
       document.getElementById('apanel-blog').hidden = !showBlog;
-      document.getElementById('admin-workspace-header').toggleAttribute('data-blog-active', showBlog);
-      document.getElementById('admin-workspace-title').hidden = showBlog;
-      document.getElementById('admin-q').hidden = showBlog;
-      document.getElementById('stage-a-kpis').hidden = showBlog;
+      document.getElementById('admin-workspace-header').toggleAttribute('data-blog-active', hideToolbar);
+      document.getElementById('admin-workspace-title').hidden = hideToolbar;
+      document.getElementById('admin-q').hidden = hideToolbar;
+      document.getElementById('stage-a-kpis').hidden = hideToolbar;
       if (!showBlog) {
         const reader = document.getElementById('mb-reader');
         if (reader.open) reader.close();
       }
       ['role-owner', 'role-owner-m'].forEach(id => { const el = document.getElementById(id); if (el) el.style.cssText = own ? 'background:#18181B;color:#FFF;' : 'color:#52525B;'; });
       ['role-seller', 'role-seller-m'].forEach(id => { const el = document.getElementById(id); if (el) el.style.cssText = !own ? 'background:#18181B;color:#FFF;' : 'color:#52525B;'; });
-      document.getElementById('btn-add-prod').classList.toggle('hidden', !own || showBlog);
-      document.getElementById('btn-logo-modal')?.classList.toggle('hidden', !own || showBlog);
+      document.getElementById('btn-add-prod').classList.toggle('hidden', !own || hideToolbar);
+      document.getElementById('btn-logo-modal')?.classList.toggle('hidden', !own || hideToolbar);
       document.getElementById('rbac-note').classList.toggle('hidden', own);
       document.querySelectorAll('.owner-col').forEach(el => el.classList.toggle('hidden', !own));
       document.getElementById('pay-lock').classList.toggle('hidden', own);
@@ -841,7 +855,7 @@
       document.getElementById('apanel-ord').classList.toggle('hidden', adminUi.tab !== 'ord');
       document.getElementById('apanel-pay').classList.toggle('hidden', adminUi.tab !== 'pay');
 
-      ['inv', 'bom', 'pos', 'ord', 'pay', 'blog'].forEach(t => {
+      ['inv', 'bom', 'pos', 'ord', 'pay', 'blog', 'comments'].forEach(t => {
         const btn = document.getElementById('atab-' + t);
         if (btn) btn.style.cssText = t === adminUi.tab ? 'background:#FEF3C7;color:#92400E;' : 'background:transparent;color:#52525B;';
       });
