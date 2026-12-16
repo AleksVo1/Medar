@@ -1,7 +1,8 @@
 // Shared live state & catalog store for Medar Storefront (/) and Standalone Admin (/admin.html)
 (function (global) {
-  const STORAGE_KEY = 'medar_platform_state_v4';
+  const STORAGE_KEY = 'medar_platform_state_v5';
   const FREE_SHIPPING = 1100;
+  const DEFAULT_LOGO = './assets/logo_medar.png';
 
   const DEFAULT_PRODUCTS = [
     {
@@ -379,6 +380,9 @@
     apiSettings: {
       npApiKey: '',
       upToken: ''
+    },
+    branding: {
+      logoUrl: DEFAULT_LOGO
     }
   };
 
@@ -393,6 +397,7 @@
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.products) || !parsed.products.length) return clone(DEFAULT_STATE);
       if (!parsed.apiSettings) parsed.apiSettings = { npApiKey: '', upToken: '' };
+      if (!parsed.branding || !parsed.branding.logoUrl) parsed.branding = { logoUrl: DEFAULT_LOGO };
       return parsed;
     } catch (e) {
       return clone(DEFAULT_STATE);
@@ -828,6 +833,7 @@
   global.MedarStore = {
     STORAGE_KEY,
     FREE_SHIPPING,
+    DEFAULT_LOGO,
     load,
     save,
     getProduct,

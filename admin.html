@@ -64,12 +64,10 @@
       <div>
         <div class="px-5 py-4 border-b border-[#F0ECE6] flex items-center justify-between">
           <div class="flex items-center gap-2.5">
-            <span class="w-8 h-8 rounded-xl bg-[#FEF3C7] border border-[#F59E0B]/30 flex items-center justify-center">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3L19.5 7.3V15.9L12 20.2L4.5 15.9V7.3L12 3Z" stroke="#B45309" stroke-width="2"/><circle cx="12" cy="11.6" r="2.6" fill="#C87A14"/></svg>
-            </span>
-            <div>
-              <div class="text-sm font-extrabold tracking-wide text-[#18181B]">МЕДАР <span class="text-[#C87A14]">Admin</span></div>
-              <div class="text-[10px] font-semibold text-[#71717A]">Окремий захищений вхід</div>
+            <img id="admin-brand-logo" src="./assets/logo_medar.png" alt="Медар™" class="h-9 w-auto max-w-[125px] object-contain shrink-0" />
+            <div class="border-l border-[#E8E4DC] pl-2.5">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-[#C87A14]">Admin</div>
+              <div class="text-[10px] font-semibold text-[#71717A]">Закритий вхід</div>
             </div>
           </div>
           <a href="./index.html" target="_blank" class="lg:hidden px-3 py-1.5 rounded-lg border border-[#E4E4E7] text-xs font-semibold">Вітрина ↗</a>
@@ -116,6 +114,7 @@
             <button id="role-owner-m" onclick="setAdminRole('owner')" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Власник</button>
             <button id="role-seller-m" onclick="setAdminRole('seller')" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Продавець</button>
           </div>
+          <button id="btn-logo-modal" onclick="openLogoModal()" class="px-3.5 py-2 rounded-xl border border-[#E4E4E7] bg-white hover:bg-[#FAF9F6] text-xs font-bold text-[#18181B] cursor-pointer transition">Логотип сайту</button>
           <button id="btn-add-prod" onclick="openAddModal()" class="btn-amber px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">+ Додати товар</button>
         </div>
       </header>
@@ -289,6 +288,17 @@
                   Зберегти та перевірити API
                 </button>
               </div>
+
+              <div class="pt-2 border-t border-[#F0ECE6] space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-extrabold text-[#18181B]">Логотип вітрини та адмін-панелі</div>
+                  <button type="button" onclick="openLogoModal()" class="text-[#C87A14] hover:underline font-bold cursor-pointer">Змінити логотип</button>
+                </div>
+                <div class="p-3 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6] flex items-center justify-between gap-3">
+                  <img id="pay-logo-preview" src="./assets/logo_medar.png" alt="Медар™" class="h-9 w-auto max-w-[140px] object-contain" />
+                  <button type="button" onclick="openLogoModal()" class="px-3 py-1.5 rounded-lg border border-[#E4E4E7] bg-white hover:bg-[#F4F3EF] font-semibold cursor-pointer">Налаштувати</button>
+                </div>
+              </div>
             </div>
           </div>
           <div class="lg:col-span-7 admin-card rounded-2xl p-5 space-y-3">
@@ -340,6 +350,44 @@
         <div id="np-gwarn" class="hidden px-3 py-2 rounded-xl bg-[#FEE2E2] text-[#B91C1C]">Для апітерапії Google Shopping автоматично вимкнено (захист домену).</div>
         <button type="submit" class="btn-amber w-full py-3 rounded-xl font-bold cursor-pointer">Зберегти й опублікувати на вітрині</button>
       </form>
+    </div>
+  </div>
+
+  <!-- LOGO BRANDING MODAL -->
+  <div id="logo-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeLogoModal()">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-xs">
+      <div class="flex justify-between items-center">
+        <div>
+          <h3 class="text-base font-extrabold text-[#18181B]">Зміна логотипа сайту</h3>
+          <p class="text-[11px] text-[#71717A] mt-0.5">Живе оновлення для шапки, футера та адмін-панелі</p>
+        </div>
+        <button type="button" onclick="closeLogoModal()" class="w-7 h-7 rounded-full bg-[#F5F5F7] hover:bg-[#EAE8E2] cursor-pointer font-bold">✕</button>
+      </div>
+
+      <div class="rounded-2xl border border-dashed border-[#D4D4D8] bg-[#FAF9F6] p-6 flex flex-col items-center justify-center gap-2 min-h-[120px]">
+        <img id="logo-preview-img" src="./assets/logo_medar.png" alt="Поточний логотип Медар™" class="max-h-20 w-auto max-w-full object-contain" />
+        <span class="text-[11px] text-[#71717A]">Попередній перегляд у вітрині та адмін-панелі</span>
+      </div>
+
+      <div class="space-y-3">
+        <label class="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] hover:bg-[#F4F3EF] font-bold text-[#18181B] cursor-pointer transition">
+          <input id="logo-file-input" type="file" accept="image/*" onchange="handleLogoFileUpload(event)" class="hidden" />
+          <span>Завантажити новий логотип (PNG / SVG / WebP)</span>
+        </label>
+
+        <div class="space-y-1.5">
+          <label for="logo-url-input" class="block text-[11px] font-semibold text-[#71717A]">Або вкажіть посилання (URL / Data URI)</label>
+          <div class="flex gap-2">
+            <input id="logo-url-input" type="text" placeholder="https://... або ./assets/logo_medar.png"
+              class="flex-1 rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#C87A14]" />
+            <button type="button" onclick="saveLogoUrl()" class="btn-amber px-4 py-2.5 rounded-xl font-bold cursor-pointer shrink-0">Зберегти логотип</button>
+          </div>
+        </div>
+
+        <button type="button" onclick="resetDefaultLogo()" class="w-full py-2.5 rounded-xl border border-[#E4E4E7] hover:bg-[#FAF9F6] font-semibold text-[#52525B] cursor-pointer transition">
+          Відновити фірмовий логотип Медар™
+        </button>
+      </div>
     </div>
   </div>
 
@@ -424,6 +472,66 @@
     document.addEventListener('click', (e) => {
       if (!e.target.closest('[data-admin-dd]')) closeAdminCatMenu();
     });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeAddModal();
+        closeLogoModal();
+      }
+    });
+
+    function openLogoModal() {
+      const url = store.branding?.logoUrl || MedarStore.DEFAULT_LOGO;
+      const inp = document.getElementById('logo-url-input');
+      const prev = document.getElementById('logo-preview-img');
+      if (inp) inp.value = url;
+      if (prev) prev.src = url;
+      document.getElementById('logo-modal').classList.remove('hidden');
+    }
+    function closeLogoModal() {
+      document.getElementById('logo-modal').classList.add('hidden');
+    }
+    function handleLogoFileUpload(ev) {
+      const file = ev.target?.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        toast('Оберіть файл зображення (PNG, SVG, WebP або JPG).', 'warn');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUri = String(reader.result || '');
+        if (!dataUri) return;
+        store.branding = { logoUrl: dataUri };
+        persist();
+        const inp = document.getElementById('logo-url-input');
+        if (inp) inp.value = dataUri;
+        renderAdmin();
+        toast('Новий логотип завантажено та застосовано на вітрині!', 'ok');
+      };
+      reader.readAsDataURL(file);
+    }
+    function saveLogoUrl() {
+      const val = (document.getElementById('logo-url-input')?.value || '').trim();
+      if (!val) {
+        toast('Вкажіть URL або завантажте файл логотипа.', 'warn');
+        return;
+      }
+      store.branding = { logoUrl: val };
+      persist();
+      renderAdmin();
+      closeLogoModal();
+      toast('Логотип оновлено для сайту та адмін-панелі!', 'ok');
+    }
+    function resetDefaultLogo() {
+      store.branding = { logoUrl: MedarStore.DEFAULT_LOGO };
+      const fileEl = document.getElementById('logo-file-input');
+      const inp = document.getElementById('logo-url-input');
+      if (fileEl) fileEl.value = '';
+      if (inp) inp.value = MedarStore.DEFAULT_LOGO;
+      persist();
+      renderAdmin();
+      toast('Відновлено фірмовий логотип Медар™!', 'ok');
+    }
 
     function syncAddGoogle() {
       const a = document.getElementById('np-cat').value === 'apitherapy';
@@ -490,10 +598,19 @@
       ['role-owner', 'role-owner-m'].forEach(id => { const el = document.getElementById(id); if (el) el.style.cssText = own ? 'background:#18181B;color:#FFF;' : 'color:#52525B;'; });
       ['role-seller', 'role-seller-m'].forEach(id => { const el = document.getElementById(id); if (el) el.style.cssText = !own ? 'background:#18181B;color:#FFF;' : 'color:#52525B;'; });
       document.getElementById('btn-add-prod').classList.toggle('hidden', !own);
+      document.getElementById('btn-logo-modal')?.classList.toggle('hidden', !own);
       document.getElementById('rbac-note').classList.toggle('hidden', own);
       document.querySelectorAll('.owner-col').forEach(el => el.classList.toggle('hidden', !own));
       document.getElementById('pay-lock').classList.toggle('hidden', own);
       document.getElementById('pay-box').classList.toggle('hidden', !own);
+
+      const logoUrl = store.branding?.logoUrl || MedarStore.DEFAULT_LOGO;
+      ['admin-brand-logo', 'pay-logo-preview', 'logo-preview-img'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.getAttribute('src') !== logoUrl) el.setAttribute('src', logoUrl);
+      });
+      const logoUrlInp = document.getElementById('logo-url-input');
+      if (logoUrlInp && document.activeElement !== logoUrlInp) logoUrlInp.value = logoUrl;
 
       const npEl = document.getElementById('api-np-key');
       const upEl = document.getElementById('api-up-token');
