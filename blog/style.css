@@ -1,20 +1,16 @@
 :root{color-scheme:only light}
 html{scroll-padding-top:96px;-webkit-text-size-adjust:100%}
 .wrap{max-width:1320px;margin-inline:auto;padding-inline:16px}
-.blog-nav-shell{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.brand{display:flex;align-items:center;min-height:44px;padding-left:4px;flex:none}
-.brand img{display:block;height:36px;width:auto;max-width:150px;object-fit:contain}
-.blog-nav-links{display:flex;gap:6px;align-items:center;min-width:0}
-.blog-nav-links .nav-link{display:flex;align-items:center;min-height:44px;border-radius:9999px;padding:6px 14px;text-decoration:none;font-size:13px;font-weight:600}
-.blog-nav-links .nav-link:hover{color:#111113}
 .skip{position:fixed;top:8px;left:12px;z-index:50;background:white;padding:8px;transform:translateY(-160%)}
 .skip:focus{transform:translateY(0)}
 a:focus-visible{outline:2px solid #92400E;outline-offset:3px}
-.blog-main{padding-top:88px}
-.intro{margin-bottom:24px;display:flex;flex-direction:column;gap:16px}
-h1{overflow-wrap:anywhere;margin:0;font-weight:800}
-.intro h1{font-size:36px;color:#111113}
-.intro>p:last-child{margin:0;color:#52525B;font-size:14px;line-height:1.625}
+.blog-main{padding-top:96px}
+.blog-header{margin-bottom:32px;display:flex;flex-direction:column;gap:10px}
+.blog-breadcrumb{font-size:12px;color:#6E6E73}
+.blog-breadcrumb a{color:#6E6E73;text-decoration:none}
+.blog-breadcrumb a:hover{color:#111113}
+.blog-header h1{margin:0;font-size:36px;font-weight:800;color:#111113;overflow-wrap:anywhere}
+.blog-subtitle{margin:0;color:#52525B;font-size:15px;line-height:1.6;max-width:60ch}
 .blog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .card{min-width:0;overflow:hidden;display:flex;flex-direction:column}
 .card figure img{width:100%;aspect-ratio:2.2;object-fit:cover}
@@ -33,35 +29,29 @@ figcaption{padding:7px 16px;color:#52525B;font-size:12px;overflow-wrap:anywhere}
 .copy>.btn-glass{margin-top:auto;padding:12px 20px;border-radius:9999px;font-size:12px}
 .back{font-size:14px}
 .back:hover{color:#B45309;text-decoration:underline}
-footer{margin-block:56px 0;padding-block:48px;border-top:1px solid rgba(0,0,0,.07);font-size:12px;color:#6E6E73}
 .article-wrap{width:min(calc(100% - 32px),920px);margin-inline:auto}
 .article-head{margin-block:0 24px}
-.article-head .back{margin-bottom:19px}
-.article-head h1{font-size:36px;max-width:22ch}
-.lead{margin:16px 0 0;color:#52525B;max-width:66ch;font-size:14px;line-height:1.625}
+.article-head .back{margin-bottom:14px}
+.article-head h1{font-size:34px;font-weight:800;margin:0;max-width:24ch;overflow-wrap:anywhere}
+.lead{margin:14px 0 0;color:#52525B;max-width:66ch;font-size:15px;line-height:1.65}
 .hero-image{overflow:hidden}
 .hero-image img{width:100%;aspect-ratio:2.05;object-fit:cover;max-height:440px}
 .prose{max-width:66ch;margin:clamp(23px,5vw,44px) auto 0}
-.prose h2,.sources h2{font-weight:800;font-size:clamp(1.3rem,4vw,1.83rem);margin:24px 0 9px}
-.prose p{margin:0 0 22px;color:#52525B;font-size:16px}
-.sources{margin-top:25px;padding:17px 19px}
+.prose h2,.sources h2{font-weight:800;font-size:clamp(1.25rem,3.6vw,1.7rem);margin:26px 0 10px}
+.prose p{margin:0 0 20px;color:#52525B;font-size:16px;line-height:1.7}
+.sources{margin-top:28px;padding:18px 20px}
 .sources h2{margin-top:0;font-size:18px}
 .sources ul{margin:0;padding-left:1.2rem;list-style:disc}
 .sources a{display:inline-flex;align-items:center;min-height:44px;color:#B45309;font-weight:700;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:.18em}
-.article-end{margin-top:18px}
 @media(min-width:640px){
  .wrap{padding-inline:24px}
- .brand img{height:40px}
- .intro h1,.article-head h1{font-size:54px}
- .intro>p:last-child,.lead{font-size:16px}
+ .blog-header h1,.article-head h1{font-size:48px}
+ .blog-subtitle,.lead{font-size:16px}
  .copy{padding:24px}
  .copy>.btn-glass{padding:14px 24px;font-size:14px}
 }
-@media(min-width:1024px){.intro h1,.article-head h1{font-size:64px}}
+@media(min-width:1024px){.blog-header h1,.article-head h1{font-size:56px}}
 @media(max-width:659px){
  .blog-grid{grid-template-columns:minmax(0,1fr)}
- .blog-nav-links{gap:2px}
- .blog-nav-links .nav-link{padding-inline:8px}
 }
-@media(max-width:340px){.blog-nav-links{gap:0}.blog-nav-links .nav-link{padding-inline:7px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn-glass{transition:none}}
