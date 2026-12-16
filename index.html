@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>МЕДАР — Медова крамничка в Одесі | Натуральний мед, крем-мед та подарункові бокси</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='12' fill='%23111113'/%3E%3Cpath d='M12 4.5L18.5 8.2V15.8L12 19.5L5.5 15.8V8.2L12 4.5Z' fill='none' stroke='%23F59E0B' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%23F59E0B'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./tailwind.css?v=20261216d" />
+  <link rel="stylesheet" href="./tailwind.css?v=20261216e" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script src="./shared-data.js"></script>
   <link rel="stylesheet" href="./comments/comments.css" />
@@ -303,16 +303,23 @@
     </div>
   </div>
 
-  <!-- MOBILE FILTER DRAWER FOR CATALOG -->
-  <div id="filter-drawer" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex justify-end" onclick="if(event.target===this)closeFilterDrawer()">
-    <div class="bg-white w-full max-w-sm h-full flex flex-col shadow-2xl">
-      <div class="px-5 py-4 border-b border-[#EFEFF2] flex items-center justify-between">
-        <h3 class="text-base font-extrabold">Фільтри каталогу</h3>
-        <button onclick="closeFilterDrawer()" class="w-8 h-8 rounded-full bg-[#F5F5F7] cursor-pointer">✕</button>
+  <!-- MOBILE FILTER BOTTOM SHEET MODAL FOR CATALOG -->
+  <div id="filter-drawer" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this)closeFilterDrawer()">
+    <div class="bg-[#FAF9F7] w-full sm:max-w-md rounded-t-[32px] sm:rounded-[32px] max-h-[86vh] flex flex-col shadow-2xl border border-black/[0.06] overflow-hidden">
+      <div class="pt-3 pb-1 flex justify-center sm:hidden">
+        <span class="w-10 h-1 rounded-full bg-black/15"></span>
       </div>
-      <div id="mobile-filter-body" class="flex-1 overflow-y-auto p-5"></div>
-      <div class="p-4 border-t border-[#EFEFF2]">
-        <button onclick="closeFilterDrawer()" class="btn-ink w-full py-3 rounded-full text-xs font-bold cursor-pointer">Показати товари</button>
+      <div class="px-5 py-3.5 border-b border-black/[0.06] flex items-center justify-between bg-white/80">
+        <div class="flex items-center gap-2">
+          <h3 class="text-base font-extrabold text-[#111113]">Фільтри</h3>
+          <span id="mobile-filter-count-pill" class="px-2 py-0.5 rounded-full bg-[#F5F5F7] text-[11px] font-bold text-[#6E6E73] tabular"></span>
+        </div>
+        <button type="button" onclick="closeFilterDrawer()" aria-label="Закрити фільтри" class="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-black/10 flex items-center justify-center text-xs font-bold text-[#111113] cursor-pointer transition">✕</button>
+      </div>
+      <div id="mobile-filter-body" class="flex-1 overflow-y-auto px-5 py-4"></div>
+      <div class="px-5 py-3.5 border-t border-black/[0.06] bg-white flex items-center gap-2.5">
+        <button type="button" onclick="resetFilters();closeFilterDrawer()" class="btn-glass px-4 py-3 rounded-full text-xs font-bold cursor-pointer shrink-0">Скинути</button>
+        <button type="button" id="mobile-filter-apply-btn" onclick="closeFilterDrawer()" class="btn-ink flex-1 py-3 rounded-full text-xs font-bold cursor-pointer">Показати товари</button>
       </div>
     </div>
   </div>
@@ -388,11 +395,22 @@
 
     function toggleMobileNav() { document.getElementById('mobile-nav').classList.toggle('hidden'); }
     function closeMobileNav() { document.getElementById('mobile-nav').classList.add('hidden'); }
+    function updateMobileFilterCountUi(count) {
+      const pill = document.getElementById('mobile-filter-count-pill');
+      const btn = document.getElementById('mobile-filter-apply-btn');
+      if (pill) pill.textContent = `${count} поз.`;
+      if (btn) btn.textContent = `Показати товари (${count})`;
+    }
     function openFilterDrawer() {
       document.getElementById('mobile-filter-body').innerHTML = renderFilterControlsHtml();
+      updateMobileFilterCountUi(getFilteredProducts().length);
       document.getElementById('filter-drawer').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
     }
-    function closeFilterDrawer() { document.getElementById('filter-drawer').classList.add('hidden'); }
+    function closeFilterDrawer() {
+      document.getElementById('filter-drawer').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
 
     // =========================================================================
     // SPOTLIGHT LIVE SEARCH MODAL (OPENS OVER CURRENT PAGE)
@@ -485,8 +503,11 @@
       const active = options.find(o => o.val === currentVal) || options[0];
       const isOpen = ui.openDd === id;
       const trigCls = pillStyle
-        ? 'inline-flex items-center justify-between gap-2.5 rounded-full bg-[#F5F5F7] hover:bg-[#ECECF0] border border-black/[0.06] px-4 py-2 text-xs font-semibold text-[#111113] cursor-pointer transition min-w-[190px]'
+        ? 'inline-flex items-center justify-between gap-2 rounded-full bg-[#F5F5F7] hover:bg-[#ECECF0] border border-black/[0.06] px-3.5 sm:px-4 py-2 text-xs font-semibold text-[#111113] cursor-pointer transition min-w-[165px] sm:min-w-[190px]'
         : 'w-full flex items-center justify-between gap-2 rounded-2xl bg-white border border-black/[0.09] hover:border-black/25 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#111113] cursor-pointer transition text-left';
+      const menuStyle = pillStyle
+        ? 'right:0;left:auto;width:210px;max-width:calc(100vw - 24px);'
+        : 'left:0;right:0;max-width:calc(100vw - 24px);';
 
       return `
       <div class="relative" data-dd-wrap="${id}">
@@ -494,7 +515,7 @@
           <span class="truncate">${active ? active.label : ''}</span>
           <svg data-dd-chev class="w-4 h-4 text-[#6E6E73] shrink-0 transition-transform duration-200" style="${isOpen ? 'transform:rotate(180deg)' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
         </button>
-        <div data-dd-menu="${id}" class="${isOpen ? '' : 'hidden'} absolute z-40 mt-2 left-0 right-0 min-w-[220px] liquid-glass-card bg-white/95 rounded-[22px] p-1.5 shadow-2xl space-y-0.5 max-h-64 overflow-y-auto">
+        <div data-dd-menu="${id}" style="${menuStyle}" class="${isOpen ? '' : 'hidden'} absolute z-40 mt-2 liquid-glass-card bg-white/95 rounded-[22px] p-1.5 shadow-2xl space-y-0.5 max-h-64 overflow-y-auto">
           ${options.map(o => `
             <button type="button" onclick="${onSelectFn}(${JSON.stringify(o.val).replace(/"/g, '&quot;')})"
               class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs font-semibold transition cursor-pointer ${o.val === currentVal ? 'bg-[#111113] text-white' : 'text-[#111113] hover:bg-black/[0.05]'}">
@@ -512,7 +533,18 @@
       closeOpenMenusDom();
       if (willOpen) {
         const wrap = document.querySelector(`[data-dd-wrap="${id}"]`);
-        wrap?.querySelector('[data-dd-menu]')?.classList.remove('hidden');
+        const menu = wrap?.querySelector('[data-dd-menu]');
+        if (menu) {
+          menu.classList.remove('hidden');
+          const r = menu.getBoundingClientRect();
+          if (r.right > window.innerWidth - 12) {
+            menu.style.left = 'auto';
+            menu.style.right = '0';
+          } else if (r.left < 12) {
+            menu.style.left = '0';
+            menu.style.right = 'auto';
+          }
+        }
         const chev = wrap?.querySelector('[data-dd-chev]');
         if (chev) chev.style.transform = 'rotate(180deg)';
       }
@@ -1427,6 +1459,7 @@
       const grid = document.getElementById('catalog-grid');
       const cnt = document.getElementById('cat-count');
       if (cnt) cnt.textContent = `Знайдено: ${list.length}`;
+      updateMobileFilterCountUi(list.length);
       if (grid) grid.innerHTML = list.length ? list.map(productCardHtml).join('') : emptyCatalogHtml();
     }
 
@@ -1487,6 +1520,16 @@
       const isMainCutout = ui.prodDetailImgIdx === 0 && p.blend;
       const relatedBase = getRelatedProducts(p);
       const relatedLoop = [...relatedBase, ...relatedBase, ...relatedBase];
+      if (ui.prodDetailTab === 'comp') ui.prodDetailTab = 'desc';
+
+      const productHeaderMeta = `
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-bold text-[#B45309] uppercase tracking-wider">${p.catName}</span>
+          <span class="opacity-30">•</span>
+          <span class="font-bold text-[#111113]">★ ${p.rating} (${p.reviewsCount} відгуків)</span>
+          <span class="opacity-30">•</span>
+          <span class="font-semibold ${qtyAvail > 0 ? 'text-[#047857]' : 'text-[#DC2626]'}">${qtyAvail > 0 ? `В наявності (${qtyAvail} шт.)` : 'Немає в наявності'}</span>
+        </div>`;
 
       let tabBody = '';
       if (ui.prodDetailTab === 'desc') {
@@ -1495,15 +1538,6 @@
           <div class="flex flex-wrap gap-2 pt-1">
             ${(p.pairings || []).map(tag => `<span class="px-3 py-1.5 rounded-full bg-white border border-black/[0.07] text-xs font-semibold text-[#111113]">${tag}</span>`).join('')}
           </div>
-        </div>`;
-      } else if (ui.prodDetailTab === 'comp') {
-        tabBody = `<div class="space-y-3 text-sm text-[#3F3F46]">
-          <div><strong class="text-[#111113]">Склад:</strong> ${p.composition}</div>
-          <div><strong class="text-[#111113]">Зберігання:</strong> ${p.storage}</div>
-          ${p.isBom && p.bom ? `<div class="p-4 rounded-2xl bg-white border border-black/[0.06] text-xs space-y-1.5">
-            <div class="font-bold text-[#111113]">Складники набору (синхронізація складу BOM):</div>
-            ${p.bom.map(c => { const rp = getP(c.refId); return `<div class="flex justify-between"><span>• ${rp?.name || c.refId}</span><span class="font-semibold text-[#047857]">В наявності: ${rp?.variants[c.refV]?.stock ?? 0} шт.</span></div>`; }).join('')}
-          </div>` : ''}
         </div>`;
       } else if (ui.prodDetailTab === 'delivery') {
         tabBody = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[#3F3F46]">
@@ -1532,7 +1566,7 @@
       }
 
       return `
-      <section class="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-12">
+      <section class="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-8 lg:space-y-12">
         <!-- Breadcrumbs -->
         <div class="text-xs text-[#6E6E73] flex flex-wrap items-center gap-1.5">
           <a href="#/" class="hover:text-[#111113]">Головна</a><span>/</span>
@@ -1541,45 +1575,44 @@
           <span class="text-[#111113] font-semibold">${p.name}</span>
         </div>
 
+        <!-- Mobile Top Title (shown above photo on < lg) -->
+        <div class="lg:hidden space-y-2">
+          ${productHeaderMeta}
+          <h1 class="display-title text-3xl sm:text-4xl font-extrabold text-[#111113]">${p.name}</h1>
+        </div>
+
         <!-- Product Hero 2-Col -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           <!-- Left Studio Gallery -->
           <div class="lg:col-span-6 space-y-3">
-            <div class="bento-surface rounded-[36px] min-h-[380px] sm:min-h-[450px] flex items-center justify-center overflow-hidden p-6 relative">
-              ${p.badge ? `<span class="absolute top-5 left-5 px-3 py-1 rounded-full bg-white text-xs font-bold shadow-sm">${p.badge}</span>` : ''}
-              <img src="${activeImg}" alt="${p.name}" class="${isMainCutout ? 'h-[280px] sm:h-[340px] w-auto object-contain blend-multiply' : 'w-full h-[400px] object-cover rounded-[26px]'}" />
+            <div class="bento-surface rounded-[32px] sm:rounded-[36px] min-h-[290px] sm:min-h-[430px] flex items-center justify-center overflow-hidden p-5 sm:p-6 relative">
+              ${p.badge ? `<span class="absolute top-4 left-4 sm:top-5 sm:left-5 px-3 py-1 rounded-full bg-white text-xs font-bold shadow-sm">${p.badge}</span>` : ''}
+              <img src="${activeImg}" alt="${p.name}" class="${isMainCutout ? 'h-[230px] sm:h-[340px] w-auto object-contain blend-multiply' : 'w-full h-[300px] sm:h-[400px] object-cover rounded-[26px]'}" />
             </div>
             ${imgs.length > 1 ? `
               <div class="flex gap-2.5">
                 ${imgs.map((im, idx) => `
-                  <button onclick="ui.prodDetailImgIdx=${idx};renderRoute()" class="w-20 h-20 rounded-2xl overflow-hidden bento-surface p-1.5 flex items-center justify-center cursor-pointer ${idx === ui.prodDetailImgIdx ? 'ring-2 ring-[#111113]' : 'opacity-70 hover:opacity-100'}">
-                    <img src="${im}" alt="" class="${idx === 0 && p.blend ? 'max-h-16 object-contain blend-multiply' : 'w-full h-full object-cover rounded-xl'}" />
+                  <button onclick="ui.prodDetailImgIdx=${idx};renderRoute()" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bento-surface p-1.5 flex items-center justify-center cursor-pointer ${idx === ui.prodDetailImgIdx ? 'ring-2 ring-[#111113]' : 'opacity-70 hover:opacity-100'}">
+                    <img src="${im}" alt="" class="${idx === 0 && p.blend ? 'max-h-14 sm:max-h-16 object-contain blend-multiply' : 'w-full h-full object-cover rounded-xl'}" />
                   </button>`).join('')}
               </div>` : ''}
           </div>
 
           <!-- Right Buy & Taste Info -->
-          <div class="lg:col-span-6 space-y-6">
-            <div class="space-y-2">
-              <div class="flex flex-wrap items-center gap-2 text-xs">
-                <span class="font-bold text-[#B45309] uppercase tracking-wider">${p.catName}</span>
-                <span class="opacity-30">•</span>
-                <span class="font-bold text-[#111113]">★ ${p.rating} (${p.reviewsCount} відгуків)</span>
-                <span class="opacity-30">•</span>
-                <span class="font-semibold ${qtyAvail > 0 ? 'text-[#047857]' : 'text-[#DC2626]'}">${qtyAvail > 0 ? `В наявності (${qtyAvail} шт.)` : 'Немає в наявності'}</span>
-              </div>
+          <div class="lg:col-span-6 space-y-5 sm:space-y-6">
+            <div class="hidden lg:block space-y-2">
+              ${productHeaderMeta}
               <h1 class="display-title text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-[#111113]">${p.name}</h1>
-              <p class="text-sm text-[#52525B]">${p.origin} • ${p.harvest} • SKU: <span class="font-mono text-xs">${p.sku}</span></p>
             </div>
 
-            <!-- Variant / Volume Selector -->
-            <div class="space-y-2.5">
+            <!-- Variant / Volume Selector (compact on mobile) -->
+            <div class="space-y-2">
               <div class="text-xs font-bold text-[#111113]">Оберіть фасування:</div>
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div class="grid grid-cols-3 gap-2 sm:gap-2.5">
                 ${p.variants.map((vr, i) => `
-                  <button onclick="selectCardVariant('${p.id}', ${i})" class="choice-card rounded-2xl p-3 text-left cursor-pointer ${i === vi ? 'choice-card-active' : ''}">
-                    <div class="text-xs font-bold text-[#111113]">${vr.label}</div>
-                    <div class="text-base font-extrabold text-[#111113] tabular mt-0.5">${vr.price} ₴</div>
+                  <button onclick="selectCardVariant('${p.id}', ${i})" class="choice-card rounded-xl sm:rounded-2xl px-2.5 py-2 sm:p-3 text-left cursor-pointer ${i === vi ? 'choice-card-active' : ''}">
+                    <div class="text-[11px] sm:text-xs font-bold text-[#111113] truncate">${vr.label}</div>
+                    <div class="text-sm sm:text-base font-extrabold text-[#111113] tabular mt-0.5">${vr.price} ₴</div>
                   </button>`).join('')}
               </div>
             </div>
@@ -1614,9 +1647,9 @@
         </div>
 
         <!-- Product Tabs -->
-        <div class="bento-surface rounded-[32px] p-6 sm:p-8 space-y-6">
+        <div class="bento-surface rounded-[32px] p-5 sm:p-8 space-y-6">
           <div class="flex flex-wrap gap-2 border-b border-black/[0.06] pb-4 text-xs font-bold">
-            ${[['desc','Опис і походження'],['comp','Склад і зберігання'],['delivery','Доставка і оплата'],['reviews',`Відгуки (${p.reviews?.length || 0})`]].map(([k, lbl]) => `
+            ${[['desc','Опис і походження'],['delivery','Доставка і оплата'],['reviews',`Відгуки (${p.reviews?.length || 0})`]].map(([k, lbl]) => `
               <button onclick="ui.prodDetailTab='${k}';renderRoute()" class="px-4 py-2 rounded-full transition cursor-pointer ${ui.prodDetailTab === k ? 'bg-[#111113] text-white' : 'bg-white text-[#52525B] hover:text-[#111113]'}">${lbl}</button>
             `).join('')}
           </div>
