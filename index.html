@@ -534,9 +534,13 @@
       if (footImg && footImg.getAttribute('src') !== url) footImg.setAttribute('src', url);
     }
 
+    let renderedRoutePath = null;
+
     function renderRoute() {
-      syncBrandLogos();
       const { path, params } = parseRoute();
+      const samePage = renderedRoutePath === path;
+      const previousTop = window.scrollY;
+      syncBrandLogos();
       highlightNav(path, params);
       updateNavCartCount();
       closeMobileNav();
@@ -570,7 +574,9 @@
         renderBoxBuilderDom();
       }
 
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      renderedRoutePath = path;
+      const targetTop = samePage ? previousTop : 0;
+      if (window.scrollY !== targetTop) window.scrollTo({ top: targetTop, behavior: 'instant' });
     }
 
     window.addEventListener('hashchange', renderRoute);
