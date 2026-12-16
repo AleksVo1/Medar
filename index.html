@@ -111,6 +111,24 @@
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .medar-card-rail {
+      display:grid; grid-auto-flow:column; grid-auto-columns:clamp(172px, 65vw, 232px);
+      gap:12px; min-width:0; width:100%; max-width:100%; overflow-x:auto;
+      padding:4px 3px 12px; scroll-snap-type:x proximity; scroll-padding-inline:3px;
+      scrollbar-width:thin; scrollbar-color:#C7A77C transparent;
+    }
+    .medar-card-rail:focus-visible { outline:2px solid #92400E; outline-offset:2px; }
+    .medar-card-rail > .bento-product { min-width:0; scroll-snap-align:start; padding:12px; border-radius:20px; }
+    .medar-card-rail > .bento-product > div:first-child > div:first-child { height:auto; gap:4px; line-height:1.2; }
+    .medar-card-rail > .bento-product > div:first-child > div:first-child span { overflow-wrap:anywhere; }
+    .medar-card-rail > .bento-product a:has(> .prod-photo) { height:112px; }
+    .medar-card-rail > .bento-product .prod-photo { max-height:104px; max-width:100%; }
+    .medar-card-rail > .bento-product .prod-photo:not(.blend-multiply) { width:104px; height:104px; }
+    .medar-card-rail > .bento-product .inline-flex { margin-block:8px; }
+    .medar-card-rail > .bento-product > div:last-child { padding-top:7px; gap:4px; }
+    .medar-card-rail > .bento-product > div:last-child > button { width:44px; height:44px; flex:none; }
+    .medar-card-rail > .bento-product button:focus-visible,
+    .medar-card-rail > .bento-product a:focus-visible { outline:2px solid #92400E; outline-offset:2px; }
   </style>
 </head>
 <body>
@@ -540,6 +558,7 @@
       const { path, params } = parseRoute();
       const samePage = renderedRoutePath === path;
       const previousTop = window.scrollY;
+      const previousRail = samePage ? document.querySelector('.medar-card-rail')?.scrollLeft : null;
       syncBrandLogos();
       highlightNav(path, params);
       updateNavCartCount();
@@ -575,6 +594,10 @@
       }
 
       renderedRoutePath = path;
+      if (previousRail != null) {
+        const rail = main.querySelector('.medar-card-rail');
+        if (rail) rail.scrollLeft = previousRail;
+      }
       const targetTop = samePage ? previousTop : 0;
       if (window.scrollY !== targetTop) window.scrollTo({ top: targetTop, behavior: 'instant' });
     }
@@ -631,7 +654,11 @@
       if (path === '/catalog') renderCatalogGridOnly();
       else if (path === '/') {
         const el = document.getElementById('home-bestsellers-grid');
-        if (el) el.innerHTML = store.products.filter(p => p.ch.site && p.bestseller).slice(0, 4).map(productCardHtml).join('');
+        if (el) {
+          const previousLeft = el.scrollLeft;
+          el.innerHTML = store.products.filter(p => p.ch.site && p.bestseller).slice(0, 4).map(productCardHtml).join('');
+          el.scrollLeft = previousLeft;
+        }
       } else if (path.startsWith('/product/')) {
         renderRoute();
       }
@@ -722,14 +749,14 @@
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Вибір покупців</span>
-            <h2 class="section-title text-3xl sm:text-4xl font-extrabold text-[#111113] mt-1">Найбільш продавані смаки</h2>
+            <h2 id="home-bestsellers-title" class="section-title text-3xl sm:text-4xl font-extrabold text-[#111113] mt-1">Найбільш продавані смаки</h2>
           </div>
           <a href="#/catalog" class="inline-flex items-center gap-2 text-sm font-bold text-[#111113] hover:text-[#B45309] transition">
             <span>Дивитись увесь каталог (${store.products.filter(p=>p.ch.site).length} позицій)</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
         </div>
-        <div id="home-bestsellers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div id="home-bestsellers-grid" class="medar-card-rail" role="region" aria-labelledby="home-bestsellers-title" tabindex="0">
           ${bestsellers.map(productCardHtml).join('')}
         </div>
       </section>
@@ -1362,8 +1389,8 @@
 
         <!-- Related Products -->
         <div class="space-y-5">
-          <h2 class="section-title text-2xl sm:text-3xl font-extrabold text-[#111113]">Із цим часто купують</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <h2 id="related-products-title" class="section-title text-2xl sm:text-3xl font-extrabold text-[#111113]">Із цим часто купують</h2>
+          <div id="related-products-grid" class="medar-card-rail" role="region" aria-labelledby="related-products-title" tabindex="0">
             ${related.map(productCardHtml).join('')}
           </div>
         </div>
