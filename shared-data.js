@@ -1,6 +1,6 @@
 // Shared live state & catalog store for Medar Storefront (/) and Standalone Admin (/admin.html)
 (function (global) {
-  const STORAGE_KEY = 'medar_platform_state_v3';
+  const STORAGE_KEY = 'medar_platform_state_v4';
   const FREE_SHIPPING = 1100;
 
   const DEFAULT_PRODUCTS = [
@@ -87,16 +87,16 @@
       consistency: 'cream',
       consistencyLabel: 'Повітряний крем-мед',
       sub: 'Холодне збивання • Вітамін C',
-      badge: 'Хіт дегустацій',
+      badge: 'Вибір покупців',
       rating: 4.9,
       reviewsCount: 31,
       taste: { sweet: 58, rich: 78, texture: 'Повітряний кремовий' },
       pairings: ['Сирники та млинці', 'Теплий трав’яний чай', 'Тости з вершковим маслом'],
       composition: 'Квітковий кремований мед (94%), сублімована натуральна ягода обліпихи (6%). Без барвників та цукру.',
       storage: 'Зберігати за кімнатної температури до +20°C. Зберігає ніжну кремову текстуру.',
-      desc: 'Абсолютний лідер живих дегустацій у нашому бутіку в Одесі. Повільне холодне вимішування створює шовкову текстуру, а натуральна обліпиха додає яскраву освіжаючу кислинку.',
+      desc: 'Бестселер крамнички в Одесі та онлайн-замовлень. Повільне холодне вимішування створює шовкову текстуру, а натуральна обліпиха додає яскраву освіжаючу кислинку.',
       reviews: [
-        { author: 'Марина С.', city: 'Одеса', rating: 5, date: '15.11.2026', text: 'Спробувала в магазині на Котовського і одразу взяла велику банку. Діти їдять ложкою замість цукерок!' }
+        { author: 'Марина С.', city: 'Одеса', rating: 5, date: '15.11.2026', text: 'Замовила баночку на подарунок і забрала самовивозом на Котовського за 15 хвилин. Діти їдять ложкою замість цукерок!' }
       ],
       isBom: false,
       ch: { site: true, prom: true, google: true },
@@ -123,7 +123,7 @@
       badge: 'Подарунок −10%',
       rating: 5.0,
       reviewsCount: 19,
-      taste: { sweet: 70, rich: 76, texture: 'Дегустаційний сет' },
+      taste: { sweet: 70, rich: 76, texture: 'Подарунковий сет' },
       pairings: ['Подарунок близьким', 'Корпоративні вітання', 'Знайомство з Медар'],
       composition: 'Горіхи в меді акації (350 мл) + Крем-мед Обліпиха (200 мл) + Свічка з натурального воску + крафтова коробка зі стружкою та листівкою.',
       storage: 'Готовий до вручення одразу після отримання.',
@@ -362,7 +362,7 @@
         date: 'Сьогодні, 10:05',
         ch: 'Каса Одеса',
         cust: 'Офлайн-гість (Котовського)',
-        delivery: 'Бутік Одеса (просп. Кн. Володимира Великого, 137г)',
+        delivery: 'Крамничка Одеса (просп. Кн. Володимира Великого, 137г)',
         summary: 'Гречаний ліміт 2026 (550 мл) × 1',
         total: 350,
         pay: 'Картка (Термінал)',
@@ -375,7 +375,11 @@
       { t: '11:20', sku: 'SET-FAM-01 (BOM)', d: '-1 наб. (3 складники)', r: 'Сайт MDR-1048 (LiqPay)', a: 'Webhook' },
       { t: '10:05', sku: 'HON-BCK (550 мл)', d: '-1 → 3 шт.', r: 'Каса Одеса MDR-1047', a: 'Продавець' }
     ],
-    inquiries: []
+    inquiries: [],
+    apiSettings: {
+      npApiKey: '',
+      upToken: ''
+    }
   };
 
   function clone(obj) {
@@ -388,6 +392,7 @@
       if (!raw) return clone(DEFAULT_STATE);
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.products) || !parsed.products.length) return clone(DEFAULT_STATE);
+      if (!parsed.apiSettings) parsed.apiSettings = { npApiKey: '', upToken: '' };
       return parsed;
     } catch (e) {
       return clone(DEFAULT_STATE);
@@ -453,6 +458,373 @@
     }
   }
 
+  // =========================================================================
+  // NOVA POSHTA API v2 + UKRPOSHTA API + BUILT-IN DIRECTORY FALLBACK
+  // =========================================================================
+  const CITY_DIRECTORY = [
+    {
+      name: 'Одеса', region: 'Одеська обл.', npRef: 'db5c88d0-391c-11dd-90d9-001a92567626', upCityId: '22668',
+      npBranches: [
+        'Відділення №14: просп. Кн. Володимира Великого, 130',
+        'Відділення №1 (до 30 кг): Київське шосе, 27',
+        'Відділення №5: вул. Академіка Філатова, 24',
+        'Відділення №22: вул. Семена Палія, 93а',
+        'Відділення №34: вул. Канатна, 42',
+        'Відділення №56: просп. Шевченка, 8в',
+        'Відділення №88: вул. Дерибасівська, 19'
+      ],
+      npPostomats: [
+        'Поштомат №1347: вул. Проценка, 50, корп. 1',
+        'Поштомат №5012: просп. Кн. Володимира Великого, 137 (біля входу)',
+        'Поштомат №6140: вул. Семена Палія, 108 (ТЦ Хвиля)',
+        'Поштомат №7311: вул. Преображенська, 34',
+        'Поштомат №8842: просп. Небесної Сотні, 2'
+      ],
+      npStreets: [
+        'просп. Князя Володимира Великого (Добровольського)',
+        'вул. Семена Палія (Дніпропетровська дорога)',
+        'вул. Дерибасівська',
+        'вул. Канатна',
+        'просп. Шевченка',
+        'вул. Академіка Корольова'
+      ],
+      upBranches: [
+        { index: '65069', label: '65069 • Відділення №69: просп. Кн. Володимира Великого, 137' },
+        { index: '65001', label: '65001 • Відділення №1 (Головпоштамт): вул. Садова, 10' },
+        { index: '65012', label: '65012 • Відділення №12: вул. Велика Арнаутська, 21' },
+        { index: '65026', label: '65026 • Відділення №26: Приморська пл., 3' },
+        { index: '65114', label: '65114 • Відділення №114: просп. Небесної Сотні, 15' }
+      ]
+    },
+    {
+      name: 'Київ', region: 'Київська обл.', npRef: '8d5a980d-391c-11dd-90d9-001a92567626', upCityId: '29713',
+      npBranches: [
+        'Відділення №1: вул. Пирогівський шлях, 135',
+        'Відділення №22 (до 30 кг): вул. Антоновича, 165',
+        'Відділення №45: вул. Хрещатик, 21',
+        'Відділення №112: просп. Берестейський, 67',
+        'Відділення №204: вул. Анни Ахматової, 30'
+      ],
+      npPostomats: [
+        'Поштомат №4011: вул. Хрещатик, 15',
+        'Поштомат №5592: вул. Саксаганського, 68',
+        'Поштомат №7218: Оболонський просп., 1б (Dream)'
+      ],
+      npStreets: ['вул. Хрещатик', 'вул. Антоновича', 'просп. Берестейський', 'вул. Саксаганського'],
+      upBranches: [
+        { index: '01001', label: '01001 • Головпоштамт: вул. Хрещатик, 22' },
+        { index: '02094', label: '02094 • Відділення №94: вул. Краківська, 15/17' },
+        { index: '03150', label: '03150 • Відділення №150: вул. Велика Васильківська, 72' },
+        { index: '04210', label: '04210 • Відділення №210: просп. Володимира Івасюка, 24' }
+      ]
+    },
+    {
+      name: 'Львів', region: 'Львівська обл.', npRef: 'db5c88f5-391c-11dd-90d9-001a92567626', upCityId: '15075',
+      npBranches: [
+        'Відділення №1: вул. Городоцька, 355/6',
+        'Відділення №12: просп. Свободи, 35',
+        'Відділення №28: вул. Кульпарківська, 226а',
+        'Відділення №44: вул. Сихівська, 22'
+      ],
+      npPostomats: [
+        'Поштомат №3102: пл. Ринок, 18',
+        'Поштомат №5194: просп. Чорновола, 67г'
+      ],
+      npStreets: ['просп. Свободи', 'вул. Городоцька', 'вул. Кульпарківська', 'вул. Франка'],
+      upBranches: [
+        { index: '79000', label: '79000 • Головпоштамт: вул. Словацького, 1' },
+        { index: '79018', label: '79018 • Відділення №18: вул. Городоцька, 112' },
+        { index: '79066', label: '79066 • Відділення №66: просп. Червоної Калини, 62' }
+      ]
+    },
+    {
+      name: 'Дніпро', region: 'Дніпропетровська обл.', npRef: 'db5c88f0-391c-11dd-90d9-001a92567626', upCityId: '3640',
+      npBranches: [
+        'Відділення №1: вул. Маршала Малиновського, 114',
+        'Відділення №15: просп. Дмитра Яворницького, 72',
+        'Відділення №37: просп. Олександра Поля, 80'
+      ],
+      npPostomats: ['Поштомат №2081: просп. Дмитра Яворницького, 50', 'Поштомат №4410: просп. Гагаріна, 102'],
+      npStreets: ['просп. Дмитра Яворницького', 'просп. Олександра Поля', 'вул. Січеславська Набережна'],
+      upBranches: [
+        { index: '49000', label: '49000 • Головпоштамт: просп. Дмитра Яворницького, 62' },
+        { index: '49055', label: '49055 • Відділення №55: просп. Олександра Поля, 46' }
+      ]
+    },
+    {
+      name: 'Харків', region: 'Харківська обл.', npRef: 'db5c88e0-391c-11dd-90d9-001a92567626', upCityId: '25387',
+      npBranches: [
+        'Відділення №1: вул. Польова, 67',
+        'Відділення №19: просп. Науки, 45',
+        'Відділення №42: вул. Сумська, 78'
+      ],
+      npPostomats: ['Поштомат №1904: просп. Науки, 9', 'Поштомат №3820: вул. Пушкінська, 63'],
+      npStreets: ['вул. Сумська', 'просп. Науки', 'Полтавський Шлях'],
+      upBranches: [
+        { index: '61001', label: '61001 • Головпоштамт: Привокзальний майдан, 2' },
+        { index: '61058', label: '61058 • Відділення №58: просп. Науки, 14' }
+      ]
+    },
+    {
+      name: 'Вінниця', region: 'Вінницька обл.', npRef: 'db5c88de-391c-11dd-90d9-001a92567626', upCityId: '1057',
+      npBranches: ['Відділення №1: вул. Якова Шепеля, 1', 'Відділення №8: вул. Соборна, 52'],
+      npPostomats: ['Поштомат №2150: просп. Космонавтів, 30'],
+      npStreets: ['вул. Соборна', 'просп. Космонавтів', 'Хмельницьке шосе'],
+      upBranches: [{ index: '21050', label: '21050 • Відділення №50: вул. Соборна, 59' }]
+    },
+    {
+      name: 'Полтава', region: 'Полтавська обл.', npRef: 'db5c8892-391c-11dd-90d9-001a92567626', upCityId: '19376',
+      npBranches: ['Відділення №1: вул. Ветеринарна, 22', 'Відділення №14: вул. Соборності, 46'],
+      npPostomats: ['Поштомат №1180: вул. Соборності, 28'],
+      npStreets: ['вул. Соборності', 'вул. Європейська'],
+      upBranches: [{ index: '36000', label: '36000 • Головпоштамт: вул. Соборності, 33' }]
+    },
+    {
+      name: 'Запоріжжя', region: 'Запорізька обл.', npRef: 'db5c88c6-391c-11dd-90d9-001a92567626', upCityId: '7932',
+      npBranches: ['Відділення №1: вул. Фортечна, 2в', 'Відділення №9: просп. Соборний, 147'],
+      npPostomats: ['Поштомат №1440: просп. Соборний, 180'],
+      npStreets: ['просп. Соборний', 'вул. Перемоги'],
+      upBranches: [{ index: '69001', label: '69001 • Головпоштамт: просп. Соборний, 133' }]
+    },
+    {
+      name: 'Миколаїв', region: 'Миколаївська обл.', npRef: 'db5c88f8-391c-11dd-90d9-001a92567626', upCityId: '17096',
+      npBranches: ['Відділення №1: просп. Героїв України, 13', 'Відділення №7: просп. Центральний, 73'],
+      npPostomats: ['Поштомат №1703: вул. Соборна, 12'],
+      npStreets: ['просп. Центральний', 'вул. Соборна'],
+      upBranches: [{ index: '54001', label: '54001 • Головпоштамт: вул. Адміральська, 27/1' }]
+    },
+    {
+      name: 'Івано-Франківськ', region: 'Івано-Франківська обл.', npRef: 'db5c8904-391c-11dd-90d9-001a92567626', upCityId: '8996',
+      npBranches: ['Відділення №1: вул. Максимовича, 8', 'Відділення №6: вул. Незалежності, 46'],
+      npPostomats: ['Поштомат №2405: вул. Січових Стрільців, 23'],
+      npStreets: ['вул. Незалежності', 'вул. Галицька'],
+      upBranches: [{ index: '76018', label: '76018 • Відділення №18: вул. Грушевського, 25' }]
+    },
+    {
+      name: 'Чернівці', region: 'Чернівецька обл.', npRef: 'e221d642-391c-11dd-90d9-001a92567626', upCityId: '28179',
+      npBranches: ['Відділення №1: вул. Руська, 248о', 'Відділення №5: просп. Незалежності, 111'],
+      npPostomats: ['Поштомат №2910: вул. Ольги Кобилянської, 14'],
+      npStreets: ['просп. Незалежності', 'вул. Головна'],
+      upBranches: [{ index: '58000', label: '58000 • Головпоштамт: вул. Поштова, 6' }]
+    },
+    {
+      name: 'Тернопіль', region: 'Тернопільська обл.', npRef: 'db5c8900-391c-11dd-90d9-001a92567626', upCityId: '24066',
+      npBranches: ['Відділення №1: вул. Микулинецька, 46', 'Відділення №4: вул. Руська, 21'],
+      npPostomats: ['Поштомат №1612: бульв. Тараса Шевченка, 12'],
+      npStreets: ['вул. Руська', 'бульв. Тараса Шевченка'],
+      upBranches: [{ index: '46001', label: '46001 • Головпоштамт: вул. В’ячеслава Чорновола, 1' }]
+    }
+  ];
+
+  const cache = new Map();
+
+  async function postJsonWithTimeout(url, payload, timeoutMs = 3500) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function getJsonWithTimeout(url, token, timeoutMs = 3500) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      const headers = { 'Accept': 'application/json' };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(url, { headers, signal: ctrl ? ctrl.signal : undefined });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function findCityMeta(name) {
+    const low = String(name || '').trim().toLowerCase();
+    return CITY_DIRECTORY.find(c => c.name.toLowerCase() === low) || CITY_DIRECTORY[0];
+  }
+
+  async function searchNpCities(query = '', apiKey = '') {
+    const q = String(query || '').trim();
+    const key = `np-cities:${q.toLowerCase()}:${apiKey}`;
+    if (cache.has(key)) return cache.get(key);
+    try {
+      const json = await postJsonWithTimeout('https://api.novaposhta.ua/v2.0/json/', {
+        apiKey: apiKey || '',
+        modelName: 'Address',
+        calledMethod: 'getCities',
+        methodProperties: { FindByString: q || 'Одеса', Limit: '18' }
+      });
+      if (json && json.success && Array.isArray(json.data) && json.data.length) {
+        const items = json.data.map(c => ({
+          name: c.Description,
+          sub: c.AreaDescription ? `${c.AreaDescription} обл.` : 'Україна',
+          ref: c.Ref
+        }));
+        const out = { items, source: 'live-api' };
+        cache.set(key, out);
+        return out;
+      }
+    } catch (e) {}
+
+    const low = q.toLowerCase();
+    const filtered = CITY_DIRECTORY.filter(c => !low || c.name.toLowerCase().includes(low) || c.region.toLowerCase().includes(low));
+    const out = {
+      items: (filtered.length ? filtered : CITY_DIRECTORY).map(c => ({ name: c.name, sub: c.region, ref: c.npRef })),
+      source: 'directory'
+    };
+    return out;
+  }
+
+  async function searchNpPoints(cityRef, cityName, npType = 'branch', query = '', apiKey = '') {
+    const q = String(query || '').trim();
+    const meta = findCityMeta(cityName);
+    const effectiveRef = cityRef || meta.npRef;
+
+    if (npType === 'courier') {
+      const cKey = `np-streets:${effectiveRef}:${q.toLowerCase()}:${apiKey}`;
+      if (cache.has(cKey)) return cache.get(cKey);
+      try {
+        const json = await postJsonWithTimeout('https://api.novaposhta.ua/v2.0/json/', {
+          apiKey: apiKey || '',
+          modelName: 'Address',
+          calledMethod: 'getStreet',
+          methodProperties: { CityRef: effectiveRef, FindByString: q || 'просп', Limit: '15' }
+        });
+        if (json && json.success && Array.isArray(json.data) && json.data.length) {
+          const items = json.data.map(s => ({
+            label: `${s.StreetsType || ''} ${s.Description}`.trim(),
+            sub: cityName
+          }));
+          const out = { items, source: 'live-api' };
+          cache.set(cKey, out);
+          return out;
+        }
+      } catch (e) {}
+      const low = q.toLowerCase();
+      const streets = (meta.npStreets || []).filter(s => !low || s.toLowerCase().includes(low));
+      return {
+        items: (streets.length ? streets : meta.npStreets).map(s => ({ label: s, sub: cityName })),
+        source: 'directory'
+      };
+    }
+
+    const wKey = `np-wh:${effectiveRef}:${npType}:${q.toLowerCase()}:${apiKey}`;
+    if (cache.has(wKey)) return cache.get(wKey);
+    try {
+      const props = { CityRef: effectiveRef, Limit: '35' };
+      if (q) props.FindByString = q;
+      if (npType === 'postomat') props.TypeOfWarehouseRef = 'f9316480-5f2d-425d-bc2c-ac7cd29decf0';
+      const json = await postJsonWithTimeout('https://api.novaposhta.ua/v2.0/json/', {
+        apiKey: apiKey || '',
+        modelName: 'Address',
+        calledMethod: 'getWarehouses',
+        methodProperties: props
+      });
+      if (json && json.success && Array.isArray(json.data) && json.data.length) {
+        let rows = json.data;
+        if (npType === 'branch') {
+          rows = rows.filter(w => w.CategoryOfWarehouse !== 'Postomat' && w.TypeOfWarehouse !== 'f9316480-5f2d-425d-bc2c-ac7cd29decf0');
+        }
+        const items = rows.slice(0, 25).map(w => ({
+          label: w.Description,
+          sub: w.ShortAddress || cityName
+        }));
+        if (items.length) {
+          const out = { items, source: 'live-api' };
+          cache.set(wKey, out);
+          return out;
+        }
+      }
+    } catch (e) {}
+
+    const list = npType === 'postomat' ? meta.npPostomats : meta.npBranches;
+    const low = q.toLowerCase();
+    const filtered = list.filter(x => !low || x.toLowerCase().includes(low));
+    return {
+      items: (filtered.length ? filtered : list).map(x => ({ label: x, sub: cityName })),
+      source: 'directory'
+    };
+  }
+
+  async function searchUpCities(query = '', token = '') {
+    const q = String(query || '').trim();
+    const cKey = `up-cities:${q.toLowerCase()}:${Boolean(token)}`;
+    if (cache.has(cKey)) return cache.get(cKey);
+    if (token) {
+      try {
+        const url = `https://www.ukrposhta.ua/address-classifier-ws/get_city_by_region_id_and_district_id_and_city_name?city_name=${encodeURIComponent(q || 'Одеса')}`;
+        const json = await getJsonWithTimeout(url, token);
+        const rows = json?.Entries?.Entry;
+        if (Array.isArray(rows) && rows.length) {
+          const items = rows.slice(0, 18).map(r => ({
+            name: r.CITY_UA,
+            sub: r.REGION_UA ? `${r.REGION_UA} обл.` : 'Україна',
+            upCityId: r.CITY_ID
+          }));
+          const out = { items, source: 'live-api' };
+          cache.set(cKey, out);
+          return out;
+        }
+      } catch (e) {}
+    }
+
+    const low = q.toLowerCase();
+    const filtered = CITY_DIRECTORY.filter(c => !low || c.name.toLowerCase().includes(low) || c.region.toLowerCase().includes(low));
+    return {
+      items: (filtered.length ? filtered : CITY_DIRECTORY).map(c => ({ name: c.name, sub: c.region, upCityId: c.upCityId })),
+      source: 'directory'
+    };
+  }
+
+  async function searchUpBranches(upCityId, cityName, query = '', token = '') {
+    const q = String(query || '').trim();
+    const meta = findCityMeta(cityName);
+    const effectiveId = upCityId || meta.upCityId;
+    const bKey = `up-br:${effectiveId}:${q.toLowerCase()}:${Boolean(token)}`;
+    if (cache.has(bKey)) return cache.get(bKey);
+    if (token && effectiveId) {
+      try {
+        const url = `https://www.ukrposhta.ua/address-classifier-ws/get_postoffices_by_city_id?city_id=${encodeURIComponent(effectiveId)}`;
+        const json = await getJsonWithTimeout(url, token);
+        const rows = json?.Entries?.Entry;
+        if (Array.isArray(rows) && rows.length) {
+          const low = q.toLowerCase();
+          const items = rows
+            .map(r => ({
+              index: String(r.POSTINDEX || r.POSTCODE || ''),
+              label: `${r.POSTINDEX || ''} • ${r.PO_SHORT || 'Відділення Укрпошти'}${r.STREET_UA_VPZ ? ': ' + r.STREET_UA_VPZ : ''}`
+            }))
+            .filter(x => !low || x.label.toLowerCase().includes(low) || x.index.includes(low))
+            .slice(0, 25);
+          if (items.length) {
+            const out = { items, source: 'live-api' };
+            cache.set(bKey, out);
+            return out;
+          }
+        }
+      } catch (e) {}
+    }
+
+    const low = q.toLowerCase();
+    const list = meta.upBranches || [];
+    const filtered = list.filter(b => !low || b.label.toLowerCase().includes(low) || b.index.includes(low));
+    return {
+      items: filtered.length ? filtered : list,
+      source: 'directory'
+    };
+  }
+
   global.MedarStore = {
     STORAGE_KEY,
     FREE_SHIPPING,
@@ -462,5 +834,13 @@
     getStock,
     deduct,
     restore
+  };
+
+  global.MedarDeliveryAPI = {
+    CITY_DIRECTORY,
+    searchNpCities,
+    searchNpPoints,
+    searchUpCities,
+    searchUpBranches
   };
 })(window);

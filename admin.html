@@ -202,7 +202,7 @@
                 <button onclick="setPosMethod('Готівка')" data-pm="Готівка" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">Готівка</button>
                 <button onclick="setPosMethod('Термінал')" data-pm="Термінал" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">Картка (Термінал)</button>
                 <button onclick="setPosMethod('LiqPay QR')" data-pm="LiqPay QR" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">LiqPay QR</button>
-                <button onclick="setPosMethod('Дегустація')" data-pm="Дегустація" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">Дегустація</button>
+                <button onclick="setPosMethod('Переказ IBAN')" data-pm="Переказ IBAN" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">Переказ IBAN</button>
               </div>
               <label class="flex items-center gap-2 text-xs text-[#52525B] cursor-pointer">
                 <input id="pos-prro" type="checkbox" checked class="accent-[#C87A14]" />
@@ -269,6 +269,26 @@
               <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">Картка онлайн (Visa / MC / Apple Pay)</div><div class="text-[#71717A]">3D-Secure • 0% комісії покупцю</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
               <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">Нова Пошта API 2.0 + Укрпошта API</div><div class="text-[#71717A]">Авто-ТТН • Післяплата та Контроль оплати</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
               <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">Checkbox ПРРО</div><div class="text-[#71717A]">Авточек LiqPay / Картка + Каса Одеса</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
+
+              <div class="pt-2 border-t border-[#F0ECE6] space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-extrabold text-[#18181B]">API Нової Пошти та Укрпошти</div>
+                  <span id="api-status-badge" class="px-2 py-0.5 rounded-full bg-[#F4F3EF] text-[#52525B] font-semibold text-[11px]">Live API готово</span>
+                </div>
+                <div class="space-y-1">
+                  <label for="api-np-key" class="block text-[11px] font-semibold text-[#71717A]">Ключ API Нова Пошта v2 (необов’язковий для довідника міст/відділень)</label>
+                  <input id="api-np-key" type="password" autocomplete="off" placeholder="Вставте 32-символьний ключ кабінету НП або залиште порожнім"
+                    class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-2 text-xs focus:outline-none focus:border-[#C87A14]" />
+                </div>
+                <div class="space-y-1">
+                  <label for="api-up-token" class="block text-[11px] font-semibold text-[#71717A]">Bearer Token Укрпошта Address Classifier</label>
+                  <input id="api-up-token" type="password" autocomplete="off" placeholder="Bearer Token з кабінету Укрпошти (опційно)"
+                    class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-2 text-xs focus:outline-none focus:border-[#C87A14]" />
+                </div>
+                <button type="button" onclick="saveAndTestDeliveryApi()" class="btn-amber w-full py-2.5 rounded-xl font-bold cursor-pointer">
+                  Зберегти та перевірити API
+                </button>
+              </div>
             </div>
           </div>
           <div class="lg:col-span-7 admin-card rounded-2xl p-5 space-y-3">
@@ -294,9 +314,21 @@
       <form onsubmit="createProduct(event)" class="space-y-3">
         <input id="np-name" required type="text" placeholder="Назва товару (напр.: Мед липовий відбірний)" class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
         <div class="grid grid-cols-2 gap-3">
-          <select id="np-cat" onchange="syncAddGoogle()" class="rounded-xl border border-[#E4E4E7] px-3 py-2.5 bg-white">
-            <option value="honey">Сортовий мед</option><option value="cream">Крем-мед</option><option value="nuts">Горіхи в меді</option><option value="gifts">Подарункові бокси</option><option value="apitherapy">Апітерапія</option><option value="extras">Декор та чай</option>
-          </select>
+          <div class="relative" data-admin-dd="np-cat">
+            <input type="hidden" id="np-cat" value="honey" />
+            <button type="button" onclick="toggleAdminCatMenu(event)" class="w-full flex items-center justify-between gap-2 rounded-xl border border-[#E4E4E7] hover:border-[#18181B]/30 px-3 py-2.5 bg-white font-semibold text-[#18181B] cursor-pointer transition text-left">
+              <span id="np-cat-label" class="truncate">Сортовий мед</span>
+              <svg id="np-cat-chev" class="w-4 h-4 text-[#71717A] shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div id="np-cat-menu" class="hidden absolute z-50 mt-2 left-0 right-0 bg-white/95 backdrop-blur-xl border border-black/[0.08] rounded-2xl p-1.5 shadow-2xl space-y-0.5 max-h-60 overflow-y-auto">
+              <button type="button" data-cat-opt="honey" onclick="selectAdminCat('honey','Сортовий мед')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold bg-[#18181B] text-white cursor-pointer"><span>Сортовий мед</span><span>✓</span></button>
+              <button type="button" data-cat-opt="cream" onclick="selectAdminCat('cream','Крем-мед')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer"><span>Крем-мед</span><span></span></button>
+              <button type="button" data-cat-opt="nuts" onclick="selectAdminCat('nuts','Горіхи в меді')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer"><span>Горіхи в меді</span><span></span></button>
+              <button type="button" data-cat-opt="gifts" onclick="selectAdminCat('gifts','Подарункові бокси')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer"><span>Подарункові бокси</span><span></span></button>
+              <button type="button" data-cat-opt="apitherapy" onclick="selectAdminCat('apitherapy','Апітерапія')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer"><span>Апітерапія</span><span></span></button>
+              <button type="button" data-cat-opt="extras" onclick="selectAdminCat('extras','Декор та чай')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer"><span>Декор та чай</span><span></span></button>
+            </div>
+          </div>
           <input id="np-vol" required type="text" value="350 мл" class="rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
         </div>
         <div class="grid grid-cols-3 gap-3">
@@ -351,13 +383,87 @@
     function setAdminRole(r) { adminUi.role = r; renderAdmin(); }
     function setPosMethod(m) { adminUi.posMethod = m; renderAdmin(); }
     function toggleEnv() { adminUi.env = adminUi.env === 'SANDBOX' ? 'PROD' : 'SANDBOX'; document.getElementById('env-btn').textContent = adminUi.env; }
-    function openAddModal() { document.getElementById('add-modal').classList.remove('hidden'); }
-    function closeAddModal() { document.getElementById('add-modal').classList.add('hidden'); }
+    function openAddModal() {
+      selectAdminCat('honey', 'Сортовий мед');
+      closeAdminCatMenu();
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+    function closeAddModal() {
+      closeAdminCatMenu();
+      document.getElementById('add-modal').classList.add('hidden');
+    }
+    function closeAdminCatMenu() {
+      const m = document.getElementById('np-cat-menu');
+      const c = document.getElementById('np-cat-chev');
+      if (m) m.classList.add('hidden');
+      if (c) c.style.transform = '';
+    }
+    function toggleAdminCatMenu(ev) {
+      if (ev) ev.stopPropagation();
+      const m = document.getElementById('np-cat-menu');
+      const c = document.getElementById('np-cat-chev');
+      if (!m) return;
+      const open = m.classList.toggle('hidden') === false;
+      if (c) c.style.transform = open ? 'rotate(180deg)' : '';
+    }
+    function selectAdminCat(val, label) {
+      const inp = document.getElementById('np-cat');
+      const lbl = document.getElementById('np-cat-label');
+      if (inp) inp.value = val;
+      if (lbl) lbl.textContent = label;
+      document.querySelectorAll('[data-cat-opt]').forEach(btn => {
+        const active = btn.dataset.catOpt === val;
+        btn.className = 'w-full flex items-center justify-between px-3 py-2 rounded-xl text-left font-semibold cursor-pointer ' +
+          (active ? 'bg-[#18181B] text-white' : 'text-[#18181B] hover:bg-black/[0.05]');
+        const check = btn.querySelector('span:last-child');
+        if (check) check.textContent = active ? '✓' : '';
+      });
+      closeAdminCatMenu();
+      syncAddGoogle();
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-admin-dd]')) closeAdminCatMenu();
+    });
+
     function syncAddGoogle() {
       const a = document.getElementById('np-cat').value === 'apitherapy';
       const g = document.getElementById('np-g');
       g.checked = !a; g.disabled = a;
       document.getElementById('np-gwarn').classList.toggle('hidden', !a);
+    }
+
+    async function saveAndTestDeliveryApi() {
+      const npEl = document.getElementById('api-np-key');
+      const upEl = document.getElementById('api-up-token');
+      const badge = document.getElementById('api-status-badge');
+      store.apiSettings = {
+        npApiKey: (npEl?.value || '').trim(),
+        upToken: (upEl?.value || '').trim()
+      };
+      persist();
+      if (badge) {
+        badge.textContent = 'Перевірка...';
+        badge.className = 'px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] font-semibold text-[11px]';
+      }
+      try {
+        const res = await MedarDeliveryAPI.searchNpCities('Одеса', store.apiSettings.npApiKey);
+        const live = res && res.source === 'live-api';
+        if (badge) {
+          badge.textContent = live ? `НП Live API (${res.items.length})` : 'Локальний довідник';
+          badge.className = live
+            ? 'px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold text-[11px]'
+            : 'px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] font-semibold text-[11px]';
+        }
+        toast(live
+          ? `Ключі збережено! Нова Пошта API v2 відповідає (${res.items.length} збігів по Одесі).`
+          : 'Налаштування збережено (активний резервний довідник).', 'ok');
+      } catch (err) {
+        if (badge) {
+          badge.textContent = 'Помилка перевірки';
+          badge.className = 'px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#B91C1C] font-semibold text-[11px]';
+        }
+        toast('Ключі збережено, але Live API зараз недоступне — працює офлайн-довідник.', 'warn');
+      }
     }
 
     function createProduct(e) {
@@ -375,7 +481,7 @@
         isBom: false, ch: { site: true, prom: true, google: cat === 'apitherapy' ? false : document.getElementById('np-g').checked },
         variants: [{ label: document.getElementById('np-vol').value, volKey: '350', price: Number(document.getElementById('np-price').value), cost: Number(document.getElementById('np-cost').value), stock: Number(document.getElementById('np-stock').value) }]
       });
-      persist(); closeAddModal(); e.target.reset(); renderAdmin();
+      persist(); closeAddModal(); e.target.reset(); selectAdminCat('honey', 'Сортовий мед'); renderAdmin();
       toast('Товар збережено — вже доступний на вітрині!', 'ok');
     }
 
@@ -388,6 +494,11 @@
       document.querySelectorAll('.owner-col').forEach(el => el.classList.toggle('hidden', !own));
       document.getElementById('pay-lock').classList.toggle('hidden', own);
       document.getElementById('pay-box').classList.toggle('hidden', !own);
+
+      const npEl = document.getElementById('api-np-key');
+      const upEl = document.getElementById('api-up-token');
+      if (npEl && document.activeElement !== npEl) npEl.value = store.apiSettings?.npApiKey || '';
+      if (upEl && document.activeElement !== upEl) upEl.value = store.apiSettings?.upToken || '';
 
       const showInv = adminUi.tab === 'inv' || adminUi.tab === 'bom';
       document.getElementById('apanel-inv').classList.toggle('hidden', !showInv);
@@ -479,7 +590,7 @@
       document.querySelectorAll('.pm-btn').forEach(b => b.style.cssText = b.dataset.pm === adminUi.posMethod ? 'background:#18181B;color:#FFF;border-color:#18181B;' : 'background:#FFF;color:#52525B;border-color:#E4E4E7;');
       let pt = 0;
       const posListHtml = adminUi.posCart.length
-        ? adminUi.posCart.map(it => { const p = getP(it.prodId), s = adminUi.posMethod === 'Дегустація' ? 0 : p.variants[0].price * it.qty; pt += s; return `<div class="flex justify-between items-center px-2.5 py-2 rounded-lg bg-[#FAF9F6]"><span class="truncate pr-2">${p.name} × ${it.qty}</span><strong class="tabular shrink-0">${s} ₴</strong></div>`; }).join('')
+        ? adminUi.posCart.map(it => { const p = getP(it.prodId), s = p.variants[0].price * it.qty; pt += s; return `<div class="flex justify-between items-center px-2.5 py-2 rounded-lg bg-[#FAF9F6]"><span class="truncate pr-2">${p.name} × ${it.qty}</span><strong class="tabular shrink-0">${s} ₴</strong></div>`; }).join('')
         : `<div class="py-3 text-center text-[#A1A1AA]">Натисніть позицію вище для чеку</div>`;
       document.getElementById('pos-dock-list').innerHTML = posListHtml;
       document.getElementById('pos-full-list').innerHTML = posListHtml;
@@ -526,16 +637,16 @@
     }
     function submitPos() {
       if (!adminUi.posCart.length) return;
-      const isT = adminUi.posMethod === 'Дегустація', num = 'POS-' + (1049 + store.orders.length);
+      const num = 'POS-' + (1049 + store.orders.length);
       let tot = 0; const parts = [], its = adminUi.posCart.map(c => ({ type: 'prod', prodId: c.prodId, vIdx: 0, qty: c.qty }));
       its.forEach(it => {
         const p = getP(it.prodId);
-        if (!isT) tot += p.variants[0].price * it.qty;
+        tot += p.variants[0].price * it.qty;
         parts.push(`${p.name} × ${it.qty}`);
-        const w = MedarStore.deduct(store, it.prodId, 0, it.qty, isT ? 'Дегустація Одеса' : `Каса ${num}`, adminUi.role === 'owner' ? 'Власник' : 'Продавець');
+        const w = MedarStore.deduct(store, it.prodId, 0, it.qty, `Каса ${num}`, adminUi.role === 'owner' ? 'Власник' : 'Продавець');
         if (w) toast(w, 'warn');
       });
-      if (!isT) store.orders.unshift({ id: num, date: 'Щойно', ch: 'Каса Одеса', cust: 'Офлайн-гість', delivery: 'Бутік Одеса', summary: parts.join(', '), total: tot, pay: adminUi.posMethod, paySt: 'Оплачено в магазині', prro: '#CHK-' + (88425 + store.orders.length), items: its });
+      store.orders.unshift({ id: num, date: 'Щойно', ch: 'Каса Одеса', cust: 'Офлайн-гість', delivery: 'Бутік Одеса', summary: parts.join(', '), total: tot, pay: adminUi.posMethod, paySt: 'Оплачено в магазині', prro: '#CHK-' + (88425 + store.orders.length), items: its });
       adminUi.posCart = []; persist(); renderAdmin(); toast('Чек проведено — залишки на сайті оновлено!', 'ok');
     }
     function refundOrd(i) {
