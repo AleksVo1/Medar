@@ -51,6 +51,22 @@
     .toggle-blocked { background: #FCA5A5; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    #apanel-stage-a .row { display:flex; flex-wrap:wrap; gap:.625rem; align-items:end; }
+    #apanel-stage-a label { display:grid; gap:.25rem; color:#52525B; font-size:.75rem; font-weight:600; min-width:0; max-width:100%; }
+    #apanel-stage-a input, #apanel-stage-a select { font:inherit; min-height:44px; max-width:100%; border:1px solid #E4E4E7; background:#FAF9F6; color:#18181B; border-radius:.75rem; padding:.5rem .75rem; }
+    #apanel-stage-a input[type=file] { width:min(18rem,100%); }
+    #apanel-stage-a button { min-height:44px; padding:.5rem 1rem; }
+    #apanel-stage-a button:disabled { opacity:.5; cursor:default; }
+    #apanel-stage-a a { color:#92400E; font-size:.75rem; font-weight:700; text-decoration:underline; padding:.55rem .25rem; }
+    #apanel-stage-a table { width:100%; border-collapse:collapse; text-align:left; font-size:.75rem; }
+    #apanel-stage-a td, #apanel-stage-a th { padding:.55rem; border-bottom:1px solid #F0ECE6; white-space:nowrap; }
+    #apanel-stage-a th { background:#FAF9F6; color:#52525B; }
+    #apanel-stage-a td input { width:6.5rem; }
+    #apanel-stage-a output { display:block; overflow-wrap:anywhere; font-size:.75rem; }
+    #apanel-stage-a p { color:#71717A; font-size:.75rem; }
+    #stage-a-product label { flex:1 1 9rem; }
+    #stage-a-kpis[hidden], #stage-a-legacy-toolbar[hidden] { display:none !important; }
+    #apanel-stage-a { overflow-anchor:none; }
   </style>
 </head>
 <body>
@@ -76,6 +92,7 @@
         <div class="p-3">
           <div class="hidden lg:block px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-[#A1A1AA]">Керування</div>
           <nav class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar">
+            <button id="atab-stage-a" type="button" aria-controls="apanel-stage-a" aria-pressed="true" onclick="switchAdminTab('stage-a')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Етап А</button>
             <button id="atab-inv" onclick="switchAdminTab('inv')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Товари та залишки</button>
             <button id="atab-bom" onclick="switchAdminTab('bom')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Композитні набори (BOM)</button>
             <button id="atab-pos" onclick="switchAdminTab('pos')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Швидка каса Одеса</button>
@@ -107,7 +124,7 @@
           <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-[#18181B]">Товари, складські залишки та замовлення</h1>
           <div id="admin-sub-count" class="text-xs text-[#71717A]">Жива синхронізація з сайтом, Новою Поштою, Укрпоштою та Prom YML</div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div id="stage-a-legacy-toolbar" class="flex flex-wrap items-center gap-2">
           <input id="admin-q" oninput="renderAdmin()" type="text" placeholder="Пошук за назвою або SKU..."
             class="text-xs rounded-xl px-3.5 py-2 border border-[#E4E4E7] bg-[#FAF9F6] w-48 sm:w-56 focus:outline-none focus:border-[#C87A14]" />
           <div class="lg:hidden inline-flex rounded-xl p-0.5 bg-[#F4F3EF] text-xs">
@@ -121,7 +138,7 @@
 
       <div class="p-4 sm:p-6 space-y-5 flex-1">
         <!-- 4 KPI Cards -->
-        <div class="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
+        <div id="stage-a-kpis" class="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
           <div class="admin-card rounded-2xl p-4 flex items-end justify-between gap-2">
             <div>
               <div class="text-xs text-[#71717A]">Виторг сьогодні</div>
@@ -154,6 +171,12 @@
         </div>
 
         <!-- PANEL 1 & 2: INVENTORY / BOM + PINNED QUICK-POS DOCK -->
+        <div id="apanel-stage-a" class="hidden space-y-4 min-w-0"><h1 class="text-lg font-extrabold text-[#18181B]">Medar • Етап А</h1><section class="admin-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0"><h2 class="text-sm font-extrabold text-[#18181B]">Товари</h2><input id="stage-a-search" type="search" aria-label="Пошук" placeholder="Назва або SKU"><div id="stage-a-items" class="scroll overflow-x-auto"></div>
+<form id="stage-a-product" class="row"><label>SKU<input name="sku" required></label><label>Товар<input name="name" required></label><label>Категорія<input name="category" required></label><label>Фасування<input name="pack" required></label><label>Ціна, грн<input name="price" type="number" min="0" step=".01" required></label><button class="btn-amber rounded-xl font-bold text-xs cursor-pointer">Додати товар</button></form></section>
+<section class="admin-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0"><h2 class="text-sm font-extrabold text-[#18181B]">Залишки</h2><form id="stage-a-stock" class="row"><label>Операція<select id="stage-a-operation"><option value="receipt">Прихід</option><option value="writeoff">Списання</option><option value="count">Перерахунок</option></select></label><label>SKU<input name="sku" list="stage-a-skus" required></label><datalist id="stage-a-skus"></datalist><label>Кількість<input name="qty" type="number" min="0" max="99999" required></label><button class="btn-amber rounded-xl font-bold text-xs cursor-pointer">Переглянути</button></form></section>
+<section class="admin-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0"><h2 class="text-sm font-extrabold text-[#18181B]">Імпорт Excel</h2><div class="row"><a href="./admin-preview/products.xlsx" download>Товари (.xlsx)</a><a href="./admin-preview/stock.xlsx" download>Залишки (.xlsx)</a></div><div class="row"><label>Товари<input id="stage-a-productsFile" type="file" accept=".xlsx"></label><label>Залишки · обрана операція<input id="stage-a-stockFile" type="file" accept=".xlsx"></label></div></section>
+<section class="admin-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0"><h2 class="text-sm font-extrabold text-[#18181B]">Фото накладної</h2><p>Розпізнавання шукає рядки з SKU та кількістю. Звір їх із накладною перед підтвердженням.</p><div class="row"><label>Фото<input id="stage-a-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label><label>Постачальник і номер накладної<input id="stage-a-reference" maxlength="100"></label></div></section>
+<section class="admin-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0"><h2 class="text-sm font-extrabold text-[#18181B]">Попередній перегляд</h2><output id="stage-a-status" aria-live="polite"></output><div id="stage-a-draft" class="scroll overflow-x-auto"></div><button class="btn-amber rounded-xl font-bold text-xs cursor-pointer" id="stage-a-apply" disabled>Підтвердити</button></section><section class="admin-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0"><h2 class="text-sm font-extrabold text-[#18181B]">Журнал</h2><div id="stage-a-journal" class="scroll overflow-x-auto"></div></section></div>
         <div id="apanel-inv" class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           <div class="xl:col-span-8 admin-card rounded-2xl overflow-hidden">
             <div class="px-4 py-3 border-b border-[#F0ECE6] flex flex-wrap items-center justify-between gap-2">
@@ -394,7 +417,7 @@
   <script>
     let store = MedarStore.load();
     const adminUi = {
-      tab: 'inv',
+      tab: 'stage-a',
       filter: 'all',
       role: 'owner',
       env: 'SANDBOX',
@@ -617,13 +640,19 @@
       if (npEl && document.activeElement !== npEl) npEl.value = store.apiSettings?.npApiKey || '';
       if (upEl && document.activeElement !== upEl) upEl.value = store.apiSettings?.upToken || '';
 
+      const stageA = adminUi.tab === 'stage-a';
+      document.getElementById('atab-stage-a').setAttribute('aria-pressed', String(stageA));
+      document.getElementById('apanel-stage-a').classList.toggle('hidden', !stageA);
+      document.getElementById('stage-a-legacy-toolbar').hidden = stageA;
+      document.getElementById('stage-a-kpis').hidden = stageA;
+
       const showInv = adminUi.tab === 'inv' || adminUi.tab === 'bom';
       document.getElementById('apanel-inv').classList.toggle('hidden', !showInv);
       document.getElementById('apanel-pos').classList.toggle('hidden', adminUi.tab !== 'pos');
       document.getElementById('apanel-ord').classList.toggle('hidden', adminUi.tab !== 'ord');
       document.getElementById('apanel-pay').classList.toggle('hidden', adminUi.tab !== 'pay');
 
-      ['inv', 'bom', 'pos', 'ord', 'pay'].forEach(t => {
+      ['stage-a', 'inv', 'bom', 'pos', 'ord', 'pay'].forEach(t => {
         const btn = document.getElementById('atab-' + t);
         if (btn) btn.style.cssText = t === adminUi.tab ? 'background:#FEF3C7;color:#92400E;' : 'background:transparent;color:#52525B;';
       });
@@ -774,5 +803,6 @@
 
     renderAdmin();
   </script>
+  <script src="./admin-preview/integrated.js" defer></script>
 </body>
 </html>
