@@ -1,0 +1,81 @@
+name: Medar · opt-in public Pages preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_public_preview:
+        description: 'Згоден опублікувати лише статичний демоперегляд'
+        type: boolean
+        required: true
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: medar-pages-preview
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ github.repository == 'AleksVo1/Medar' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and verify the allowlisted preview
+        id: preview
+        shell: bash
+        run: |
+          destination="$(mktemp -d "$RUNNER_TEMP/medar-pages.XXXXXXXX")"
+          node scripts/build-pages.mjs "$destination"
+          node scripts/verify-pages.mjs "$destination"
+          printf 'directory=%s\n' "$destination" >> "$GITHUB_OUTPUT"
+
+      - name: Read existing Pages configuration (do not enable)
+        if: ${{ inputs.publish_public_preview == true }}
+        id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        with:
+          enablement: false
+
+      - name: Require the project URL mount
+        if: ${{ inputs.publish_public_preview == true }}
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        shell: bash
+        run: |
+          if [[ "$PAGES_BASE_PATH" != "/Medar" && "$PAGES_BASE_PATH" != "/Medar/" ]]; then
+            echo 'This preview requires the /Medar/ GitHub project mount.' >&2
+            exit 1
+          fi
+
+      - name: Upload only the verified preview
+        if: ${{ inputs.publish_public_preview == true }}
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ steps.preview.outputs.directory }}
+          include-hidden-files: false
+
+  deploy:
+    if: ${{ inputs.publish_public_preview == true && github.repository == 'AleksVo1/Medar' && github.ref == 'refs/heads/main' }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish the static preview
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
