@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>МЕДАР — Медова крамничка в Одесі | Натуральний мед, крем-мед та подарункові бокси</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='12' fill='%23111113'/%3E%3Cpath d='M12 4.5L18.5 8.2V15.8L12 19.5L5.5 15.8V8.2L12 4.5Z' fill='none' stroke='%23F59E0B' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2.4' fill='%23F59E0B'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./tailwind.css?v=20261216c" />
+  <link rel="stylesheet" href="./tailwind.css?v=20261216d" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script src="./shared-data.js"></script>
   <link rel="stylesheet" href="./comments/comments.css" />
@@ -737,7 +737,7 @@
       <!-- 1. ASYMMETRIC SPATIAL BENTO HERO -->
       <section class="max-w-[1320px] mx-auto px-4 sm:px-6">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-          <div class="lg:col-span-7 rounded-[32px] sm:rounded-[36px] bento-surface p-5 sm:p-10 lg:p-12 flex flex-col justify-between gap-7 lg:gap-10">
+          <div class="order-2 lg:order-1 lg:col-span-7 rounded-[32px] sm:rounded-[36px] bento-surface p-5 sm:p-10 lg:p-12 flex flex-col justify-between gap-7 lg:gap-10">
             <div class="space-y-4 sm:space-y-5">
               <h1 class="display-title text-[36px] sm:text-[54px] lg:text-[64px] font-extrabold text-[#111113]">
                 Справжній мед<br/>
@@ -809,7 +809,7 @@
             </div>
           </div>
 
-          <div class="lg:col-span-5 relative rounded-[32px] sm:rounded-[36px] overflow-hidden min-h-[430px] sm:min-h-[520px] lg:min-h-full bg-[#E8E2D8] shadow-[0_28px_56px_-28px_rgba(17,17,19,0.22)]">
+          <div class="order-1 lg:order-2 lg:col-span-5 relative rounded-[32px] sm:rounded-[36px] overflow-hidden min-h-[360px] sm:min-h-[500px] lg:min-h-full bg-[#E8E2D8] shadow-[0_28px_56px_-28px_rgba(17,17,19,0.22)]">
             <img id="hero-bg-img" src="./assets/hero_macro_acacia.webp" alt="Мед білої акації Медар"
               class="absolute inset-0 w-full h-full object-cover object-center transition-all duration-500" />
             <div class="absolute top-4 right-4 z-10 liquid-glass-pill-dark rounded-full px-2.5 py-1.5 flex items-center gap-2">
@@ -1320,9 +1320,9 @@
         <div class="space-y-2.5">
           <div class="flex justify-between items-center">
             <span class="font-bold text-[#111113] uppercase tracking-wider text-[11px]">Ціна до</span>
-            <span class="font-extrabold text-[#111113] tabular">${f.maxPrice} ₴</span>
+            <span data-price-readout class="font-extrabold text-[#111113] tabular">${f.maxPrice} ₴</span>
           </div>
-          <input type="range" min="150" max="800" step="10" value="${f.maxPrice}" oninput="setFilter('maxPrice', Number(this.value))" class="w-full accent-[#111113] cursor-pointer" />
+          <input data-price-range type="range" min="150" max="800" step="10" value="${f.maxPrice}" oninput="setFilter('maxPrice', Number(this.value))" class="w-full accent-[#111113] cursor-pointer" />
           <div class="flex flex-wrap gap-1.5">
             <button onclick="setFilter('maxPrice', 200)" class="px-2.5 py-1 rounded-full border border-black/10 bg-white hover:border-[#111113] font-semibold cursor-pointer">До 200 ₴</button>
             <button onclick="setFilter('maxPrice', 400)" class="px-2.5 py-1 rounded-full border border-black/10 bg-white hover:border-[#111113] font-semibold cursor-pointer">До 400 ₴</button>
@@ -1337,11 +1337,6 @@
               <button onclick="setFilter('vol','${v.id}')" class="px-2.5 py-1.5 rounded-full font-semibold transition cursor-pointer ${f.vol === v.id ? 'bg-[#111113] text-white' : 'bg-white border border-black/[0.08] text-[#52525B] hover:border-[#111113]'}">${v.l}</button>
             `).join('')}
           </div>
-        </div>
-
-        <div class="space-y-2">
-          <div class="font-bold text-[#111113] uppercase tracking-wider text-[11px]">Текстура та смак</div>
-          ${customSelectHtml('cat-consistency', f.consistency, cons.map(c => ({ val: c.id, label: c.l })), 'selectConsistencyFilter', false)}
         </div>
 
         <label class="flex items-center gap-2.5 cursor-pointer font-semibold text-[#111113]">
@@ -1362,7 +1357,6 @@
       ];
     }
 
-    function selectConsistencyFilter(val) { ui.openDd = null; setFilter('consistency', val); }
     function selectCatalogSort(val) { ui.openDd = null; setFilter('sort', val); }
 
     function viewCatalog() {
@@ -1410,6 +1404,11 @@
     function setFilter(key, val) {
       ui.filters[key] = val;
       renderCatalogGridOnly();
+      if (key === 'maxPrice') {
+        document.querySelectorAll('[data-price-readout]').forEach(el => { el.textContent = `${val} ₴`; });
+        document.querySelectorAll('[data-price-range]').forEach(el => { if (Number(el.value) !== val) el.value = val; });
+        return;
+      }
       const sb = document.getElementById('desktop-filter-sidebar');
       if (sb && key !== 'q') sb.innerHTML = renderFilterControlsHtml();
       const mf = document.getElementById('mobile-filter-body');
@@ -2692,11 +2691,6 @@
         <article class="bento-surface rounded-[32px] p-6 sm:p-10 legal-doc">
           ${doc.bodyHtml}
         </article>
-
-        <div class="flex flex-wrap gap-3 pt-1">
-          <a href="#/catalog" class="btn-ink px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">Перейти в каталог</a>
-          <a href="#/contacts" class="btn-glass px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">Зв’язатися з нами</a>
-        </div>
       </section>`;
     }
 

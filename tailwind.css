@@ -57,3 +57,9 @@
 @media (min-width: 640px){.sm\:bottom-5{bottom:1.25rem}}
 @media (min-width: 640px){.sm\:max-w-\[360px\]{max-width:360px}}
 @media (min-width: 640px){.sm\:inset-x-auto{left:auto;right:auto}}
+.order-1{order:1}
+.order-2{order:2}
+.min-h-\[360px\]{min-height:360px}
+@media (min-width: 640px){.sm\:min-h-\[500px\]{min-height:500px}}
+@media (min-width: 1024px){.lg\:order-1{order:1}}
+@media (min-width: 1024px){.lg\:order-2{order:2}}
