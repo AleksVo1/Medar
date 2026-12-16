@@ -223,7 +223,6 @@
               <div class="grid grid-cols-2 gap-1.5 text-xs">
                 <button onclick="setPosMethod('Готівка')" data-pm="Готівка" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">Готівка</button>
                 <button onclick="setPosMethod('Термінал')" data-pm="Термінал" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">Картка (Термінал)</button>
-                <button onclick="setPosMethod('LiqPay QR')" data-pm="LiqPay QR" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">LiqPay QR</button>
                 <button onclick="setPosMethod('Переказ IBAN')" data-pm="Переказ IBAN" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">Переказ IBAN</button>
               </div>
               <label class="flex items-center gap-2 text-xs text-[#52525B] cursor-pointer">
@@ -283,14 +282,13 @@
           <div class="lg:col-span-5">
             <div id="pay-lock" class="hidden admin-card rounded-2xl p-6 text-center space-y-2">
               <div class="text-sm font-bold text-[#DC2626]">403 Forbidden — Тільки для Власника</div>
-              <p class="text-xs text-[#71717A]">Продавець не має доступу до API-ключів LiqPay, еквайрингу, Нової Пошти та Укрпошти.</p>
+              <p class="text-xs text-[#71717A]">Продавець не має доступу до API-ключів еквайрингу, Нової Пошти та Укрпошти.</p>
             </div>
             <div id="pay-box" class="admin-card rounded-2xl p-5 space-y-3 text-xs">
               <div class="flex justify-between items-center"><h3 class="text-sm font-extrabold">Оплати, Доставка та ПРРО</h3><button id="env-btn" onclick="toggleEnv()" class="px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] font-bold cursor-pointer">SANDBOX</button></div>
-              <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">LiqPay (ПриватБанк)</div><div class="text-[#71717A]">Приват24 / QR / Callback підпис</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
               <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">Картка онлайн (Visa / MC / Apple Pay)</div><div class="text-[#71717A]">3D-Secure • 0% комісії покупцю</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
               <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">Нова Пошта API 2.0 + Укрпошта API</div><div class="text-[#71717A]">Авто-ТТН • Післяплата та Контроль оплати</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
-              <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">Checkbox ПРРО</div><div class="text-[#71717A]">Авточек LiqPay / Картка + Каса Одеса</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
+              <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">Checkbox ПРРО</div><div class="text-[#71717A]">Авточек Картка + Каса Одеса</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
 
               <div class="pt-2 border-t border-[#F0ECE6] space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
@@ -452,7 +450,7 @@
     }
     function setAdminFilter(f) { adminUi.filter = f; renderAdmin(); }
     function setAdminRole(r) { adminUi.role = r; renderAdmin(); }
-    function setPosMethod(m) { adminUi.posMethod = m; renderAdmin(); }
+    function setPosMethod(m) { if (!['Готівка', 'Термінал', 'Переказ IBAN'].includes(m)) return; adminUi.posMethod = m; renderAdmin(); }
     function toggleEnv() { adminUi.env = adminUi.env === 'SANDBOX' ? 'PROD' : 'SANDBOX'; document.getElementById('env-btn').textContent = adminUi.env; }
     function openAddModal() {
       selectAdminCat('honey', 'Сортовий мед');
@@ -748,13 +746,13 @@
           <td class="py-2.5 px-3"><strong>${o.id}</strong><div class="text-[#71717A]">${o.ch} • ${o.date}</div></td>
           <td class="py-2.5 px-3"><div class="font-semibold">${o.cust}</div><div class="text-[#71717A]">${o.delivery || ''}</div></td>
           <td class="py-2.5 px-3">${o.summary}</td>
-          <td class="py-2.5 px-3 tabular"><strong>${o.total} ₴</strong><div class="text-[#71717A]">${o.pay}</div><div class="text-[11px] font-semibold ${o.paySt==='Повернено'?'text-[#DC2626]':'text-[#047857]'}">${o.paySt}</div></td>
+          <td class="py-2.5 px-3 tabular"><strong>${o.total} ₴</strong><div class="text-[#71717A]">${/liqpay/i.test(o.pay || '') ? '' : o.pay}</div><div class="text-[11px] font-semibold ${o.paySt==='Повернено'?'text-[#DC2626]':'text-[#047857]'}">${o.paySt}</div></td>
           <td class="py-2.5 px-3 text-right">${own && o.paySt !== 'Повернено' ? `<button onclick="refundOrd(${i})" class="px-2 py-1 rounded bg-[#FEE2E2] text-[#B91C1C] font-bold cursor-pointer">Refund</button>` : '—'}</td>
         </tr>`).join('');
 
       document.getElementById('admin-log-body').innerHTML = store.logs.map(l => `
         <div class="px-4 py-2.5 flex justify-between gap-2">
-          <div><strong>${l.sku}</strong> <span class="font-mono ${l.d.startsWith('+') ? 'text-[#047857]' : 'text-[#DC2626]'}">${l.d}</span><div class="text-[#71717A]">${l.r}</div></div>
+          <div><strong>${l.sku}</strong> <span class="font-mono ${l.d.startsWith('+') ? 'text-[#047857]' : 'text-[#DC2626]'}">${l.d}</span><div class="text-[#71717A]">${String(l.r || '').replace(/\s*\(liqpay[^)]*\)/gi, '').replace(/liqpay(?:\s+qr)?/gi, '')}</div></div>
           <div class="text-right text-[#A1A1AA]">${l.t}<br/>${l.a}</div>
         </div>`).join('');
 

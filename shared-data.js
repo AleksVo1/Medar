@@ -353,7 +353,7 @@
         delivery: 'Нова Пошта • Одеса, Відділення №14',
         summary: 'Набір «Медові традиції» × 1',
         total: 690,
-        pay: 'LiqPay (Оплачено)',
+        pay: '',
         paySt: 'Оплачено онлайн',
         prro: '#CHK-88412',
         items: [{ type: 'prod', prodId: 'set-family', vIdx: 0, qty: 1 }]
@@ -373,7 +373,7 @@
       }
     ],
     logs: [
-      { t: '11:20', sku: 'SET-FAM-01 (BOM)', d: '-1 наб. (3 складники)', r: 'Сайт MDR-1048 (LiqPay)', a: 'Webhook' },
+      { t: '11:20', sku: 'SET-FAM-01 (BOM)', d: '-1 наб. (3 складники)', r: 'Сайт MDR-1048', a: 'Webhook' },
       { t: '10:05', sku: 'HON-BCK (550 мл)', d: '-1 → 3 шт.', r: 'Каса Одеса MDR-1047', a: 'Продавець' }
     ],
     inquiries: [],

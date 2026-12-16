@@ -224,7 +224,6 @@
           <span class="px-2.5 py-1 rounded-lg bg-[#F5F5F7]">Нова Пошта</span>
           <span class="px-2.5 py-1 rounded-lg bg-[#F5F5F7]">Укрпошта</span>
           <span class="px-2.5 py-1 rounded-lg bg-[#F5F5F7]">Visa / MC</span>
-          <span class="px-2.5 py-1 rounded-lg bg-[#F5F5F7]">LiqPay</span>
           <span class="px-2.5 py-1 rounded-lg bg-[#F5F5F7]">Післяплата</span>
         </div>
       </div>
@@ -325,7 +324,7 @@
         upCityId: '22668',
         upIndex: '65069',
         upBranch: '65069 • Відділення №69: просп. Кн. Володимира Великого, 137',
-        payment: 'liqpay', // card | liqpay | cod
+        payment: 'cod', // card | cod
         cardNum: '4149 4999 •••• 4821',
         cardExp: '09/29',
         cardCvv: '•••',
@@ -672,7 +671,7 @@
       const faqs = [
         { q: 'Чи не розіб’ється скляна банка під час доставки Новою Поштою або Укрпоштою?', a: 'Кожну скляну банку ми загортаємо у багатошаровий повітряний захист та щільний гофрокартон із фіксаторами. Якщо банка все ж пошкодиться в дорозі — безкоштовно надішлемо нову в той же день.' },
         { q: 'Звідки мед і чи справді він без цукру та нагрівання?', a: 'Ми працюємо з 2018 року та напряму відбираємо лімітовані партії у перевірених пасічників-партнерів Одещини, Чернігівщини та Карпат. Кожна партія проходить перевірку вологості й смаку до фасування.' },
-        { q: 'Як швидко відправляєте замовлення і які способи оплати?', a: 'Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата: карткою онлайн, через LiqPay або післяплатою при отриманні. Від 1 100 ₴ — доставка безкоштовна.' },
+        { q: 'Як швидко відправляєте замовлення і які способи оплати?', a: 'Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата: карткою онлайн або післяплатою при отриманні. Від 1 100 ₴ — доставка безкоштовна.' },
         { q: 'Чи можна забрати замовлення самовивозом у магазині в Одесі?', a: 'Так! У нашій фірмовій крамничці на просп. Князя Володимира Великого, 137г (колишн. Добровольського) щодня з 09:00 до 18:00 можна безкоштовно забрати замовлення вже за 15 хвилин після оформлення або обрати готовий подарунковий бокс на місці.' }
       ];
 
@@ -714,7 +713,6 @@
                 <div class="text-[11px] sm:text-xs text-[#6E6E73] mt-0.5">Нова Пошта / УП</div>
               </div>
               <div>
-                <div class="text-base sm:text-xl font-extrabold text-[#111113]">LiqPay</div>
                 <div class="text-[11px] sm:text-xs text-[#6E6E73] mt-0.5">Картка • Післяплата</div>
               </div>
             </div>
@@ -782,7 +780,7 @@
           <div class="bento-surface rounded-[28px] p-6 space-y-3">
             <div class="w-10 h-10 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#B45309] font-extrabold text-sm">03</div>
             <h3 class="text-base font-extrabold text-[#111113]">Зручна оплата без ризику</h3>
-            <p class="text-xs text-[#52525B] leading-relaxed">Оплачуйте карткою онлайн, через LiqPay або післяплатою після огляду посилки у відділенні. Працюємо як офіційний ФОП.</p>
+            <p class="text-xs text-[#52525B] leading-relaxed">Оплачуйте карткою онлайн або післяплатою після огляду посилки у відділенні. Працюємо як офіційний ФОП.</p>
           </div>
           <div class="bento-surface rounded-[28px] p-6 space-y-3">
             <div class="w-10 h-10 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#B45309] font-extrabold text-sm">04</div>
@@ -897,16 +895,6 @@
             <div class="flex items-center justify-between pt-3 border-t border-black/[0.06] text-xs">
               <span class="font-bold text-[#111113]">Марина С. • Одеса</span>
               <a href="#/product/set-family" class="text-[#B45309] font-semibold hover:underline">Набір традицій →</a>
-            </div>
-          </div>
-          <div class="bento-surface rounded-[28px] p-6 flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-              <div class="text-xs font-bold text-[#D97706]">★★★★★</div>
-              <p class="text-sm text-[#111113] leading-relaxed">«Замовляю фітовитяжку для суглобів уже втретє — швидка відправка Укрпоштою, зручно оплатити через LiqPay без зайвих комісій на пошті.»</p>
-            </div>
-            <div class="flex items-center justify-between pt-3 border-t border-black/[0.06] text-xs">
-              <span class="font-bold text-[#111113]">Олександр Б. • Харків</span>
-              <a href="#/product/api-extract" class="text-[#B45309] font-semibold hover:underline">Апітерапія →</a>
             </div>
           </div>
         </div>
@@ -1280,7 +1268,6 @@
           <div class="p-4 rounded-2xl bg-white border border-black/[0.06] space-y-1.5">
             <div class="font-bold text-[#111113] text-sm">Способи оплати</div>
             <div>• <strong>Оплата карткою онлайн:</strong> Visa / Mastercard / Apple Pay</div>
-            <div>• <strong>LiqPay:</strong> Приват24, QR-код або картка будь-якого банку</div>
             <div>• <strong>Післяплата:</strong> оплата при отриманні на пошті</div>
           </div>
         </div>`;
@@ -1458,7 +1445,7 @@
               <div class="bento-surface rounded-[24px] p-5 space-y-1.5">
                 <div class="text-xs font-bold text-[#6E6E73]">Доставка та оплата</div>
                 <div class="text-sm font-extrabold text-[#111113]">Нова Пошта • Укрпошта</div>
-                <div class="text-xs text-[#6E6E73]">Картка • LiqPay • Післяплата</div>
+                <div class="text-xs text-[#6E6E73]">Картка • Післяплата</div>
               </div>
             </div>
           </div>
@@ -1630,7 +1617,7 @@
             </div>
 
             <a href="#/checkout" class="btn-ink block text-center w-full py-4 rounded-full text-sm font-bold">Перейти до оформлення →</a>
-            <div class="text-[11px] text-[#6E6E73] text-center">Підтримуємо Нову Пошту, Укрпошту • Картка, LiqPay, Післяплата</div>
+            <div class="text-[11px] text-[#6E6E73] text-center">Підтримуємо Нову Пошту, Укрпошту • Картка, Післяплата</div>
           </aside>
         </div>
       </section>`;
@@ -1660,7 +1647,7 @@
     }
 
     // =========================================================================
-    // PAGE 6: CHECKOUT (NOVA POSHTA API v2 + UKRPOSHTA API + CARD / LIQPAY / COD)
+    // PAGE 6: CHECKOUT (NOVA POSHTA API v2 + UKRPOSHTA API + CARD / COD)
     // =========================================================================
     function getDeliveryFee(afterDiscount) {
       if (ui.checkout.carrier === 'pickup') return 0;
@@ -2049,7 +2036,7 @@
                 </div>` : ''}
             </div>
 
-            <!-- STEP 3: PAYMENT (CARD ONLINE / LIQPAY / CASH ON DELIVERY) -->
+            <!-- STEP 3: PAYMENT (CARD ONLINE / CASH ON DELIVERY) -->
             <div class="bento-surface rounded-[32px] p-6 sm:p-7 space-y-4">
               <div class="flex items-center gap-2.5">
                 <span class="w-7 h-7 rounded-full bg-[#111113] text-white text-xs font-extrabold flex items-center justify-center">3</span>
@@ -2086,25 +2073,7 @@
                     </div>` : ''}
                 </div>
 
-                <!-- Option 2: LiqPay -->
-                <div onclick="setPayment('liqpay')" class="choice-card rounded-2xl p-4 cursor-pointer ${c.payment === 'liqpay' ? 'choice-card-active' : ''}">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-3">
-                      <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center ${c.payment === 'liqpay' ? 'border-[#111113]' : 'border-black/25'}">${c.payment === 'liqpay' ? '<span class="w-2 h-2 rounded-full bg-[#111113]"></span>' : ''}</span>
-                      <div>
-                        <div class="text-sm font-extrabold text-[#111113]">LiqPay (ПриватБанк)</div>
-                        <div class="text-xs text-[#6E6E73]">Миттєва оплата через Приват24, QR-код або картку • Фіскальний чек</div>
-                      </div>
-                    </div>
-                    <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#047857]">Швидко</span>
-                  </div>
-                  ${c.payment === 'liqpay' ? `
-                    <div class="mt-3 pt-3 border-t border-black/[0.06] text-xs text-[#52525B]">
-                      Після натискання «Підтвердити замовлення» відкриється захищена платіжна форма <strong>LiqPay</strong> із підтримкою Приват24, Apple Pay та 3D-Secure.
-                    </div>` : ''}
-                </div>
-
-                <!-- Option 3: Cash on delivery (Післяплата) -->
+                <!-- Option 2: Cash on delivery (Післяплата) -->
                 <div onclick="setPayment('cod')" class="choice-card rounded-2xl p-4 cursor-pointer ${c.payment === 'cod' ? 'choice-card-active' : ''}">
                   <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-3">
@@ -2117,7 +2086,7 @@
                   </div>
                   ${c.payment === 'cod' && c.carrier !== 'pickup' ? `
                     <div class="mt-3 pt-3 border-t border-black/[0.06] text-xs text-[#92400E] bg-[#FEF3C7]/70 rounded-xl p-2.5">
-                      Зверніть увагу: перевізник стягує комісію за переказ коштів (${c.carrier === 'novaposhta' ? 'Нова Пошта: 20 ₴ + 2%' : 'Укрпошта: 10 ₴ + 1%'}). При оплаті через LiqPay чи карткою онлайн комісії немає.
+                      Зверніть увагу: перевізник стягує комісію за переказ коштів (${c.carrier === 'novaposhta' ? 'Нова Пошта: 20 ₴ + 2%' : 'Укрпошта: 10 ₴ + 1%'}). При оплаті карткою онлайн комісії немає.
                     </div>` : ''}
                 </div>
               </div>
@@ -2163,7 +2132,7 @@
             </div>
 
             <button type="submit" class="btn-ink w-full py-4 rounded-full text-sm font-bold cursor-pointer">
-              ${c.payment === 'liqpay' ? `Оплатити через LiqPay (${grandTotal} ₴)` : c.payment === 'card' ? `Оплатити карткою (${grandTotal} ₴)` : `Підтвердити замовлення (${grandTotal} ₴)`}
+              ${c.payment === 'card' ? `Оплатити карткою (${grandTotal} ₴)` : `Підтвердити замовлення (${grandTotal} ₴)`}
             </button>
             <div class="text-[11px] text-[#6E6E73] text-center">Натискаючи кнопку, ви погоджуєтесь з умовами <a href="#/terms" class="underline font-semibold text-[#111113] hover:text-[#B45309]">публічної оферти</a> та отримуєте фіскальний чек.</div>
           </aside>
@@ -2172,7 +2141,7 @@
     }
 
     function setCarrier(car) { ui.checkout.carrier = car; renderRoute(); }
-    function setPayment(pay) { ui.checkout.payment = pay; renderRoute(); }
+    function setPayment(pay) { if (pay !== 'card' && pay !== 'cod') return; ui.checkout.payment = pay; renderRoute(); }
 
     function submitCheckout(e) {
       e.preventDefault();
@@ -2188,8 +2157,8 @@
         ? `Укрпошта (${c.upTariff === 'express' ? 'Експрес' : 'Стандарт'}) • ${c.upCity}, індекс ${c.upIndex}, ${c.upBranch}`
         : 'Самовивіз • Крамничка Одеса (просп. Кн. Володимира Великого, 137г)';
 
-      const payLabel = c.payment === 'liqpay' ? 'LiqPay (ПриватБанк)' : c.payment === 'card' ? 'Картка онлайн (Visa/MC)' : 'Післяплата при отриманні';
-      const isOnline = c.payment === 'liqpay' || c.payment === 'card';
+      const payLabel = c.payment === 'card' ? 'Картка онлайн (Visa/MC)' : 'Післяплата при отриманні';
+      const isOnline = c.payment === 'card';
 
       const sumParts = [], orderItems = [];
       store.cart.forEach(it => {
@@ -2246,7 +2215,7 @@
           <div class="bg-white rounded-[24px] p-5 text-left text-xs space-y-2.5 border border-black/[0.06]">
             <div class="flex justify-between gap-3"><span class="text-[#6E6E73]">Отримувач:</span><strong class="text-right text-[#111113]">${o.cust}</strong></div>
             <div class="flex justify-between gap-3"><span class="text-[#6E6E73]">Доставка:</span><strong class="text-right text-[#111113]">${o.delivery}</strong></div>
-            <div class="flex justify-between gap-3"><span class="text-[#6E6E73]">Оплата:</span><strong class="text-right text-[#111113]">${o.pay} (${o.paySt})</strong></div>
+            <div class="flex justify-between gap-3"><span class="text-[#6E6E73]">Оплата:</span><strong class="text-right text-[#111113]">${!o.pay || /liqpay/i.test(o.pay) ? o.paySt : `${o.pay} (${o.paySt})`}</strong></div>
             <div class="flex justify-between gap-3"><span class="text-[#6E6E73]">Товари:</span><strong class="text-right text-[#111113]">${o.summary}</strong></div>
             <div class="flex justify-between gap-3 pt-2 border-t border-black/[0.06] text-base"><span class="font-bold">Сума:</span><strong class="tabular">${o.total} ₴</strong></div>
           </div>
@@ -2279,7 +2248,7 @@
           updated: 'Актуальні умови 2026',
           lead: 'Прозорі умови онлайн-оплати, доставки по Україні та гарантія цілісності кожної скляної банки під час транспортування.',
           sections: [
-            ['1. Способи оплати', '• Карткою онлайн (Visa / Mastercard / Apple Pay / Google Pay) — без додаткової комісії (0%). • LiqPay (ПриватБанк) — миттєва оплата через Приват24 або QR-код з автоматичним фіскальним чеком. • Післяплата — оплата готівкою або карткою у відділенні Нової Пошти чи Укрпошти при отриманні (перевізник може стягувати власну комісію за переказ коштів).'],
+            ['1. Способи оплати', '• Карткою онлайн (Visa / Mastercard / Apple Pay / Google Pay) — без додаткової комісії (0%). • Післяплата — оплата готівкою або карткою у відділенні Нової Пошти чи Укрпошти при отриманні (перевізник може стягувати власну комісію за переказ коштів).'],
             ['2. Доставка та вартість', '• Нова Пошта (відділення, поштомат, кур’єр) — 1–2 дні, орієнтовно від 70 ₴. • Укрпошта (Експрес / Стандарт) — 2–4 дні, від 45 ₴. • Самовивіз у м. Одеса (просп. Кн. Володимира Великого, 137г) — безкоштовно, готовність через 15 хвилин. • При замовленні від 1 100 ₴ доставка Новою Поштою та Укрпоштою безкоштовна.'],
             ['3. Гарантія цілісності скла', 'Усі скляні банки проходять багаторівневе захисне пакування. Якщо під час доставки банку було пошкоджено, зафіксуйте це актом у відділенні та надішліть фото на +380 (99) 623-52-83 — ми безкоштовно відправимо заміну або повернемо 100% вартості в день звернення.'],
             ['4. Повернення та обмін', 'Харчові продукти належної якості згідно з Постановою КМУ №172 поверненню не підлягають. Непродовольчі товари (подарункові свічки, пакування) та товари неналежної якості (з порушенням цілісності пломби до отримання чи невідповідністю замовленню) підлягають обміну або повному поверненню коштів протягом 14 календарних днів.']
@@ -2292,7 +2261,7 @@
           sections: [
             ['1. Які дані ми збираємо', 'Під час оформлення замовлення або зворотного зв’язку ви надаєте ім’я, прізвище, контактний номер телефону, адресу email (за бажанням, для електронного чеку) та адресу або номер відділення Нової Пошти / Укрпошти.'],
             ['2. Мета використання даних', 'Персональні дані використовуються виключно для: комплектації замовлення, створення експрес-накладних (ТТН) в API Нової Пошти та Укрпошти, надсилання сповіщень про статус доставки та видачі фіскальних чеків.'],
-            ['3. Захист платіжної інформації', 'Усі онлайн-платежі карткою та через LiqPay проходять на захищених сторінках сертифікованих платіжних провайдерів (PCI DSS). Інтернет-магазин «Медар» не зберігає і не має доступу до повних номерів карток чи CVV-кодів.'],
+            ['3. Захист платіжної інформації', 'Усі онлайн-платежі карткою проходять на захищених сторінках сертифікованих платіжних провайдерів (PCI DSS). Інтернет-магазин «Медар» не зберігає і не має доступу до повних номерів карток чи CVV-кодів.'],
             ['4. Права користувача', 'Відповідно до Закону України «Про захист персональних даних», ви можете в будь-який момент звернутися за телефоном +380 (99) 623-52-83 або через форму на сторінці Контактів для уточнення чи видалення своїх контактних даних.']
           ]
         }
