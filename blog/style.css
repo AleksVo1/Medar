@@ -25,24 +25,26 @@ figcaption{padding:7px 16px;color:#52525B;font-size:12px;overflow-wrap:anywhere}
 .copy h2 a{text-decoration:none}
 .copy h2 a:hover,.copy h2 a:focus-visible{text-decoration:underline;text-decoration-color:#B45309;text-underline-offset:.18em}
 .desc{margin:10px 0 17px;color:#52525B;max-width:65ch;font-size:14px;line-height:1.625}
-.btn-glass,.back{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600;text-decoration:none}
+.btn-glass,.back{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-weight:600;text-decoration:none}
 .copy>.btn-glass{margin-top:auto;padding:12px 20px;border-radius:9999px;font-size:12px}
-.back{font-size:14px}
+.back{font-size:14px;color:#52525B}
 .back:hover{color:#B45309;text-decoration:underline}
 .article-wrap{width:min(calc(100% - 32px),920px);margin-inline:auto}
 .article-head{margin-block:0 24px}
 .article-head .back{margin-bottom:14px}
-.article-head h1{font-size:34px;font-weight:800;margin:0;max-width:24ch;overflow-wrap:anywhere}
-.lead{margin:14px 0 0;color:#52525B;max-width:66ch;font-size:15px;line-height:1.65}
+.article-head h1{font-size:34px;font-weight:800;margin:0;max-width:100%;overflow-wrap:anywhere}
+.lead{margin:14px 0 0;color:#52525B;max-width:100%;font-size:15px;line-height:1.65}
 .hero-image{overflow:hidden}
 .hero-image img{width:100%;aspect-ratio:2.05;object-fit:cover;max-height:440px}
-.prose{max-width:66ch;margin:clamp(23px,5vw,44px) auto 0}
-.prose h2,.sources h2{font-weight:800;font-size:clamp(1.25rem,3.6vw,1.7rem);margin:26px 0 10px}
-.prose p{margin:0 0 20px;color:#52525B;font-size:16px;line-height:1.7}
-.sources{margin-top:28px;padding:18px 20px}
-.sources h2{margin-top:0;font-size:18px}
-.sources ul{margin:0;padding-left:1.2rem;list-style:disc}
-.sources a{display:inline-flex;align-items:center;min-height:44px;color:#B45309;font-weight:700;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:.18em}
+.prose{width:100%;max-width:100%;margin:clamp(24px,4vw,36px) 0 0}
+.prose h2{font-weight:800;font-size:clamp(1.2rem,3vw,1.55rem);margin:26px 0 10px;color:#111113}
+.prose p{margin:0 0 18px;color:#52525B;font-size:16px;line-height:1.72}
+.sources{margin-top:28px;padding:14px 18px;font-size:13px;line-height:1.55;color:#6E6E73}
+.sources h2{margin:0 0 6px;font-size:13px;font-weight:700;color:#6E6E73;letter-spacing:.02em}
+.sources ul{margin:0;padding-left:1.1rem;list-style:disc}
+.sources li{margin:2px 0;font-size:13px;line-height:1.55}
+.sources a{display:inline;font-size:13px;font-weight:500;color:#B45309;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:.18em}
+.sources a:hover{color:#92400E}
 @media(min-width:640px){
  .wrap{padding-inline:24px}
  .blog-header h1,.article-head h1{font-size:48px}

@@ -50,3 +50,10 @@
 @media (min-width: 640px){.sm\:pr-0{padding-right:0px}}
 @media (min-width: 640px){.sm\:gap-2\.5{gap:0.625rem}}
 @media (min-width: 640px){.sm\:text-\[11px\]{font-size:11px}}
+.h-\[380px\]{height:380px}
+.shadow-\[0_24px_56px_-28px_rgba\(17\,17\,19\,0\.22\)\]{box-shadow:0 24px 56px -28px rgba(17,17,19,0.22)}
+@media (min-width: 640px){.sm\:h-\[440px\]{height:440px}}
+@media (min-width: 640px){.sm\:left-5{left:1.25rem}}
+@media (min-width: 640px){.sm\:bottom-5{bottom:1.25rem}}
+@media (min-width: 640px){.sm\:max-w-\[360px\]{max-width:360px}}
+@media (min-width: 640px){.sm\:inset-x-auto{left:auto;right:auto}}
