@@ -15,63 +15,122 @@ function library(global,url){
  }).catch(e=>{imports.delete(global);throw e}));
  return imports.get(global);
 }
-function readState(){
+// v1 was an independent local preview. Keep it readable, never copy its balances
+// into the shop, and never let an overlapping SKU pick a destination silently.
+function archive(){
  const raw=localStorage.getItem(STORE);
- return raw?JSON.parse(raw):{items:[],movements:[],batches:[],refs:[]};
+ const s=raw===null?{items:[],movements:[],refs:[]}:JSON.parse(raw);
+ if(![s.items,s.movements,s.refs].every(Array.isArray))fail('INVALID_ROWS');
+ return s;
+}
+function readState(){
+ const raw=localStorage.getItem(MedarStore.STORAGE_KEY);
+ // MedarStore.load() falls back to seed data when parsing fails. Never overwrite
+ // a damaged saved catalog with that fallback during import.
+ const platform=raw===null?MedarStore.load():JSON.parse(raw);
+ if(!Array.isArray(platform?.products)||!platform.products.length||!Array.isArray(platform.logs))fail('INVALID_ROWS');
+ const ledger=platform.adminImports??{batches:[],refs:[]};
+ if(!Array.isArray(ledger.batches)||!Array.isArray(ledger.refs))fail('INVALID_ROWS');
+ const old=archive(),blocked=new Set(old.items.map(x=>x.sku)),bySku=new Map();
+ const ids=new Set();
+ for(const p of platform.products){
+  if(ids.has(p.id))fail('INVALID_ROWS');
+  ids.add(p.id);
+  if(bySku.has(p.sku))blocked.add(p.sku);
+  bySku.set(p.sku,p);
+ }
+ return {raw,platform,ledger,bySku,blocked,priorRefs:old.refs};
 }
 const cleanSku=x=>typeof x==='string'&&skuPattern.test(x);
+function resolveCategory(value){
+ // The downloadable sample uses "Мед"; all other values must match the form.
+ if(value==='Мед')return 'honey';
+ const key=Object.keys(catMap).find(k=>catMap[k]===value||k===value);
+ if(!key)fail('INVALID_CATEGORY');
+ return key;
+}
 function plan(state,{kind,rows}){
  if(!kinds.has(kind)||!Array.isArray(rows)||rows.length<1||rows.length>500)fail('INVALID_ROWS');
- const bySku=new Map(state.items.map(i=>[i.sku,i]));const seen=new Set();
+ const seen=new Set();
  return rows.map((r,i)=>{
   try{
    const sku=r?.sku;
    if(!cleanSku(sku))fail('INVALID_SKU');
-   if(seen.has(sku))fail('DUPLICATE_SKU');
+   if(seen.has(sku)||state.blocked.has(sku))fail('DUPLICATE_SKU');
    seen.add(sku);
-   const old=bySku.get(sku);
+   const p=state.bySku.get(sku);
+   if(p&&(p.isBom||p.bom||p.variants?.length!==1))fail('INVALID_PACK');
+   const v=p?.variants[0];
+   if(p&&(!Number.isSafeInteger(v.stock)||v.stock<0||v.stock>99999))fail('INVALID_QUANTITY');
+   const old=p?{id:p.id,name:p.name,category:p.catName,pack:v.label,cents:Math.round(v.price*100),qty:v.stock}:null;
    if(kind==='products'){
-    const v={};
+    const next={};
     for(const k of ['name','category','pack']){
-     const val=r[k]??old?.[k]; if(typeof val!=='string'||!val.trim()||val.length>120)fail('INVALID_'+k.toUpperCase());v[k]=val.trim();
+     const value=r[k]??old?.[k];
+     if(typeof value!=='string'||!value.trim()||value.length>120||/[<>"\x00-\x1f]/.test(value))fail('INVALID_'+k.toUpperCase());
+     next[k]=value.trim();
     }
+    const cat=resolveCategory(next.category);
+    if(old&&old.pack!==next.pack)fail('INVALID_PACK');
+    next.category=catMap[cat];
     const price=r.price==null?null:String(r.price);
-    if(price===null&&old)v.cents=old.cents;
+    if(price===null&&old)next.cents=old.cents;
     else{
      if(price===null||!/^\d{1,7}(\.\d{1,2})?$/.test(price))fail('INVALID_PRICE');
-     const [whole,frac='']=price.split('.');v.cents=Number(whole)*100+Number(frac.padEnd(2,'0'));
-     if(v.cents>100000000)fail('INVALID_PRICE');
+     const [whole,frac='']=price.split('.');next.cents=Number(whole)*100+Number(frac.padEnd(2,'0'));
     }
-    return {sku,before:old??null,after:v,action:old?'update':'create'};
+    if(!Number.isSafeInteger(next.cents)||next.cents<1||next.cents>100000000)fail('INVALID_PRICE');
+    return {sku,before:old,after:next,action:old?'update':'create'};
    }
    if(!old)fail('UNKNOWN_SKU');
    const n=r.qty;
    if(!Number.isSafeInteger(n)||n<(kind==='count'?0:1)||n>99999)fail('INVALID_QUANTITY');
    const after=kind==='count'?n:old.qty+(kind==='receipt'?n:-n);
    if(after<0||after>99999)fail('OUT_OF_RANGE');
-   return {sku,before:old.qty,after,rev:old.rev,action:kind};
+   return {sku,id:p.id,name:p.name,pack:old.pack,before:old.qty,after,action:kind};
   }catch(e){return {row:i+1,error:e.message}}
  });
 }
 function confirm(state,cmd){
- const {kind,batch,expected}=cmd;
+ const {kind,batch,expected,refHash,reference}=cmd;
+ const {raw,platform,ledger,bySku}=state;
+ if(adminUi.role!=='owner'||cmd.generation!==generation)fail('STALE_PREVIEW');
  if(!/^[a-f0-9]{32}$/.test(batch))fail('INVALID_BATCH');
- if(state.batches.includes(batch))return {status:'already_applied'};
- const ref=String(cmd.reference??'').trim().toLowerCase();
- if(ref&&state.refs.includes(ref))fail('DUPLICATE_REFERENCE');
+ if(ledger.batches.includes(batch))return {status:'already_applied'};
+ if(refHash&&(ledger.refs.includes(refHash)||state.priorRefs.includes(reference)))fail('DUPLICATE_REFERENCE');
  const checked=plan(state,cmd);
- if(checked.some(x=>x.error))fail('INVALID_ROWS');
- if(JSON.stringify(checked)!==JSON.stringify(expected))fail('STALE_PREVIEW');
- const map=new Map(state.items.map(i=>[i.sku,i]));
+ if(checked.some(x=>x.error)||JSON.stringify(checked)!==JSON.stringify(expected))fail('STALE_PREVIEW');
+ const added=[];
  for(const row of checked){
-  const old=map.get(row.sku);
-  if(kind==='products')map.set(row.sku,{sku:row.sku,...row.after,qty:old?.qty??0,rev:(old?.rev??-1)+1});
-  else if(row.before!==row.after){
-   map.set(row.sku,{...old,qty:row.after,rev:old.rev+1});
-   state.movements.unshift({sku:row.sku,before:row.before,after:row.after,kind,at:new Date().toLocaleString('uk-UA')});
+  const p=bySku.get(row.sku);
+  if(kind==='products'){
+   const {name,category,pack,cents}=row.after,cat=resolveCategory(category);
+   if(p){
+    p.name=name;p.cat=cat;p.catName=category;p.variants[0].price=cents/100;
+    if(cat==='apitherapy')p.ch.google=false;
+   }else{
+    added.push(buildAdminProduct({
+     id:'n-'+crypto.randomUUID(),sku:row.sku,name,cat,label:pack,volKey:pack.match(/^\d+/)?.[0]??'box',
+     price:cents/100,cost:null,stock:0,prom:false,google:false
+    }));
+   }
+  }else if(row.before!==row.after){
+   const move=row.after>row.before?MedarStore.restore:MedarStore.deduct;
+   const reason=kind==='count'?'Перерахунок':kind==='receipt'?'Прихід':'Списання';
+   move(platform,p.id,0,Math.abs(row.after-row.before),reason,'Власник');
+   if(p.variants[0].stock!==row.after)fail('STALE_PREVIEW');
   }
  }
- state.items=[...map.values()];state.batches.push(batch);if(ref)state.refs.push(ref);
+ platform.products.unshift(...added);
+ ledger.batches.push(batch);
+ if(refHash)ledger.refs.push(refHash);
+ platform.adminImports=ledger;
+ if(localStorage.getItem(MedarStore.STORAGE_KEY)!==raw)fail('STALE_PREVIEW');
+ // Persist the catalog, journal and deduplication marker in one browser write.
+ // A failed write must not replace the in-memory catalog or signal success.
+ localStorage.setItem(MedarStore.STORAGE_KEY,JSON.stringify(platform));
+ store=platform;
+ renderAdmin();
  return {status:'applied',rows:checked.length};
 }
 function boundZip(bytes){
@@ -110,22 +169,22 @@ async function workbookRows(x,bytes,kind){
  return rows;
 }
 function scanLines(text){
- const rows=[];let unrecognized=0;
+ const rows=[];let unrecognized=0;const {bySku}=readState();
  for(const line of text.split(/\r?\n/)){
   if(!line.trim())continue;
   const m=line.match(/^\s*([A-Z0-9][A-Z0-9_-]{0,39})\s+(?:[x×]\s*)?([1-9][0-9]{0,4})\s*$/);
-  if(m&&/\d/.test(m[1]))rows.push({sku:m[1],qty:Number(m[2])});else unrecognized++;
+  if(m&&(/\d/.test(m[1])||bySku.has(m[1])))rows.push({sku:m[1],qty:Number(m[2])});else unrecognized++;
  }
  return {rows,unrecognized};
 }
 async function request(path,data){
- if(path==='/state'){
-   const s=readState();return {items:s.items.slice().sort((a,b)=>a.sku.localeCompare(b.sku)),movements:s.movements.slice(0,100)};
- }
  if(path==='/preview')return plan(readState(),data);
  if(path==='/apply'){
-  const save=()=>{const state=readState();const result=confirm(state,data);if(result.status==='applied')localStorage.setItem(STORE,JSON.stringify(state));return result};
-  return globalThis.navigator?.locks?navigator.locks.request(STORE,save):save();
+  const reference=data.reference.trim().toLowerCase();
+  const digest=reference&&await crypto.subtle.digest('SHA-256',new TextEncoder().encode(reference));
+  const refHash=digest?Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''):'';
+  const save=()=>confirm(readState(),{...data,reference,refHash});
+  return globalThis.navigator?.locks?navigator.locks.request(MedarStore.STORAGE_KEY,save):save();
  }
  if(!(data instanceof Blob)||!data.size||data.size>8_000_000)fail('INVALID_FILE');
  if(path==='/photo'){
@@ -147,63 +206,135 @@ async function request(path,data){
 
 const $=id=>document.getElementById('stage-a-'+id);
 const show=s=>{$('status').textContent=s};
-let items=[], draft=null, reviewed=null, batch=null, busy=false, fromPhoto=false, unrecognized=0, generation=0, pendingStockFile=false;
+const panes=[$('excel'),$('camera')];
+const files=[$('productsFile'),$('stockFile'),$('photo')];
+let active=null,draft=null,reviewed=null,batch=null,busy=false,fromPhoto=false,unrecognized=0,generation=0,source=null;
 function table(target,heads,rows){
  const t=document.createElement('table');
- const h=t.createTHead().insertRow();for(const name of heads){const c=document.createElement('th');c.scope='col';c.textContent=name;h.append(c)}
- const b=t.createTBody();for(const row of rows){const tr=b.insertRow();for(const v of row){const c=tr.insertCell();if(v instanceof Node)c.append(v);else c.textContent=v??''}}
+ const h=t.createTHead().insertRow();
+ for(const name of heads){const c=document.createElement('th');c.scope='col';c.textContent=name;h.append(c)}
+ const b=t.createTBody();
+ for(const row of rows){
+  const tr=b.insertRow();
+  row.forEach((value,i)=>{
+   const c=tr.insertCell();c.dataset.label=heads[i];
+   if(value instanceof Node)c.append(value);else c.textContent=value??'';
+  });
+ }
  $(target).replaceChildren(t);
 }
 function listing(){
- const q=$('search').value.toLowerCase();
- table('items',['SKU','Товар','Категорія','Фасування','Ціна, грн','Залишок'],items.filter(x=>[x.name,x.sku].some(v=>v.toLowerCase().includes(q))).map(x=>[x.sku,x.name,x.category,x.pack,(x.cents/100).toFixed(2),x.qty]));
+ const d=archive(),q=$('search').value.toLowerCase();
+ $('archive').hidden=!d.items.length&&!d.movements.length;
+ if($('archive').hidden)return;
+ table('items',['SKU','Товар','Категорія','Фасування','Ціна, грн','Залишок'],d.items.filter(x=>[x.name,x.sku].some(v=>v.toLowerCase().includes(q))).map(x=>[x.sku,x.name,x.category,x.pack,(x.cents/100).toFixed(2),x.qty]));
+ table('journal',['Дата','SKU','Було','Стало','Операція'],d.movements.slice(0,100).map(x=>[x.at,x.sku,x.before,x.after,x.kind]));
 }
-async function refresh(){
- const d=await request('/state');items=d.items;listing();
- $('skus').replaceChildren(...items.map(x=>{const opt=document.createElement('option');opt.value=x.sku;return opt}));
- table('journal',['Дата','SKU','Було','Стало','Операція'],d.movements.map(x=>[x.at,x.sku,x.before,x.after,x.kind]));
+function invalidate(){
+ generation++;draft=null;reviewed=null;source=null;batch=null;fromPhoto=false;
+ $('apply').disabled=true;$('apply').hidden=true;$('draft').replaceChildren();$('preview').hidden=true;show('');
+}
+function switchPane(pane){
+ if(active===pane)return;
+ invalidate();
+ active=pane;
+ if(pane){
+  for(const other of panes)if(other!==pane)other.open=false;
+  pane.append($('preview'));
+  if(pane===$('excel')){try{listing()}catch{$('archive').hidden=true}}
+ }
+}
+for(const pane of panes){
+ pane.ontoggle=()=>{
+  if(pane.open){
+   switchPane(pane);
+   pane.scrollIntoView({block:'nearest'});
+  }else if(active===pane)switchPane(null);
+ };
+}
+document.getElementById('add-modal').addEventListener('product-modal-close',()=>{
+ switchPane(null);
+ for(const pane of [...panes,$('archive')])pane.open=false;
+ for(const field of [...files,$('reference'),$('search')])field.value='';
+ $('operation').value='receipt';
+});
+function canApply(){
+ $('apply').disabled=busy||!reviewed||reviewed.some(x=>x.error)||(fromPhoto&&!$('reference').value.trim());
 }
 function editable(value,property,i){
- const input=document.createElement('input');input.setAttribute('aria-label',property==='sku'?'SKU':'Кількість');input.value=value??''; if(property==='qty')input.type='number';
- input.onchange=()=>{if(!busy){draft.rows[i][property]=property==='qty'?(input.value===''?null:Number(input.value)):input.value.trim();check()}};
+ const input=document.createElement('input');
+ input.setAttribute('aria-label',property==='sku'?'SKU':'Кількість');input.value=value??'';
+ if(property==='qty'){input.type='number';input.min=draft.kind==='count'?'0':'1';input.max='99999'}
+ input.oninput=()=>{reviewed=null;$('apply').disabled=true};
+ input.onchange=()=>{
+  if(!busy&&draft){
+   draft.rows[i][property]=property==='qty'?(input.value===''?null:Number(input.value)):input.value.trim();
+   check();
+  }
+ };
  return input;
 }
+function describe(p){return p?[p.name,p.category,p.pack,(p.cents/100).toFixed(2)].join(' · '):''}
 async function check(){
  const mine=++generation;reviewed=null;$('apply').disabled=true;
  try{
-   const data=await request('/preview',draft);
-   if(mine!==generation)return;
-   reviewed=data;batch=crypto.randomUUID().replaceAll('-','');
-   if(draft.kind==='products'){
-    table('draft',['SKU','Було','Стало','Результат'],data.map((x,i)=>[draft.rows[i].sku,x.before?[x.before.name,x.before.category,x.before.pack,(x.before.cents/100).toFixed(2)].join(' · '):'',x.after?[x.after.name,x.after.category,x.after.pack,(x.after.cents/100).toFixed(2)].join(' · '):'',x.error??x.action]));
-   }else{
-    table('draft',['SKU','Кількість','Було','Стало','Результат'],data.map((x,i)=>[editable(draft.rows[i].sku,'sku',i),editable(draft.rows[i].qty,'qty',i),x.before,x.after,x.error??'']));
-   }
-   show(fromPhoto?'Нерозпізнані рядки: '+unrecognized+'. Звір кількості з фото.':'');
-   $('apply').disabled=data.some(x=>x.error)|| (fromPhoto&&!$('reference').value.trim());
+  const data=await request('/preview',draft);
+  if(mine!==generation)return;
+  reviewed=data;batch=crypto.randomUUID().replaceAll('-','');
+  if(draft.kind==='products'){
+   table('draft',['SKU','Було','Стало','Результат'],data.map((x,i)=>[draft.rows[i].sku,describe(x.before),describe(x.after),x.error??x.action]));
+  }else{
+   table('draft',['SKU','Товар','Кількість','Було','Стало','Результат'],data.map((x,i)=>[
+    editable(draft.rows[i].sku,'sku',i),x.name?[x.name,x.pack].join(' · '):'',editable(draft.rows[i].qty,'qty',i),x.before,x.after,x.error??''
+   ]));
+  }
+  show(fromPhoto?'Нерозпізнані рядки: '+unrecognized+'. Звір кількості з фото.':'');
+  $('apply').hidden=false;canApply();
  }catch(e){if(mine===generation)show(e.message)}
 }
-function begin(kind,rows,scan=false,miss=0){draft={kind,rows};fromPhoto=scan;unrecognized=miss;return check()}
-$('reference').oninput=()=>{if(fromPhoto)$('apply').disabled=!reviewed||reviewed.some(x=>x.error)||!$('reference').value.trim()};
+$('reference').oninput=()=>{if(fromPhoto)canApply()};
 $('search').oninput=listing;
-$('operation').onchange=()=>{
- if(pendingStockFile||(!fromPhoto&&draft&&draft.kind!=='products')){
-  generation++;pendingStockFile=false;draft=null;reviewed=null;$('draft').replaceChildren();$('apply').disabled=true;show('');
- }
-};
-$('product').onsubmit=e=>{e.preventDefault();begin('products',[Object.fromEntries(new FormData(e.target))])};
-$('stock').onsubmit=e=>{e.preventDefault();const r=Object.fromEntries(new FormData(e.target));r.qty=Number(r.qty);begin($('operation').value,[r])};
+$('operation').onchange=()=>{if(source==='stockFile')invalidate()};
 for(const [id,url,kind] of [['productsFile','/read/products',()=> 'products'],['stockFile','/read/stock',()=> $('operation').value],['photo','/photo',()=> 'receipt']]){
- $(id).onchange=async()=>{const f=$(id).files[0];if(!f||busy)return;const mine=++generation;pendingStockFile=id==='stockFile';draft=null;fromPhoto=false;$('draft').replaceChildren();$('apply').disabled=true;reviewed=null;const k=kind();show('');
- try{const obj=await request(url,f);if(mine!==generation)return;if(!obj.rows.length){$('draft').replaceChildren();return show('Рядків не знайдено');}pendingStockFile=false;await begin(k,obj.rows,id==='photo',obj.unrecognized??0)}catch(e){if(mine===generation)show(e.message)}finally{if(mine===generation)pendingStockFile=false;$(id).value=''}};
+ $(id).onchange=async()=>{
+  const f=$(id).files[0];$(id).value='';
+  if(busy)return;
+  switchPane($(id).closest('details'));invalidate();
+  if(!f||!active?.open)return;
+  const mine=generation,k=kind();source=id;
+  $('preview').hidden=false;$('preview').setAttribute('aria-busy','true');
+  try{
+   const obj=await request(url,f);
+   if(mine!==generation)return;
+   if(!obj.rows.length)return show('Рядків не знайдено');
+   draft={kind:k,rows:obj.rows};fromPhoto=id==='photo';unrecognized=obj.unrecognized??0;
+   await check();
+  }catch(e){if(mine===generation)show(e.message)}
+  finally{
+   if(source===id&&(mine===generation||mine+1===generation)){
+    $('preview').setAttribute('aria-busy','false');
+    $('preview').scrollIntoView({block:'nearest'});
+   }
+  }
+ };
 }
 $('apply').onclick=async()=>{
- if(!reviewed||busy||$('apply').disabled)return;busy=true;$('apply').disabled=true;
- const mine=generation;
- try{await request('/apply',{...draft,expected:reviewed,batch,reference:fromPhoto?$('reference').value:''});if(generation===mine){reviewed=null;$('draft').replaceChildren();show('Збережено');}await refresh();}
- catch(e){if(generation===mine){show(e.message);if(e.message!=='STALE_PREVIEW')$('apply').disabled=false;else await check()}}
- finally{busy=false}
+ if(!reviewed||busy||$('apply').disabled||!active?.open)return;
+ const mine=generation;busy=true;canApply();
+ const controls=[...files,$('operation'),$('reference'),...$('draft').querySelectorAll('input')];
+ controls.forEach(c=>c.disabled=true);
+ try{
+  await request('/apply',{...draft,expected:reviewed,batch,reference:fromPhoto?$('reference').value:'',generation:mine});
+  if(generation===mine){
+   invalidate();$('reference').value='';$('preview').hidden=false;show('Збережено');
+  }
+ }catch(e){
+  if(generation===mine){
+   if(e.message==='STALE_PREVIEW')await check();
+   show(e.message);
+  }
+ }finally{
+  busy=false;controls.forEach(c=>c.disabled=false);canApply();
+ }
 };
-refresh().catch(e=>show(e.message));
-
 })();
