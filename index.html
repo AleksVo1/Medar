@@ -132,6 +132,25 @@
     .medar-card-rail > .bento-product > div:last-child > button { width:44px; height:44px; flex:none; }
     .medar-card-rail > .bento-product button:focus-visible,
     .medar-card-rail > .bento-product a:focus-visible { outline:2px solid #92400E; outline-offset:2px; }
+    .medar-desktop-rail {
+      display: flex; gap: 16px; overflow-x: auto; padding: 4px 2px 14px;
+      scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: #D4D4D8 transparent;
+      -webkit-overflow-scrolling: touch;
+    }
+    .medar-desktop-rail > article {
+      flex: 0 0 264px; min-width: 264px; scroll-snap-align: start;
+    }
+    @media (min-width: 640px) {
+      .medar-desktop-rail > article { flex: 0 0 288px; min-width: 288px; }
+    }
+    @media (min-width: 1024px) {
+      .medar-desktop-rail > article { flex: 0 0 302px; min-width: 302px; }
+    }
+    .legal-doc h2 { font-size: 1.05rem; font-weight: 800; color: #111113; margin: 1.5rem 0 0.5rem; }
+    .legal-doc h2:first-child { margin-top: 0; }
+    .legal-doc p { font-size: 0.875rem; line-height: 1.7; color: #3F3F46; margin: 0 0 0.75rem; }
+    .legal-doc ul { list-style: disc; padding-left: 1.25rem; margin: 0 0 0.85rem; font-size: 0.875rem; line-height: 1.7; color: #3F3F46; }
+    .legal-doc li { margin-bottom: 0.3rem; }
   </style>
 </head>
 <body>
@@ -606,6 +625,7 @@
         const prod = foundProduct || store.products[0];
         const priorComments = samePage ? main.querySelector('[data-product-comments]') : null;
         main.innerHTML = viewProduct(prod);
+        initInfiniteRail('related-products-grid');
         if (foundProduct) window.MedarComments?.mountPublic(main.querySelector('#medar-product-comments-anchor'), prod.id, priorComments);
       } else if (path === '/contacts') {
         main.innerHTML = viewContacts();
@@ -811,24 +831,78 @@
         </div>
       </section>
 
-      <!-- 2. TOP BESTSELLERS (8 PRODUCTS ON DESKTOP 4-COL GRID -> LINK TO FULL CATALOG) -->
-      <section class="max-w-[1320px] mx-auto px-4 sm:px-6 pt-16 pb-14 space-y-7">
+      <!-- 2. TOP BESTSELLERS (SINGLE HORIZONTAL SCROLLABLE ROW) -->
+      <section class="max-w-[1320px] mx-auto px-4 sm:px-6 pt-14 pb-12 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Вибір покупців</span>
             <h2 id="home-bestsellers-title" class="section-title text-3xl sm:text-4xl font-extrabold text-[#111113] mt-1">Найбільш продавані смаки</h2>
           </div>
-          <a href="#/catalog" class="inline-flex items-center gap-2 text-sm font-bold text-[#111113] hover:text-[#B45309] transition">
-            <span>Дивитись увесь каталог (${store.products.filter(p=>p.ch.site).length} позицій)</span>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </a>
+          <div class="flex flex-wrap items-center gap-3">
+            <a href="#/catalog" class="inline-flex items-center gap-2 text-sm font-bold text-[#111113] hover:text-[#B45309] transition">
+              <span>Увесь каталог (${store.products.filter(p=>p.ch.site).length})</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" onclick="scrollRailBy('home-bestsellers-grid', -320)" aria-label="Попередні товари"
+                class="w-9 h-9 rounded-full bg-white border border-black/[0.08] hover:border-[#111113] flex items-center justify-center text-sm font-bold text-[#111113] cursor-pointer transition">←</button>
+              <button type="button" onclick="scrollRailBy('home-bestsellers-grid', 320)" aria-label="Наступні товари"
+                class="w-9 h-9 rounded-full bg-white border border-black/[0.08] hover:border-[#111113] flex items-center justify-center text-sm font-bold text-[#111113] cursor-pointer transition">→</button>
+            </div>
+          </div>
         </div>
-        <div id="home-bestsellers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" role="region" aria-labelledby="home-bestsellers-title">
+        <div id="home-bestsellers-grid" class="medar-desktop-rail" role="region" aria-labelledby="home-bestsellers-title" tabindex="0">
           ${bestsellers.map(productCardHtml).join('')}
         </div>
       </section>
 
-      <!-- 3. MOTIVATION & QUALITY PROOF BENTO (WHY BUY FROM MEDAR) -->
+      <!-- 3. COMPACT GIFT BOX BUILDER (RIGHT AFTER BESTSELLERS, MOBILE-FIRST SINGLE-SCREEN UX) -->
+      <section id="home-box-builder" class="scroll-mt-24 max-w-[1320px] mx-auto px-4 sm:px-6 pb-14">
+        <div class="rounded-[32px] bento-surface p-4 sm:p-6 lg:p-7 space-y-4">
+          <!-- Compact Header -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">Знижка −10% + коробка в подарунок</span>
+              </div>
+              <h2 class="section-title text-2xl sm:text-3xl font-extrabold text-[#111113]">Зберіть власний медовий бокс</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="clearBoxSlots()" class="text-xs font-bold text-[#6E6E73] hover:text-[#111113] px-3 py-1.5 rounded-full bg-white border border-black/[0.07] cursor-pointer transition">Очистити</button>
+              <div class="hidden sm:inline-flex items-center gap-1.5">
+                <button type="button" onclick="scrollRailBy('box-picker', -260)" aria-label="Попередні позиції боксу"
+                  class="w-8 h-8 rounded-full bg-white border border-black/[0.08] hover:border-[#111113] flex items-center justify-center text-xs font-bold text-[#111113] cursor-pointer transition">←</button>
+                <button type="button" onclick="scrollRailBy('box-picker', 260)" aria-label="Наступні позиції боксу"
+                  class="w-8 h-8 rounded-full bg-white border border-black/[0.08] hover:border-[#111113] flex items-center justify-center text-xs font-bold text-[#111113] cursor-pointer transition">→</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 Compact Horizontal Slots + Progress -->
+          <div class="space-y-2">
+            <div id="box-slots" class="grid grid-cols-3 gap-2"></div>
+            <div class="h-1.5 rounded-full bg-black/[0.07] overflow-hidden">
+              <div id="box-progress-bar" class="h-full rounded-full bg-[#D97706] transition-all duration-300" style="width:0%"></div>
+            </div>
+          </div>
+
+          <!-- Single-Row Horizontal Scrollable Product Strip -->
+          <div id="box-picker" class="flex gap-2.5 overflow-x-auto snap-x snap-mandatory pb-1.5 -mx-1 px-1" style="scrollbar-width:thin;"></div>
+
+          <!-- Compact Bottom Summary & CTA -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-black/[0.06]">
+            <div class="flex items-baseline gap-2.5">
+              <span id="box-progress-label" class="text-xs font-bold text-[#B45309] tabular">0 / 3 обрано</span>
+              <span class="opacity-25">•</span>
+              <span id="box-old-price" class="text-xs line-through text-[#8E8E93] tabular"></span>
+              <span id="box-final-price" class="text-xl sm:text-2xl font-extrabold text-[#111113] tabular">0 ₴</span>
+            </div>
+            <button id="box-add-btn" onclick="addCustomBoxToCart()" class="btn-ink px-6 py-3 rounded-full text-xs sm:text-sm font-bold cursor-pointer">Додати бокс у кошик</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. MOTIVATION & QUALITY PROOF BENTO (WHY BUY FROM MEDAR) -->
       <section class="max-w-[1320px] mx-auto px-4 sm:px-6 pb-16 space-y-6">
         <div class="max-w-xl">
           <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Стандарти якості Медар</span>
@@ -859,7 +933,7 @@
         </div>
       </section>
 
-      <!-- 4. INTERACTIVE TASTE GUIDE (CHOOSE BY NEED IN 10 SECONDS) -->
+      <!-- 5. INTERACTIVE TASTE GUIDE (CHOOSE BY NEED IN 10 SECONDS) -->
       <section class="max-w-[1320px] mx-auto px-4 sm:px-6 pb-16 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
@@ -901,53 +975,6 @@
             </div>
             <span class="text-xs font-bold text-[#F59E0B] group-hover:translate-x-1 transition inline-block">Дивитись курси →</span>
           </a>
-        </div>
-      </section>
-
-      <!-- 5. INTERACTIVE GIFT BOX BUILDER (2-COLUMN CONVENIENT STUDIO) -->
-      <section id="home-box-builder" class="scroll-mt-24 max-w-[1320px] mx-auto px-4 sm:px-6 pb-16">
-        <div class="rounded-[36px] bento-surface p-5 sm:p-8 lg:p-10 space-y-6">
-          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div class="space-y-1.5 max-w-xl">
-              <span class="inline-block text-xs font-bold uppercase tracking-wider text-[#B45309]">Подарункова студія • Знижка −10%</span>
-              <h2 class="section-title text-3xl sm:text-4xl font-extrabold text-[#111113]">Зберіть власний медовий бокс</h2>
-              <p class="text-sm text-[#52525B]">Додайте 3 будь-які позиції кнопкою «+» — крафтова коробка зі стружкою й листівкою у подарунок, знижка −10% рахується автоматично.</p>
-            </div>
-            <button type="button" onclick="clearBoxSlots()" class="self-start md:self-auto text-xs font-bold text-[#6E6E73] hover:text-[#111113] px-3.5 py-2 rounded-full bg-white border border-black/[0.07] cursor-pointer transition">
-              Очистити бокс
-            </button>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <!-- Left: Visual Product Picker -->
-            <div class="lg:col-span-8">
-              <div id="box-picker" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-            </div>
-
-            <!-- Right: Sticky Live Box Summary -->
-            <aside class="lg:col-span-4 bg-white rounded-[28px] p-5 border border-black/[0.06] shadow-sm space-y-4 lg:sticky lg:top-24">
-              <div class="flex items-center justify-between gap-2">
-                <div class="text-sm font-extrabold text-[#111113]">Ваш медовий бокс</div>
-                <span id="box-progress-label" class="text-xs font-bold text-[#B45309] tabular">0 / 3</span>
-              </div>
-              <div class="h-1.5 rounded-full bg-black/[0.07] overflow-hidden">
-                <div id="box-progress-bar" class="h-full rounded-full bg-[#D97706] transition-all duration-300" style="width:0%"></div>
-              </div>
-
-              <div id="box-slots" class="space-y-2.5"></div>
-
-              <div class="pt-3 border-t border-black/[0.06] space-y-3">
-                <div class="flex items-baseline justify-between gap-2">
-                  <span class="text-xs font-semibold text-[#6E6E73]">Вартість боксу</span>
-                  <div class="flex items-baseline gap-2">
-                    <span id="box-old-price" class="text-xs line-through text-[#8E8E93] tabular"></span>
-                    <span id="box-final-price" class="text-2xl font-extrabold text-[#111113] tabular">0 ₴</span>
-                  </div>
-                </div>
-                <button id="box-add-btn" onclick="addCustomBoxToCart()" class="btn-ink w-full py-3.5 rounded-full text-xs sm:text-sm font-bold cursor-pointer">Додати бокс у кошик</button>
-              </div>
-            </aside>
-          </div>
         </div>
       </section>
 
@@ -1093,7 +1120,7 @@
       });
     }
 
-    // BOX BUILDER (HOME — 2-COLUMN CONVENIENT CONFIGURATOR)
+    // BOX BUILDER (HOME — COMPACT HORIZONTAL BUNDLE CONFIGURATOR)
     const boxPool = ['honey-acacia', 'cream-seabuck', 'nuts-mix', 'cream-berry', 'honey-buckwheat', 'cream-choco', 'wax-candle', 'api-extract'];
     function renderBoxBuilderDom() {
       const slotsEl = document.getElementById('box-slots');
@@ -1113,7 +1140,7 @@
       const pct = Math.round((filled / 3) * 100);
       const progLbl = document.getElementById('box-progress-label');
       const progBar = document.getElementById('box-progress-bar');
-      if (progLbl) progLbl.textContent = filled === 3 ? '3 / 3 • Знижка −10% активна!' : `${filled} / 3 обрано`;
+      if (progLbl) progLbl.textContent = filled === 3 ? '3 / 3 • −10% активно!' : `${filled} / 3 обрано`;
       if (progBar) {
         progBar.style.width = `${pct}%`;
         progBar.style.background = filled === 3 ? '#047857' : '#D97706';
@@ -1122,21 +1149,18 @@
       slotsEl.innerHTML = store.boxSlots.map((sl, i) => {
         if (sl && getP(sl.prodId)) {
           const p = getP(sl.prodId), v = p.variants[sl.vIdx] || p.variants[0];
-          return `<div class="rounded-2xl p-2.5 bg-[#F5F5F7] flex items-center gap-3">
-            <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center shrink-0 overflow-hidden p-1">
-              <img src="${p.img}" alt="${p.name}" class="${p.blend ? 'max-h-9 w-auto object-contain blend-multiply' : 'w-9 h-9 object-cover rounded-lg'}" />
-            </div>
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-bold text-[#111113] truncate">${p.name}</div>
-              <div class="text-[11px] text-[#6E6E73] tabular">${v.label} • ${v.price} ₴</div>
+          return `<div class="relative rounded-2xl px-2.5 py-2 bg-white border border-black/[0.07] flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 min-w-0">
+            <img src="${p.img}" alt="${p.name}" class="w-8 h-8 rounded-lg bg-[#F5F5F7] object-contain p-0.5 shrink-0" />
+            <div class="min-w-0 flex-1 pr-3 sm:pr-0">
+              <div class="text-[11px] sm:text-xs font-bold text-[#111113] truncate">${p.name}</div>
+              <div class="text-[10px] sm:text-[11px] text-[#6E6E73] tabular whitespace-nowrap">${v.price} ₴</div>
             </div>
             <button type="button" onclick="removeBoxSlotAt(${i})" aria-label="Видалити позицію"
-              class="w-7 h-7 rounded-full bg-white hover:bg-[#FEE2E2] hover:text-[#DC2626] text-[#8E8E93] text-xs font-bold flex items-center justify-center shrink-0 cursor-pointer transition">✕</button>
+              class="absolute top-1.5 right-1.5 sm:static w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-[#F5F5F7] hover:bg-[#FEE2E2] hover:text-[#DC2626] text-[#8E8E93] text-[10px] font-bold flex items-center justify-center shrink-0 cursor-pointer transition">✕</button>
           </div>`;
         }
-        return `<div class="rounded-2xl p-3 border border-dashed border-[#D1D1D6] flex items-center justify-between text-xs text-[#8E8E93]">
-          <span class="font-semibold">Позиція ${i + 1}</span>
-          <span>Оберіть зліва</span>
+        return `<div class="rounded-2xl px-2 py-2.5 border border-dashed border-[#D1D1D6] bg-white/50 flex items-center justify-center text-[11px] font-semibold text-[#8E8E93] text-center">
+          + Позиція ${i + 1}
         </div>`;
       }).join('');
 
@@ -1146,27 +1170,29 @@
         const qty = getStock(p, 0);
         const cnt = counts[id] || 0;
         const canAdd = qty > cnt && filled < 3;
-        return `<div class="bg-white rounded-[22px] p-3.5 border transition flex items-center gap-3 ${cnt > 0 ? 'border-[#111113] ring-1 ring-[#111113]/15' : 'border-black/[0.06]'}">
-          <div class="w-14 h-14 rounded-2xl bg-[#F5F5F7] flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
-            <img src="${p.img}" alt="${p.name}" class="${p.blend ? 'max-h-12 w-auto object-contain blend-multiply' : 'w-12 h-12 object-cover rounded-xl'}" />
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="text-xs sm:text-sm font-bold text-[#111113] truncate">${p.name}</div>
-            <div class="text-[11px] text-[#6E6E73] truncate">${p.variants[0].label}</div>
-            <div class="text-xs font-extrabold text-[#B45309] tabular mt-0.5">${p.variants[0].price} ₴</div>
-          </div>
-          <div class="shrink-0">
-            ${cnt > 0 ? `
-              <div class="inline-flex items-center gap-1.5 bg-[#111113] text-white rounded-full px-2 py-1 text-xs font-bold">
-                <button type="button" onclick="decrementBoxItem('${id}')" class="w-5 h-5 rounded-full hover:bg-white/20 flex items-center justify-center cursor-pointer">−</button>
-                <span class="w-4 text-center tabular">${cnt}</span>
-                <button type="button" ${canAdd ? '' : 'disabled'} onclick="pickBoxItem('${id}')" class="w-5 h-5 rounded-full hover:bg-white/20 flex items-center justify-center cursor-pointer disabled:opacity-35">+</button>
+        return `<div class="bg-white rounded-[20px] p-3 border transition flex flex-col justify-between gap-2.5 shrink-0 snap-start ${cnt > 0 ? 'border-[#111113] ring-1 ring-[#111113]/15' : 'border-black/[0.06]'}" style="width:162px;">
+          <div class="space-y-2">
+            <div class="h-20 rounded-xl bg-[#F5F5F7] flex items-center justify-center p-1.5 overflow-hidden">
+              <img src="${p.img}" alt="${p.name}" class="${p.blend ? 'max-h-16 w-auto object-contain blend-multiply' : 'w-16 h-16 object-cover rounded-lg'}" />
+            </div>
+            <div>
+              <div class="text-xs font-bold text-[#111113] truncate" title="${p.name}">${p.name}</div>
+              <div class="flex items-center justify-between text-[11px] mt-0.5">
+                <span class="text-[#6E6E73] truncate">${p.variants[0].label}</span>
+                <span class="font-extrabold text-[#B45309] tabular shrink-0">${p.variants[0].price} ₴</span>
               </div>
-            ` : `
-              <button type="button" ${canAdd ? '' : 'disabled'} onclick="pickBoxItem('${id}')"
-                class="px-3 py-1.5 rounded-full bg-[#F5F5F7] hover:bg-[#111113] hover:text-white text-[#111113] text-xs font-bold transition cursor-pointer disabled:opacity-35">+ У бокс</button>
-            `}
+            </div>
           </div>
+          ${cnt > 0 ? `
+            <div class="flex items-center justify-between bg-[#111113] text-white rounded-full px-2 py-1 text-xs font-bold">
+              <button type="button" onclick="decrementBoxItem('${id}')" class="w-5 h-5 rounded-full hover:bg-white/20 flex items-center justify-center cursor-pointer">−</button>
+              <span class="tabular">${cnt}</span>
+              <button type="button" ${canAdd ? '' : 'disabled'} onclick="pickBoxItem('${id}')" class="w-5 h-5 rounded-full hover:bg-white/20 flex items-center justify-center cursor-pointer disabled:opacity-35">+</button>
+            </div>
+          ` : `
+            <button type="button" ${canAdd ? '' : 'disabled'} onclick="pickBoxItem('${id}')"
+              class="w-full py-1.5 rounded-full bg-[#F5F5F7] hover:bg-[#111113] hover:text-white text-[#111113] text-xs font-bold transition cursor-pointer disabled:opacity-35">+ У бокс</button>
+          `}
         </div>`;
       }).join('');
 
@@ -1175,7 +1201,7 @@
       document.getElementById('box-final-price').textContent = `${disc} ₴`;
       const btn = document.getElementById('box-add-btn');
       btn.disabled = filled < 3;
-      btn.textContent = filled < 3 ? `Оберіть ще ${3 - filled} поз.` : `Додати бокс у кошик (${disc} ₴)`;
+      btn.textContent = filled < 3 ? `Оберіть ще ${3 - filled} поз.` : `Додати бокс (${disc} ₴)`;
     }
 
     function pickBoxItem(id) {
@@ -1406,6 +1432,51 @@
     // =========================================================================
     // PAGE 3: DEDICATED PRODUCT PAGE (#/product/:id)
     // =========================================================================
+    function getRelatedProducts(p) {
+      const pairingPriority = {
+        honey: ['cream', 'nuts', 'gifts', 'candles', 'honey', 'apitherapy'],
+        cream: ['cream', 'nuts', 'honey', 'candles', 'gifts', 'apitherapy'],
+        nuts: ['honey', 'cream', 'gifts', 'candles', 'apitherapy'],
+        gifts: ['candles', 'nuts', 'cream', 'honey', 'gifts', 'apitherapy'],
+        candles: ['gifts', 'honey', 'cream', 'nuts', 'apitherapy'],
+        apitherapy: ['apitherapy', 'honey', 'cream', 'nuts', 'gifts', 'candles']
+      };
+      const order = pairingPriority[p.cat] || ['honey', 'cream', 'nuts', 'gifts', 'candles', 'apitherapy'];
+      const candidates = store.products.filter(x => x.ch.site && x.id !== p.id);
+      return candidates.sort((a, b) => {
+        const ia = order.indexOf(a.cat);
+        const ib = order.indexOf(b.cat);
+        const sa = ia === -1 ? 99 : ia;
+        const sb = ib === -1 ? 99 : ib;
+        if (sa !== sb) return sa - sb;
+        return (b.reviewsCount || 0) - (a.reviewsCount || 0);
+      });
+    }
+
+    function initInfiniteRail(id) {
+      const el = document.getElementById(id);
+      if (!el || el.dataset.infiniteReady === '1') return;
+      el.dataset.infiniteReady = '1';
+      requestAnimationFrame(() => {
+        const segment = el.scrollWidth / 3;
+        if (segment > 0) el.scrollLeft = segment;
+      });
+      let rafId = null;
+      el.addEventListener('scroll', () => {
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          const segment = el.scrollWidth / 3;
+          if (segment <= 0) return;
+          if (el.scrollLeft < segment * 0.25) {
+            el.scrollLeft += segment;
+          } else if (el.scrollLeft > segment * 1.75) {
+            el.scrollLeft -= segment;
+          }
+        });
+      }, { passive: true });
+    }
+
     function viewProduct(p) {
       const vi = ui.selVar[p.id] ?? 0;
       const v = p.variants[vi] || p.variants[0];
@@ -1413,7 +1484,8 @@
       const imgs = p.gallery && p.gallery.length ? p.gallery : [p.img];
       const activeImg = imgs[ui.prodDetailImgIdx] || imgs[0];
       const isMainCutout = ui.prodDetailImgIdx === 0 && p.blend;
-      const related = store.products.filter(x => x.ch.site && x.id !== p.id).slice(0, 4);
+      const relatedBase = getRelatedProducts(p);
+      const relatedLoop = [...relatedBase, ...relatedBase, ...relatedBase];
 
       let tabBody = '';
       if (ui.prodDetailTab === 'desc') {
@@ -1552,11 +1624,22 @@
 
         <div id="medar-product-comments-anchor" hidden></div>
 
-        <!-- Related Products -->
+        <!-- Related Products (Infinite Scroll Carousel) -->
         <div class="space-y-5">
-          <h2 id="related-products-title" class="section-title text-2xl sm:text-3xl font-extrabold text-[#111113]">Із цим часто купують</h2>
-          <div id="related-products-grid" class="medar-card-rail" role="region" aria-labelledby="related-products-title" tabindex="0">
-            ${related.map(productCardHtml).join('')}
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Ідеально пасують до цього товару</span>
+              <h2 id="related-products-title" class="section-title text-2xl sm:text-3xl font-extrabold text-[#111113] mt-1">Із цим часто купують</h2>
+            </div>
+            <div class="inline-flex items-center gap-1.5">
+              <button type="button" onclick="scrollRailBy('related-products-grid', -320)" aria-label="Попередні товари"
+                class="w-9 h-9 rounded-full bg-white border border-black/[0.08] hover:border-[#111113] flex items-center justify-center text-sm font-bold text-[#111113] cursor-pointer transition">←</button>
+              <button type="button" onclick="scrollRailBy('related-products-grid', 320)" aria-label="Наступні товари"
+                class="w-9 h-9 rounded-full bg-white border border-black/[0.08] hover:border-[#111113] flex items-center justify-center text-sm font-bold text-[#111113] cursor-pointer transition">→</button>
+            </div>
+          </div>
+          <div id="related-products-grid" class="medar-desktop-rail" role="region" aria-labelledby="related-products-title" tabindex="0">
+            ${relatedLoop.map(productCardHtml).join('')}
           </div>
         </div>
       </section>`;
@@ -2437,99 +2520,166 @@
     }
 
     // =========================================================================
-    // LEGAL PAGE (UNIFIED: #/terms, #/payment-returns, #/privacy)
+    // LEGAL PAGES (3 SEPARATE SINGLE-DOCUMENT PAGES PER UKRAINIAN LAW)
     // =========================================================================
-    function scrollToLegalSection(sectionId) {
-      const el = document.getElementById(sectionId);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-
     function viewLegal(path) {
-      const docs = [
-        {
-          route: '/terms',
-          id: 'legal-terms',
+      const docs = {
+        '/terms': {
           title: 'Публічна оферта',
-          updated: 'Редакція від 01.01.2026',
-          lead: 'Цей документ є офіційною пропозицією ФОП «Медар» (м. Одеса) укласти договір купівлі-продажу товарів дистанційним способом через інтернет-магазин.',
-          sections: [
-            ['1. Загальні положення', '1.1. Продавець здійснює реалізацію натурального меду, крем-меду, бджолопродуктів та подарункових наборів через каталог сайту. 1.2. Оформлення замовлення на сторінці Чекауту означає повне й безумовне прийняття Покупцем умов цієї публічної оферти.'],
-            ['2. Товар, ціна та наявність', '2.1. Фотографії, фасування та вартість у гривнях (₴) актуальні на момент оформлення замовлення. 2.2. Після підтвердження замовлення ціна на зарезервовані позиції є фіксованою й не змінюється. 2.3. Продукція категорії «Апітерапія» є дієтичними добавками та не належить до лікарських засобів.'],
-            ['3. Порядок оформлення та виконання замовлення', '3.1. Замовлення приймаються цілодобово на сайті; комплектація та передача перевізникам (Нова Пошта, Укрпошта) здійснюються щодня: при оформленні до 16:00 — у той же день. 3.2. Після відправлення Покупець отримує номер ТТН у SMS / Viber / Telegram.'],
-            ['4. Реквізити та зв’язок', 'ФОП «Медар», м. Одеса, просп. Князя Володимира Великого, 137г. Телефони підтримки: +380 (99) 623-52-83, +380 (97) 429-29-29. Графік: Пн–Сб 09:00 – 18:00, Нд 09:00 – 17:00.']
-          ]
+          subtitle: 'Договір купівлі-продажу товарів дистанційним способом',
+          updated: 'Редакція від 01.01.2026 • Відповідно до ЦКУ та ЗУ «Про електронну комерцію»',
+          bodyHtml: `
+            <h2>1. Загальні положення та визначення термінів</h2>
+            <p>1.1. Цей документ є офіційною публічною пропозицією (офертою) Фізичної особи-підприємця «Медар» (далі — «Продавець»), адресованою невизначеному колу дієздатних фізичних та юридичних осіб (далі — «Покупець»), укласти договір купівлі-продажу товарів дистанційним способом відповідно до ст. 633, 641, 642 Цивільного кодексу України та Закону України «Про електронну комерцію» № 675-VIII.</p>
+            <p>1.2. Повним і безумовним прийняттям (акцептом) умов цієї Публічної оферти відповідно до ч. 2 ст. 642 Цивільного кодексу України є факт оформлення Покупцем замовлення на сайті інтернет-магазину «Медар» або здійснення оплати за обраний Товар.</p>
+            <p>1.3. У цьому Договорі терміни вживаються у такому значенні: <strong>«Інтернет-магазин»</strong> — вебсайт Продавця для ознайомлення з асортиментом і дистанційного оформлення замовлень; <strong>«Товар»</strong> — натуральний мед із власної сімейної пасіки, крем-мед, продукти бджільництва, воскові свічки, фітовитяжки, подарункові набори та супутня продукція, представлена в каталозі; <strong>«Замовлення»</strong> — належним чином оформлений запит Покупця на придбання та доставку обраного переліку Товарів.</p>
+
+            <h2>2. Предмет договору</h2>
+            <p>2.1. Продавець зобов’язується передати у власність Покупця обраний Товар належної якості, а Покупець зобов’язується прийняти та оплатити Товар на умовах цього Договору.</p>
+            <p>2.2. Характеристики, фасування, склад, умови зберігання та ціна кожного Товару зазначаються у відповідній картці на сайті. Фотографії Товару мають ілюстративний характер і можуть мати незначні відтінки кольору, зумовлені природними властивостями врожаю меду та налаштуваннями екрана.</p>
+            <p>2.3. Продукція категорії «Апітерапія» належить до харчових продуктів / дієтичних добавок і не є лікарським засобом у розумінні Закону України «Про лікарські засоби».</p>
+
+            <h2>3. Порядок оформлення замовлення та момент укладення договору</h2>
+            <p>3.1. Покупець самостійно формує Замовлення в Інтернет-магазині через Кошик, обирає спосіб доставки (Нова Пошта, Укрпошта або самовивіз у м. Одеса) і спосіб оплати, зазначає достовірні контактні дані отримувача та підтверджує оформлення.</p>
+            <p>3.2. Договір вважається укладеним із моменту отримання Покупцем електронного підтвердження Замовлення на екрані сайту або у повідомленні (SMS / Viber / Telegram / email).</p>
+            <p>3.3. У разі тимчасової відсутності окремої позиції на складі Продавець повідомляє Покупця та узгоджує заміну, зміну строку відправлення або повне повернення сплачених коштів.</p>
+
+            <h2>4. Ціна товару, порядок розрахунків та доставка</h2>
+            <p>4.1. Усі ціни на сайті вказані в національній валюті України — гривні (₴). Ціна на вже підтверджене Замовлення фіксується та не змінюється.</p>
+            <p>4.2. Оплата здійснюється безготівково платіжною карткою онлайн (Visa / Mastercard / Apple Pay / Google Pay) або післяплатою при отриманні у відділенні перевізника чи у крамничці в Одесі. Покупцю надається розрахунковий документ (фіскальний чек ПРРО) відповідно до Закону України «Про застосування реєстраторів розрахункових операцій».</p>
+            <p>4.3. Передача Замовлення службі доставки здійснюється щодня (при оформленні до 16:00 — у день замовлення; після 16:00 — наступного дня). Ризик випадкового знищення або пошкодження Товару переходить до Покупця з моменту фактичного отримання та підписання товарно-транспортної накладної.</p>
+
+            <h2>5. Права та обов’язки сторін</h2>
+            <p>5.1. <strong>Продавець зобов’язаний:</strong> передати Покупцю Товар належної якості у надійному захисному пакуванні для скляної тари; дотримуватися строків комплектації; забезпечити конфіденційність персональних даних Покупця.</p>
+            <p>5.2. <strong>Покупець зобов’язаний:</strong> надати правдиві контактні та адресні дані; оглянути цілісність пакування та скляних банок безпосередньо при отриманні у відділенні перевізника; своєчасно оплатити та забрати Замовлення.</p>
+            <p>5.3. <strong>Покупець має право:</strong> вимагати надання повної інформації про Товар, його походження та умови зберігання; на безоплатну заміну або повернення коштів у разі пошкодження тари під час доставки чи виявлення невідповідності Замовленню згідно із Законом України «Про захист прав споживачів» № 1023-XII.</p>
+
+            <h2>6. Відповідальність сторін, форс-мажор і вирішення спорів</h2>
+            <p>6.1. Сторони несуть відповідальність за невиконання або неналежне виконання умов цього Договору згідно з чинним законодавством України.</p>
+            <p>6.2. Сторони звільняються від відповідальності за порушення строків виконання зобов’язань у разі настання обставин непереборної сили (форс-мажору): воєнних дій, повітряних тривог, перебоїв електропостачання чи зв’язку, стихійних лих або обмежень роботи перевізників.</p>
+            <p>6.3. Усі спори вирішуються шляхом переговорів, а в разі недосягнення згоди — у судовому порядку відповідно до чинного законодавства України.</p>
+
+            <h2>7. Строк дії та реквізити Продавця</h2>
+            <p>7.1. Договір діє до повного виконання Сторонами взятих на себе зобов’язань. Продавець має право оновлювати редакцію Оферти, при цьому до раніше оформлених Замовлень застосовується редакція, чинна на момент їх оформлення.</p>
+            <p>7.2. <strong>Реквізити Продавця:</strong> ФОП «Медар», адреса фірмової крамнички: 65069, Україна, м. Одеса, просп. Князя Володимира Великого, 137г (колишн. Добровольського). Телефони: +380 (99) 623-52-83, +380 (97) 429-29-29. Графік роботи: Пн–Сб 09:00 – 18:00, Нд 09:00 – 17:00.</p>
+          `
         },
-        {
-          route: '/payment-returns',
-          id: 'legal-payment-returns',
+        '/payment-returns': {
           title: 'Оплата і повернення',
-          updated: 'Актуальні умови 2026',
-          lead: 'Прозорі умови онлайн-оплати, доставки по Україні та гарантія цілісності кожної скляної банки під час транспортування.',
-          sections: [
-            ['1. Способи оплати', '• Карткою онлайн (Visa / Mastercard / Apple Pay / Google Pay) — без додаткової комісії (0%). • Післяплата — оплата готівкою або карткою у відділенні Нової Пошти чи Укрпошти при отриманні (перевізник може стягувати власну комісію за переказ коштів).'],
-            ['2. Доставка та вартість', '• Нова Пошта (відділення, поштомат, кур’єр) — 1–2 дні, орієнтовно від 70 ₴. • Укрпошта (Експрес / Стандарт) — 2–4 дні, від 45 ₴. • Самовивіз у м. Одеса (просп. Кн. Володимира Великого, 137г) — безкоштовно, готовність через 15 хвилин. • При замовленні від 1 100 ₴ доставка Новою Поштою та Укрпоштою безкоштовна.'],
-            ['3. Гарантія цілісності скла', 'Усі скляні банки проходять багаторівневе захисне пакування. Якщо під час доставки банку було пошкоджено, зафіксуйте це актом у відділенні та надішліть фото на +380 (99) 623-52-83 — ми безкоштовно відправимо заміну або повернемо 100% вартості в день звернення.'],
-            ['4. Повернення та обмін', 'Харчові продукти належної якості згідно з Постановою КМУ №172 поверненню не підлягають. Непродовольчі товари (подарункові свічки, пакування) та товари неналежної якості (з порушенням цілісності пломби до отримання чи невідповідністю замовленню) підлягають обміну або повному поверненню коштів протягом 14 календарних днів.']
-          ]
+          subtitle: 'Умови розрахунків, доставки та повернення товарів відповідно до законодавства України',
+          updated: 'Актуальна редакція 2026 • ЗУ «Про захист прав споживачів» № 1023-XII та Постанова КМУ № 172',
+          bodyHtml: `
+            <h2>1. Способи оплати та фіскалізація</h2>
+            <p>1.1. Оплата замовлень в інтернет-магазині «Медар» здійснюється у національній валюті України (гривні) відповідно до Закону України «Про платіжні послуги» одним із наступних способів:</p>
+            <ul>
+              <li><strong>Онлайн-оплата банківською карткою</strong> (Visa, Mastercard, Apple Pay, Google Pay) через захищений платіжний шлюз без додаткової комісії з боку Продавця (0%).</li>
+              <li><strong>Післяплата при отриманні</strong> — оплата готівкою або карткою у відділенні Нової Пошти чи Укрпошти після огляду посилки. Зверніть увагу: поштовий оператор стягує власну комісію за грошовий переказ згідно зі своїми тарифами (орієнтовно: Нова Пошта — 20 ₴ + 2% від суми, Укрпошта — 10 ₴ + 1%).</li>
+              <li><strong>Оплата при самовивозі</strong> — готівкою або карткою безпосередньо у фірмовій крамничці «Медар» у м. Одеса.</li>
+            </ul>
+            <p>1.2. На кожне оплачене замовлення формується електронний або паперовий фіскальний чек (ПРРО).</p>
+
+            <h2>2. Умови та строки доставки</h2>
+            <p>2.1. Доставка по всій території України (крім тимчасово окупованих територій та зон активних бойових дій) здійснюється щодня:</p>
+            <ul>
+              <li><strong>Нова Пошта</strong> (відділення, поштомат, адресна кур’єрська доставка) — орієнтовний строк доставки 1–2 робочі дні, вартість за тарифами перевізника (від 70 ₴).</li>
+              <li><strong>Укрпошта</strong> (Експрес або Стандарт) — орієнтовний строк доставки 2–4 робочі дні, вартість за тарифами перевізника (від 45 ₴).</li>
+              <li><strong>Самовивіз у м. Одеса</strong> (просп. Князя Володимира Великого, 137г) — безкоштовно, готовність замовлення від 15 хвилин у робочі години (Пн–Сб 09:00–18:00, Нд 09:00–17:00).</li>
+            </ul>
+            <p>2.2. При сумі замовлення від <strong>1 100 ₴</strong> доставка до відділення чи поштомату Нової Пошти або Укрпошти здійснюється за рахунок Продавця (безкоштовно для Покупця).</p>
+
+            <h2>3. Гарантія цілісності скляної тари</h2>
+            <p>3.1. Кожна скляна банка перед відправленням проходить багаторівневе захисне пакування у повітряно-пухирчасту плівку та щільний гофрокартон із фіксаторами.</p>
+            <p>3.2. Покупець зобов’язаний перевірити цілісність тари та комплектність замовлення безпосередньо при отриманні у відділенні перевізника або в присутності кур’єра. У разі виявлення бою скла чи пошкодження під час транспортування необхідно скласти Акт пошкодження у перевізника та надіслати фото на +380 (99) 623-52-83 (Viber / Telegram). Ми безкоштовно відправимо заміну або повернемо 100% вартості пошкодженої позиції в день звернення.</p>
+
+            <h2>4. Умови обміну та повернення товару (ЗУ № 1023-XII та Постанова КМУ № 172)</h2>
+            <p>4.1. <strong>Продовольчі товари належної якості:</strong> відповідно до ст. 9 Закону України «Про захист прав споживачів» № 1023-XII та Додатка № 3 до Постанови Кабінету Міністрів України від 19.03.1994 № 172, <strong>продовольчі товари (мед, крем-мед, горіхи в меді, продукти бджільництва, фітовитяжки) належної якості обміну та поверненню не підлягають</strong>.</p>
+            <p>4.2. <strong>Непродовольчі товари належної якості:</strong> подарункові свічки з бджолиного воску, дерев’яні аксесуари та подарункове пакування належної якості можуть бути обміняні або повернуті протягом <strong>14 календарних днів</strong> з дня отримання відповідно до ст. 9 ЗУ «Про захист прав споживачів», за умови збереження товарного вигляду, споживчих властивостей, пломб/ярликів та розрахункового документа. Витрати на зворотну доставку товару належної якості несе Покупець.</p>
+            <p>4.3. <strong>Товари неналежної якості або помилка комплектації:</strong> згідно зі ст. 8 ЗУ «Про захист прав споживачів», у разі виявлення заводського дефекту, порушення герметичності кришки до отримання або невідповідності замовленню Покупець має право на безоплатний обмін товару або повне повернення сплачених коштів. Усі транспортні витрати в такому разі оплачує Продавець.</p>
+
+            <h2>5. Порядок і строки повернення коштів</h2>
+            <p>5.1. Для оформлення повернення або обміну зверніться за телефоном +380 (99) 623-52-83 або через сторінку «Контакти», вказавши номер замовлення та причину звернення.</p>
+            <p>5.2. Повернення коштів здійснюється тим самим способом, яким була проведена оплата (на банківську картку Покупця або за наданими IBAN-реквізитами), у строк не пізніше <strong>7 (семи) календарних днів</strong> з моменту підтвердження підстав для повернення відповідно до ч. 3 ст. 9 Закону України «Про захист прав споживачів».</p>
+          `
         },
-        {
-          route: '/privacy',
-          id: 'legal-privacy',
+        '/privacy': {
           title: 'Політика конфіденційності',
-          updated: 'Редакція від 01.01.2026',
-          lead: 'Ми з повагою ставимося до приватних даних клієнтів і обробляємо лише мінімально необхідну інформацію для доставки вашого замовлення.',
-          sections: [
-            ['1. Які дані ми збираємо', 'Під час оформлення замовлення або зворотного зв’язку ви надаєте ім’я, прізвище, контактний номер телефону, адресу email (за бажанням, для електронного чеку) та адресу або номер відділення Нової Пошти / Укрпошти.'],
-            ['2. Мета використання даних', 'Персональні дані використовуються виключно для: комплектації замовлення, створення експрес-накладних (ТТН) Нової Пошти та Укрпошти, надсилання сповіщень про статус доставки та видачі фіскальних чеків.'],
-            ['3. Захист платіжної інформації', 'Усі онлайн-платежі карткою проходять на захищених сторінках сертифікованих платіжних провайдерів (PCI DSS). Інтернет-магазин «Медар» не зберігає і не має доступу до повних номерів карток чи CVV-кодів.'],
-            ['4. Права користувача', 'Відповідно до Закону України «Про захист персональних даних», ви можете в будь-який момент звернутися за телефоном +380 (99) 623-52-83 або через форму на сторінці Контактів для уточнення чи видалення своїх контактних даних.']
-          ]
+          subtitle: 'Порядок збору, обробки та захисту персональних даних користувачів',
+          updated: 'Редакція від 01.01.2026 • Відповідно до ЗУ «Про захист персональних даних» № 2297-VI',
+          bodyHtml: `
+            <h2>1. Загальні положення та володілець персональних даних</h2>
+            <p>1.1. Ця Політика конфіденційності розроблена відповідно до Закону України «Про захист персональних даних» № 2297-VI від 01.06.2010 та визначає порядок збору, зберігання, обробки та захисту персональних даних Покупців і відвідувачів інтернет-магазину «Медар».</p>
+            <p>1.2. Володільцем персональних даних є ФОП «Медар» (м. Одеса, просп. Князя Володимира Великого, 137г). Користуючись сайтом, оформлюючи замовлення або заповнюючи форму зворотного зв’язку, Користувач надає добровільну та інформовану згоду на обробку своїх персональних даних у межах, визначених цією Політикою.</p>
+
+            <h2>2. Склад та категорії персональних даних</h2>
+            <p>2.1. Продавець збирає та обробляє виключно мінімально необхідний обсяг даних, які Користувач надає добровільно:</p>
+            <ul>
+              <li>прізвище та ім’я отримувача;</li>
+              <li>контактний номер телефону (та/або месенджер для зв’язку);</li>
+              <li>адресу електронної пошти (за бажанням — для отримання електронного чеку та підтвердження замовлення);</li>
+              <li>дані для доставки: населений пункт, номер відділення/поштомату або адресу кур’єрської доставки Нової Пошти чи Укрпошти;</li>
+              <li>історію замовлень, звернень через форму контактів та технічні дані сесії браузера (localStorage для збереження вмісту Кошика).</li>
+            </ul>
+            <p>2.2. Продавець <strong>не збирає та не зберігає</strong> конфіденційні платіжні реквізити (повний номер банківської картки, термін дії, CVV/CVC-код) — усі онлайн-транзакції обробляються виключно на захищених серверах сертифікованих платіжних провайдерів за стандартом PCI DSS.</p>
+
+            <h2>3. Мета та правові підстави обробки даних</h2>
+            <p>3.1. Правовою підставою обробки відповідно до ст. 11 Закону України «Про захист персональних даних» є згода суб’єкта персональних даних та необхідність укладення й виконання правочину (договору купівлі-продажу).</p>
+            <p>3.2. Персональні дані використовуються виключно для: ідентифікації Покупця та комплектації замовлення; формування експрес-накладних (ТТН) та організації доставки; надсилання сервісних сповіщень про статус замовлення; видачі фіскальних чеків і виконання вимог податкового та бухгалтерського законодавства України; надання консультацій і підтримки клієнтів.</p>
+
+            <h2>4. Передача даних третім особам</h2>
+            <p>4.1. Продавець не продає, не передає і не розкриває персональні дані третім особам у комерційних цілях. Передача даних допускається виключно в обсязі, необхідному для виконання замовлення, таким категоріям партнерів:</p>
+            <ul>
+              <li>поштовим та логістичним операторам (ТОВ «Нова Пошта», АТ «Укрпошта») — для доставки відправлення та інформування про прибуття посилки;</li>
+              <li>сертифікованим платіжним провайдерам та сервісам ПРРО — для проведення безготівкової оплати й фіскалізації чеків;</li>
+              <li>державним органам — виключно у випадках та порядку, прямо передбачених чинним законодавством України.</li>
+            </ul>
+
+            <h2>5. Строки зберігання та захист персональних даних</h2>
+            <p>5.1. Персональні дані зберігаються не довше, ніж це необхідно для досягнення мети їх обробки, або протягом строків, встановлених податковим та архівним законодавством України (зокрема щодо первинних розрахункових документів).</p>
+            <p>5.2. Продавець застосовує необхідні організаційні та технічні заходи захисту (шифроване з’єднання HTTPS, обмеження доступу до адміністративної панелі) для запобігання несанкціонованому доступу, втраті або розголошенню даних.</p>
+
+            <h2>6. Права суб’єкта персональних даних (ст. 8 ЗУ № 2297-VI)</h2>
+            <p>6.1. Відповідно до ст. 8 Закону України «Про захист персональних даних» кожен Користувач має право:</p>
+            <ul>
+              <li>знати про джерела збирання, місцезнаходження своїх персональних даних та мету їх обробки;</li>
+              <li>отримувати інформацію про умови надання доступу до персональних даних та доступ до власних даних;</li>
+              <li>пред’являти вмотивовану вимогу щодо зміни, уточнення або знищення (видалення) своїх персональних даних, якщо вони обробляються незаконно чи є недостовірними;</li>
+              <li>відкликати згоду на обробку персональних даних у будь-який момент;</li>
+              <li>звертатися зі скаргами до Уповноваженого Верховної Ради України з прав людини або до суду.</li>
+            </ul>
+            <p>6.2. Для реалізації своїх прав або видалення контактних даних зверніться за телефоном <strong>+380 (99) 623-52-83</strong> або через форму на сторінці «Контакти». Запит розглядається у строк до 10 робочих днів.</p>
+          `
         }
+      };
+
+      const activePath = docs[path] ? path : '/terms';
+      const doc = docs[activePath];
+      const tabs = [
+        ['/terms', 'Публічна оферта'],
+        ['/payment-returns', 'Оплата і повернення'],
+        ['/privacy', 'Політика конфіденційності']
       ];
 
-      const activeDoc = docs.find(d => d.route === path) || docs[0];
-      if (path === '/payment-returns' || path === '/privacy') {
-        setTimeout(() => scrollToLegalSection(activeDoc.id), 60);
-      }
-
       return `
-      <section class="max-w-[960px] mx-auto px-4 sm:px-6 space-y-10">
+      <section class="max-w-[920px] mx-auto px-4 sm:px-6 space-y-7">
         <div class="space-y-4">
-          <div class="text-xs text-[#6E6E73]"><a href="#/" class="hover:text-[#111113]">Головна</a> / <span class="text-[#111113] font-semibold">Юридична інформація та умови</span></div>
-          <div class="space-y-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Єдиний довідник покупця • 2026</span>
-            <h1 class="display-title text-3xl sm:text-4xl font-extrabold text-[#111113]">Публічна оферта, оплата і конфіденційність</h1>
-            <p class="text-sm sm:text-base text-[#52525B] leading-relaxed">Усі правові документи, умови доставки, оплати, повернення та захисту персональних даних «Медар» об’єднані на одній сторінці для швидкого ознайомлення.</p>
-          </div>
-          <div class="flex flex-wrap gap-2 pt-1">
-            ${docs.map(d => `
-              <button type="button" onclick="scrollToLegalSection('${d.id}')"
-                class="px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer ${activeDoc.id === d.id ? 'bg-[#111113] text-white' : 'bg-[#F5F5F7] text-[#52525B] hover:text-[#111113]'}">${d.title}</button>
+          <div class="text-xs text-[#6E6E73]"><a href="#/" class="hover:text-[#111113]">Головна</a> / <span class="text-[#111113] font-semibold">${doc.title}</span></div>
+          <div class="flex flex-wrap gap-2">
+            ${tabs.map(([href, label]) => `
+              <a href="#${href}" class="px-4 py-2 rounded-full text-xs font-bold transition ${activePath === href ? 'bg-[#111113] text-white' : 'bg-[#F5F5F7] text-[#52525B] hover:text-[#111113]'}">${label}</a>
             `).join('')}
           </div>
+          <div class="space-y-1.5 pt-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">${doc.updated}</span>
+            <h1 class="display-title text-3xl sm:text-4xl font-extrabold text-[#111113]">${doc.title}</h1>
+            <p class="text-sm sm:text-base text-[#52525B]">${doc.subtitle}</p>
+          </div>
         </div>
 
-        <div class="space-y-10">
-          ${docs.map((doc, idx) => `
-            <div id="${doc.id}" class="scroll-mt-24 space-y-4 ${idx > 0 ? 'pt-6 border-t border-black/[0.08]' : ''}">
-              <div class="space-y-1.5">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">${doc.updated}</span>
-                <h2 class="section-title text-2xl sm:text-3xl font-extrabold text-[#111113]">${doc.title}</h2>
-                <p class="text-xs sm:text-sm text-[#52525B] leading-relaxed">${doc.lead}</p>
-              </div>
-              <div class="space-y-3">
-                ${doc.sections.map(([heading, body]) => `
-                  <article class="bento-surface rounded-[24px] p-5 sm:p-6 space-y-1.5">
-                    <h3 class="text-sm sm:text-base font-extrabold text-[#111113]">${heading}</h3>
-                    <p class="text-xs sm:text-sm text-[#3F3F46] leading-relaxed">${body}</p>
-                  </article>
-                `).join('')}
-              </div>
-            </div>
-          `).join('')}
-        </div>
+        <article class="bento-surface rounded-[32px] p-6 sm:p-10 legal-doc">
+          ${doc.bodyHtml}
+        </article>
 
-        <div class="flex flex-wrap gap-3 pt-2">
+        <div class="flex flex-wrap gap-3 pt-1">
           <a href="#/catalog" class="btn-ink px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">Перейти в каталог</a>
           <a href="#/contacts" class="btn-glass px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">Зв’язатися з нами</a>
         </div>
