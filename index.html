@@ -1999,6 +1999,11 @@
       return ui.checkout.carrier === 'novaposhta' ? 70 : 45;
     }
 
+    function escapeDeliveryText(value) {
+      return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     function searchableApiDropdownHtml(id, labelValue, queryVal, placeholder, loading, source, options, queryHandler, selectHandler) {
       const isOpen = ui.openDd === id;
 
@@ -2006,14 +2011,14 @@
       <div class="relative" data-dd-wrap="${id}">
         <button type="button" onclick="toggleSearchableDd('${id}', event)"
           class="w-full flex items-center justify-between gap-2 rounded-2xl bg-[#F5F5F7] hover:bg-[#ECECF0] border border-black/[0.06] px-3.5 py-2.5 text-sm font-semibold text-[#111113] cursor-pointer transition text-left">
-          <span class="truncate">${labelValue || placeholder}</span>
+          <span class="truncate">${escapeDeliveryText(labelValue || placeholder)}</span>
           <svg data-dd-chev class="w-4 h-4 text-[#6E6E73] shrink-0 transition-transform duration-200" style="${isOpen ? 'transform:rotate(180deg)' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
         </button>
         <div data-dd-menu="${id}" onclick="event.stopPropagation()"
           class="${isOpen ? '' : 'hidden'} absolute z-40 mt-2 left-0 right-0 min-w-[270px] liquid-glass-card bg-white/95 rounded-[24px] p-2.5 shadow-2xl space-y-2">
           <div class="flex items-center gap-2 bg-[#F5F5F7] rounded-xl px-3 py-2">
             <svg class="w-3.5 h-3.5 text-[#8E8E93] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input id="dd-inp-${id}" type="text" value="${queryVal || ''}" oninput="${queryHandler}(this.value)" placeholder="${placeholder}"
+            <input id="dd-inp-${id}" type="text" value="${escapeDeliveryText(queryVal || '')}" oninput="${queryHandler}(this.value)" placeholder="${placeholder}"
               class="w-full bg-transparent text-xs font-medium text-[#111113] placeholder-[#8E8E93] focus:outline-none" />
           </div>
           <div class="flex items-center justify-between px-1.5 text-[10px] font-bold">
@@ -2023,8 +2028,8 @@
             ${options.length ? options.map((opt, idx) => `
               <button type="button" onclick="${selectHandler}(${idx})"
                 class="w-full text-left px-3 py-2 rounded-xl text-xs transition cursor-pointer ${opt.selected ? 'bg-[#111113] text-white' : 'text-[#111113] hover:bg-black/[0.05]'}">
-                <div class="font-semibold truncate">${opt.title}</div>
-                ${opt.sub ? `<div class="text-[10px] ${opt.selected ? 'text-white/70' : 'text-[#6E6E73]'} truncate">${opt.sub}</div>` : ''}
+                <div class="font-semibold truncate">${escapeDeliveryText(opt.title)}</div>
+                ${opt.sub ? `<div class="text-[10px] ${opt.selected ? 'text-white/70' : 'text-[#6E6E73]'} truncate">${escapeDeliveryText(opt.sub)}</div>` : ''}
               </button>`).join('') : `<div class="py-4 text-center text-xs text-[#8E8E93]">Нічого не знайдено</div>`}
           </div>
         </div>
@@ -2044,8 +2049,8 @@
         setTimeout(() => document.getElementById('dd-inp-' + id)?.focus(), 30);
         if (id === 'np-city' && !ui.ddList.npCities.length) onNpCitySearch(ui.ddQuery.npCity);
         if (id === 'np-point' && !ui.ddList.npPoints.length) onNpPointSearch(ui.ddQuery.npPoint);
-        if (id === 'up-city' && !ui.ddList.upCities.length) onUpCitySearch(ui.ddQuery.upCity);
-        if (id === 'up-branch' && !ui.ddList.upBranches.length) onUpBranchSearch(ui.ddQuery.upBranch);
+        if (id === 'up-city' && !ui.ddLoading.upCities && !ui.ddList.upCities.length) onUpCitySearch(ui.ddQuery.upCity);
+        if (id === 'up-branch' && !ui.ddLoading.upBranches && !ui.ddList.upBranches.length) onUpBranchSearch(ui.ddQuery.upBranch);
       }
     }
 
@@ -2083,7 +2088,6 @@
 
     async function hydrateDeliveryLists() {
       const apiKey = store.apiSettings?.npApiKey || '';
-      const upToken = store.apiSettings?.upToken || '';
       if (ui.checkout.carrier === 'novaposhta') {
         const [cRes, pRes] = await Promise.all([
           MedarDeliveryAPI.searchNpCities('', apiKey),
@@ -2096,16 +2100,10 @@
           refreshCheckoutDd('np-point', renderNpPointDropdownHtml());
         }
       } else if (ui.checkout.carrier === 'ukrposhta') {
-        const [ucRes, ubRes] = await Promise.all([
-          MedarDeliveryAPI.searchUpCities('', upToken),
-          MedarDeliveryAPI.searchUpBranches(ui.checkout.upCityId, ui.checkout.upCity, '', upToken)
+        await Promise.all([
+          !ui.ddLoading.upCities && loadUpOptions('upCities', ui.ddQuery.upCity),
+          !ui.ddLoading.upBranches && loadUpOptions('upBranches', ui.ddQuery.upBranch)
         ]);
-        ui.ddList.upCities = ucRes.items; ui.ddSource.upCities = ucRes.source;
-        ui.ddList.upBranches = ubRes.items; ui.ddSource.upBranches = ubRes.source;
-        if (ui.openDd === null) {
-          refreshCheckoutDd('up-city', renderUpCityDropdownHtml());
-          refreshCheckoutDd('up-branch', renderUpBranchDropdownHtml());
-        }
       }
     }
 
@@ -2133,28 +2131,63 @@
       }, 180);
     }
 
-    function onUpCitySearch(q) {
-      ui.ddQuery.upCity = q;
-      clearTimeout(ddTimer);
-      ddTimer = setTimeout(async () => {
-        ui.ddLoading.upCities = true;
-        refreshCheckoutDd('up-city', renderUpCityDropdownHtml());
-        const res = await MedarDeliveryAPI.searchUpCities(q, store.apiSettings?.upToken || '');
-        ui.ddList.upCities = res.items; ui.ddSource.upCities = res.source; ui.ddLoading.upCities = false;
-        refreshCheckoutDd('up-city', renderUpCityDropdownHtml());
-      }, 180);
+    // Initial loads, city changes and typed searches share one generation per picker.
+    const upRequests = { upCities: { version: 0 }, upBranches: { version: 0 } };
+    function cancelUpRequest(key) {
+      clearTimeout(upRequests[key].timer);
+      upRequests[key].version++;
+      ui.ddLoading[key] = false;
     }
 
-    function onUpBranchSearch(q) {
-      ui.ddQuery.upBranch = q;
-      clearTimeout(ddTimer);
-      ddTimer = setTimeout(async () => {
-        ui.ddLoading.upBranches = true;
-        refreshCheckoutDd('up-branch', renderUpBranchDropdownHtml());
-        const res = await MedarDeliveryAPI.searchUpBranches(ui.checkout.upCityId, ui.checkout.upCity, q, store.apiSettings?.upToken || '');
-        ui.ddList.upBranches = res.items; ui.ddSource.upBranches = res.source; ui.ddLoading.upBranches = false;
-        refreshCheckoutDd('up-branch', renderUpBranchDropdownHtml());
-      }, 180);
+    function setUpBranch(branch) {
+      ui.checkout.upBranch = branch?.label || '';
+      ui.checkout.upIndex = branch?.index || '';
+      const input = document.getElementById('up-index-input');
+      if (input) input.value = ui.checkout.upIndex;
+    }
+
+    function loadUpOptions(key, q, delay = 0, selectFirst = false) {
+      const cities = key === 'upCities';
+      const queryKey = cities ? 'upCity' : 'upBranch';
+      const refresh = () => cities
+        ? refreshCheckoutDd('up-city', renderUpCityDropdownHtml())
+        : refreshCheckoutDd('up-branch', renderUpBranchDropdownHtml());
+      const { upCityId, upCity } = ui.checkout;
+      cancelUpRequest(key);
+      const version = upRequests[key].version;
+      if (ui.ddQuery[queryKey] !== q || selectFirst) ui.ddList[key] = [];
+      ui.ddQuery[queryKey] = q;
+      ui.ddLoading[key] = true;
+      refresh();
+
+      async function run() {
+        const token = store.apiSettings?.upToken || '';
+        const response = cities
+          ? await MedarDeliveryAPI.searchUpCities(q, token)
+          : await MedarDeliveryAPI.searchUpBranches(upCityId, upCity, q, token);
+        if (version !== upRequests[key].version || ui.checkout.carrier !== 'ukrposhta') return;
+        ui.ddList[key] = response.items;
+        ui.ddSource[key] = response.source;
+        ui.ddLoading[key] = false;
+        if (selectFirst) setUpBranch(response.items[0]);
+        if (!cities && !ui.checkout.upBranch && /^\d{5}$/.test(q) && q === ui.checkout.upIndex) {
+          const match = response.items.find(branch => branch.index === q);
+          if (match) setUpBranch(match);
+        }
+        refresh();
+      }
+      if (delay) upRequests[key].timer = setTimeout(run, delay);
+      else return run();
+    }
+
+    function onUpCitySearch(q) { loadUpOptions('upCities', q, 180); }
+    function onUpBranchSearch(q) { loadUpOptions('upBranches', q, 180); }
+    function onUpIndexInput(input) {
+      input.value = input.value.replace(/\D/g, '').slice(0, 5);
+      if (input.value === ui.checkout.upIndex) return;
+      ui.checkout.upBranch = '';
+      ui.checkout.upIndex = input.value;
+      onUpBranchSearch(input.value);
     }
 
     async function pickNpCity(idx) {
@@ -2195,34 +2228,22 @@
     async function pickUpCity(idx) {
       const city = ui.ddList.upCities[idx];
       if (!city) return;
+      cancelUpRequest('upCities');
       ui.checkout.upCity = city.name;
       ui.checkout.upCityId = city.upCityId;
       ui.ddQuery.upCity = '';
-      ui.ddQuery.upBranch = '';
+      ui.ddList.upCities = [];
       ui.openDd = null;
-      ui.ddLoading.upBranches = true;
+      setUpBranch(null);
       refreshCheckoutDd('up-city', renderUpCityDropdownHtml());
-      refreshCheckoutDd('up-branch', renderUpBranchDropdownHtml());
-      const bRes = await MedarDeliveryAPI.searchUpBranches(city.upCityId, city.name, '', store.apiSettings?.upToken || '');
-      ui.ddList.upBranches = bRes.items; ui.ddSource.upBranches = bRes.source; ui.ddLoading.upBranches = false;
-      if (bRes.items[0]) {
-        ui.checkout.upBranch = bRes.items[0].label;
-        ui.checkout.upIndex = bRes.items[0].index;
-      }
-      const idxInput = document.getElementById('up-index-input');
-      if (idxInput) idxInput.value = ui.checkout.upIndex;
-      refreshCheckoutDd('up-branch', renderUpBranchDropdownHtml());
+      await loadUpOptions('upBranches', '', 0, true);
     }
 
     function pickUpBranch(idx) {
       const b = ui.ddList.upBranches[idx];
       if (!b) return;
-      ui.checkout.upBranch = b.label;
-      if (b.index) {
-        ui.checkout.upIndex = b.index;
-        const idxInput = document.getElementById('up-index-input');
-        if (idxInput) idxInput.value = b.index;
-      }
+      cancelUpRequest('upBranches');
+      setUpBranch(b);
       ui.openDd = null;
       refreshCheckoutDd('up-branch', renderUpBranchDropdownHtml());
     }
@@ -2360,7 +2381,7 @@
                     </div>
                     <div class="sm:col-span-3">
                       <label class="block font-bold mb-1">Індекс *</label>
-                      <input id="up-index-input" required maxlength="5" value="${c.upIndex}" oninput="ui.checkout.upIndex=this.value" placeholder="65069"
+                      <input id="up-index-input" required inputmode="numeric" pattern="[0-9]{5}" maxlength="5" value="${escapeDeliveryText(c.upIndex)}" oninput="onUpIndexInput(this)" placeholder="65069"
                         class="w-full rounded-2xl bg-[#F5F5F7] border border-black/[0.06] px-3.5 py-2.5 text-sm font-mono font-semibold" />
                     </div>
                   </div>
@@ -2478,12 +2499,24 @@
       </section>`;
     }
 
-    function setCarrier(car) { ui.checkout.carrier = car; renderRoute(); }
+    function setCarrier(car) {
+      if (car !== 'ukrposhta') {
+        cancelUpRequest('upCities');
+        cancelUpRequest('upBranches');
+      }
+      ui.checkout.carrier = car;
+      renderRoute();
+    }
     function setPayment(pay) { if (pay !== 'card' && pay !== 'cod') return; ui.checkout.payment = pay; renderRoute(); }
 
     function submitCheckout(e) {
       e.preventDefault();
       const c = ui.checkout;
+      if (c.carrier === 'ukrposhta' && !c.upBranch) {
+        if (ui.openDd !== 'up-branch') toggleSearchableDd('up-branch');
+        document.getElementById('dd-inp-up-branch')?.focus();
+        return;
+      }
       const { afterDiscount } = cartTotals();
       const deliveryFee = getDeliveryFee(afterDiscount);
       const grandTotal = afterDiscount + deliveryFee;
@@ -2552,7 +2585,7 @@
           </div>
           <div class="bg-white rounded-[24px] p-5 text-left text-xs space-y-2.5 border border-black/[0.06]">
             <div class="flex justify-between gap-3"><span class="text-[#6E6E73]">Отримувач:</span><strong class="text-right text-[#111113]">${o.cust}</strong></div>
-            <div class="flex justify-between gap-3"><span class="text-[#6E6E73]">Доставка:</span><strong class="text-right text-[#111113]">${o.delivery}</strong></div>
+            <div class="flex justify-between gap-3"><span class="text-[#6E6E73]">Доставка:</span><strong class="text-right text-[#111113]">${escapeDeliveryText(o.delivery)}</strong></div>
             <div class="flex justify-between gap-3"><span class="text-[#6E6E73]">Оплата:</span><strong class="text-right text-[#111113]">${!o.pay || /liqpay/i.test(o.pay) ? o.paySt : `${o.pay} (${o.paySt})`}</strong></div>
             <div class="flex justify-between gap-3"><span class="text-[#6E6E73]">Товари:</span><strong class="text-right text-[#111113]">${o.summary}</strong></div>
             <div class="flex justify-between gap-3 pt-2 border-t border-black/[0.06] text-base"><span class="font-bold">Сума:</span><strong class="tabular">${o.total} ₴</strong></div>

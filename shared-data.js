@@ -542,7 +542,9 @@
         { index: '65001', label: '65001 • Відділення №1 (Головпоштамт): вул. Садова, 10' },
         { index: '65012', label: '65012 • Відділення №12: вул. Велика Арнаутська, 21' },
         { index: '65026', label: '65026 • Відділення №26: Приморська пл., 3' },
-        { index: '65114', label: '65114 • Відділення №114: просп. Небесної Сотні, 15' }
+        { index: '65114', label: '65114 • Відділення №114: просп. Небесної Сотні, 15' },
+        // Ukrposhta branch directory, p. 33: https://www.ukrposhta.ua/uploads/files/shares/stamp-vpz-2022-05-27.pdf#page=33
+        { index: '65123', label: '65123 • Відділення №123: вул. Академіка Сахарова, 16' }
       ]
     },
     {
@@ -836,42 +838,51 @@
     };
   }
 
+  function upSearchWords(value) {
+    return String(value ?? '').toLowerCase().normalize('NFC').match(/[\p{L}\p{N}]+/gu) || [];
+  }
+
   async function searchUpBranches(upCityId, cityName, query = '', token = '') {
     const q = String(query || '').trim();
-    const meta = findCityMeta(cityName);
-    const effectiveId = upCityId || meta.upCityId;
-    const bKey = `up-br:${effectiveId}:${q.toLowerCase()}:${Boolean(token)}`;
+    const city = String(cityName || '').trim().toLowerCase();
+    const meta = CITY_DIRECTORY.find(c => c.name.toLowerCase() === city);
+    const effectiveId = upCityId || meta?.upCityId;
+    const postcode = /^\d{5}$/.test(q) ? q : '';
+    const terms = upSearchWords(q);
+    const matches = item => postcode ? item.index === postcode : terms.every(term =>
+      upSearchWords(item.label).some(word => word.includes(term))
+    );
+    const bKey = `up-br:${effectiveId}:${city}:${q.toLowerCase()}:${Boolean(token)}`;
     if (cache.has(bKey)) return cache.get(bKey);
-    if (token && effectiveId) {
+    if (token && (effectiveId || postcode)) {
       try {
-        const url = `https://www.ukrposhta.ua/address-classifier-ws/get_postoffices_by_city_id?city_id=${encodeURIComponent(effectiveId)}`;
+        const params = new URLSearchParams(postcode ? { postindex: postcode } : { city_id: effectiveId });
+        const url = `https://www.ukrposhta.ua/address-classifier-ws/get_postoffices_by_city_id?${params}`;
         const json = await getJsonWithTimeout(url, token);
-        const rows = json?.Entries?.Entry;
-        if (Array.isArray(rows) && rows.length) {
-          const low = q.toLowerCase();
-          const items = rows
-            .map(r => ({
-              index: String(r.POSTINDEX || r.POSTCODE || ''),
-              label: `${r.POSTINDEX || ''} • ${r.PO_SHORT || 'Відділення Укрпошти'}${r.STREET_UA_VPZ ? ': ' + r.STREET_UA_VPZ : ''}`
-            }))
-            .filter(x => !low || x.label.toLowerCase().includes(low) || x.index.includes(low))
-            .slice(0, 25);
-          if (items.length) {
-            const out = { items, source: 'live-api' };
-            cache.set(bKey, out);
-            return out;
-          }
+        const entries = json?.Entries?.Entry;
+        const rows = Array.isArray(entries) ? entries : entries && typeof entries === 'object' ? [entries] : [];
+        const items = rows.filter(r => r && typeof r === 'object'
+          && (r.LOCK_CODE == null || String(r.LOCK_CODE) === '0')
+          && (r.ISVPZ == null || String(r.ISVPZ) === '1')
+          && String(r.IS_SECURITY) !== '1'
+          && (r.CITY_UA ? upSearchWords(r.CITY_UA).join(' ') === upSearchWords(cityName).join(' ')
+            : !postcode || (effectiveId && String(r.CITY_ID) === String(effectiveId))))
+          .map(r => {
+            const index = String(r.POSTINDEX || r.POSTCODE || '');
+            const address = r.ADDRESS || r.STREET_UA_VPZ || [r.STREETTYPE_UA, r.STREET_UA, r.HOUSENUMBER].filter(Boolean).join(' ');
+            return { index, label: `${index} • ${r.PO_SHORT || 'Відділення Укрпошти'}${address ? ': ' + address : ''}` };
+          })
+          .filter(item => /^\d{5}$/.test(item.index) && matches(item))
+          .slice(0, 25);
+        if (Array.isArray(entries) || (entries && typeof entries === 'object')) {
+          const out = { items, source: 'live-api' };
+          if (items.length) cache.set(bKey, out);
+          return out;
         }
       } catch (e) {}
     }
 
-    const low = q.toLowerCase();
-    const list = meta.upBranches || [];
-    const filtered = list.filter(b => !low || b.label.toLowerCase().includes(low) || b.index.includes(low));
-    return {
-      items: filtered.length ? filtered : list,
-      source: 'directory'
-    };
+    return { items: (meta?.upBranches || []).filter(matches), source: 'directory' };
   }
 
   const PROM_REVIEWS = [
