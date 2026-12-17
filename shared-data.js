@@ -51,9 +51,7 @@
     apiSettings: {
       npApiKey: '',
       upToken: '',
-      aiProvider: 'auto',
-      geminiApiKey: '',
-      openaiApiKey: ''
+      aiProvider: 'auto'
     },
     branding: {
       logoUrl: DEFAULT_LOGO
@@ -82,9 +80,11 @@
       if(!Array.isArray(parsed.logs))parsed.logs=[];
       if(!Array.isArray(parsed.inquiries))parsed.inquiries=[];
       parsed.apiSettings = Object.assign(
-        { npApiKey: '', upToken: '', aiProvider: 'auto', geminiApiKey: '', openaiApiKey: '' },
+        { npApiKey: '', upToken: '', aiProvider: 'auto' },
         parsed.apiSettings || {}
       );
+      delete parsed.apiSettings.geminiApiKey;
+      delete parsed.apiSettings.openaiApiKey;
       delete parsed.adminAuth;
       if (!parsed.branding || !parsed.branding.logoUrl) parsed.branding = { logoUrl: DEFAULT_LOGO };
       return parsed;
@@ -95,7 +95,10 @@
 
   function save(st) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+      const apiSettings={...st.apiSettings};
+      delete apiSettings.geminiApiKey;
+      delete apiSettings.openaiApiKey;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({...st,apiSettings}));
     } catch (e) {}
   }
 
