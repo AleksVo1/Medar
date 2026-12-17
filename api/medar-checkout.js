@@ -1,6 +1,6 @@
 'use strict';
 const {createHmac,timingSafeEqual} = require('node:crypto');
-const {originsFor,ownerFor} = require('../server/medar-access');
+const {originsFor} = require('../server/medar-access');
 const {gateway,validInvoiceUrl} = require('../server/medar-wayforpay');
 
 const methods = new Map([['availability','GET'],['start','POST'],['status','GET'],['webhook','POST']]);
@@ -9,12 +9,16 @@ const statusList = new Set(['pending','paid','failed','expired','reversed']);
 const handle = /^[a-zA-Z0-9_-]{43}$/;
 const off = {available:false,mode:'off'};
 const maxBody = 16384;
+// Public integration credentials for the fixed WayForPay test merchant only.
+// https://wiki.wayforpay.com/view/852472
+const publicDemoKey = 'flk3409refn54t54t*FNJRET';
+const testStore = 'https://medarstore.vercel.app';
 
 function configuration(env) {
-  const site = env.MEDAR_CHECKOUT_ORIGIN;
+  const site = env.MEDAR_CHECKOUT_ORIGIN || testStore;
   const db = env.SUPABASE_URL?.replace(/\/$/,'');
-  const dbSecret = env.MEDAR_DB_SECRET_KEY, testSecret = env.MEDAR_WFP_TEST_SECRET;
-  if (env.MEDAR_CHECKOUT_MODE !== 'sandbox' ||
+  const dbSecret = env.MEDAR_DB_SECRET_KEY, testSecret = env.MEDAR_WFP_TEST_SECRET ?? publicDemoKey;
+  if ((env.MEDAR_CHECKOUT_MODE ?? 'sandbox') !== 'sandbox' ||
       !/^https:\/\/[a-z0-9.-]+$/.test(site) || !originsFor(env).has(site) ||
       !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(db) || !dbSecret?.startsWith('sb_secret_') ||
       typeof testSecret !== 'string' || !/^[\x21-\x7e]{16,128}$/.test(testSecret)) return null;
@@ -91,9 +95,6 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
       if (Number(req.headers['content-length']) > maxBody) return fail(413,'invalid');
       if (webhook && !handle.test(query.get('k') || '')) return fail(403,'invalid');
 
-      const owner = webhook ? null : await ownerFor(req,env,request);
-      if (!webhook && (!owner || (env.MEDAR_SELLER_IDS || '').split(',').some(id=>id.trim() === owner)))
-        return availability ? send(200,off) : fail(403,'unavailable');
       const rpc = async (name,args={}) => {
         const response = await request(config.db+'/rest/v1/rpc/medar_card_'+name,{
           method:'POST',headers:{apikey:config.dbSecret,Accept:'application/json','Content-Type':'application/json'},
@@ -106,7 +107,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
 
       const mac = (purpose,value,encoding='base64url') => createHmac('sha256',config.dbSecret)
         .update('medar:card:sandbox:'+purpose+':'+value).digest(encoding);
-      const digest = id => mac('lookup',owner+':'+id,'hex');
+      const digest = id => mac('guest-lookup',id,'hex');
       const provider = gateway(config,request);
       const move = (order,state,url=null) => rpc('move',{p_reference:order.reference,p_amount:order.amountKop,p_state:state,p_url:url});
       let data;
@@ -117,7 +118,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
       if (action === 'start') {
         const error = cartError(data);
         if (error) return fail(errors.get(error),error);
-        const id = mac('handle',owner+':'+data.requestId.toLowerCase());
+        const id = mac('guest-handle',data.requestId.toLowerCase());
         const order = await rpc('reserve',{p_hash:digest(id),p_items:data.items});
         if (order.error) {
           if (!errors.has(order.error)) return fail(503,'unavailable');

@@ -7,11 +7,10 @@ const {validInvoiceUrl} = require('../server/medar-wayforpay');
 
 // All requests terminate in this process. The secret below is synthetic,
 // not a credential for the documented test merchant.
-const owner = '11111111-1111-4111-8111-111111111111', seller = '22222222-2222-4222-8222-222222222222';
 const site = 'https://medarstore.vercel.app';
 const env = {
   SUPABASE_URL:'https://fixture.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',
-  MEDAR_DB_SECRET_KEY:'sb_secret_fixture',MEDAR_OWNER_IDS:owner,MEDAR_SELLER_IDS:seller,
+  MEDAR_DB_SECRET_KEY:'sb_secret_fixture',
   VERCEL_ENV:'production',MEDAR_CHECKOUT_ORIGIN:site,MEDAR_CHECKOUT_MODE:'sandbox',
   MEDAR_WFP_TEST_SECRET:'synthetic-offline-key'
 };
@@ -19,7 +18,6 @@ const requestId = '33333333-3333-4333-8333-333333333333';
 const item = {productId:'nuts-mix',variantIndex:0,quantity:2}, body = {requestId,items:[item]};
 const ref = 'MD'+'a'.repeat(32), now = 1800000000;
 const invoice = 'https://secure.wayforpay.com/invoice/itest01234567';
-const ownerCookie = '__Host-medar-session=fixture.session.owner';
 const sign = input => createHmac('md5',env.MEDAR_WFP_TEST_SECRET).update(input).digest('hex');
 function signed(changes={}) {
   const row = {merchantAccount:'test_merch_n1',orderReference:ref,amount:'960.00',currency:'UAH',
@@ -40,8 +38,6 @@ function fixture(patch={}) {
   const handler = handlerFactory({...env,...patch},async (url,options)=>{
     const data = options.body ? JSON.parse(options.body) : null;
     calls.push({url,options,data});
-    if (url === env.SUPABASE_URL+'/auth/v1/user') return Response.json({
-      id:options.headers.Authorization.endsWith('.owner') ? owner : seller,email_confirmed_at:'2026-12-17'});
     if (url === 'https://api.wayforpay.com/api') {
       const reply = data.transactionType === 'CREATE_INVOICE' ? service.create : service.check;
       if (!reply) throw new Error('simulated timeout');
@@ -54,7 +50,7 @@ function fixture(patch={}) {
   },()=>now*1000);
   const hit = async (query,method='GET',payload,headers={})=>{
     const req = {url:'/api/medar-checkout?'+query,method,body:payload,
-      headers:{origin:site,'content-type':'application/json',cookie:ownerCookie,...headers}};
+      headers:{origin:site,'content-type':'application/json',...headers}};
     const res = {headers:{},setHeader(k,v){this.headers[k]=v;},end(raw){this.body=JSON.parse(raw);}};
     await handler(req,res);
     assert.equal(res.headers['Cache-Control'],'private, no-store');
@@ -66,7 +62,7 @@ function fixture(patch={}) {
 }
 
 test('off and live configurations never call a provider or database; unavailable migration stays off',async()=>{
-  for (const patch of [{MEDAR_CHECKOUT_MODE:'live'},{MEDAR_CHECKOUT_MODE:undefined},
+  for (const patch of [{MEDAR_CHECKOUT_MODE:'live'},{MEDAR_CHECKOUT_MODE:'off'},{VERCEL_ENV:'preview'},
       {MEDAR_WFP_TEST_SECRET:''},{MEDAR_CHECKOUT_ORIGIN:'https://unapproved.invalid'},{MEDAR_DB_SECRET_KEY:''}]) {
     const f = fixture(patch);
     assert.deepEqual((await f.hit('action=availability')).body,{available:false,mode:'off'});
@@ -77,20 +73,19 @@ test('off and live configurations never call a provider or database; unavailable
   assert.deepEqual((await f.hit('action=availability')).body,{available:false,mode:'off'});
 });
 
-test('only an authenticated owner at the configured origin can start a test',async()=>{
-  const f = fixture();
-  for (const cookie of ['', '__Host-medar-session=fixture.session.seller']) {
-    assert.deepEqual((await f.hit('action=availability','GET',undefined,{cookie})).body,{available:false,mode:'off'});
-    assert.equal((await f.start(body,{cookie})).statusCode,403);
-    assert.equal((await f.hit('action=status&id='+'x'.repeat(43),'GET',undefined,{cookie})).statusCode,403);
-  }
+test('guests can use the sandbox with no variables for the public test merchant; wrong origin is rejected',async()=>{
+  const f = fixture({MEDAR_CHECKOUT_MODE:undefined,MEDAR_CHECKOUT_ORIGIN:undefined,MEDAR_WFP_TEST_SECRET:undefined});
+  assert.deepEqual((await f.hit('action=availability')).body,{available:true,mode:'sandbox'});
+  const result = await f.start();
+  assert.equal(result.statusCode,201);
+  assert.match(result.body.id,/^[A-Za-z0-9_-]{43}$/);
   assert.equal((await f.start(body,{origin:'https://unapproved.invalid'})).statusCode,403);
   assert.equal((await f.start(body,{'content-type':'text/plain'})).statusCode,403);
   assert.equal((await f.start(body,{'content-length':'17000'})).statusCode,413);
   assert.equal((await f.hit('action=start')).statusCode,405);
   assert.equal((await f.hit('action=start&action=start','POST',body)).statusCode,400);
   assert.deepEqual((await f.hit('action=availability')).body,{available:true,mode:'sandbox'});
-  assert.equal(f.provider().length,0);
+  assert.equal(f.provider().length,1);
 });
 
 test('no request prices, customer fields, card fields, custom statuses, duplicate products or unsupported variants',async()=>{
@@ -103,7 +98,7 @@ test('no request prices, customer fields, card fields, custom statuses, duplicat
   }
   for (const items of [[item,item],[{...item,variantIndex:1}],[{...item,productId:'other'}],[{...item,quantity:6}]])
     assert.equal((await f.start({requestId,items})).statusCode,422);
-  assert.ok(f.calls.every(c => c.url.endsWith('/auth/v1/user')));
+  assert.equal(f.calls.length,0);
 });
 
 test('creates exactly one signed, server-priced card invoice; only scoped tokens cross boundaries',async()=>{
