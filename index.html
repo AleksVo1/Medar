@@ -100,7 +100,7 @@
             "name": "Як швидко відправляєте замовлення і які способи оплати?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата: карткою онлайн або післяплатою при отриманні. Від 1 100 ₴ — доставка безкоштовна."
+              "text": "Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата: карткою онлайн. Від 1 100 ₴ — доставка безкоштовна."
             }
           },
           {
@@ -120,6 +120,8 @@
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script src="./shared-data.js"></script>
   <link rel="stylesheet" href="./comments/comments.css" />
+  <style>#checkout-pay-link[hidden]{display:none!important}</style>
+  <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
@@ -378,13 +380,7 @@
             </svg>
           </span>
           <!-- Cash on delivery Icon -->
-          <span title="Післяплата при отриманні" aria-label="Післяплата" class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0]/70">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="2" y="6" width="20" height="12" rx="2.5"/>
-              <circle cx="12" cy="12" r="2.5"/>
-              <path d="M6 12h.01M18 12h.01"/>
-            </svg>
-          </span>
+
         </div>
       </div>
     </div>
@@ -461,7 +457,6 @@
       openFaq: 0,
       promoCode: '',
       promoApplied: false,
-      lastOrder: null,
       openDd: null,
       ddQuery: { npCity: '', npPoint: '', upCity: '', upBranch: '' },
       ddList: { npCities: [], npPoints: [], upCities: [], upBranches: [] },
@@ -478,10 +473,6 @@
         sort: 'popular'
       },
       checkout: {
-        firstName: 'Олена',
-        lastName: 'Коваленко',
-        phone: '+380 67 555 12 34',
-        email: 'olena@example.ua',
         carrier: 'novaposhta', // novaposhta | ukrposhta | pickup
         npType: 'branch', // branch | postomat | courier
         npCity: 'Одеса',
@@ -492,12 +483,6 @@
         upCityId: '22668',
         upIndex: '65069',
         upBranch: '65069 • Відділення №69: просп. Кн. Володимира Великого, 137',
-        payment: 'cod', // card | cod
-        cardNum: '4149 4999 •••• 4821',
-        cardExp: '09/29',
-        cardCvv: '•••',
-        comment: '',
-        noCall: false
       }
     };
 
@@ -788,7 +773,7 @@
         desc = 'Умови публічної оферти, оформлення та виконання замовлень у медовій крамничці «Медар» в Одесі та з доставкою по Україні.';
       } else if (path === '/payment-returns') {
         title = 'Оплата, доставка та повернення | Медова крамничка «Медар»';
-        desc = 'Доставка Новою Поштою та Укрпоштою по Україні, безкоштовна доставка від 1 100 ₴, самовивіз в Одесі, оплата карткою або післяплатою.';
+        desc = 'Доставка Новою Поштою та Укрпоштою по Україні, безкоштовна доставка від 1 100 ₴, самовивіз в Одесі, оплата карткою онлайн.';
       } else if (path === '/privacy') {
         title = 'Політика конфіденційності | Медова крамничка «Медар»';
         desc = 'Порядок обробки та захисту персональних даних клієнтів медової крамнички «Медар».';
@@ -866,7 +851,7 @@
       }
     }
 
-    let productComments = null;
+    let productComments = null, selectedLinkVariant=null;
 
     function renderRoute() {
       const { path, params } = parseRoute();
@@ -881,7 +866,7 @@
 
       const main = document.getElementById('app-main');
       let activeProduct = null;
-      if (!samePage) productComments = null;
+      if (!samePage) {productComments = null;selectedLinkVariant=null;}
 
       if (path === '/catalog') {
         if (params.has('cat')) ui.filters.cat = params.get('cat') || 'all';
@@ -893,6 +878,12 @@
         const foundProduct = getP(pid);
         const prod = foundProduct || store.products[0];
         activeProduct = prod;
+        const variant = params.get('variant');
+        if (foundProduct && /^[0-9]{1,3}$/.test(variant||'') && prod.variants[Number(variant)]) {
+          const variantKey = path+'?variant='+variant;
+          if (selectedLinkVariant!==variantKey) ui.selVar[prod.id]=Number(variant);
+          selectedLinkVariant=variantKey;
+        } else selectedLinkVariant=null;
         main.innerHTML = viewProduct(prod);
         initInfiniteRail('related-products-grid');
         if (ui.prodDetailTab === 'reviews') {
@@ -911,8 +902,11 @@
       } else if (path === '/checkout') {
         main.innerHTML = viewCheckout();
         hydrateDeliveryLists();
+        void refreshCheckoutAvailability();
+        void refreshDeliverySettings();
       } else if (path === '/order-success') {
         main.innerHTML = viewOrderSuccess();
+        void refreshCheckoutResult(params.get('payment'));
       } else if (path === '/terms' || path === '/payment-returns' || path === '/privacy') {
         main.innerHTML = viewLegal(path);
       } else {
@@ -1006,7 +1000,7 @@
       const faqs = [
         { q: 'Чи не розіб’ється скляна банка під час доставки Новою Поштою або Укрпоштою?', a: 'Кожну скляну банку ми загортаємо у багатошаровий повітряний захист та щільний гофрокартон із фіксаторами. Якщо банка все ж пошкодиться в дорозі — безкоштовно надішлемо нову в той же день.' },
         { q: 'Звідки мед і чи справді він без цукру та нагрівання?', a: 'Ми займаємося бджільництвом з 2018 року на власній сімейній пасіці. Збираємо та фасуємо чистий сирий мед без цукру, нагрівання й фільтрації, з контролем вологості та смаку кожної партії.' },
-        { q: 'Як швидко відправляєте замовлення і які способи оплати?', a: 'Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата: карткою онлайн або післяплатою при отриманні. Від 1 100 ₴ — доставка безкоштовна.' },
+        { q: 'Як швидко відправляєте замовлення і які способи оплати?', a: 'Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата: карткою онлайн. Від 1 100 ₴ — доставка безкоштовна.' },
         { q: 'Чи можна забрати замовлення самовивозом у магазині в Одесі?', a: 'Так! У нашій фірмовій крамничці на просп. Князя Володимира Великого, 137г (колишн. Добровольського) з понеділка по суботу 09:00–18:00, а в неділю 09:00–17:00 можна безкоштовно забрати замовлення вже за 15 хвилин після оформлення або обрати готовий подарунковий бокс на місці.' }
       ];
 
@@ -1062,7 +1056,7 @@
               </div>
               <div>
                 <div class="text-base sm:text-xl font-extrabold text-[#111113]">Оплата</div>
-                <div class="flex items-center gap-1.5 mt-1.5" aria-label="Visa, Mastercard та післяплата">
+                <div class="flex items-center gap-1.5 mt-1.5" aria-label="Visa, Mastercard">
                   <span title="Visa" class="inline-flex items-center justify-center h-7 px-2 rounded-lg bg-white border border-black/[0.07] shadow-xs">
                     <svg width="34" height="12" viewBox="0 0 48 16" fill="none" aria-hidden="true">
             <path d="M19.8 1.5L17.1 14.5H13.7L16.4 1.5H19.8ZM33.7 9.9L35.5 4.9L36.5 9.9H33.7ZM37.5 14.5H40.6L37.9 1.5H35.1C34.4 1.5 33.9 1.9 33.6 2.5L28.5 14.5H32L32.7 12.6H37L37.5 14.5ZM28.8 10.2C28.8 6.8 24.1 6.6 24.1 5.1C24.1 4.6 24.6 4.1 25.6 4C26.1 3.9 27.6 3.9 29.2 4.6L29.8 1.8C29 1.5 27.9 1.2 26.5 1.2C23.1 1.2 20.7 3 20.7 5.6C20.7 7.5 22.4 8.6 23.7 9.2C25 9.8 25.5 10.3 25.5 10.8C25.5 11.7 24.5 12.1 23.5 12.1C21.8 12.1 20.8 11.7 20 11.3L19.4 14.2C20.3 14.6 21.8 14.9 23.4 14.9C27 14.9 28.8 13.1 28.8 10.2ZM13.5 1.5L8 14.5H4.4L1.7 4.2C1.5 3.6 1.4 3.4 0.9 3.1C0.1 2.7 -0.8 2.4 -1.7 2.2L-1.6 1.5H4.1C4.9 1.5 5.5 2 5.7 2.9L7.1 10.3L10.6 1.5H13.5Z" transform="translate(3,0)" fill="#1A1F71"/>
@@ -1075,12 +1069,7 @@
                       <circle cx="15" cy="8" r="6" fill="#F79E1B" fill-opacity="0.9"/>
                     </svg>
                   </span>
-                  <span title="Післяплата при отриманні" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white border border-black/[0.07] shadow-xs text-[#047857]">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <rect x="2" y="6" width="20" height="12" rx="2.5"/>
-                      <circle cx="12" cy="12" r="2.5"/>
-                    </svg>
-                  </span>
+
                 </div>
               </div>
             </div>
@@ -1202,7 +1191,7 @@
           <div class="bento-surface rounded-[28px] p-6 space-y-3">
             <div class="w-10 h-10 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#B45309] font-extrabold text-sm">03</div>
             <h3 class="text-base font-extrabold text-[#111113]">Зручна оплата без ризику</h3>
-            <p class="text-xs text-[#52525B] leading-relaxed">Оплачуйте карткою онлайн або післяплатою після огляду посилки у відділенні. Працюємо як офіційний ФОП.</p>
+            <p class="text-xs text-[#52525B] leading-relaxed">Оплата карткою онлайн.</p>
           </div>
           <div class="bento-surface rounded-[28px] p-6 space-y-3">
             <div class="w-10 h-10 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#B45309] font-extrabold text-sm">04</div>
@@ -1795,8 +1784,7 @@
           </div>
           <div class="p-4 rounded-2xl bg-white border border-black/[0.06] space-y-1.5">
             <div class="font-bold text-[#111113] text-sm">Способи оплати</div>
-            <div>• <strong>Оплата карткою онлайн:</strong> Visa / Mastercard / Apple Pay</div>
-            <div>• <strong>Післяплата:</strong> оплата при отриманні на пошті</div>
+            <div>• <strong>Оплата карткою онлайн:</strong> Visa / Mastercard</div>
           </div>
         </div>`;
       } else {
@@ -1978,7 +1966,7 @@
               <div class="bento-surface rounded-[24px] p-5 space-y-1.5">
                 <div class="text-xs font-bold text-[#6E6E73]">Доставка та оплата</div>
                 <div class="text-sm font-extrabold text-[#111113]">Нова Пошта • Укрпошта</div>
-                <div class="text-xs text-[#6E6E73]">Картка • Післяплата</div>
+                <div class="text-xs text-[#6E6E73]">Картка онлайн</div>
               </div>
             </div>
           </div>
@@ -2199,7 +2187,7 @@
             </div>
 
             <a href="#/checkout" class="btn-ink block text-center w-full py-4 rounded-full text-sm font-bold">Перейти до оформлення →</a>
-            <div class="text-[11px] text-[#6E6E73] text-center">Підтримуємо Нову Пошту, Укрпошту • Картка, Післяплата</div>
+            <div class="text-[11px] text-[#6E6E73] text-center">Підтримуємо Нову Пошту, Укрпошту • Картка онлайн</div>
           </aside>
         </div>
       </section>`;
@@ -2513,46 +2501,20 @@
         </div>
 
         <form onsubmit="submitCheckout(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- Left 3-Step Checkout Flow -->
+          <!-- Delivery estimates and card-only checkout -->
           <div class="lg:col-span-7 space-y-5">
 
-            <!-- STEP 1: CONTACTS -->
-            <div class="bento-surface rounded-[32px] p-6 sm:p-7 space-y-4">
-              <div class="flex items-center gap-2.5">
-                <span class="w-7 h-7 rounded-full bg-[#111113] text-white text-xs font-extrabold flex items-center justify-center">1</span>
-                <h2 class="text-lg font-extrabold text-[#111113]">Контактні дані отримувача</h2>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div>
-                  <label class="block font-bold mb-1">Ім’я *</label>
-                  <input required value="${c.firstName}" oninput="ui.checkout.firstName=this.value" class="w-full rounded-2xl bg-white border border-black/[0.09] px-4 py-3 text-sm" />
-                </div>
-                <div>
-                  <label class="block font-bold mb-1">Прізвище *</label>
-                  <input required value="${c.lastName}" oninput="ui.checkout.lastName=this.value" class="w-full rounded-2xl bg-white border border-black/[0.09] px-4 py-3 text-sm" />
-                </div>
-                <div>
-                  <label class="block font-bold mb-1">Телефон *</label>
-                  <input required value="${c.phone}" oninput="ui.checkout.phone=this.value" class="w-full rounded-2xl bg-white border border-black/[0.09] px-4 py-3 text-sm" />
-                </div>
-                <div>
-                  <label class="block font-bold mb-1">Email (для електронного чеку)</label>
-                  <input type="email" value="${c.email}" oninput="ui.checkout.email=this.value" class="w-full rounded-2xl bg-white border border-black/[0.09] px-4 py-3 text-sm" />
-                </div>
-              </div>
-            </div>
-
-            <!-- STEP 2: DELIVERY -->
+            <!-- STEP 1: DELIVERY -->
             <div class="bento-surface rounded-[32px] p-6 sm:p-7 space-y-4">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
-                  <span class="w-7 h-7 rounded-full bg-[#111113] text-white text-xs font-extrabold flex items-center justify-center">2</span>
+                  <span class="w-7 h-7 rounded-full bg-[#111113] text-white text-xs font-extrabold flex items-center justify-center">1</span>
                   <h2 class="text-lg font-extrabold text-[#111113]">Спосіб доставки</h2>
                 </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <button type="button" onclick="setCarrier('novaposhta')" class="choice-card rounded-2xl p-4 text-left cursor-pointer ${c.carrier === 'novaposhta' ? 'choice-card-active' : ''}">
+                <button type="button" ${deliverySettings.novaposhta?'':'hidden'} onclick="setCarrier('novaposhta')" class="choice-card rounded-2xl p-4 text-left cursor-pointer ${c.carrier === 'novaposhta' ? 'choice-card-active' : ''}">
                   <div class="flex items-center justify-between">
                     <span class="text-sm font-extrabold text-[#111113]">Нова Пошта</span>
                     <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'novaposhta' ? 'bg-[#E11D48]' : 'bg-black/15'}"></span>
@@ -2560,7 +2522,7 @@
                   <div class="text-xs text-[#6E6E73] mt-1">1–2 дні • ${afterDiscount >= MedarStore.FREE_SHIPPING ? 'Безкоштовно' : 'від 70 ₴'}</div>
                 </button>
 
-                <button type="button" onclick="setCarrier('ukrposhta')" class="choice-card rounded-2xl p-4 text-left cursor-pointer ${c.carrier === 'ukrposhta' ? 'choice-card-active' : ''}">
+                <button type="button" ${deliverySettings.ukrposhta?'':'hidden'} onclick="setCarrier('ukrposhta')" class="choice-card rounded-2xl p-4 text-left cursor-pointer ${c.carrier === 'ukrposhta' ? 'choice-card-active' : ''}">
                   <div class="flex items-center justify-between">
                     <span class="text-sm font-extrabold text-[#111113]">Укрпошта</span>
                     <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'ukrposhta' ? 'bg-[#F59E0B]' : 'bg-black/15'}"></span>
@@ -2568,7 +2530,7 @@
                   <div class="text-xs text-[#6E6E73] mt-1">2–4 дні • ${afterDiscount >= MedarStore.FREE_SHIPPING ? 'Безкоштовно' : 'від 45 ₴'}</div>
                 </button>
 
-                <button type="button" onclick="setCarrier('pickup')" class="choice-card rounded-2xl p-4 text-left cursor-pointer ${c.carrier === 'pickup' ? 'choice-card-active' : ''}">
+                <button type="button" ${deliverySettings.pickup?'':'hidden'} onclick="setCarrier('pickup')" class="choice-card rounded-2xl p-4 text-left cursor-pointer ${c.carrier === 'pickup' ? 'choice-card-active' : ''}">
                   <div class="flex items-center justify-between">
                     <span class="text-sm font-extrabold text-[#111113]">Самовивіз</span>
                     <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'pickup' ? 'bg-[#047857]' : 'bg-black/15'}"></span>
@@ -2629,72 +2591,18 @@
                 <div class="bg-white rounded-2xl p-4 border border-black/[0.06] text-xs space-y-1">
                   <div class="font-bold text-[#111113]">Крамничка «Медар» — Одеса</div>
                   <div class="text-[#52525B]">просп. Князя Володимира Великого, 137г (колишн. Добровольського) • Пн–Сб: 09:00 – 18:00, Нд: 09:00 – 17:00</div>
-                  <div class="text-[#047857] font-semibold">Замовлення готове до видачі за 15 хв без оплати за доставку!</div>
+                  <div class="text-[#047857] font-semibold">Самовивіз без оплати за доставку.</div>
                 </div>` : ''}
             </div>
 
-            <!-- STEP 3: PAYMENT (CARD ONLINE / CASH ON DELIVERY) -->
-            <div class="bento-surface rounded-[32px] p-6 sm:p-7 space-y-4">
+            <!-- STEP 2: CARD PAYMENT -->
+            <div class="bento-surface rounded-[32px] p-6 sm:p-7 space-y-3">
               <div class="flex items-center gap-2.5">
-                <span class="w-7 h-7 rounded-full bg-[#111113] text-white text-xs font-extrabold flex items-center justify-center">3</span>
-                <h2 class="text-lg font-extrabold text-[#111113]">Спосіб оплати</h2>
+                <span class="w-7 h-7 rounded-full bg-[#111113] text-white text-xs font-extrabold flex items-center justify-center">2</span>
+                <h2 class="text-lg font-extrabold text-[#111113]">Оплата карткою онлайн</h2>
               </div>
-
-              <div class="space-y-2.5">
-                <!-- Option 1: Card Online -->
-                <div onclick="setPayment('card')" class="choice-card rounded-2xl p-4 cursor-pointer ${c.payment === 'card' ? 'choice-card-active' : ''}">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-3">
-                      <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center ${c.payment === 'card' ? 'border-[#111113]' : 'border-black/25'}">${c.payment === 'card' ? '<span class="w-2 h-2 rounded-full bg-[#111113]"></span>' : ''}</span>
-                      <div>
-                        <div class="text-sm font-extrabold text-[#111113]">Оплата карткою онлайн</div>
-                        <div class="text-xs text-[#6E6E73]">Visa / Mastercard / Apple Pay / Google Pay • Без комісії</div>
-                      </div>
-                    </div>
-                    <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#047857]">0% комісія</span>
-                  </div>
-                  ${c.payment === 'card' ? `
-                    <div class="mt-4 pt-3 border-t border-black/[0.06] grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs" onclick="event.stopPropagation()">
-                      <div class="sm:col-span-2">
-                        <label class="block text-[#6E6E73] mb-1">Номер картки</label>
-                        <input value="${c.cardNum}" oninput="ui.checkout.cardNum=this.value" class="w-full rounded-xl bg-[#F5F5F7] px-3 py-2.5 font-mono text-xs" />
-                      </div>
-                      <div>
-                        <label class="block text-[#6E6E73] mb-1">Термін</label>
-                        <input value="${c.cardExp}" oninput="ui.checkout.cardExp=this.value" class="w-full rounded-xl bg-[#F5F5F7] px-3 py-2.5 font-mono text-xs" />
-                      </div>
-                      <div>
-                        <label class="block text-[#6E6E73] mb-1">CVV</label>
-                        <input value="${c.cardCvv}" oninput="ui.checkout.cardCvv=this.value" class="w-full rounded-xl bg-[#F5F5F7] px-3 py-2.5 font-mono text-xs" />
-                      </div>
-                    </div>` : ''}
-                </div>
-
-                <!-- Option 2: Cash on delivery (Післяплата) -->
-                <div onclick="setPayment('cod')" class="choice-card rounded-2xl p-4 cursor-pointer ${c.payment === 'cod' ? 'choice-card-active' : ''}">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-3">
-                      <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center ${c.payment === 'cod' ? 'border-[#111113]' : 'border-black/25'}">${c.payment === 'cod' ? '<span class="w-2 h-2 rounded-full bg-[#111113]"></span>' : ''}</span>
-                      <div>
-                        <div class="text-sm font-extrabold text-[#111113]">Післяплата (оплата при отриманні)</div>
-                        <div class="text-xs text-[#6E6E73]">${c.carrier === 'pickup' ? 'Оплата карткою або готівкою в крамничці Одеси' : 'Оплата готівкою або карткою у відділенні після огляду'}</div>
-                      </div>
-                    </div>
-                  </div>
-                  ${c.payment === 'cod' && c.carrier !== 'pickup' ? `
-                    <div class="mt-3 pt-3 border-t border-black/[0.06] text-xs text-[#92400E] bg-[#FEF3C7]/70 rounded-xl p-2.5">
-                      Зверніть увагу: перевізник стягує комісію за переказ коштів (${c.carrier === 'novaposhta' ? 'Нова Пошта: 20 ₴ + 2%' : 'Укрпошта: 10 ₴ + 1%'}). При оплаті карткою онлайн комісії немає.
-                    </div>` : ''}
-                </div>
-              </div>
-
-              <div class="pt-2 space-y-2.5 text-xs">
-                <input value="${c.comment}" oninput="ui.checkout.comment=this.value" placeholder="Коментар до замовлення (напр., текст листівки у подарунковий бокс)" class="w-full rounded-2xl bg-white border border-black/[0.08] px-4 py-3 text-xs" />
-                <label class="flex items-center gap-2 cursor-pointer text-[#52525B]">
-                  <input type="checkbox" ${c.noCall ? 'checked' : ''} onchange="ui.checkout.noCall=this.checked" class="accent-[#111113]" />
-                  <span>Не телефонувати для підтвердження — надіслати номер ТТН у Viber / Telegram</span>
-                </label>
-              </div>
+              <p class="text-xs text-[#52525B]">Visa / Mastercard</p>
+              <p id="card-checkout-note" class="text-sm text-[#52525B]" role="status"></p>
             </div>
           </div>
 
@@ -2728,16 +2636,16 @@
               </div>
             </div>
 
-            <button type="submit" class="btn-ink w-full py-4 rounded-full text-sm font-bold cursor-pointer">
-              ${c.payment === 'card' ? `Оплатити карткою (${grandTotal} ₴)` : `Підтвердити замовлення (${grandTotal} ₴)`}
+            <button type="submit" id="card-checkout-submit" disabled class="btn-ink w-full py-4 rounded-full text-sm font-bold cursor-pointer disabled:opacity-50">
+              Оплатити карткою
             </button>
-            <div class="text-[11px] text-[#6E6E73] text-center">Натискаючи кнопку, ви погоджуєтесь з умовами <a href="#/terms" class="underline font-semibold text-[#111113] hover:text-[#B45309]">публічної оферти</a> та отримуєте фіскальний чек.</div>
           </aside>
         </form>
       </section>`;
     }
 
     function setCarrier(car) {
+      if (!Object.hasOwn(deliverySettings,car) || !deliverySettings[car]) return;
       if (car !== 'ukrposhta') {
         cancelUpRequest('upCities');
         cancelUpRequest('upBranches');
@@ -2745,95 +2653,109 @@
       ui.checkout.carrier = car;
       renderRoute();
     }
-    function setPayment(pay) { if (pay !== 'card' && pay !== 'cod') return; ui.checkout.payment = pay; renderRoute(); }
-
-    function submitCheckout(e) {
-      e.preventDefault();
-      const c = ui.checkout;
-      if (c.carrier === 'ukrposhta' && !c.upBranch) {
-        if (ui.openDd !== 'up-branch') toggleSearchableDd('up-branch');
-        document.getElementById('dd-inp-up-branch')?.focus();
-        return;
-      }
-      const { afterDiscount } = cartTotals();
-      const deliveryFee = getDeliveryFee(afterDiscount);
-      const grandTotal = afterDiscount + deliveryFee;
-      const orderNum = 'MDR-' + (1049 + store.orders.length);
-
-      const carrierText = c.carrier === 'novaposhta'
-        ? `Нова Пошта (${c.npType === 'postomat' ? 'Поштомат' : c.npType === 'courier' ? 'Кур’єр' : 'Відділення'}) • ${c.npCity}, ${c.npBranch}`
-        : c.carrier === 'ukrposhta'
-        ? `Укрпошта (${c.upTariff === 'express' ? 'Експрес' : 'Стандарт'}) • ${c.upCity}, індекс ${c.upIndex}, ${c.upBranch}`
-        : 'Самовивіз • Крамничка Одеса (просп. Кн. Володимира Великого, 137г)';
-
-      const payLabel = c.payment === 'card' ? 'Картка онлайн (Visa/MC)' : 'Післяплата при отриманні';
-      const isOnline = c.payment === 'card';
-
-      const sumParts = [], orderItems = [];
-      store.cart.forEach(it => {
-        if (it.type === 'box') {
-          sumParts.push(`${it.title} [${it.sub}]`);
-          it.comps.forEach(comp => {
-            MedarStore.deduct(store, comp.prodId, comp.vIdx, it.qty, `Бокс ${orderNum}`, 'Сайт');
-            orderItems.push({ type: 'prod', prodId: comp.prodId, vIdx: comp.vIdx, qty: it.qty });
-          });
-        } else {
-          const p = getP(it.prodId);
-          sumParts.push(`${p.name} (${p.variants[it.vIdx].label}) × ${it.qty}`);
-          MedarStore.deduct(store, it.prodId, it.vIdx, it.qty, `Сайт ${orderNum} (${payLabel})`, 'Сайт');
-          orderItems.push({ ...it });
-        }
-      });
-
-      const orderObj = {
-        id: orderNum,
-        date: 'Щойно',
-        ch: 'Сайт',
-        cust: `${c.firstName} ${c.lastName} (${c.phone})`,
-        delivery: carrierText,
-        summary: sumParts.join(', '),
-        total: grandTotal,
-        pay: payLabel,
-        paySt: isOnline ? 'Оплачено онлайн' : 'Післяплата',
-        prro: isOnline ? `#CHK-${88420 + store.orders.length}` : 'При видачі',
-        items: orderItems
-      };
-
-      store.orders.unshift(orderObj);
-      store.cart = [];
-      ui.promoApplied = false;
-      ui.lastOrder = orderObj;
-      persist();
-      location.hash = '#/order-success';
+    let deliverySettings={novaposhta:true,ukrposhta:true,pickup:true};
+    let deliverySettingsRequest=null;
+    async function refreshDeliverySettings() {
+      if(deliverySettingsRequest || location.hostname.endsWith('.github.io')) return;
+      deliverySettingsRequest=fetch('/api/medar-settings',{cache:'no-store',mode:'same-origin',signal:AbortSignal.timeout(6500)})
+        .then(r=>r.ok?r.json():null).catch(()=>null);
+      const settings=(await deliverySettingsRequest)?.delivery;
+      if(!settings || !Object.keys(deliverySettings).every(key=>typeof settings[key]==='boolean') ||
+          !Object.keys(deliverySettings).some(key=>settings[key])) return;
+      deliverySettings=Object.fromEntries(Object.keys(deliverySettings).map(key=>[key,settings[key]]));
+      if(!deliverySettings[ui.checkout.carrier]) ui.checkout.carrier=Object.keys(deliverySettings).find(key=>deliverySettings[key]);
+      if(parseRoute().path==='/checkout')renderRoute();
     }
 
-    // =========================================================================
-    // PAGE 7: ORDER SUCCESS (#/order-success)
-    // =========================================================================
+    let paymentAvailable = null, availabilityRequest = null;
+    let paymentBusy = false, pendingCheckout = null;
+    let resultRequestId = 0;
+    let lastInvoice=null;
+    function supportedCheckoutItems() {
+      if (!store.cart.length || ui.checkout.carrier!=='pickup' || ui.promoApplied) return null;
+      if (!store.cart.every(it=>it.type==='prod' && it.prodId==='nuts-mix' && it.vIdx===0 &&
+          Number.isInteger(it.qty) && it.qty>=1 && it.qty<=5)) return null;
+      return store.cart.map(it=>({productId:it.prodId,variantIndex:it.vIdx,quantity:it.qty}));
+    }
+    function renderPaymentControls(message) {
+      const button=document.getElementById('card-checkout-submit');
+      if(!button)return;
+      const eligible=Boolean(supportedCheckoutItems());
+      const note=document.getElementById('card-checkout-note');
+      button.disabled=paymentAvailable!==true || !eligible || paymentBusy;
+      note.textContent=message || (paymentAvailable===null?'Перевіряємо доступність оплати…':
+        paymentAvailable!==true?'Онлайн-оплата ще недоступна.':
+        !eligible?'Тестова оплата доступна для горіхів у меді, 350 мл, із самовивозом і без промокоду.':
+        'Тестова оплата. Реальні кошти не списуються, замовлення не відправляється.');
+    }
+    async function refreshCheckoutAvailability() {
+      if(!document.getElementById('card-checkout-submit'))return;
+      renderPaymentControls();
+      if(paymentAvailable!==null)return;
+      availabilityRequest ||= (window.MedarCardCheckout?.availability() ?? Promise.resolve(false)).catch(()=>false);
+      paymentAvailable=await availabilityRequest;
+      renderPaymentControls();
+    }
+    async function submitCheckout(e) {
+      e.preventDefault();
+      const items=supportedCheckoutItems();
+      if(paymentAvailable!==true||!items||paymentBusy)return;
+      const signature=JSON.stringify(items);
+      if(pendingCheckout?.signature!==signature)pendingCheckout={signature,id:crypto.randomUUID()};
+      paymentBusy=true;
+      renderPaymentControls('Відкриваємо сторінку оплати…');
+      try {
+        const {url,id}=await window.MedarCardCheckout.start(pendingCheckout.id,items);
+        lastInvoice={url,id};
+        try{sessionStorage.setItem('medar-sandbox-invoice',JSON.stringify(lastInvoice));}catch{}
+        paymentBusy=false;
+        if(parseRoute().path==='/checkout') location.hash='#/order-success?payment='+encodeURIComponent(id);
+      } catch {
+        paymentBusy=false;
+        renderPaymentControls('Не вдалося відкрити оплату. Спробуйте ще раз.');
+      }
+    }
     function viewOrderSuccess() {
-      const o = ui.lastOrder || store.orders[0];
       return `
       <section class="max-w-[720px] mx-auto px-4 sm:px-6 py-10">
         <div class="bento-surface rounded-[36px] p-8 sm:p-10 text-center space-y-6">
-          <div class="w-16 h-16 rounded-full bg-[#ECFDF5] text-[#047857] mx-auto flex items-center justify-center text-2xl font-extrabold">✓</div>
-          <div class="space-y-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-[#047857]">Замовлення підтверджено</span>
-            <h1 class="section-title text-3xl sm:text-4xl font-extrabold text-[#111113]">Дякуємо! Замовлення ${o.id}</h1>
-            <p class="text-sm text-[#52525B]">Ми вже зарезервували ваші позиції на складі та готуємо надійне пакування. Номер ТТН надішлемо у SMS / Viber.</p>
-          </div>
-          <div class="bg-white rounded-[24px] p-5 text-left text-xs space-y-2.5 border border-black/[0.06]">
-            <div class="flex justify-between gap-3"><span class="text-[#6E6E73]">Отримувач:</span><strong class="text-right text-[#111113]">${o.cust}</strong></div>
-            <div class="flex justify-between gap-3"><span class="text-[#6E6E73]">Доставка:</span><strong class="text-right text-[#111113]">${escapeDeliveryText(o.delivery)}</strong></div>
-            <div class="flex justify-between gap-3"><span class="text-[#6E6E73]">Оплата:</span><strong class="text-right text-[#111113]">${!o.pay || /liqpay/i.test(o.pay) ? o.paySt : `${o.pay} (${o.paySt})`}</strong></div>
-            <div class="flex justify-between gap-3"><span class="text-[#6E6E73]">Товари:</span><strong class="text-right text-[#111113]">${o.summary}</strong></div>
-            <div class="flex justify-between gap-3 pt-2 border-t border-black/[0.06] text-base"><span class="font-bold">Сума:</span><strong class="tabular">${o.total} ₴</strong></div>
-          </div>
-          <div class="flex flex-wrap justify-center gap-3 pt-2">
-            <a href="#/" class="btn-ink px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">На головну</a>
-            <a href="#/catalog" class="btn-glass px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">Продовжити покупки</a>
+          <h1 class="section-title text-3xl font-extrabold text-[#111113]">Статус оплати</h1>
+          <p id="checkout-result" class="text-sm text-[#52525B]" role="status"></p>
+          <div class="flex flex-wrap justify-center gap-3">
+            <a id="checkout-pay-link" hidden target="_blank" rel="noopener noreferrer" class="btn-ink px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">До тестової оплати</a>
+            <button id="checkout-refresh" type="button" class="btn-glass px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">Оновити статус</button>
+            <a href="#/cart" class="btn-ink px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">До кошика</a>
           </div>
         </div>
       </section>`;
+    }
+    async function refreshCheckoutResult(token) {
+      const result=document.getElementById('checkout-result');
+      const reload=document.getElementById('checkout-refresh');
+      if(!result||!reload)return;
+      reload.onclick=()=>void refreshCheckoutResult(token);
+      const link=document.getElementById('checkout-pay-link');
+      let invoice=lastInvoice;
+      if(!invoice)try{invoice=JSON.parse(sessionStorage.getItem('medar-sandbox-invoice')||'null');}catch{}
+      const safeLink=invoice?.id===token?window.MedarCardCheckout?.hosted(invoice.url):'';
+      if(safeLink&&link){link.href=safeLink;link.hidden=false;}
+      const attempt=++resultRequestId;
+      if(!token){result.textContent='Немає даних для перевірки оплати.';reload.hidden=true;return;}
+      reload.disabled=true;
+      result.textContent='Перевіряємо статус тестової оплати…';
+      const phrases={pending:'Провайдер ще не підтвердив тестову оплату.',paid:'Провайдер підтвердив тестову оплату. Реальні кошти не списано.',
+        failed:'Тестова оплата не пройшла.',expired:'Термін дії тестового рахунку минув.',reversed:'Тестову оплату скасовано.'};
+      try {
+        const status=await window.MedarCardCheckout.status(token);
+        if(result.isConnected && attempt===resultRequestId){
+          result.textContent=phrases[status];
+          if(link && status!=='pending') {link.hidden=true;link.removeAttribute('href');}
+        }
+      }catch{
+        if(result.isConnected && attempt===resultRequestId)result.textContent='Не вдалося перевірити оплату. Спробуйте оновити статус.';
+      }finally{
+        if(result.isConnected && attempt===resultRequestId)reload.disabled=false;
+      }
     }
 
     // =========================================================================
@@ -2863,7 +2785,7 @@
 
             <h2>4. Ціна товару, порядок розрахунків та доставка</h2>
             <p>4.1. Усі ціни на сайті вказані в національній валюті України — гривні (₴). Ціна на вже підтверджене Замовлення фіксується та не змінюється.</p>
-            <p>4.2. Оплата здійснюється безготівково платіжною карткою онлайн (Visa / Mastercard / Apple Pay / Google Pay) або післяплатою при отриманні у відділенні перевізника чи у крамничці в Одесі. Покупцю надається розрахунковий документ (фіскальний чек ПРРО) відповідно до Закону України «Про застосування реєстраторів розрахункових операцій».</p>
+            <p>4.2. Спосіб оплати на сайті: платіжна картка онлайн.</p>
             <p>4.3. Передача Замовлення службі доставки здійснюється щодня (при оформленні до 16:00 — у день замовлення; після 16:00 — наступного дня). Ризик випадкового знищення або пошкодження Товару переходить до Покупця з моменту фактичного отримання та підписання товарно-транспортної накладної.</p>
 
             <h2>5. Права та обов’язки сторін</h2>
@@ -2887,13 +2809,8 @@
           updated: 'Актуальна редакція 2026 • ЗУ «Про захист прав споживачів» № 1023-XII та Постанова КМУ № 172',
           bodyHtml: `
             <h2>1. Способи оплати та фіскалізація</h2>
-            <p>1.1. Оплата замовлень в інтернет-магазині «Медар» здійснюється у національній валюті України (гривні) відповідно до Закону України «Про платіжні послуги» одним із наступних способів:</p>
-            <ul>
-              <li><strong>Онлайн-оплата банківською карткою</strong> (Visa, Mastercard, Apple Pay, Google Pay) через захищений платіжний шлюз без додаткової комісії з боку Продавця (0%).</li>
-              <li><strong>Післяплата при отриманні</strong> — оплата готівкою або карткою у відділенні Нової Пошти чи Укрпошти після огляду посилки. Зверніть увагу: поштовий оператор стягує власну комісію за грошовий переказ згідно зі своїми тарифами (орієнтовно: Нова Пошта — 20 ₴ + 2% від суми, Укрпошта — 10 ₴ + 1%).</li>
-              <li><strong>Оплата при самовивозі</strong> — готівкою або карткою безпосередньо у фірмовій крамничці «Медар» у м. Одеса.</li>
-            </ul>
-            <p>1.2. На кожне оплачене замовлення формується електронний або паперовий фіскальний чек (ПРРО).</p>
+            <p>1.1. Спосіб оплати на сайті: банківська картка онлайн у гривнях.</p>
+
 
             <h2>2. Умови та строки доставки</h2>
             <p>2.1. Доставка по всій території України (крім тимчасово окупованих територій та зон активних бойових дій) здійснюється щодня:</p>
@@ -2936,7 +2853,7 @@
               <li>дані для доставки: населений пункт, номер відділення/поштомату або адресу кур’єрської доставки Нової Пошти чи Укрпошти;</li>
               <li>історію замовлень, звернень через форму контактів та технічні дані сесії браузера (localStorage для збереження вмісту Кошика).</li>
             </ul>
-            <p>2.2. Продавець <strong>не збирає та не зберігає</strong> конфіденційні платіжні реквізити (повний номер банківської картки, термін дії, CVV/CVC-код) — усі онлайн-транзакції обробляються виключно на захищених серверах сертифікованих платіжних провайдерів за стандартом PCI DSS.</p>
+            <p>2.2. Сайт не збирає й не зберігає реквізити картки. Їх вводять на сторінці платіжного провайдера.</p>
 
             <h2>3. Мета та правові підстави обробки даних</h2>
             <p>3.1. Правовою підставою обробки відповідно до ст. 11 Закону України «Про захист персональних даних» є згода суб’єкта персональних даних та необхідність укладення й виконання правочину (договору купівлі-продажу).</p>
