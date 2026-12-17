@@ -6,11 +6,12 @@ const env={VERCEL_ENV:'production',SUPABASE_URL:'https://fixture.supabase.co',SU
  MEDAR_OWNER_IDS:uid,MEDAR_OPENAI_API_KEY:'openai-fixture-secret',MEDAR_GEMINI_API_KEY:'gemini-fixture-secret'};
 const body={type:'description',provider:'auto',name:'Мед',category:'Мед',pack:'1 л'};
 const copy={sub:'Мед',desc:'Опис',composition:'',origin:''};
-function setup(e=env) {
+function setup(e=env,reply) {
  const calls=[];
  const handler=handlerFactory(e,async(url,opts)=>{
   if(url.endsWith('/auth/v1/user')) return Response.json({id:uid,email_confirmed_at:'fixture'});
   calls.push({url,opts});
+  if(reply)return reply(url,opts);
   if(url.includes('generativelanguage')) return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(copy)}]}}]});
   if(url.endsWith('/images/generations')) return Response.json({data:[{b64_json:Buffer.from('ffd8ffe00100000000000000','hex').toString('base64')}]});
   return Response.json({status:'completed',output:[{type:'message',role:'assistant',content:[{type:'output_text',text:JSON.stringify(copy)}]}]});
@@ -68,4 +69,38 @@ test('documented provider model IDs and request shapes',async()=>{
  const photo=JSON.parse(f.calls[2].opts.body);
  assert.equal(photo.model,'gpt-image-2.6-flare');
  assert.equal(photo.size,'1024x1024'); assert.equal(photo.quality,'low');assert.equal(photo.output_format,'jpeg');
+});
+
+test('distinguishes common provider rejections without exposing the upstream body or retrying',async()=>{
+ const secret='private-upstream-data';
+ const fixtures=[
+  [400,{status:'INVALID_ARGUMENT',details:[{reason:'API_KEY_INVALID'}]},'provider_key'],
+  [401,{code:'invalid_api_key'},'provider_key'],
+  [400,{status:'FAILED_PRECONDITION',message:'Enable billing '+secret},'provider_billing'],
+  [429,{code:'insufficient_quota'},'provider_billing'],
+  [403,{},'provider_permission'],[404,{},'provider_model'],
+  [400,{},'provider_request'],[429,{},'provider_limit'],[503,{},'provider_unavailable'],
+ ];
+ for(const [status,error,category] of fixtures){
+  const f=setup(env,()=>Response.json({error:{message:secret,...error}},{status}));
+  const response=await f.send();
+  assert.deepEqual(response.body,{error:category,provider:'gemini',operation:'description',upstreamStatus:status});
+  assert.equal(response.statusCode,category==='provider_limit'?429:502);
+  assert.equal(f.calls.length,1);
+  assert.ok(!JSON.stringify(response).includes(secret));
+ }
+});
+test('Gemini expects structured text and extracts the image from a text-plus-image response',async()=>{
+ const pic=Buffer.from('89504e470d0a1a0a00000000','hex').toString('base64');
+ const f=setup(env,(url,opts)=>{
+  const config=JSON.parse(opts.body).generationConfig;
+  if(url.includes('flash-image')){
+   assert.deepEqual(config.responseModalities,['TEXT','IMAGE']);
+   return Response.json({candidates:[{content:{parts:[{text:'preview'}, {inlineData:{mimeType:'image/png',data:pic}}]}}]});
+  }
+  assert.deepEqual(config.responseJsonSchema.required,Object.keys(copy));
+  return Response.json({candidates:[{content:{parts:[{text:JSON.stringify(copy)}]}}]});
+ });
+ assert.equal((await f.send()).statusCode,200);
+ assert.deepEqual((await f.send('POST',{...body,type:'image'})).body,{provider:'gemini',image:{mime:'image/png',data:pic}});
 });

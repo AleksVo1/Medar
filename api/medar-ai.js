@@ -14,7 +14,7 @@ const modelsFor=(env,provider,type)=>{
  const candidate=env['MEDAR_'+provider.toUpperCase()+'_'+(type==='image'?'IMAGE':'TEXT')+'_MODEL'];
  return candidate&&/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(candidate)?candidate:models[provider][type];
 };
-async function boundedJSON(response){
+async function boundedJSON(response,maxBytes=3200000){
  const reader=response.body?.getReader();
  if(!reader)throw Error('body');
  let len=0;
@@ -23,10 +23,29 @@ async function boundedJSON(response){
   const {done,value}=await reader.read();
   if(done) break;
   len+=value.length;
-  if(len>3200000){await reader.cancel();throw Error('size');}
+  if(len>maxBytes){await reader.cancel();throw Error('size');}
   chunks.push(Buffer.from(value));
  }
  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+// Use fixed diagnostic categories only; upstream errors can echo prompts or secrets.
+async function rejection(response,provider){
+ const status=response.status;
+ let detail;
+ try{detail=(await boundedJSON(response,16384))?.error;}catch{}
+ const code=detail?.code;
+ const reasons=Array.isArray(detail?.details)?detail.details.map(x=>x?.reason):[];
+ if(status===401||code==='invalid_api_key'||reasons.some(x=>x==='API_KEY_INVALID'||x==='API_KEY_EXPIRED'))return 'provider_key';
+ if(status===402||code==='insufficient_quota'||code==='billing_hard_limit_reached'||code==='billing_not_active'||
+    reasons.includes('BILLING_DISABLED')||
+    (provider==='gemini'&&status===400&&detail?.status==='FAILED_PRECONDITION'&&
+     typeof detail.message==='string'&&/billing|paid plan|free tier/i.test(detail.message)))return 'provider_billing';
+ if(status===403)return 'provider_permission';
+ if(status===404||code==='model_not_found')return 'provider_model';
+ if(status===429)return 'provider_limit';
+ if(status===400||status===422)return 'provider_request';
+ if(status>=500)return 'provider_unavailable';
+ return 'provider_failed';
 }
 function imageOutput(mime,data){
  if(typeof data!=='string'||data.length>3000000||data.length%4||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))throw Error('output');
@@ -78,18 +97,22 @@ function handlerFactory(env=process.env,request=fetch,now=Date.now){
    const gemini=provider==='gemini';
    const url=gemini?'https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent':
     'https://api.openai.com/v1/'+(isImage?'images/generations':'responses');
+   const schema={type:'object',properties:Object.fromEntries(Object.keys(limits).map(k=>[k,{type:'string'}])),
+    required:Object.keys(limits),additionalProperties:false};
    const body=gemini?{contents:[{parts:[{text:prompt}]}],generationConfig:isImage?
-    {responseModalities:['IMAGE'],imageConfig:{aspectRatio:'1:1',imageSize:'1K'}}:{responseMimeType:'application/json',maxOutputTokens:2048}}:
+    {responseModalities:['TEXT','IMAGE'],imageConfig:{aspectRatio:'1:1',imageSize:'1K'}}:
+    {responseMimeType:'application/json',responseJsonSchema:schema,maxOutputTokens:2048}}:
     isImage?{model,prompt,n:1,size:'1024x1024',quality:'low',output_format:'jpeg',output_compression:75}:
     {model,input:prompt,store:false,reasoning:{effort:'none'},max_output_tokens:1024,
-      text:{format:{type:'json_schema',name:'product_draft',strict:true,schema:{type:'object',
-       properties:Object.fromEntries(Object.keys(limits).map(k=>[k,{type:'string'}])),
-       required:Object.keys(limits),additionalProperties:false}}}};
+      text:{format:{type:'json_schema',name:'product_draft',strict:true,schema}}};
    const result=await request(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(isImage?55000:20000),
     headers:{'Content-Type':'application/json',...(gemini?{'x-goog-api-key':keys[provider]}:{Authorization:'Bearer '+keys[provider]})},
     body:JSON.stringify(body)});
-   if(result.status===429){res.setHeader('Retry-After','60');return fail(429,'provider_limit');}
-   if(!result.ok)return fail(502,'provider_failed');
+   if(!result.ok){
+    const error=await rejection(result,provider);
+    if(error==='provider_limit')res.setHeader('Retry-After','60');
+    return send(error==='provider_limit'?429:502,{error,provider,operation:data.type,upstreamStatus:result.status});
+   }
    const out=await boundedJSON(result);
    const parts=out?.candidates?.[0]?.content?.parts;
    if(isImage){
