@@ -402,14 +402,34 @@
             <button type="button" aria-pressed="false" aria-controls="settings-feeds">Фіди</button>
             <button type="button" aria-pressed="false" aria-controls="settings-other">Інше</button>
           </div>
-          <section id="settings-payment" class="settings-card">
-            <div class="row">
-              <h2>Оплата карткою</h2>
-              <output id="payment-status" class="badge" aria-live="polite">…</output>
-            </div>
-            <div class="row">
-              <strong>WayForPay</strong>
-              <button type="button" id="payment-check">Перевірити</button>
+          <section id="settings-payment">
+            <form id="payment-form" class="settings-card">
+              <div class="row">
+                <h2 id="payment-title">Оплата карткою</h2>
+                <output id="payment-status" class="badge" aria-live="polite">…</output>
+              </div>
+              <fieldset id="payment-options" aria-labelledby="payment-title" disabled>
+                <label class="payment-option"><input type="radio" name="mode" value="off" /> Вимкнено</label>
+                <label class="payment-option"><input type="radio" name="mode" value="sandbox" /> Тестовий режим</label>
+              </fieldset>
+              <div class="row settings-actions">
+                <button type="button" id="payment-check">Оновити</button>
+                <button type="submit" id="payment-save" class="primary" disabled>Зберегти зміни</button>
+                <output id="payment-notice" class="notice" aria-live="polite"></output>
+              </div>
+            </form>
+            <div class="settings-card">
+              <div class="row"><h2>Тестова оплата карткою</h2><output id="payment-readiness" class="badge" aria-live="polite">—</output></div>
+              <ul id="payment-missing" class="sub payment-list" hidden></ul>
+              <div class="row"><span>Реальні платежі</span><span class="badge">Заблоковано</span></div>
+              <details>
+                <summary>Налаштування еквайрингу</summary>
+                <ul class="sub payment-list">
+                  <li>Ключі зберігайте лише в серверних змінних Vercel.</li>
+                  <li>Для реальних платежів потрібні активований магазин у провайдера, спільний облік замовлень і перевірка фіскалізації та повернень.</li>
+                  <li>Тестовий режим не приймає реальні картки й не запускає відправлення.</li>
+                </ul>
+              </details>
             </div>
           </section>
           <section id="settings-delivery" hidden>

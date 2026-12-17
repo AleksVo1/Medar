@@ -1,0 +1,79 @@
+'use strict';
+const {originsFor} = require('./medar-access');
+
+const testStore = 'https://medarstore.vercel.app';
+// The fixed public WayForPay demo credential (not a real Medar secret).
+// https://wiki.wayforpay.com/view/852472
+const publicDemoKey = 'flk3409refn54t54t*FNJRET';
+const validMode = mode => mode === 'off' || mode === 'sandbox';
+const validRevision = revision => Number.isSafeInteger(revision) && revision > 0 && revision <= 2147483647;
+
+function dbConfig(env) {
+  const db = env.SUPABASE_URL?.replace(/\/$/,'');
+  const dbSecret = env.MEDAR_DB_SECRET_KEY;
+  return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(db) && dbSecret?.startsWith('sb_secret_')
+    ? {db, dbSecret} : null;
+}
+
+function describeSandbox(env) {
+  const db = dbConfig(env);
+  const site = env.MEDAR_CHECKOUT_ORIGIN || testStore;
+  const testSecret = env.MEDAR_WFP_TEST_SECRET ?? publicDemoKey;
+  const missing = [];
+  if (!db) missing.push('supabase');
+  if ((env.MEDAR_CHECKOUT_MODE ?? 'sandbox') !== 'sandbox') missing.push('checkout_mode');
+  if (!/^https:\/\/[a-z0-9.-]+$/.test(site) || !originsFor(env).has(site)) missing.push('checkout_origin');
+  if (typeof testSecret !== 'string' || !/^[\x21-\x7e]{16,128}$/.test(testSecret)) missing.push('test_key');
+  return {config:missing.length ? null : {...db, site, testSecret}, missing};
+}
+
+function sandboxConfiguration(env) { return describeSandbox(env).config; }
+
+async function settingsRow(env, request, change) {
+  const config = dbConfig(env);
+  if (!config) throw Error('missing database config');
+  const search = new URLSearchParams({select:'mode,revision', id:'eq.1'});
+  const headers = {apikey:config.dbSecret, Accept:'application/json'};
+  const options = {headers, redirect:'error', signal:AbortSignal.timeout(5000)};
+  if (change) {
+    search.set('revision','eq.'+change.revision);
+    headers['Content-Type'] = 'application/json';
+    headers.Prefer = 'return=representation';
+    options.method = 'PATCH';
+    options.body = JSON.stringify({mode:change.mode, revision:change.revision+1});
+  }
+  const response = await request(config.db + '/rest/v1/medar_payment_settings?' + search,options);
+  if (!response.ok) throw Error('settings unavailable');
+  const rows = await response.json();
+  if (change && Array.isArray(rows) && !rows.length) return null;
+  if (!Array.isArray(rows) || rows.length !== 1) throw Error('settings unavailable');
+  const {mode, revision} = rows[0];
+  if (!validMode(mode) || !validRevision(revision) || (change &&
+      (mode !== change.mode || revision !== change.revision+1))) throw Error('invalid settings response');
+  return {mode, revision};
+}
+
+async function readPaymentMode(env,request = fetch) {
+  try { return (await settingsRow(env,request)).mode; }
+  catch { return 'off'; }
+}
+
+async function inspectSandbox(env,request) {
+  const {config, missing} = describeSandbox(env);
+  const live = 'disabled';
+  if (!config) return {sandbox:'not_configured',live,missing};
+  try {
+    const response = await request(config.db+'/rest/v1/rpc/medar_card_ready_v2',{
+      method:'POST', headers:{apikey:config.dbSecret, Accept:'application/json', 'Content-Type':'application/json'},
+      body:'{}', redirect:'error', signal:AbortSignal.timeout(5000)
+    });
+    if (response.status === 404) return {sandbox:'not_configured',live,missing:['schema']};
+    if (!response.ok) throw Error('readiness unavailable');
+    const ready = await response.json();
+    if (ready === true) return {sandbox:'ready',live,missing:[]};
+    if (ready === false) return {sandbox:'not_configured',live,missing:['catalog']};
+    throw Error('readiness unavailable');
+  } catch { return {sandbox:'unavailable',live,missing:[]}; }
+}
+
+module.exports = {validMode, validRevision, sandboxConfiguration, settingsRow, readPaymentMode, inspectSandbox};

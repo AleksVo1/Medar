@@ -5,7 +5,7 @@ const testStore = 'https://medarstore.vercel.app';
 
 const methods = new Map([['availability','GET'],['start','POST'],['status','GET']]);
 const errors = new Map([['invalid',400],['unsupported_item',422],['conflict',409],['unsupported_carrier',422],['rate_limit',429]]);
-const carriers = new Set(['novaposhta','ukrposhta']);
+const carriers = new Set(['novaposhta','ukrposhta','pickup']);
 const handle = /^[a-zA-Z0-9_-]{43}$/;
 const off = {available:false,mode:'off'};
 const maxBody = 16384;
@@ -49,10 +49,12 @@ function cartError(data) {
   for (const item of data.items) {
     if (!item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).length !== 3 ||
         typeof item.productId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(item.productId) ||
-        seen.has(item.productId) || !Number.isInteger(item.quantity) || item.quantity < 1 ||
-        item.quantity > 99 || !Number.isInteger(item.variantIndex)) return 'invalid';
-    if (item.variantIndex !== 0) return 'unsupported_item';
-    seen.add(item.productId);
+        !Number.isInteger(item.quantity) || item.quantity < 1 ||
+        item.quantity > 99 || !Number.isInteger(item.variantIndex) ||
+        item.variantIndex < 0 || item.variantIndex > 99) return 'invalid';
+    const key = item.productId+':'+item.variantIndex;
+    if (seen.has(key)) return 'invalid';
+    seen.add(key);
   }
   return null;
 }
@@ -112,7 +114,8 @@ function handlerFactory(env=process.env,request=fetch) {
       // The high-entropy checkout ID yields a private receipt capability.
       // Persist only its separate lookup digest and never store personal data.
       const id = mac('guest-handle',data.requestId.toLowerCase());
-      const items = data.items.slice().sort((a,b)=>a.productId < b.productId ? -1 : 1);
+      const items = data.items.slice().sort((a,b)=>a.productId === b.productId
+        ? a.variantIndex - b.variantIndex : a.productId < b.productId ? -1 : 1);
       const order = await rpc('create',{p_hash:digest(id),p_carrier:data.carrier,p_items:items});
       if (errors.has(order?.error)) return fail(errors.get(order.error),order.error);
       if (order?.status !== 'unpaid' || typeof order.created !== 'boolean' || order.error)

@@ -16,26 +16,102 @@
   }
   async function call(url, options = {}) {
     const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), 13500);
+    const timer = setTimeout(() => abort.abort(), 18500);
     try {
       const res = await fetch(url, {...options, cache:'no-store', redirect:'error', signal:abort.signal});
-      if (!res.ok) throw Object.assign(Error('status'), {status:res.status});
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw Object.assign(Error('status'), {status:res.status, code:body?.error});
+      }
       return await res.json();
     } finally { clearTimeout(timer); }
   }
-  async function checkPayment() {
-    const check = byId('payment-check'), status = byId('payment-status');
-    if (!owner() || check.disabled) return;
-    check.disabled = true;
-    badge(status,'Перевірка…');
-    try {
-      const data = await call('/api/medar-checkout?action=availability');
-      if (data.available === true && data.mode === 'sandbox') badge(status,'Тестовий режим','test');
-      else if (data.available === false && data.mode === 'off') badge(status,'Не підключено');
-      else badge(status,'Статус недоступний');
-    } catch { badge(status,'Статус недоступний'); }
-    finally { check.disabled = false; }
+  const payForm = byId('payment-form');
+  const payCheck = byId('payment-check');
+  const paySave = byId('payment-save');
+  const payStatus = byId('payment-status');
+  const payNotice = byId('payment-notice');
+  const payOptions = byId('payment-options');
+  const readinessNode = byId('payment-readiness');
+  const missingList = byId('payment-missing');
+  const paymentUrl = '/api/medar-settings?section=payment';
+  const missingLabels = {
+    supabase:'Перевірте SUPABASE_URL і MEDAR_DB_SECRET_KEY у Vercel.',
+    checkout_mode:'Для тесту MEDAR_CHECKOUT_MODE має бути sandbox.',
+    checkout_origin:'Перевірте адресу магазину в MEDAR_CHECKOUT_ORIGIN і MEDAR_ORIGINS.',
+    test_key:'Приберіть некоректне перевизначення тестового ключа у Vercel.',
+    schema:'Застосуйте міграції платіжного модуля в Supabase.',
+    catalog:'Перевірте тестовий каталог і наявність дозволеного способу доставки.'
+  };
+  let payment = null, paymentBusy = false, paymentStale = false;
+  const payChoice = () => payForm.elements.mode.value;
+  const payDirty = () => payment && payChoice() && payChoice() !== payment.mode;
+  const sandboxReady = () => payment?.readiness.sandbox === 'ready';
+  const payText = (value, error = false) => {
+    payNotice.textContent = value;
+    payNotice.toggleAttribute('data-error',error);
+  };
+  function syncPayment() {
+    payOptions.disabled = paymentBusy || !payment || paymentStale;
+    payForm.querySelector('[value="sandbox"]').disabled = !sandboxReady() && payment?.mode !== 'sandbox';
+    paySave.disabled = paymentBusy || paymentStale || !payDirty() ||
+      (payChoice() === 'sandbox' && !sandboxReady());
+    payCheck.disabled = paymentBusy;
+    payForm.setAttribute('aria-busy',String(paymentBusy));
   }
+  function renderReadiness(data) {
+    const kind = {ready:['Готово до тесту','ok'],not_configured:['Потребує налаштування','test'],
+      unavailable:['Не вдалося перевірити','']};
+    badge(readinessNode,...kind[data.sandbox]);
+    const missing = data.missing.filter(k => Object.hasOwn(missingLabels,k));
+    missingList.replaceChildren(...missing.map(k => {
+      const item = document.createElement('li');
+      item.textContent = missingLabels[k];
+      return item;
+    }));
+    missingList.hidden = !missing.length;
+  }
+  async function updatePayment(write = false) {
+    if (!owner() || paymentBusy || (write && (!payDirty() || paySave.disabled))) return;
+    const options = write ? {
+      method:'PATCH', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({mode:payChoice(),revision:payment.revision})
+    } : {};
+    paymentBusy = true;
+    syncPayment();
+    payText(write ? 'Збереження…' : 'Оновлення…');
+    try {
+      const data = await call(paymentUrl,options);
+      if (!['off','sandbox'].includes(data.mode) || !Number.isInteger(data.revision) || data.revision < 1 ||
+          !['ready','not_configured','unavailable'].includes(data.readiness?.sandbox) ||
+          !Array.isArray(data.readiness.missing) || data.readiness.live !== 'disabled') throw Error('invalid response');
+      payment = data;
+      paymentStale = false;
+      payForm.elements.mode.value = data.mode;
+      badge(payStatus,data.mode === 'off' ? 'Вимкнено' :
+        data.readiness.sandbox === 'ready' ? 'Тестовий режим' : 'Тест недоступний', data.mode === 'sandbox' ? 'test' : '');
+      renderReadiness(data.readiness);
+      payText(write ? 'Збережено' : '');
+    } catch (e) {
+      paymentStale = true;
+      if (e.status === 409) {
+        payText(e.code === 'not_ready' ? 'Тест недоступний. Оновіть дані.' :
+          'Налаштування змінилися. Оновіть дані.',true);
+      } else if (e.status === 403) payText('Увійдіть як власник.',true);
+      else payText(write ? 'Не вдалося підтвердити збереження. Оновіть дані.' :
+        'Налаштування недоступні. Перевірте міграцію 010.',true);
+      badge(payStatus,'Статус недоступний');
+      renderReadiness({sandbox:'unavailable',missing:[]});
+    } finally {
+      paymentBusy = false;
+      syncPayment();
+    }
+  }
+  payCheck.addEventListener('click',() => {
+    if (!payDirty() || paymentStale || confirm('Скасувати незбережені зміни?')) updatePayment();
+  });
+  payForm.addEventListener('change',() => {payText(''); syncPayment();});
+  payForm.addEventListener('submit',e => {e.preventDefault(); updatePayment(true);});
   function message(value, error = false) {
     notice.textContent = value;
     notice.toggleAttribute('data-error', error);
@@ -81,7 +157,6 @@
       syncForm();
     }
   }
-  byId('payment-check').addEventListener('click',checkPayment);
   form.addEventListener('change', () => {
     message(enabled() ? '' : 'Залиште хоча б один спосіб доставки.', !enabled());
     syncForm();
@@ -147,7 +222,7 @@
       button.setAttribute('aria-pressed', String(panel === id));
       byId(panel).hidden = panel !== id;
     }
-    if (id === 'settings-payment') checkPayment();
+    if (id === 'settings-payment' && !payDirty()) updatePayment();
     if (id === 'settings-delivery' && !dirty()) updateDelivery();
     if (id === 'settings-feeds') renderFeed();
   }

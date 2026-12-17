@@ -70,11 +70,12 @@ test('rejects cross-origin, ambiguous, invalid and oversized requests before RPC
   assert.equal((await f.hit('action=start')).statusCode,405);
   assert.equal((await f.hit('action=availability&action=start')).statusCode,400);
   assert.equal((await f.hit('action=webhook','POST',{})).statusCode,404);
-  for (const value of ['{',Buffer.alloc(17000),{...body,carrier:'pickup'},{...body,address:'private'},
+  for (const value of ['{',Buffer.alloc(17000),{...body,carrier:'invalid'},{...body,address:'private'},
       {...body,amount:5},{...body,requestId:'not-a-uuid'},{...body,items:[]},{...body,items:[item,item]},
       {...body,items:[{...item,quantity:0}]},{...body,items:[{...item,quantity:100}]},
       {...body,items:[{...item,priceKop:1}]}]) assert.equal((await f.start(value)).statusCode,400);
-  assert.equal((await f.start({...body,items:[{...item,variantIndex:1}]})).statusCode,422);
+  for (const variantIndex of [-1,1.5,100,NaN,'1'])
+    assert.equal((await f.start({...body,items:[{...item,variantIndex}]})).statusCode,400);
   assert.equal(f.calls.length,0);
 });
 
@@ -116,4 +117,29 @@ test('database errors fail closed; a paid status can never be fabricated',async(
   assert.equal((await f.hit(query)).statusCode,503);
   f.db.status = null;
   assert.equal((await f.hit(query)).statusCode,404);
+});
+
+
+test('guests can order pickup with multiple products and variants, canonically; no payment side effects',async()=>{
+  const f = fixture();
+  const variant = {...item,variantIndex:1,quantity:1};
+  const another = {productId:'honey-acacia',variantIndex:2,quantity:3};
+  const pickup = {...body,carrier:'pickup',items:[variant,item,another]};
+  const response = await f.start(pickup);
+  assert.equal(response.statusCode,201);
+  assert.deepEqual(response.body,{id:response.body.id,status:'unpaid',mode:'sandbox'});
+  assert.deepEqual(f.calls.map(x=>x.action),['create']);
+  assert.deepEqual(f.calls[0].args.p_items,[another,item,variant]);
+  assert.equal(f.calls[0].args.p_carrier,'pickup');
+
+  f.db.create = {created:false,status:'unpaid'};
+  const replay = await f.start({...pickup,items:[another,item,variant]});
+  assert.equal(replay.statusCode,200);
+  assert.deepEqual(replay.body,response.body);
+  assert.deepEqual(f.calls[0].args,f.calls[1].args);
+
+  f.db.create = {error:'unsupported_carrier'};
+  assert.equal((await f.start(pickup)).statusCode,422);
+  f.db.create = {error:'unsupported_item'};
+  assert.equal((await f.start({...pickup,items:[{...item,variantIndex:33}]})).statusCode,422);
 });

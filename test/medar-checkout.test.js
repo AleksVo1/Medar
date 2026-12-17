@@ -12,7 +12,7 @@ const env = {
   SUPABASE_URL:'https://fixture.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',
   MEDAR_DB_SECRET_KEY:'sb_secret_fixture',
   VERCEL_ENV:'production',MEDAR_CHECKOUT_ORIGIN:site,MEDAR_CHECKOUT_MODE:'sandbox',
-  MEDAR_WFP_TEST_SECRET:'synthetic-offline-key'
+  MEDAR_WFP_TEST_SECRET:'synthetic-offline-key',MEDAR_SANDBOX_GATEWAY:'wayforpay'
 };
 const requestId = '33333333-3333-4333-8333-333333333333';
 const item = {productId:'nuts-mix',variantIndex:0,quantity:2}, body = {requestId,items:[item]};
@@ -30,12 +30,13 @@ function signed(changes={}) {
 function fixture(patch={}) {
   const calls = [], moves = [];
   const db = {
-    ready:true,
-    reserve:{reference:ref,amountKop:96000,lines:[{name:'Горіхи в меді акації',quantity:2,priceKop:48000}]},
+    ready_v2:true,
+    reserve_v2:{reference:ref,amountKop:96000,lines:[{name:'Горіхи в меді акації',quantity:2,priceKop:48000}]},
     probe:{reference:ref,status:'pending',amountKop:96000,check:true}
   };
   const service = {create:{reasonCode:1100,invoiceUrl:invoice},check:signed()};
   const handler = handlerFactory({...env,...patch},async (url,options)=>{
+    if(url.includes('/rest/v1/medar_payment_settings'))return Response.json([{mode:'sandbox',revision:1}]);
     const data = options.body ? JSON.parse(options.body) : null;
     calls.push({url,options,data});
     if (url === 'https://api.wayforpay.com/api') {
@@ -69,7 +70,7 @@ test('off and live configurations never call a provider or database; unavailable
     assert.equal((await f.start()).statusCode,503);
     assert.equal(f.calls.length,0);
   }
-  const f = fixture(); f.db.ready = false;
+  const f = fixture(); f.db.ready_v2 = false;
   assert.deepEqual((await f.hit('action=availability')).body,{available:false,mode:'off'});
 });
 
@@ -88,17 +89,48 @@ test('guests can use the sandbox with no variables for the public test merchant;
   assert.equal(f.provider().length,1);
 });
 
-test('no request prices, customer fields, card fields, custom statuses, duplicate products or unsupported variants',async()=>{
+test('cart shape excludes duplicate variants, extra fields, invalid shipping, prices and private details',async()=>{
   const f = fixture();
   for (const value of [{...body,amount:1},{...body,email:'fixture'},{...body,card:'no'},
-       {...body,status:'paid'},{...body,requestId:'not-a-uuid'},
-       {requestId,items:[]},{requestId,items:[{...item,price:1}]},'{}','{bad',
-       ...[0,-1,2.2,'2',100].map(quantity=>({requestId,items:[{...item,quantity}]}))]) {
+       {...body,carrier:'custom'},{...body,carrier:null},{...body,status:'paid'},{...body,requestId:'not-a-uuid'},
+       {requestId,items:[]},{requestId,items:[item,item]},
+       {requestId,items:[{...item,price:1}]},'{}','{bad',
+       ...[0,-1,2.2,'2',100].map(quantity=>({requestId,items:[{...item,quantity}]})),
+       ...[-1,0.5,'0',100].map(variantIndex=>({requestId,items:[{...item,variantIndex}]}))]) {
     assert.equal((await f.start(value)).statusCode,400);
   }
-  for (const items of [[item,item],[{...item,variantIndex:1}],[{...item,productId:'other'}],[{...item,quantity:6}]])
-    assert.equal((await f.start({requestId,items})).statusCode,422);
+  assert.equal(f.provider().length,0);
   assert.equal(f.calls.length,0);
+});
+
+test('mixed variants and approved carriers pass to the server and create a signed invoice with trusted sums',async()=>{
+  const f = fixture();
+  const otherSize={...item,variantIndex:1};
+  const candle={productId:'wax-candle',variantIndex:0,quantity:1};
+  const mixed=[otherSize,{...item,quantity:1},candle];
+  f.db.reserve_v2={reference:ref,amountKop:124500,lines:[
+    {name:'Горіхи в меді акації · 200 мл',priceKop:29500,quantity:2},
+    {name:'Горіхи в меді акації · 350 мл',priceKop:48000,quantity:1},
+    {name:'Свічка з натурального воску · 13 см',priceKop:13000,quantity:1}]};
+  f.db.reserve_v2.amountKop=120000; // threshold ≥ 1100: no delivery fee
+  const result=await f.start({requestId,items:mixed,carrier:'ukrposhta'});
+  assert.equal(result.statusCode,201);
+  const rpc=f.calls.find(c=>c.url.endsWith('_reserve_v2'));
+  assert.equal(rpc.data.p_carrier,'ukrposhta');
+  assert.deepEqual(rpc.data.p_items,mixed);
+  const order=f.provider()[0];
+  assert.deepEqual(order.productPrice,[295,480,130]);
+  assert.deepEqual(order.productCount,[2,1,1]);
+  assert.equal(order.amount,1200);
+  assert.equal(order.merchantSignature,sign([
+    'test_merch_n1','medarstore.vercel.app',ref,now,1200,'UAH',...order.productName,2,1,1,295,480,130
+  ].join(';')));
+  f.db.reserve_v2={reference:ref,amountKop:36500,lines:[
+    {name:'Горіхи в меді акації · 200 мл',priceKop:29500,quantity:1},
+    {name:'Доставка · Нова пошта',priceKop:7000,quantity:1}]};
+  assert.equal((await f.start({requestId,items:[{...otherSize,quantity:1}],carrier:'novaposhta'})).statusCode,201);
+  assert.equal(f.provider().at(-1).amount,365);
+  assert.equal(f.provider().at(-1).productName.at(-1),'Доставка · Нова пошта');
 });
 
 test('creates exactly one signed, server-priced card invoice; only scoped tokens cross boundaries',async()=>{
@@ -115,20 +147,21 @@ test('creates exactly one signed, server-priced card invoice; only scoped tokens
   assert.match(order.serviceUrl,/^https:\/\/medarstore\.vercel\.app\/api\/medar-checkout\?action=webhook&k=[A-Za-z0-9_-]{43}$/);
   assert.ok(!JSON.stringify(order).includes(id) && !JSON.stringify(order).includes(requestId));
   assert.deepEqual(f.moves,[{p_reference:ref,p_amount:96000,p_state:'pending',p_url:invoice}]);
-  const reserve = f.calls.find(c=>c.url.endsWith('_reserve'));
+  const reserve = f.calls.find(c=>c.url.endsWith('_reserve_v2'));
   assert.match(reserve.data.p_hash,/^[a-f0-9]{64}$/);
   assert.deepEqual(reserve.data.p_items,[item]);
+  assert.equal(reserve.data.p_carrier,'pickup');
   assert.ok(f.calls.every(c=>c.options.redirect==='error' && c.options.signal));
   assert.deepEqual(f.calls.find(c=>c.data?.transactionType).options.headers,{'Content-Type':'application/json',Accept:'application/json'});
-  f.db.reserve = {url:invoice};
+  f.db.reserve_v2 = {url:invoice};
   assert.deepEqual((await f.start()).body,result.body);
   assert.equal(f.provider().length,1);
 });
 
 test('idempotency conflict, in-flight retry, quota and unsupported product do not dispatch another invoice',async()=>{
   const f = fixture();
-  for (const [error,code] of Object.entries({conflict:409,pending:409,rate_limit:429,unsupported_item:422})) {
-    f.db.reserve = {error};
+  for (const [error,code] of Object.entries({conflict:409,pending:409,rate_limit:429,unsupported_item:422,unsupported_carrier:422})) {
+    f.db.reserve_v2 = {error};
     assert.equal((await f.start()).statusCode,code);
   }
   assert.equal(f.provider().length,0);

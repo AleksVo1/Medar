@@ -96,3 +96,24 @@
 }
 
 #apanel-pay #delivery-save { margin-left:auto; }
+#apanel-pay #payment-options {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem;
+}
+#apanel-pay .payment-option {
+  display:flex; gap:.625rem; align-items:center; min-height:44px;
+  padding:.5rem .75rem; border:1px solid var(--line); border-radius:.75rem; font-weight:650;
+  cursor:pointer;
+}
+#apanel-pay .payment-option:has(:checked) { background:#FFFBEB; border-color:#C87A14; }
+#apanel-pay .payment-option:has(:disabled) { color:var(--muted); background:#F4F3EF; cursor:default; }
+#apanel-pay .payment-option input {
+  width:1rem; height:1rem; accent-color:#A15D0C; cursor:inherit; flex:none;
+}
+#apanel-pay #payment-save { margin-left:auto; }
+#apanel-pay #payment-notice { flex-basis:100%; }
+#apanel-pay .payment-list { list-style:disc; padding-left:1.25rem; }
+#apanel-pay .payment-list:has(+ .row) { margin:.75rem 0 1rem; }
+@media (max-width:520px) {
+  #apanel-pay #payment-options { grid-template-columns:minmax(0,1fr); }
+  #apanel-pay #payment-form .settings-actions button { flex:1; }
+}

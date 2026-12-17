@@ -1,5 +1,6 @@
 'use strict';
 const {originsFor, ownerFor} = require('../server/medar-access');
+const paymentSettings = require('../server/medar-payment-settings-handler');
 
 const channels = ['novaposhta', 'ukrposhta', 'pickup'];
 const fields = ['revision', ...channels].join(',');
@@ -20,9 +21,15 @@ async function readBody(req) {
 function handlerFactory(env = process.env, request = fetch) {
   return async function settings(req, res) {
     res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     const send = (status, data) => { res.statusCode = status; return res.end(JSON.stringify(data)); };
+    const queryParams = new URL(req.url || '/api/medar-settings','http://localhost').searchParams;
+    if (queryParams.has('section')) {
+      if (queryParams.get('section') !== 'payment' || queryParams.size !== 1) return send(404,{error:'not_found'});
+      return paymentSettings(req,res,send,env,request);
+    }
     const write = req.method === 'PATCH';
     if (!write && req.method !== 'GET') {
       res.setHeader('Allow', 'GET, PATCH');

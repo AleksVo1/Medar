@@ -1,10 +1,13 @@
 'use strict';
 const {createHmac,timingSafeEqual} = require('node:crypto');
 const {originsFor} = require('../server/medar-access');
-const {gateway,validInvoiceUrl} = require('../server/medar-wayforpay');
+const wayforpay = require('../server/medar-wayforpay');
+const hutko = require('../server/medar-hutko');
+const {readPaymentMode} = require('../server/medar-payment-settings');
 
-const methods = new Map([['availability','GET'],['start','POST'],['status','GET'],['webhook','POST']]);
-const errors = new Map([['invalid',400],['unsupported_item',422],['conflict',409],['pending',409],['rate_limit',429]]);
+const methods = new Map([['availability','GET'],['start','POST'],['status','GET'],['webhook','POST'],['hutko_hook','POST']]);
+const errors = new Map([['invalid',400],['unsupported_item',422],['conflict',409],['pending',409],['rate_limit',429],['unsupported_carrier',422]]);
+const carriers = new Set(['pickup','novaposhta','ukrposhta']);
 const statusList = new Set(['pending','paid','failed','expired','reversed']);
 const handle = /^[a-zA-Z0-9_-]{43}$/;
 const off = {available:false,mode:'off'};
@@ -54,15 +57,21 @@ async function readJson(req,webhook) {
 }
 
 function cartError(data) {
-  if (Object.keys(data).length !== 2 || typeof data.requestId !== 'string' ||
+  if (Object.keys(data).some(key=>!['requestId','items','carrier'].includes(key)) ||
+      (Object.hasOwn(data,'carrier') && !carriers.has(data.carrier)) ||
+      typeof data.requestId !== 'string' ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.requestId) ||
       !Array.isArray(data.items) || !data.items.length || data.items.length > 20) return 'invalid';
-  if (data.items.length !== 1) return 'unsupported_item';
-  const item = data.items[0];
-  if (!item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).length !== 3 ||
-      typeof item.productId !== 'string' || !Number.isInteger(item.quantity) || item.quantity < 1 ||
-      item.quantity > 99 || !Number.isInteger(item.variantIndex)) return 'invalid';
-  if (item.productId !== 'nuts-mix' || item.variantIndex !== 0 || item.quantity > 5) return 'unsupported_item';
+  const seen = new Set();
+  for (const item of data.items) {
+    if (!item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).length !== 3 ||
+        typeof item.productId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(item.productId) ||
+        !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99 ||
+        !Number.isInteger(item.variantIndex) || item.variantIndex < 0 || item.variantIndex > 99) return 'invalid';
+    const key = item.productId+':'+item.variantIndex;
+    if (seen.has(key)) return 'invalid';
+    seen.add(key);
+  }
   return null;
 }
 
@@ -85,7 +94,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
         res.setHeader('Allow',methods.get(action));
         return fail(405,'invalid');
       }
-      const webhook = action === 'webhook', availability = action === 'availability';
+      const webhook = action === 'webhook' || action === 'hutko_hook', availability = action === 'availability';
       if (query.getAll('action').length !== 1 ||
           query.size !== (webhook || action === 'status' ? 2 : 1)) return fail(400,'invalid');
       const config = configuration(env);
@@ -103,12 +112,19 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
         if (!response.ok) throw new Error('checkout offline');
         return response.json();
       };
-      if (availability) return send(200,(await rpc('ready')) === true ? {available:true,mode:'sandbox'} : off);
+      if ((action === 'start' || availability) && await readPaymentMode(env,request) !== 'sandbox')
+        return availability ? send(200,off) : fail(503,'unavailable');
+      if (availability) return send(200,(await rpc('ready_v2')) === true ? {available:true,mode:'sandbox'} : off);
 
       const mac = (purpose,value,encoding='base64url') => createHmac('sha256',config.dbSecret)
         .update('medar:card:sandbox:'+purpose+':'+value).digest(encoding);
-      const digest = id => mac('guest-lookup',id,'hex');
-      const provider = gateway(config,request);
+      const gatewayName = action==='hutko_hook'?'hutko':action==='webhook'?'wayforpay':
+        env.MEDAR_SANDBOX_GATEWAY==='wayforpay'?'wayforpay':'hutko';
+      let providerName = gatewayName;
+      const adapter = name => name==='hutko'?hutko:wayforpay;
+      const macScope = (name,purpose) => name==='hutko'?'hutko-v1:'+purpose:purpose;
+      const digest = (id,name) => mac(macScope(name,'guest-lookup'),id,'hex');
+      const notifyToken = (reference,name) => mac(macScope(name,'notify'),reference);
       const move = (order,state,url=null) => rpc('move',{p_reference:order.reference,p_amount:order.amountKop,p_state:state,p_url:url});
       let data;
       if (req.method === 'POST') {
@@ -118,15 +134,17 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
       if (action === 'start') {
         const error = cartError(data);
         if (error) return fail(errors.get(error),error);
-        const id = mac('guest-handle',data.requestId.toLowerCase());
-        const order = await rpc('reserve',{p_hash:digest(id),p_items:data.items});
+        const id = mac(macScope(providerName,'guest-handle'),data.requestId.toLowerCase());
+        const order = await rpc('reserve_v2',{p_hash:digest(id,providerName),p_items:data.items,p_carrier:data.carrier ?? 'pickup'});
         if (order.error) {
           if (!errors.has(order.error)) return fail(503,'unavailable');
           return fail(errors.get(order.error),order.error);
         }
         const result = url => ({id,url,status:'pending',mode:'sandbox'});
-        if (order.url) return validInvoiceUrl(order.url) ? send(200,result(order.url)) : fail(503,'unavailable');
-        const serviceUrl = config.site+'/api/medar-checkout?action=webhook&k='+mac('notify',order.reference);
+        if (order.url) return adapter(providerName).validInvoiceUrl(order.url) ? send(200,result(order.url)) : fail(503,'unavailable');
+        const callbackAction = providerName==='hutko'?'hutko_hook':'webhook';
+        const serviceUrl = config.site+'/api/medar-checkout?action='+callbackAction+'&k='+notifyToken(order.reference,providerName);
+        const provider = adapter(providerName).gateway(config,request);
         // No retry of CREATE_INVOICE, including on timeout: the durable
         // reservation prevents creating a second invoice for this requestId.
         const url = await provider.create(order,serviceUrl,time());
@@ -136,8 +154,8 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
 
       let incoming,order;
       if (webhook) {
-        incoming = provider.verify(data);
-        if (!incoming || !timingSafeEqual(Buffer.from(query.get('k')),Buffer.from(mac('notify',incoming.reference))))
+        incoming = adapter(providerName).gateway(config,request).verify(data);
+        if (!incoming || !timingSafeEqual(Buffer.from(query.get('k')),Buffer.from(notifyToken(incoming.reference,providerName))))
           return fail(403,'invalid');
         order = await rpc('probe',{p_hash:null,p_reference:incoming.reference,p_amount:incoming.amountKop});
         if (!order || order.reference !== incoming.reference || order.amountKop !== incoming.amountKop)
@@ -145,10 +163,14 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
       } else {
         const id = query.get('id');
         if (!handle.test(id || '')) return fail(404,'not_found');
-        order = await rpc('probe',{p_hash:digest(id),p_reference:null,p_amount:null});
+        for(const name of [providerName,providerName==='hutko'?'wayforpay':'hutko']) {
+          order = await rpc('probe',{p_hash:digest(id,name),p_reference:null,p_amount:null});
+          if(order){providerName=name; break;}
+        }
         if (!order) return fail(404,'not_found');
       }
 
+      const provider = adapter(providerName).gateway(config,request);
       let status = order.status;
       if (webhook || order.check) {
         const checked = await provider.check(order);

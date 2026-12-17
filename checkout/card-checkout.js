@@ -7,6 +7,7 @@
   function hosted(value) {
     try {
       const url=new URL(value);
+      if (/^https:\/\/pay\.hutko\.org\/checkout\?token=[a-fA-F0-9]{40}$/.test(value))return url.href;
       return url.protocol==='https:' && url.hostname===supported && (url.pathname==='/pay/invoice' || /^\/invoice\/[a-zA-Z0-9_-]+\/?$/.test(url.pathname)) &&
         !url.username && !url.password && !url.port?url.href:'';
     }catch{return '';}
@@ -24,8 +25,8 @@
     const data=await request({action:'availability'});
     return data?.available===true && data.mode==='sandbox';
   }
-  async function start(requestId,items) {
-    const data=await request({action:'start'},{requestId,items});
+  async function start(requestId,items,carrier) {
+    const data=await request({action:'start'},{requestId,items,carrier});
     const url=hosted(data?.url);
     if(!url || !tokenPattern.test(data?.id||'') || data.mode!=='sandbox' || data.status!=='pending')throw Error('payment link unavailable');
     return {url,id:data.id};

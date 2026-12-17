@@ -2500,7 +2500,7 @@
         </div>
 
         <form onsubmit="submitCheckout(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- Delivery estimates and card-only checkout -->
+          <!-- Delivery and sandbox checkout -->
           <div class="lg:col-span-7 space-y-5">
 
             <!-- STEP 1: DELIVERY -->
@@ -2607,7 +2607,7 @@
                 </label>
                 <label class="choice-card rounded-2xl p-4 cursor-pointer ${c.payment==='cod'?'choice-card-active':''}">
                   <input type="radio" name="payment" value="cod" onchange="chooseCheckoutPayment('cod')" ${c.payment==='cod'?'checked':''}>
-                  <span class="text-sm font-bold">Післяплата</span>
+                  <span class="text-sm font-bold">${c.carrier==='pickup'?'Оплата при самовивозі':'Післяплата'}</span>
                 </label>
               </div>
               <p id="card-checkout-note" class="text-sm text-[#52525B]" role="status"></p>
@@ -2687,10 +2687,9 @@
     }
     function supportedCheckoutItems() {
       const c=ui.checkout;
-      if (!store.cart.length || ui.promoApplied || !deliverySettings[c.carrier] ||
-          (c.payment==='card'?c.carrier!=='pickup':!['novaposhta','ukrposhta'].includes(c.carrier))) return null;
-      if (!store.cart.every(it=>it.type==='prod' && it.prodId==='nuts-mix' && it.vIdx===0 &&
-          Number.isInteger(it.qty) && it.qty>=1 && it.qty<=5)) return null;
+      if (!store.cart.length || store.cart.length>20 || ui.promoApplied || !deliverySettings[c.carrier]) return null;
+      if (!store.cart.every(it=>it.type==='prod' && getP(it.prodId)?.variants[it.vIdx] &&
+          Number.isInteger(it.qty) && it.qty>=1 && it.qty<=99)) return null;
       return store.cart.map(it=>({productId:it.prodId,variantIndex:it.vIdx,quantity:it.qty}));
     }
     function renderPaymentControls(message) {
@@ -2700,13 +2699,13 @@
       const available=cod?codAvailable:paymentAvailable;
       const eligible=Boolean(supportedCheckoutItems());
       const note=document.getElementById('card-checkout-note');
-      button.textContent=cod?'Оформити з післяплатою':'Оплатити карткою';
+      const pickup=ui.checkout.carrier==='pickup';
+      button.textContent=cod?(pickup?'Замовити з самовивозом':'Оформити з післяплатою'):'Оплатити тестовою карткою';
       button.disabled=available!==true || !eligible || paymentBusy;
       for(const radio of document.querySelectorAll('input[name=payment]'))radio.disabled=paymentBusy;
       note.textContent=message || (available===null?'Перевіряємо доступність оплати…':
-        available!==true?(cod?'Післяплата поки недоступна.':'Онлайн-оплата ще недоступна.'):
-        !eligible?(cod?'Для тестової післяплати оберіть доставку Новою Поштою або Укрпоштою й горіхи в меді, 350 мл, без промокоду.':
-          'Тестова оплата доступна для горіхів у меді, 350 мл, із самовивозом і без промокоду.'):
+        available!==true?(cod?'Тестове замовлення без передоплати поки недоступне.':'Онлайн-оплата ще недоступна.'):
+        !eligible?'Для тестового замовлення оберіть товари з каталогу без промокоду та індивідуального набору.':
         cod?'Тестове замовлення. Оплата й відправлення не виконуються.':
           'Тестова оплата. Не використовуйте реальну картку. Замовлення не відправляється.');
     }
@@ -2731,7 +2730,7 @@
       const signature=JSON.stringify([payment,carrier,items]);
       if(pendingCheckout?.signature!==signature)pendingCheckout={signature,id:crypto.randomUUID()};
       paymentBusy=true;
-      renderPaymentControls(cod?'Зберігаємо тестове замовлення…':'Відкриваємо сторінку оплати…');
+      renderPaymentControls(cod?'Зберігаємо тестове замовлення…':'Готуємо тестовий рахунок…');
       try {
         if(cod){
           const id=await window.MedarCardCheckout.startCod(pendingCheckout.id,items,carrier);
@@ -2739,7 +2738,7 @@
           if(parseRoute().path==='/checkout')location.hash='#/order-success?cod='+encodeURIComponent(id);
           return;
         }
-        const {url,id}=await window.MedarCardCheckout.start(pendingCheckout.id,items);
+        const {url,id}=await window.MedarCardCheckout.start(pendingCheckout.id,items,carrier);
         lastInvoice={url,id};
         try{sessionStorage.setItem('medar-sandbox-invoice',JSON.stringify(lastInvoice));}catch{}
         paymentBusy=false;
@@ -2777,7 +2776,7 @@
       if(!token){result.textContent='Немає даних для перевірки оплати.';reload.hidden=true;return;}
       reload.disabled=true;
       result.textContent=cod?'Перевіряємо тестове замовлення…':'Перевіряємо статус тестової оплати…';
-      const phrases={unpaid:'Тестове замовлення з післяплатою збережено. Не оплачено й не відправлено.',pending:'Провайдер ще не підтвердив тестову оплату.',paid:'Провайдер підтвердив тестову оплату. Замовлення не відправляється.',
+      const phrases={unpaid:'Тестове замовлення збережено. Не оплачено й не відправлено.',pending:'Провайдер ще не підтвердив тестову оплату.',paid:'Провайдер підтвердив тестову оплату. Замовлення не відправляється.',
         failed:'Тестова оплата не пройшла.',expired:'Термін дії тестового рахунку минув.',reversed:'Тестову оплату скасовано.'};
       try {
         const status=await (cod?window.MedarCardCheckout.codStatus(token):window.MedarCardCheckout.status(token));

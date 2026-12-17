@@ -50,10 +50,10 @@ function gateway(config, request) {
   async function create(order, serviceUrl, time) {
     const {reference,amountKop,lines} = order;
     if (!referencePattern.test(reference) || !Number.isInteger(amountKop) ||
-        amountKop < 1 || amountKop > 1000000 || !Array.isArray(lines) || lines.length !== 1 ||
+        amountKop < 1 || amountKop > 1000000 || !Array.isArray(lines) || lines.length < 1 || lines.length > 21 ||
         lines.some(line =>
           typeof line.name !== 'string' || !line.name.trim() || /[;\u0000-\u001f\u007f]/.test(line.name) ||
-          !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 5 ||
+          !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 99 ||
           !Number.isInteger(line.priceKop) || line.priceKop < 1 || line.priceKop > amountKop) ||
         lines.reduce((sum,line) => sum + line.priceKop*line.quantity,0) !== amountKop) {
       throw new Error('unpriced invoice');
