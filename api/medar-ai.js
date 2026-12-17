@@ -2,7 +2,7 @@
 const {ownerFor}=require('../server/medar-access');
 const {exact,readStageJson}=require('../server/medar-prom-staging');
 const origin='https://medarstore.vercel.app';
-const models={openai:{description:'gpt-5.6-luna',image:'gpt-image-2.6-flare'},gemini:{description:'gemini-3.5-flash-lite',image:'gemini-3.1-flash-image'}};
+const models={openai:{description:'gpt-5.6-luna',image:'gpt-image-2.6-flare'},gemini:{description:'gemini-3-flash-preview',image:'gemini-3.1-flash-image'}};
 const limits={sub:42,desc:1500,composition:400,origin:40};
 const draft=v=>Object.fromEntries(Object.entries(limits).map(([k,n])=>{
  const s=v?.[k];
@@ -101,7 +101,8 @@ function handlerFactory(env=process.env,request=fetch,now=Date.now){
     required:Object.keys(limits),additionalProperties:false};
    const body=gemini?{contents:[{parts:[{text:prompt}]}],generationConfig:isImage?
     {responseModalities:['TEXT','IMAGE'],imageConfig:{aspectRatio:'1:1',imageSize:'1K'}}:
-    {responseMimeType:'application/json',responseJsonSchema:schema,maxOutputTokens:2048}}:
+    {responseMimeType:'application/json',responseJsonSchema:schema,maxOutputTokens:2048,
+     ...(model===models.gemini.description?{thinkingConfig:{thinkingLevel:'MINIMAL'}}:{})}}:
     isImage?{model,prompt,n:1,size:'1024x1024',quality:'low',output_format:'jpeg',output_compression:75}:
     {model,input:prompt,store:false,reasoning:{effort:'none'},max_output_tokens:1024,
       text:{format:{type:'json_schema',name:'product_draft',strict:true,schema}}};

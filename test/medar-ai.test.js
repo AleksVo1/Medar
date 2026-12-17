@@ -64,7 +64,8 @@ test('documented provider model IDs and request shapes',async()=>{
  assert.equal(text.model,'gpt-5.6-luna');assert.equal(text.store,false);
  assert.equal(text.text.format.type,'json_schema');assert.equal(text.reasoning.effort,'none');
  await f.send('POST',{...body,provider:'gemini'});
- assert.ok(f.calls[1].url.endsWith('/gemini-3.5-flash-lite:generateContent'));
+ assert.ok(f.calls[1].url.endsWith('/gemini-3-flash-preview:generateContent'));
+ assert.deepEqual(JSON.parse(f.calls[1].opts.body).generationConfig.thinkingConfig,{thinkingLevel:'MINIMAL'});
  await f.send('POST',{...body,type:'image',provider:'openai'});
  const photo=JSON.parse(f.calls[2].opts.body);
  assert.equal(photo.model,'gpt-image-2.6-flare');
@@ -110,4 +111,13 @@ test('an explicit Vercel model override still takes precedence',async()=>{
  const response=await f.send('POST',{...body,provider:'openai'});
  assert.equal(response.statusCode,200);
  assert.equal(JSON.parse(f.calls[0].opts.body).model,'gpt-5.6-terra');
+});
+
+test('Gemini model override affects descriptions only',async()=>{
+ const f=setup({...env,MEDAR_GEMINI_TEXT_MODEL:'gemini-3.5-flash-lite'});
+ assert.equal((await f.send('POST',{...body,provider:'gemini'})).statusCode,200);
+ assert.ok(f.calls[0].url.endsWith('/gemini-3.5-flash-lite:generateContent'));
+ assert.equal(JSON.parse(f.calls[0].opts.body).generationConfig.thinkingConfig,undefined);
+ await f.send('POST',{...body,provider:'gemini',type:'image'});
+ assert.ok(f.calls[1].url.endsWith('/gemini-3.1-flash-image:generateContent'));
 });
