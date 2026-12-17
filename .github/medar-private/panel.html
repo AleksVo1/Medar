@@ -239,13 +239,13 @@
   <div class="mb-line mb-top">
     <div>
       <h2 id="mb-heading">Блог</h2>
-      <p class="mb-help">Чернетки зберігаються тільки в цьому браузері. На сайті їх не видно.</p>
+      <p class="mb-help" id="mb-storage-note">Чернетки зберігаються тільки в цьому браузері. На сайті їх не видно.</p>
     </div>
     <button id="mb-new" type="button">+ Додати статтю</button>
   </div>
   <div class="mb-grid">
     <aside class="admin-card mb-card mb-drafts">
-      <div class="mb-line"><h3>Чернетки</h3><span class="mb-pill" id="mb-count">0</span></div>
+      <div class="mb-line"><h3 id="mb-list-heading">Чернетки</h3><span class="mb-pill" id="mb-count">0</span></div>
       <p class="mb-help" id="mb-empty">Немає збережених статей</p>
       <ul id="mb-list" aria-label="Збережені чернетки"></ul>
     </aside>
@@ -267,7 +267,7 @@
         </div>
         <div class="mb-field">
           <label for="mb-image">Посилання на зображення</label>
-          <input id="mb-image" name="image" type="url" inputmode="url" placeholder="https://" maxlength="2048" spellcheck="false" autocapitalize="off">
+          <input id="mb-image" name="image" type="text" inputmode="url" placeholder="https://" maxlength="2048" spellcheck="false" autocapitalize="off">
         </div>
       </div>
       <div class="mb-field">
@@ -280,6 +280,7 @@
       </div>
       <div class="mb-actions">
         <button type="submit" class="btn-amber mb-primary" id="mb-save">Зберегти чернетку</button>
+        <button type="button" id="mb-publish" hidden>Опублікувати</button>
         <button type="button" id="mb-preview">Переглянути статтю</button>
         <button type="button" id="mb-export">Завантажити JSON</button>
       </div>

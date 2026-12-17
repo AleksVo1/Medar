@@ -57,3 +57,4 @@
 #medar-blog #mb-cover img{aspect-ratio:2.05;object-fit:contain}
 #medar-blog #mb-category{appearance:none;padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,#52525b 50%),linear-gradient(135deg,#52525b 50%,transparent 50%);background-repeat:no-repeat;background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px}
 @media (forced-colors:active){#medar-blog #mb-category{appearance:auto;background-image:none}}
+#medar-blog #mb-publish[hidden] {display:none}

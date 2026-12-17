@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const root = document.getElementById('medar-blog');
-  if (!root || root.dataset.initialized) return;
+  if (!root || root.dataset.initialized || (typeof adminUi!=='undefined' && adminUi.role!=='owner')) return;
   root.dataset.initialized = 'true';
 
   const get = id => root.querySelector('#mb-' + id);
@@ -15,6 +15,23 @@
   let clean = '';
   let dirty = false;
   let conflict = false;
+  let serverMode = null;
+  let busy = false;
+  const apiRoot='/api/medar-blog?mode=admin';
+  const localTag = entry => ({...entry,local:true});
+  async function api(path='',method='GET',data) {
+    const reply=await fetch(apiRoot+path,{method,credentials:'same-origin',redirect:'error',cache:'no-store',
+      signal:AbortSignal.timeout(8500),
+      ...(data?{headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});
+    if(!reply.ok){const e=new Error('request');e.status=reply.status;throw e;}
+    return reply.json();
+  }
+  function setBusy(value) {
+    busy=value;
+    for(const id of ['save','publish','new','preview','export']) get(id).disabled=value;
+    for(const name of fields) field(name).disabled=value;
+  }
+
 
   function message(value, error = false) {
     get('message').textContent = value;
@@ -22,6 +39,7 @@
   }
 
   function validImage(value) {
+    if (/^\/(?:assets|blog\/assets)\/[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g|gif)$/i.test(value)) return true;
     if (!/^https:\/\//i.test(value) || /[\s\\]/.test(value)) return false;
     try {
       const url = new URL(value);
@@ -52,11 +70,11 @@
 
   function changed() {
     dirty = clean !== JSON.stringify(collect());
-    get('state').textContent = dirty ? 'Є зміни' : 'Чернетка';
+    get('state').textContent = dirty ? 'Є зміни' : active?.publishedAt ? 'Опубліковано' : 'Чернетка';
+    get('publish').hidden = !serverMode || !active?.version || dirty || conflict;
   }
 
   function load(item) {
-    if (dirty && !window.confirm('Відкинути незбережені зміни?')) return;
     active = item;
     conflict = false;
     for (const name of fields) {
@@ -67,7 +85,6 @@
     changed();
     get('edit-heading').textContent = active ? 'Редагування статті' : 'Нова стаття';
     message('');
-    refresh();
     field('title').focus();
   }
 
@@ -81,32 +98,48 @@
       button.type = 'button';
       button.setAttribute('aria-current', String(active?.id === entry.id));
       const title = document.createElement('span');
-      title.textContent = entry.title;
+      title.textContent = entry.title + (entry.local && serverMode ? ' (у браузері)' : '');
       const time = document.createElement('time');
       time.dateTime = entry.updatedAt;
       time.textContent = new Date(entry.updatedAt).toLocaleString('uk-UA', {dateStyle:'short', timeStyle:'short'});
       button.append(title, time);
-      button.addEventListener('click', () => load(entry));
+      button.addEventListener('click', async () => {
+        if (busy || (dirty && !window.confirm('Відкинути незбережені зміни?'))) return;
+        if (entry.local) {load(entry);return;}
+        setBusy(true);
+        try {const result=await api('&id='+encodeURIComponent(entry.id));setBusy(false);load(result.article);}
+        catch {setBusy(false);message('Не вдалося відкрити статтю.',true);}
+      });
       row.append(button);
       return row;
     });
     get('list').replaceChildren(...items);
   }
 
-  function refresh() {
+  async function refresh() {
+    const storageNote=get('storage-note');
+    let local=[];
+    try {local=read().map(localTag);} catch { /* A failed local store does not hide shared drafts. */ }
     try {
-      const entries = read();
-      render(entries);
-      if (active && JSON.stringify(entries.find(entry => entry.id === active.id)) !== JSON.stringify(active)) {
-        conflict = true;
-        message('Ця чернетка змінилася в іншій вкладці. Скопіюйте свій текст і відкрийте її заново.', true);
+      const data=await api();
+      if(!Array.isArray(data.articles)) throw Error('list');
+      serverMode=true;
+      storageNote.textContent='Чернетки зберігаються в базі. На сайті видно лише опубліковану версію.';
+      get('list-heading').textContent='Статті';
+      render([...data.articles,...local]);
+      if(active?.version && data.articles.find(x=>x.id===active.id)?.version!==active.version) {
+        conflict=true;changed();
+        message('Стаття змінилася в іншій вкладці. Відкрийте її заново.',true);
       }
-    } catch {
-      get('list').replaceChildren();
-      get('count').textContent = '—';
-      get('empty').hidden = false;
-      get('empty').textContent = 'Не вдалося прочитати чернетки. Можна переглядати текст без збереження.';
+    } catch (error) {
+      get('list-heading').textContent='Чернетки';
+      if(!active?.version && serverMode!==true && error.status===503) serverMode=false;
+      else if (serverMode!==true) serverMode=null;
+      // Local drafts remain visible but are never silently sent to the server.
+      render(local);
+      if(serverMode!==false) message('Не вдалося підключитися до редактора статей. Текст залишився в редакторі.',true);
     }
+    changed();
   }
 
   function invalid(name, error) {
@@ -136,13 +169,33 @@
     changed();
   });
 
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (busy || conflict) return;
     const item = validate(false);
     if (!item) return;
+    if (serverMode===null) return message('Перевірте підключення до редактора статей і повторіть.',true);
+    if (serverMode===true) {
+      setBusy(true);
+      try {
+        const existing=active?.version;
+        const result=await api(existing?'&id='+encodeURIComponent(active.id):'',existing?'PATCH':'POST',
+          existing?{...item,action:'save',version:active.version}:item);
+        active=result.article;
+        clean=JSON.stringify(collect());
+        changed();
+        get('edit-heading').textContent='Редагування статті';
+        await refresh();
+        if(!conflict) message('Чернетку збережено. Опублікована версія не змінилася.');
+      }catch(error) {
+        if(error.status===409){conflict=true;changed();}
+        message(conflict?'Стаття змінилася в іншій вкладці. Відкрийте її заново.':'Не вдалося зберегти чернетку. Текст залишився в редакторі.',true);
+      } finally{setBusy(false);}
+      return;
+    }
     try {
       const previous = read();
-      if (conflict || (active && JSON.stringify(previous.find(entry => entry.id === active.id)) !== JSON.stringify(active))) {
+      if (conflict || (active && JSON.stringify(previous.find(entry => entry.id === active.id)) !== JSON.stringify(Object.fromEntries(Object.entries(active).filter(([key])=>key!=='local'))))) {
         refresh();
         return;
       }
@@ -155,18 +208,36 @@
       if (!isDraft(next)) throw new Error('bad data');
       const entries = [next, ...previous.filter(entry => entry.id !== next.id)];
       window.localStorage.setItem(key, JSON.stringify(entries));
-      active = next;
+      active = localTag(next);
       clean = JSON.stringify(collect());
       changed();
       get('edit-heading').textContent = 'Редагування статті';
-      render(entries);
+      render(entries.map(localTag));
       message('Чернетку збережено в цьому браузері.');
     } catch {
       message('Не вдалося зберегти чернетку. Скопіюйте текст, перш ніж закрити сторінку.', true);
     }
   });
 
-  get('new').addEventListener('click', () => load(null));
+  get('new').addEventListener('click', () => {
+    if (!busy && (!dirty || window.confirm('Відкинути незбережені зміни?'))) load(null);
+  });
+  get('publish').addEventListener('click', async () => {
+    if (busy || !serverMode || !active?.version || dirty || conflict || !validate(true)) return;
+    if (!window.confirm('Опублікувати збережену версію статті на сайті?')) return;
+    setBusy(true);
+    try {
+      const result=await api('&id='+encodeURIComponent(active.id),'PATCH',{action:'publish',version:active.version});
+      active=result.article;
+      clean=JSON.stringify(collect());
+      changed();
+      await refresh();
+      if(!conflict) message('Статтю опубліковано.');
+    }catch(error) {
+      if(error.status===409){conflict=true;changed();}
+      message(conflict?'Стаття змінилася в іншій вкладці. Відкрийте її заново.':'Не вдалося опублікувати статтю.',true);
+    }finally{setBusy(false);}
+  });
   get('preview').addEventListener('click', () => {
     const item = validate(true);
     if (!item) return;
@@ -191,9 +262,8 @@
       return;
     }
     try {
-      const saved = read().find(entry => entry.id === active.id);
-      if (JSON.stringify(saved) !== JSON.stringify(active)) {
-        refresh();
+      if (!active.version && !read().some(entry => entry.id === active.id && entry.updatedAt === active.updatedAt)) {
+        void refresh();
         return;
       }
       const exported = {version:1, status:'draft', ...item};

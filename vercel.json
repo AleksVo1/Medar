@@ -2,6 +2,9 @@
   "functions": {
     "api/medar-admin.js": {
       "includeFiles": ".github/medar-private/*.html"
+    },
+    "api/medar-blog.js": {
+      "includeFiles": "blog/**/index.html"
     }
   },
   "rewrites": [
@@ -12,6 +15,34 @@
     {
       "source": "/admin.html",
       "destination": "/api/medar-admin"
+    },
+    {
+      "source": "/blog",
+      "destination": "/api/medar-blog?view=list"
+    },
+    {
+      "source": "/blog/",
+      "destination": "/api/medar-blog?view=list"
+    },
+    {
+      "source": "/blog/index.html",
+      "destination": "/api/medar-blog?view=list"
+    },
+    {
+      "source": "/blog/articles/:slug",
+      "destination": "/api/medar-blog?view=article&slug=:slug"
+    },
+    {
+      "source": "/blog/articles/:slug/",
+      "destination": "/api/medar-blog?view=article&slug=:slug"
+    },
+    {
+      "source": "/blog/articles/:slug/index.html",
+      "destination": "/api/medar-blog?view=article&slug=:slug"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/medar-blog?view=sitemap"
     }
   ],
   "framework": null,
