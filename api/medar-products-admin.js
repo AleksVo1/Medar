@@ -10,13 +10,20 @@ const plain=(val,max)=>typeof val==='string' && [...val].length<=max &&
  !/&(?:#[0-9]{1,8}|#x[0-9a-f]{1,8}|[a-z][a-z0-9]{1,30});/i.test(val) &&
  !/[<>\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(val);
 const adminsFor=(env,uid) => !(env.MEDAR_SELLER_IDS||'').split(',').some(x=>x.trim()===uid);
-const adminProduct=p=>{
+const inventoryKeys=['stockQuantityMilli','costMinor'];
+const baseKeys=['id','revision','name','description','priceMinor','categoryId','imageUrls','published'];
+const nullableInteger=(n,max)=>n===null||(Number.isInteger(n)&&n>=0&&n<=max);
+const validInventory=p=>nullableInteger(p.stockQuantityMilli,1000000000)&&nullableInteger(p.costMinor,100000000);
+const adminProduct=(p,inventory=false)=>{
   if (typeof p?.published!=='boolean' || !isRevision(p.revision)) throw new Error('management row');
-  return {...product(p),published:p.published,revision:p.revision};
+  if(inventory&&!validInventory(p))throw new Error('inventory row');
+  return {...product(p),published:p.published,revision:p.revision,...(inventory?
+    {stockQuantityMilli:p.stockQuantityMilli,costMinor:p.costMinor}:{})};
 };
 const valid=(method,b)=>{
-  if (!exact(b,method==='PATCH' ?
-    ['id','revision','name','description','priceMinor','categoryId','imageUrls','published'] : ['id','revision']) ||
+  const includesInventory=method==='PATCH'&&inventoryKeys.some(k=>Object.hasOwn(b||{},k));
+  if (!exact(b,method==='PATCH' ? (includesInventory?[...baseKeys,...inventoryKeys]:baseKeys) : ['id','revision']) ||
+      (includesInventory&&!validInventory(b)) ||
       !match(productId,b.id) || !isRevision(b.revision)) return false;
   return method==='DELETE' || (
     plain(b.name,200) && b.name.trim().length>0 && !/[\n\t]/.test(b.name) && plain(b.description,12000) &&
@@ -51,23 +58,33 @@ function handlerFactory(env=process.env,request=fetch) {
       if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) || !secret?.startsWith('sb_secret_'))
         return fail(503,'unavailable');
 
-      let rpc='medar_products_admin_list_v1',args={},data;
+      let rpc='medar_products_admin_list_v2',args={},data,inventory=req.method==='GET';
       if (req.method!=='GET') {
         if (Number(req.headers['content-length'])>150000) return fail(413,'size');
         try { data=await readStageJson(req); }
         catch(e) {return e.statusCode===413 ? fail(413,'size') : fail(400,'invalid');}
         if (!valid(req.method,data)) return fail(400,'invalid');
-        rpc=req.method==='PATCH'?'medar_product_admin_save_v1':'medar_product_admin_archive_v1';
+        inventory=req.method==='PATCH'&&Object.hasOwn(data,'stockQuantityMilli');
+        rpc=req.method==='PATCH'?(inventory?'medar_product_admin_save_v2':'medar_product_admin_save_v1'):'medar_product_admin_archive_v1';
         args={p_id:data.id,p_revision:data.revision};
         if (req.method==='PATCH') args={...args,
           p_name:data.name.trim(),p_description:data.description,p_price:data.priceMinor,
-          p_category:data.categoryId,p_images:data.imageUrls,p_published:data.published};
+          p_category:data.categoryId,p_images:data.imageUrls,p_published:data.published,
+          ...(inventory?{p_stock_milli:data.stockQuantityMilli,p_cost_minor:data.costMinor}:{})};
       }
-      const response=await request(url+'/rest/v1/rpc/'+rpc,{
+      const invoke=name=>request(url+'/rest/v1/rpc/'+name,{
         method:'POST',
         headers:{apikey:secret,Accept:'application/json','Content-Type':'application/json'},
         body:JSON.stringify(args),redirect:'error',signal:AbortSignal.timeout(9000)
       });
+      let response=await invoke(rpc);
+      if (req.method==='GET'&&response.status===404) {
+        const err=await response.clone().json().catch(()=>null);
+        if(err?.code==='PGRST202'){
+          inventory=false;
+          response=await invoke('medar_products_admin_list_v1');
+        }
+      }
       if (!response.ok) {
         const err=await response.json().catch(()=>null);
         if (response.status===400 && err?.code==='PT400') return fail(400,'invalid');
@@ -77,9 +94,9 @@ function handlerFactory(env=process.env,request=fetch) {
         return fail(503,'unavailable');
       }
       const result=await response.json();
-      if (req.method==='GET') return send(200,projectList(result,adminProduct));
+      if (req.method==='GET') return send(200,projectList(result,row=>adminProduct(row,inventory)));
       if (result?.id!==data.id || result.revision!==data.revision+1) return fail(503,'unavailable');
-      if (req.method==='PATCH') return send(200,{product:adminProduct(result)});
+      if (req.method==='PATCH') return send(200,{product:adminProduct(result,inventory)});
       if (result.archived!==true) return fail(503,'unavailable');
       return send(200,{id:result.id,revision:result.revision,archived:true});
     } catch {

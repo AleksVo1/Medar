@@ -33,6 +33,10 @@ module.exports = function connectInventoryCatalog(panel) {
   <script src="/admin-preview/integrated.js" defer></script>`);
   replace('    /* Scroll inside the dialog, not the page. */', `    #edit-product-modal[data-shared-product] [data-local-edit],
     #edit-product-modal:not([data-shared-product]) [data-shared-edit] { display:none !important; }
+    #edit-product-modal [data-catalog-inventory][hidden] { display:none !important; }
+    @media (max-width: 400px) {
+      #edit-product-modal [data-catalog-inventory] { grid-template-columns:minmax(0,1fr); }
+    }
     #edit-product-modal[data-shared-product] #ep-gwarn { display:none !important; }
     #edit-product-modal input, #edit-product-modal textarea { min-width:0; }
     /* Scroll inside the dialog, not the page. */`);
@@ -58,6 +62,18 @@ module.exports = function connectInventoryCatalog(panel) {
           <label for="ep-price" class="block font-semibold text-[#52525B]">Ціна (₴)</label>
           <input id="ep-price" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01"
             class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5 tabular" />
+        </div>
+        <div data-shared-edit data-catalog-inventory class="grid grid-cols-2 gap-2">
+          <div class="min-w-0 space-y-1">
+            <label for="ep-published-stock" class="block font-semibold text-[#52525B]">Кількість у наявності<span id="ep-published-stock-unit"></span></label>
+            <input id="ep-published-stock" type="number" inputmode="decimal" min="0" max="1000000" step="0.001"
+              class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5 tabular" />
+          </div>
+          <div class="min-w-0 space-y-1">
+            <label for="ep-published-cost" class="block font-semibold text-[#52525B]">Закупівельна ціна (₴)</label>
+            <input id="ep-published-cost" type="number" inputmode="decimal" min="0" max="1000000" step="0.01"
+              class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5 tabular" />
+          </div>
         </div>
         <!-- Description & Composition -->`);
   replace('        <!-- Variants (Volumes, Prices, Cost, Stock) -->\n        <div class="space-y-2">', '        <!-- Variants (Volumes, Prices, Cost, Stock) -->\n        <div data-local-edit class="space-y-2">');

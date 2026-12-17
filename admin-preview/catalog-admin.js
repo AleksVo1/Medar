@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-// Shared catalog records never enter browser stock, POS, or local persistence.
+// Shared inventory is persisted by the server, never copied to browser stock or POS.
 const $=id=>document.getElementById(id);
 const modal=$('edit-product-modal'), status=$('admin-catalog-status');
 if(!modal||!status||!['owner','seller'].includes(serverRole))return;
@@ -8,6 +8,9 @@ const message=$('admin-catalog-message'),retry=$('admin-catalog-retry');
 const form=modal.querySelector('form'),saveButton=form.querySelector('button[type=submit]');
 const deleteButton=form.querySelector('button[onclick^="deleteProduct"]'), editStatus=$('ep-product-status');
 const categoriesMenu=$('ep-cat-menu'),photos=$('ep-published-photos'),editPrice=$('ep-price');
+const stock=$('ep-published-stock'),cost=$('ep-published-cost'),inventoryBlock=stock.closest('[data-catalog-inventory]');
+const supportsInventory=p=>Object.hasOwn(p,'stockQuantityMilli')&&Object.hasOwn(p,'costMinor');
+const nullableInteger=(n,max)=>n===null||(Number.isSafeInteger(n)&&n>=0&&n<=max);
 const units=new Map([['piece','шт.'],['kilogram','кг'],['100g','100 г']]);
 const catId=/^\d{1,24}$/;
 const productId=/^(?:nuts-mix|prom-\d{1,24})$/;
@@ -17,6 +20,7 @@ const allowedImage=url=>matches(cdn,url)&&!url.includes('..');
 const allowedPrice=price=>Number.isSafeInteger(price)&&price>=0&&price<=100000000;
 const allowedRevision=value=>Number.isSafeInteger(value)&&value>=1;
 const priceFormat=new Intl.NumberFormat('uk-UA',{maximumFractionDigits:2});
+const qtyFormat=new Intl.NumberFormat('uk-UA',{maximumFractionDigits:3});
 const fallbackPhoto='/assets/logo_medar.webp';
 const staleRows=new Map();
 const manage=()=>serverRole==='owner'&&adminUi.role==='owner';
@@ -28,10 +32,12 @@ function readItem(row,categories,owner){
     typeof row.description!=='string'||!categories.has(row.categoryId)||!units.has(row.salesUnit)||
     !allowedPrice(row.priceMinor)||!Array.isArray(row.imageUrls)||row.imageUrls.length>50||
     !row.imageUrls.every(allowedImage)||
-    (owner&&(typeof row.published!=='boolean'||!allowedRevision(row.revision))))fail();
+    (owner&&(typeof row.published!=='boolean'||!allowedRevision(row.revision)||
+     (supportsInventory(row)&&(!nullableInteger(row.stockQuantityMilli,1000000000)||!nullableInteger(row.costMinor,100000000))))))fail();
  return {id:row.id,sku:row.sku,name:row.name,description:row.description,priceMinor:row.priceMinor,
   categoryId:row.categoryId,imageUrls:row.imageUrls.slice(),salesUnit:row.salesUnit,
   published:owner?row.published:true,revision:owner?row.revision:null,
+  ...(owner&&supportsInventory(row)?{stockQuantityMilli:row.stockQuantityMilli,costMinor:row.costMinor}:{}),
   search:(row.name+' '+row.sku).toLowerCase()
  };
 }
@@ -139,8 +145,9 @@ function appendRows(container,query,filter,owner){
   function cell(text='',css='text-[#71717A]'){
    const td=row.insertCell();td.className='py-3 px-3 '+css;td.textContent=text;return td;
   }
-  cell(priceFormat.format(p.priceMinor/100)+' ₴','font-bold tabular');cell('—');
-  if(owner)cell('—');
+  cell(priceFormat.format(p.priceMinor/100)+' ₴','font-bold tabular');
+  cell(owner&&p.stockQuantityMilli!=null?qtyFormat.format(p.stockQuantityMilli/1000)+' '+units.get(p.salesUnit):'—','tabular');
+  if(owner)cell(p.costMinor==null||!p.priceMinor?'—':Math.round((p.priceMinor-p.costMinor)/p.priceMinor*100)+'%');
   const channel=cell(canEdit?'':p.published?'Сайт':'—'),actions=cell(canEdit?'':'—','text-right text-[#71717A]');
   if(canEdit){
    const sw=action('flex items-center gap-1.5 cursor-pointer text-[11px]','', 'Показувати на сайті',()=>void update(p,changes(p,{published:!p.published}),'PATCH','site'));
@@ -193,6 +200,13 @@ function open(id){
  $('ep-img-preview').src=p.imageUrls[0]||fallbackPhoto;
  photos.value=p.imageUrls.join('\n');
  editPrice.value=(p.priceMinor/100).toFixed(2);editPrice.required=true;
+ inventoryBlock.hidden=!supportsInventory(p);
+ stock.disabled=cost.disabled=inventoryBlock.hidden;
+ stock.step=p.salesUnit==='piece'?'1':'0.001';
+ stock.inputMode=p.salesUnit==='piece'?'numeric':'decimal';
+ $('ep-published-stock-unit').textContent=' ('+units.get(p.salesUnit)+')';
+ stock.value=p.stockQuantityMilli==null?'':String(p.stockQuantityMilli/1000);
+ cost.value=p.costMinor==null?'':(p.costMinor/100).toFixed(2);
  showCategoryOptions(p);editMessage();saveButton.disabled=false;deleteButton.disabled=false;
  modal.classList.remove('hidden');modal.firstElementChild.scrollTop=0;
  $('ep-name').focus({preventScroll:true});
@@ -204,15 +218,24 @@ function close(){
  const p=editing.item;
  editing=null;delete modal.dataset.sharedProduct;
  $('ep-sku').readOnly=false;editPrice.required=false;saveButton.disabled=false;deleteButton.disabled=false;
+ stock.disabled=cost.disabled=true;inventoryBlock.hidden=true;stock.value='';cost.value='';
  closeEditCatMenu();categoriesMenu.replaceChildren();populateAdminCatMenus();editMessage();
  focusRow(p);
 }
 function changes(p,fields={}){
  return {id:p.id,revision:p.revision,name:p.name,description:p.description,
-  priceMinor:p.priceMinor,categoryId:p.categoryId,imageUrls:p.imageUrls,published:p.published,...fields};
+  priceMinor:p.priceMinor,categoryId:p.categoryId,imageUrls:p.imageUrls,published:p.published,
+  ...(supportsInventory(p)?{stockQuantityMilli:p.stockQuantityMilli,costMinor:p.costMinor}:{}),...fields};
 }
-const identical=(a,b)=>['name','description','priceMinor','categoryId','published'].every(key=>a[key]===b[key])&&
+const identical=(a,b)=>['name','description','priceMinor','categoryId','published','stockQuantityMilli','costMinor'].every(key=>a[key]===b[key])&&
  a.imageUrls.length===b.imageUrls.length&&a.imageUrls.every((image,i)=>image===b.imageUrls[i]);
+function scaledOrNull(field,digits){
+ if(!field.validity.valid){field.reportValidity();return undefined;}
+ if(field.value==='')return null;
+ const m=/^(\d{1,7})(?:\.(\d{1,3}))?$/.exec(field.value);
+ if(!m||(m[2]?.length||0)>digits)return undefined;
+ return Number(m[1])*10**digits+Number((m[2]||'').padEnd(digits,'0'));
+}
 function save(){
  if(!editing)return false;
  const {item:p,stale}=editing;
@@ -232,7 +255,15 @@ function save(){
  if(imageUrls.length>50||!imageUrls.every(allowedImage)){
   editMessage('Додайте не більше 50 зображень з images.prom.ua, по одному посиланню на рядок.');return true;
  }
- const next=changes(p,{name,description,priceMinor,categoryId,imageUrls,published:$('ep-site').checked});
+ const inventory={};
+ if(supportsInventory(p)){
+  inventory.stockQuantityMilli=scaledOrNull(stock,3);inventory.costMinor=scaledOrNull(cost,2);
+  if(inventory.stockQuantityMilli===undefined||inventory.costMinor===undefined){
+   const field=inventory.stockQuantityMilli===undefined?stock:cost;
+   field.focus();return true;
+  }
+ }
+ const next=changes(p,{name,description,priceMinor,categoryId,imageUrls,published:$('ep-site').checked,...inventory});
  if(identical(next,p)){closeEditProductModal();return true;}
  void update(p,next,'PATCH','edit',true);
  return true;
@@ -263,7 +294,8 @@ async function update(p,body,method,focus,fromModal=false){
    catalog.items.delete(p.id);catalog.skus.delete(p.sku);
   }else{
    const updated=readItem(reply?.product,catalog.categories,true);
-   if(updated.id!==p.id||updated.revision!==p.revision+1||updated.sku!==p.sku||updated.published!==body.published)fail();
+   if(updated.id!==p.id||updated.revision!==p.revision+1||updated.sku!==p.sku||updated.published!==body.published||
+    (supportsInventory(p)&&(updated.stockQuantityMilli!==body.stockQuantityMilli||updated.costMinor!==body.costMinor)))fail();
    catalog.items.set(p.id,updated);
   }
   success=true;
@@ -303,5 +335,6 @@ window.MedarAdminCatalog=Object.freeze({
  count:()=>[...catalog.items.values()].filter(visible).length,
  localRows:list=>list.filter(p=>!catalog.items.has(p.id)&&!catalog.skus.has(p.sku)),
 });
+inventoryBlock.hidden=true;stock.disabled=cost.disabled=true;
 retry.onclick=refresh;void refresh();
 })();
