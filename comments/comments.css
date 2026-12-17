@@ -98,7 +98,6 @@
 .mc-review-identity {display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .medar-comments--public .mc-review-identity input {max-width:none}
 .mc-rating {margin:0;padding:0;border:0;min-width:0}
-.mc-rating legend {font-size:13px;font-weight:650;color:var(--mc-muted)}
 .mc-stars {display:flex;gap:2px;max-width:100%}
 .mc-stars label {position:relative;display:grid;place-items:center;border-radius:10px;width:44px;min-height:44px;cursor:pointer}
 .medar-comments .mc-stars input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -108,3 +107,32 @@
 .mc-stars label:has(input:focus-visible) {outline:2px solid var(--mc-focus);outline-offset:1px}
 .mc-entry-rating {color:#a65e0c;font-size:15px;letter-spacing:.06em}
 @media (max-width:480px){.mc-review-identity {grid-template-columns:1fr;gap:7px}}
+
+/* Keep the review editor separate from the width of the review list. */
+@media (min-width:768px) {
+  .medar-comments--public form {
+    max-width:520px;
+    padding:14px;
+    gap:8px;
+  }
+  .medar-comments--public textarea {
+    min-height:64px;
+    height:64px;
+    padding:7px 10px;
+  }
+}
+
+.medar-comments--public .mc-review-actions {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+}
+.medar-comments--public .mc-review-actions > .mc-rating {grid-column:2;grid-row:1;justify-self:end}
+.medar-comments--public .mc-review-actions > .mc-row {grid-column:1;grid-row:1}
+@media (max-width:600px) {
+  .medar-comments--public .mc-review-actions {grid-template-columns:minmax(0,1fr)}
+  .medar-comments--public .mc-review-actions > .mc-rating {grid-column:1}
+  .medar-comments--public .mc-review-actions > .mc-row {grid-row:2}
+  .medar-comments--public .mc-review-actions > .mc-rating[hidden] ~ .mc-row {grid-row:1}
+}

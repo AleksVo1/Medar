@@ -26,15 +26,17 @@
     <p role="status" id="mc-public-status"></p>
     <form id="mc-public-form" class="mc-stack" hidden>
       <input name="contactWebsite" type="text" hidden tabindex="-1" autocomplete="off">
-      <fieldset class="mc-rating"><legend>Оцінка</legend><div class="mc-stars">
-        ${[1,2,3,4,5].map(n=>`<label><input type="radio" name="rating" value="${n}" aria-label="${n} з 5" required><span aria-hidden="true">★</span></label>`).join('')}
-      </div></fieldset>
       <div class="mc-review-identity">
         <div class="mc-field"><label for="mc-display-name">Ім’я</label><input id="mc-display-name" name="displayName" maxlength="80" type="text" autocomplete="nickname" required></div>
         <div class="mc-field"><label for="mc-city">Місто в Україні (необов’язково)</label><input id="mc-city" name="city" maxlength="100" type="text" list="mc-city-options" autocomplete="off"><datalist id="mc-city-options"></datalist></div>
       </div>
       <div class="mc-field"><label for="mc-text">Коментар</label><textarea id="mc-text" name="text" maxlength="2000" rows="2" required aria-describedby="mc-public-hint"></textarea></div>
-      <div class="mc-row"><button type="submit" id="mc-send" class="btn-ink">Надіслати на модерацію</button></div>
+      <div class="mc-review-actions">
+        <fieldset class="mc-rating" aria-label="Оцінка від 1 до 5"><div class="mc-stars">
+          ${[1,2,3,4,5].map(n=>`<label><input type="radio" name="rating" value="${n}" aria-label="${n} з 5" ${n===5?'checked':''} required><span aria-hidden="true">★</span></label>`).join('')}
+        </div></fieldset>
+        <div class="mc-row"><button type="submit" id="mc-send" class="btn-ink">Надіслати на модерацію</button></div>
+      </div>
       <p class="mc-hint" id="mc-public-hint">Після схвалення коментар з’явиться на сайті.</p>
       <p role="status" id="mc-public-receipt"></p>
     </form>
