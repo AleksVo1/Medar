@@ -36,6 +36,7 @@ function fixture(patch={}) {
   };
   const service = {create:{reasonCode:1100,invoiceUrl:invoice},check:signed()};
   const handler = handlerFactory({...env,...patch},async (url,options)=>{
+    if(url.includes('/rest/v1/medar_payment_credentials'))return Response.json([{provider:'wayforpay',revision:1,envelope:null}]);
     if(url.includes('/rest/v1/medar_payment_settings'))return Response.json([{mode:'sandbox',revision:1}]);
     const data = options.body ? JSON.parse(options.body) : null;
     calls.push({url,options,data});

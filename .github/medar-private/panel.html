@@ -425,10 +425,44 @@
               <details>
                 <summary>Налаштування еквайрингу</summary>
                 <ul class="sub payment-list">
-                  <li>Ключі зберігайте лише в серверних змінних Vercel.</li>
                   <li>Для реальних платежів потрібні активований магазин у провайдера, спільний облік замовлень і перевірка фіскалізації та повернень.</li>
                   <li>Тестовий режим не приймає реальні картки й не запускає відправлення.</li>
                 </ul>
+              </details>
+            </div>
+            <div id="payment-provider-keys" class="settings-card" hidden>
+              <h2>Ключі платіжних провайдерів</h2>
+              <details id="payment-provider-hutko" class="payment-provider" open>
+                <summary>Hutko</summary>
+                <div class="row">
+                  <span class="sub">Оплата карткою для товарів каталогу.</span>
+                  <output id="payment-secret-status-hutko" class="badge" aria-live="polite">—</output>
+                </div>
+                <form id="payment-secret-form-hutko" method="post" action="/api/medar-settings?section=payment" autocomplete="off">
+                  <label for="payment-secret-input-hutko">Ключ для тестових платежів</label>
+                  <input id="payment-secret-input-hutko" type="password" name="secret" maxlength="512" autocomplete="new-password" autocapitalize="none" spellcheck="false" disabled required />
+                  <div class="row settings-actions">
+                    <button type="submit" id="payment-secret-save-hutko" class="primary" disabled>Зберегти ключ</button>
+                    <button type="button" id="payment-secret-clear-hutko" disabled>Вимкнути ключ</button>
+                  </div>
+                  <output id="payment-secret-notice-hutko" class="notice" aria-live="polite"></output>
+                </form>
+              </details>
+              <details id="payment-provider-wayforpay" class="payment-provider">
+                <summary>WayForPay</summary>
+                <div class="row">
+                  <span class="sub">Окремий ключ для попередньої інтеграції.</span>
+                  <output id="payment-secret-status-wayforpay" class="badge" aria-live="polite">—</output>
+                </div>
+                <form id="payment-secret-form-wayforpay" method="post" action="/api/medar-settings?section=payment" autocomplete="off">
+                  <label for="payment-secret-input-wayforpay">Ключ для тестових платежів</label>
+                  <input id="payment-secret-input-wayforpay" type="password" name="secret" maxlength="512" autocomplete="new-password" autocapitalize="none" spellcheck="false" disabled required />
+                  <div class="row settings-actions">
+                    <button type="submit" id="payment-secret-save-wayforpay" class="primary" disabled>Зберегти ключ</button>
+                    <button type="button" id="payment-secret-clear-wayforpay" disabled>Вимкнути ключ</button>
+                  </div>
+                  <output id="payment-secret-notice-wayforpay" class="notice" aria-live="polite"></output>
+                </form>
               </details>
             </div>
           </section>

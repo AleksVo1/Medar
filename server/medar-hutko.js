@@ -5,7 +5,6 @@ const {createHash, timingSafeEqual} = require('node:crypto');
 // Documented public UAH test merchant; no configurable merchant or credentials.
 // https://docs.hutko.org/uk/docs/page/2/
 const merchantId = 1700002;
-const testPassword = 'test';
 const createUrl = 'https://pay.hutko.org/api/checkout/url/';
 const statusUrl = 'https://pay.hutko.org/api/status/order_id';
 const referencePattern = /^MD[0-9a-f]{32}$/;
@@ -40,8 +39,9 @@ function validOrder(order) {
 // The gateway requires SHA1, not HMAC: password + sorted NONEMPTY values,
 // pipe-delimited. Numeric zero is nonempty. The diagnostic field is not signed.
 // https://docs.hutko.org/uk/docs/page/3/
-function sign(fields) {
-  const values = [testPassword];
+function sign(fields,secret) {
+  if (typeof secret!=='string' || !/^[\x21-\x7e]{4,128}$/.test(secret)) return null;
+  const values = [secret];
   for (const name of Object.keys(fields).sort()) {
     if (name === 'signature' || name === 'response_signature_string') continue;
     const value = fields[name];
@@ -55,7 +55,7 @@ function sign(fields) {
 
 function gateway(config, request) {
   async function post(url, fields) {
-    const signature = sign(fields);
+    const signature = sign(fields,config.testSecret);
     if (!signature) throw new Error('invalid payment request');
     const result = await request(url, {
       method:'POST',
@@ -85,7 +85,7 @@ function gateway(config, request) {
     const status = states.get(data.order_status);
     if (!status || !amountKop || amountKop > limitKop) return null;
 
-    const expected = sign(data);
+    const expected = sign(data,config.testSecret);
     if (!expected || !timingSafeEqual(Buffer.from(data.signature,'hex'),Buffer.from(expected,'hex'))) return null;
 
     // The status documentation shows both current and older card spellings.

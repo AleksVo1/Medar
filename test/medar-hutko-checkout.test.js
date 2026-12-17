@@ -7,16 +7,19 @@ const site='https://medarstore.vercel.app', db='https://fixture.supabase.co';
 const reference='MD'+'a'.repeat(32), link='https://pay.hutko.org/merchants/a02323cc7b79504f1fcae9e680bf5cb546c2f155/default/index.html?token='+'d'.repeat(40);
 const basket={requestId:'11111111-2222-4333-8444-555555555555',carrier:'ukrposhta',fulfillment:{name:'Марія Коваль',phone:'0501234567',delivery:{city:'Одеса',cityRef:'123',tariff:'standard',point:'Відділення',postcode:'65123'}},items:[
   {productId:'nuts-mix',variantIndex:1,quantity:2},{productId:'wax-candle',variantIndex:0,quantity:1}]};
+const offlineSecret='offline-fixture-only';
 function sign(fields) {
-  return createHash('sha1').update(['test',...Object.keys(fields).sort().filter(k=>k!=='signature').map(k=>String(fields[k]))].join('|')).digest('hex');
+  return createHash('sha1').update([offlineSecret,...Object.keys(fields).sort().filter(k=>k!=='signature').map(k=>String(fields[k]))].join('|')).digest('hex');
 }
 function fixture(env={}) {
   let mode='sandbox',paid=false,stored=null,url='',orderStatus='processing';
   const calls=[];
-  const config=Object.defineProperties({VERCEL_ENV:'production',SUPABASE_URL:db,MEDAR_DB_SECRET_KEY:'sb_secret_fixture'},
+  const config=Object.defineProperties({VERCEL_ENV:'production',SUPABASE_URL:db,MEDAR_DB_SECRET_KEY:'sb_secret_fixture',MEDAR_HUTKO_TEST_SECRET:offlineSecret},
     Object.getOwnPropertyDescriptors(env));
   const handler=handlerFactory(config,async(target,opts)=>{
     const u=new URL(target), raw=opts.body?JSON.parse(opts.body):null; calls.push({target,raw});
+    if(u.pathname==='/rest/v1/medar_payment_credentials')return Response.json([{
+      provider:u.searchParams.get('provider').slice(3),revision:1,envelope:null}]);
     if(u.pathname==='/rest/v1/medar_payment_settings')return Response.json([{mode,revision:1}]);
     if(u.pathname.endsWith('ready_v2')||u.pathname.endsWith('catalog_ready_v1'))return Response.json(true);
     if(u.pathname.endsWith('legacy_reserve_v3')||u.pathname.endsWith('catalog_reserve_v1')) {
@@ -97,5 +100,12 @@ test('unconfigured WayForPay fails closed without touching shared Hutko checkout
   assert.equal((await f.call('action=start',basket)).statusCode,503);
   assert.equal((await f.call('action=webhook&k='+'a'.repeat(43),{})).statusCode,503);
   assert.equal(keyReads,3);
-  assert.equal(f.calls.filter(c=>c.target.includes('wayforpay')).length,0);
+  assert.equal(f.calls.filter(c=>new URL(c.target).hostname==='api.wayforpay.com').length,0);
+});
+
+test('missing Hutko credentials disable checkout prior to invoice reservation', async()=>{
+  const f=fixture({MEDAR_HUTKO_TEST_SECRET:undefined});
+  assert.deepEqual((await f.call('action=catalog-availability')).body,{available:false,mode:'off'});
+  assert.equal((await f.call('action=catalog-start',{...basket,items:[{productId:'shared-1',variantIndex:0,quantity:1}]})).statusCode,503);
+  assert.equal(f.calls.filter(c=>c.target.includes('reserve')||c.target.includes('pay.hutko.org')).length,0);
 });
