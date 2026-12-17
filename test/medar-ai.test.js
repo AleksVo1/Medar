@@ -61,7 +61,7 @@ test('documented provider model IDs and request shapes',async()=>{
  assert.equal((await f.send('POST',{...body,provider:'openai'})).statusCode,200);
  assert.equal(f.calls[0].url,'https://api.openai.com/v1/responses');
  const text=JSON.parse(f.calls[0].opts.body);
- assert.equal(text.model,'gpt-6.1-terra');assert.equal(text.store,false);
+ assert.equal(text.model,'gpt-5.6-luna');assert.equal(text.store,false);
  assert.equal(text.text.format.type,'json_schema');assert.equal(text.reasoning.effort,'none');
  await f.send('POST',{...body,provider:'gemini'});
  assert.ok(f.calls[1].url.endsWith('/gemini-3.5-flash-lite:generateContent'));
@@ -103,4 +103,11 @@ test('Gemini expects structured text and extracts the image from a text-plus-ima
  });
  assert.equal((await f.send()).statusCode,200);
  assert.deepEqual((await f.send('POST',{...body,type:'image'})).body,{provider:'gemini',image:{mime:'image/png',data:pic}});
+});
+
+test('an explicit Vercel model override still takes precedence',async()=>{
+ const f=setup({...env,MEDAR_OPENAI_TEXT_MODEL:'gpt-5.6-terra'});
+ const response=await f.send('POST',{...body,provider:'openai'});
+ assert.equal(response.statusCode,200);
+ assert.equal(JSON.parse(f.calls[0].opts.body).model,'gpt-5.6-terra');
 });

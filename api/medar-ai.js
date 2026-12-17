@@ -2,7 +2,7 @@
 const {ownerFor}=require('../server/medar-access');
 const {exact,readStageJson}=require('../server/medar-prom-staging');
 const origin='https://medarstore.vercel.app';
-const models={openai:{description:'gpt-6.1-terra',image:'gpt-image-2.6-flare'},gemini:{description:'gemini-3.5-flash-lite',image:'gemini-3.1-flash-image'}};
+const models={openai:{description:'gpt-5.6-luna',image:'gpt-image-2.6-flare'},gemini:{description:'gemini-3.5-flash-lite',image:'gemini-3.1-flash-image'}};
 const limits={sub:42,desc:1500,composition:400,origin:40};
 const draft=v=>Object.fromEntries(Object.entries(limits).map(([k,n])=>{
  const s=v?.[k];
