@@ -5,19 +5,21 @@ const {createHash}=require('node:crypto');
 const {handlerFactory}=require('../api/medar-checkout');
 const site='https://medarstore.vercel.app', db='https://fixture.supabase.co';
 const reference='MD'+'a'.repeat(32), link='https://pay.hutko.org/merchants/a02323cc7b79504f1fcae9e680bf5cb546c2f155/default/index.html?token='+'d'.repeat(40);
-const basket={requestId:'11111111-2222-4333-8444-555555555555',carrier:'ukrposhta',items:[
+const basket={requestId:'11111111-2222-4333-8444-555555555555',carrier:'ukrposhta',fulfillment:{name:'Марія Коваль',phone:'0501234567',delivery:{city:'Одеса',cityRef:'123',tariff:'standard',point:'Відділення',postcode:'65123'}},items:[
   {productId:'nuts-mix',variantIndex:1,quantity:2},{productId:'wax-candle',variantIndex:0,quantity:1}]};
 function sign(fields) {
   return createHash('sha1').update(['test',...Object.keys(fields).sort().filter(k=>k!=='signature').map(k=>String(fields[k]))].join('|')).digest('hex');
 }
-function fixture() {
+function fixture(env={}) {
   let mode='sandbox',paid=false,stored=null,url='',orderStatus='processing';
   const calls=[];
-  const handler=handlerFactory({VERCEL_ENV:'production',SUPABASE_URL:db,MEDAR_DB_SECRET_KEY:'sb_secret_fixture'},async(target,opts)=>{
+  const config=Object.defineProperties({VERCEL_ENV:'production',SUPABASE_URL:db,MEDAR_DB_SECRET_KEY:'sb_secret_fixture'},
+    Object.getOwnPropertyDescriptors(env));
+  const handler=handlerFactory(config,async(target,opts)=>{
     const u=new URL(target), raw=opts.body?JSON.parse(opts.body):null; calls.push({target,raw});
     if(u.pathname==='/rest/v1/medar_payment_settings')return Response.json([{mode,revision:1}]);
-    if(u.pathname.endsWith('ready_v2'))return Response.json(true);
-    if(u.pathname.endsWith('reserve_v2')) {
+    if(u.pathname.endsWith('ready_v2')||u.pathname.endsWith('catalog_ready_v1'))return Response.json(true);
+    if(u.pathname.endsWith('legacy_reserve_v3')||u.pathname.endsWith('catalog_reserve_v1')) {
       if(stored)return Response.json({url});
       stored=raw; return Response.json({reference,amountKop:76500,lines:[
         {name:'Мед з горіхами',quantity:2,priceKop:29500},{name:'Свічка',quantity:1,priceKop:13000},
@@ -60,4 +62,40 @@ test('guest mixed-cart creates and independently checks only the fixed Hutko san
   assert.equal((await f.call('action=availability')).body.available,false);
   assert.equal((await f.call('action=start',basket)).statusCode,503);
   assert.equal((await f.call('action=status&id='+result.body.id)).body.status,'paid');
+});
+
+test('shared basket rejects missing contact, binds a valid delivery without PII in gateway or DB requests',async()=>{
+  const f=fixture();
+  assert.equal((await f.call('action=catalog-availability')).body.available,true);
+  const data={...basket,carrier:'pickup',items:[{productId:'new-import-id',quantity:1,variantIndex:0}],
+    fulfillment:{name:'Тестове Ім’я',phone:'0502345678',delivery:{}}};
+  for(const body of [{...data,fulfillment:undefined},{...data,cardNumber:'ignored'},{...data,carrier:'ukrposhta'},
+    {...data,promoCode:'BAD',expectedDiscountMinor:-1}])
+    assert.equal((await f.call('action=catalog-start',body)).statusCode,400);
+  assert.equal(f.calls.filter(c=>c.target.includes('reserve')).length,0);
+  const result=await f.call('action=catalog-start',data);
+  assert.equal(result.statusCode,201); assert.equal(result.body.url,link);
+  const reserve=f.calls.find(c=>c.target.endsWith('/medar_card_catalog_reserve_v1'));
+  assert.equal(reserve.raw.p_items[0].productId,'new-import-id');
+  assert.match(reserve.raw.p_details_hash,/^[0-9a-f]{64}$/);
+  assert.equal(reserve.raw.p_code,''); assert.equal(reserve.raw.p_expected_discount,0);
+  assert.doesNotMatch(JSON.stringify(f.calls),/0502345678|Тестове|Ім’я/);
+  assert.equal(f.calls.find(c=>c.target.endsWith('/checkout/url/')).raw.request.merchant_id,1700002);
+  assert.equal((await f.call('action=catalog-start',data)).statusCode,200);
+  assert.equal(f.calls.filter(c=>c.target.endsWith('/checkout/url/')).length,1);
+  f.disable();
+  assert.equal((await f.call('action=catalog-availability')).body.available,false);
+});
+
+test('unconfigured WayForPay fails closed without touching shared Hutko checkout',async()=>{
+  let keyReads=0;
+  const f=fixture({MEDAR_SANDBOX_GATEWAY:'wayforpay',get MEDAR_WFP_TEST_SECRET(){keyReads++;return undefined;}});
+  assert.deepEqual((await f.call('action=catalog-availability')).body,{available:true,mode:'sandbox'});
+  assert.equal((await f.call('action=catalog-start',{...basket,items:[{productId:'shared-1',variantIndex:0,quantity:1}]})).statusCode,201);
+  assert.equal(keyReads,0);
+  assert.deepEqual((await f.call('action=availability')).body,{available:false,mode:'off'});
+  assert.equal((await f.call('action=start',basket)).statusCode,503);
+  assert.equal((await f.call('action=webhook&k='+'a'.repeat(43),{})).statusCode,503);
+  assert.equal(keyReads,3);
+  assert.equal(f.calls.filter(c=>c.target.includes('wayforpay')).length,0);
 });

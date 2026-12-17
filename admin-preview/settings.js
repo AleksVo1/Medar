@@ -214,6 +214,35 @@
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url),30000);
   });
+  const promoForm=byId('promo-form'), promoFields=byId('promo-fields'), promoSave=byId('promo-save'), promoStatus=byId('promo-status');
+  let promoRevision=null,promoBusy=false;
+  function promoSync() {
+    const f=promoForm.elements;
+    f.code.required=f.enabled.checked;
+    promoFields.disabled=promoBusy||promoRevision===null;
+    promoSave.disabled=promoBusy||promoRevision===null||!promoForm.checkValidity();
+    byId('promo-reload').disabled=promoBusy;
+  }
+  async function loadPromo(write=false) {
+    if(!owner()||promoBusy||(write&&(promoRevision===null||!promoForm.reportValidity())))return;
+    const f=promoForm.elements;
+    const opts=write?{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      revision:promoRevision,enabled:f.enabled.checked,code:f.code.value.trim().toUpperCase(),percent:Number(f.percent.value)
+    })}:{};
+    promoBusy=true;promoSync();
+    promoStatus.textContent=write?'Збереження…':'Оновлення…';
+    try{
+      const v=await call('/api/medar-settings?section=promo',opts);
+      if(!Number.isInteger(v.revision)||typeof v.enabled!=='boolean'||typeof v.code!=='string'||!Number.isInteger(v.percent))throw Error('invalid');
+      f.code.value=v.code;f.enabled.checked=v.enabled;f.percent.value=String(v.percent);
+      promoRevision=v.revision;promoStatus.textContent=write?'Збережено':'';
+    }catch(e){
+      promoRevision=null;promoStatus.textContent=e.status===409?'Налаштування змінилися. Оновіть дані.':'Налаштування недоступні.';
+    }finally{promoBusy=false;promoSync();}
+  }
+  promoForm.addEventListener('input',promoSync);
+  promoForm.addEventListener('submit',e=>{e.preventDefault();loadPromo(true);});
+  byId('promo-reload').addEventListener('click',()=>loadPromo());
   function activate(id) {
     if (!owner()) return;
     active = id;
@@ -224,6 +253,7 @@
     }
     if (id === 'settings-payment' && !payDirty()) updatePayment();
     if (id === 'settings-delivery' && !dirty()) updateDelivery();
+    if (id === 'settings-promo') loadPromo();
     if (id === 'settings-feeds') renderFeed();
   }
   controls.forEach(button => button.addEventListener('click',() => {

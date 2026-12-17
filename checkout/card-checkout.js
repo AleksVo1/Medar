@@ -19,7 +19,8 @@
       ...(body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})
     });
     if(!response.ok) {
-      if(query.action==='catalog-start' && response.status===409 && (await response.json().catch(()=>null))?.error==='insufficient_stock') throw Error('insufficient_stock');
+      const cause=(await response.json().catch(()=>null))?.error;
+      if(cause==='insufficient_stock' || cause==='invalid_promo') throw Error(cause);
       throw Error('payment unavailable');
     }
     return response.json();
@@ -28,8 +29,8 @@
     const data=await request({action:'availability'});
     return data?.available===true && data.mode==='sandbox';
   }
-  async function start(requestId,items,carrier) {
-    const data=await request({action:'start'},{requestId,items,carrier});
+  async function start(requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor,action='start') {
+    const data=await request({action},{requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor});
     const url=hosted(data?.url);
     if(!url || !tokenPattern.test(data?.id||'') || data.mode!=='sandbox' || data.status!=='pending')throw Error('payment link unavailable');
     return {url,id:data.id};
@@ -41,6 +42,8 @@
     return data.status;
   }
   const codUrl='/api/medar-cod';
+  const startCatalogCard=(...args)=>start(args[0],args[1],args[2],args[3],args[4],args[5],'catalog-start');
+  async function catalogCardAvailability(){ const data=await request({action:'catalog-availability'}); return data?.available===true && data.mode==='sandbox'; }
   async function codAvailability(){
     const data=await request({action:'availability'},undefined,codUrl);
     return data?.available===true && data.mode==='sandbox';
@@ -49,13 +52,13 @@
     const data=await request({action:'catalog-availability'},undefined,codUrl);
     return data?.available===true && data.mode==='sandbox';
   }
-  async function startCatalog(requestId,items,carrier) {
-    const data=await request({action:'catalog-start'},{requestId,items,carrier},codUrl);
+  async function startCatalog(requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor) {
+    const data=await request({action:'catalog-start'},{requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor},codUrl);
     if(!tokenPattern.test(data?.id||'') || data.mode!=='sandbox' || data.status!=='unpaid')throw Error('order unavailable');
     return data.id;
   }
-  async function startCod(requestId,items,carrier){
-    const data=await request({action:'start'},{requestId,items,carrier},codUrl);
+  async function startCod(requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor){
+    const data=await request({action:'start'},{requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor},codUrl);
     if(!tokenPattern.test(data?.id||'') || data.mode!=='sandbox' || data.status!=='unpaid')throw Error('order unavailable');
     return data.id;
   }
@@ -65,7 +68,7 @@
     if(data?.mode!=='sandbox'||data.status!=='unpaid')throw Error('invalid order status');
     return 'unpaid';
   }
-  window.MedarCardCheckout=Object.freeze({availability,start,status,hosted,codAvailability,startCod,codStatus,catalogAvailability,startCatalog});
+  window.MedarCardCheckout=Object.freeze({availability,start,status,hosted,catalogCardAvailability,startCatalogCard,codAvailability,startCod,codStatus,catalogAvailability,startCatalog});
 })();
 
 // Delivery and contact inputs are confined to the sandbox storefront.
@@ -196,6 +199,7 @@
       const city = ui.ddList.npCities[idx];
       if (!city) return;
       const version=++npPointVersion;
+      ui.checkout.step=1; ui.checkout.building='';
       ui.checkout.npBranch = '';
       ui.ddList.npPoints = [];
       ui.checkout.npCity = city.name;
@@ -223,6 +227,7 @@
     switchNpType = function(npType) {
       if(ui.checkout.npType===npType)return;
       npPointVersion++;
+      ui.checkout.step=1; ui.checkout.building='';
       ui.ddLoading.npPoints=false;
       ui.checkout.npType=npType;
       ui.checkout.npBranch='';
@@ -255,35 +260,59 @@
       refreshCheckoutDd('up-branch', renderUpBranchDropdownHtml());
     };
 
-    function recordCheckoutContact(input,key) {
-      if(key!=='contactName'&&key!=='contactPhone')return;
-      ui.checkout[key]=input.value;
-      input.setCustomValidity('');
-    }
-    function validateCheckoutContact() {
-      const name=document.getElementById('checkout-contact-name');
-      const phone=document.getElementById('checkout-contact-phone');
-      if(!name||!phone)return false;
-      const value=phone.value.trim();
-      const rules=[
-        [name,name.value.trim().length>=2 && /\p{L}/u.test(name.value),'Введіть ПІБ.'],
-        [phone,/^\+?[\d ()-]+$/.test(value) && /^\d{10,15}$/.test(value.replace(/\D/g,'')),'Введіть коректний номер телефону.']
-      ];
-      for(const [input,valid,message] of rules) {
-        input.setCustomValidity(valid?'':message);
-        if(!valid){input.reportValidity();return false;}
+    const c=ui.checkout;
+    const messages={carrier:'Оберіть спосіб доставки.',city:'Оберіть місто.',cityRef:'Оберіть місто.',point:'Оберіть адресу зі списку.',postcode:'Введіть індекс із п’яти цифр.',building:'Введіть номер будинку.',name:'Введіть прізвище та ім’я.',phone:'Введіть коректний номер телефону.',type:'Оберіть спосіб доставки.',tariff:'Оберіть тариф.',delivery:'Перевірте адресу доставки.'};
+    const payload=()=>{
+      const delivery=c.carrier==='pickup'?{}:c.carrier==='novaposhta'?
+        {city:c.npCity,cityRef:c.npCityRef,type:c.npType,point:c.npBranch,...(c.npType==='courier'?{building:c.building}:{})}:
+        {city:c.upCity,cityRef:String(c.upCityId||''),tariff:c.upTariff,point:c.upBranch,postcode:c.upIndex};
+      return {name:c.contactName,phone:c.contactPhone,delivery};
+    };
+    const selector=k=>({name:'#checkout-contact-name',phone:'#checkout-contact-phone',building:'#checkout-building',postcode:'#up-index-input',city:c.carrier==='novaposhta'?'[data-dd-wrap="np-city"] > button':'[data-dd-wrap="up-city"] > button',point:c.carrier==='novaposhta'?'[data-dd-wrap="np-point"] > button':'[data-dd-wrap="up-branch"] > button'})[k==='cityRef'?'city':k];
+    const result=()=>window.MedarFulfillment.validate(c.carrier,payload());
+    const contactKey=k=>k==='name'||k==='phone';
+    let attempted={delivery:false,contact:false};
+    function sync(focus=false){
+      const r=result(), del=r.errors.filter(k=>!contactKey(k)), con=r.errors.filter(contactKey);
+      if(del.length)c.step=1;
+      else if(con.length && c.step>2)c.step=2;
+      const contact=document.getElementById('checkout-contact-step'), payment=document.getElementById('checkout-payment-step');
+      if(contact){contact.hidden=c.step<2;contact.disabled=c.step<2;}
+      if(payment)payment.hidden=c.step<3;
+      for(const [scope,errors] of [['delivery',del],['contact',con]]) {
+        const region=document.getElementById(scope+'-errors');
+        if(!region)continue;
+        const show=attempted[scope];
+        region.textContent=show ? [...new Set(errors.map(k=>messages[k]))].join(' ') : '';
+        for(const key of scope==='delivery'?['city','point','building','postcode']:['name','phone']){
+          const node=document.querySelector(selector(key));
+          if(!node)continue;
+          const invalid=show && (errors.includes(key) || (key==='city'&&errors.includes('cityRef')));
+          node.setAttribute('aria-invalid',String(invalid));
+          node.setAttribute('aria-describedby',scope+'-errors');
+        }
       }
-      return true;
+      if(focus){const errors=del.length?del:con;const first=selector(errors[0]);if(first)document.querySelector(first)?.focus();}
+      renderPaymentControls();
+      return r;
     }
-
-
+    function next(stage) {
+      attempted[stage]=true;
+      const r=sync();
+      if(stage==='delivery' && !r.errors.some(k=>!contactKey(k)))c.step=Math.max(c.step,2);
+      else if(stage==='contact' && c.step>=2 && !r.errors.length)c.step=3;
+      else {sync(true);return;}
+      sync();
+      document.querySelector(stage==='delivery'?'#checkout-contact-name':'#checkout-payment-step input:checked')?.focus();
+    }
+    window.MedarCheckoutSteps=Object.freeze({next,current:()=>window.MedarFulfillment.normalize(c.carrier,payload())});
     const baseView=viewCheckout;
     viewCheckout=function(){
       const c=ui.checkout;
       return baseView().replace('placeholder="65069"','placeholder="Введіть індекс"')
         .replace('<!-- STEP 2: PAYMENT -->',`
 <!-- CONTACT DETAILS: ephemeral during sandbox checkout -->
-            <fieldset class="bento-surface rounded-[32px] p-6 sm:p-7 space-y-3">
+            <fieldset id="checkout-contact-step" ${c.step<2?'hidden disabled':''} class="bento-surface rounded-[32px] p-6 sm:p-7 space-y-3">
               <div class="flex items-center gap-2.5">
                 <span aria-hidden="true" class="w-7 h-7 rounded-full bg-[#111113] text-white text-xs font-extrabold flex items-center justify-center">2</span>
                 <h2 class="text-lg font-extrabold text-[#111113]">Контактні дані</h2>
@@ -291,35 +320,44 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label for="checkout-contact-name" class="block font-bold text-xs mb-1">ПІБ</label>
-                  <input id="checkout-contact-name" required minlength="2" maxlength="120" autocomplete="off"
+                  <input id="checkout-contact-name" required minlength="2" maxlength="120" autocomplete="name"
                     placeholder="Введіть прізвище, ім’я та по батькові"
                     value="${escapeDeliveryText(c.contactName)}"
-                    aria-describedby="checkout-contact-help"
-                    class="w-full rounded-2xl bg-[#F5F5F7] border border-black/[0.06] px-3.5 py-2.5 text-sm" />
+                    aria-describedby="contact-errors"
+                    style="background-color:#fff;color:#111113;color-scheme:light" class="w-full rounded-2xl bg-white border border-black/[0.06] px-3.5 py-2.5 text-sm" />
                 </div>
                 <div>
                   <label for="checkout-contact-phone" class="block font-bold text-xs mb-1">Номер телефону</label>
-                  <input id="checkout-contact-phone" required maxlength="24" type="tel" inputmode="tel" autocomplete="off"
+                  <input id="checkout-contact-phone" required maxlength="24" type="tel" inputmode="tel" autocomplete="tel"
                     placeholder="+380 XX XXX XX XX"
                     value="${escapeDeliveryText(c.contactPhone)}"
-                    aria-describedby="checkout-contact-help"
-                    class="w-full rounded-2xl bg-[#F5F5F7] border border-black/[0.06] px-3.5 py-2.5 text-sm" />
+                    aria-describedby="contact-errors"
+                    style="background-color:#fff;color:#111113;color-scheme:light" class="w-full rounded-2xl bg-white border border-black/[0.06] px-3.5 py-2.5 text-sm" />
                 </div>
               </div>
-              <p id="checkout-contact-help" class="text-xs text-[#52525B]">Під час тестування використовуйте вигадані дані.</p>
+              <p id="contact-errors" class="text-xs text-[#B42318]" role="alert"></p>
+              <button type="button" class="btn-glass rounded-full px-5 py-2 text-sm font-bold" id="checkout-next-contact" onclick="MedarCheckoutSteps.next('contact')">Далі</button>
             </fieldset>
         <!-- STEP 2: PAYMENT -->`)
         .replace(/(<!-- STEP 2: PAYMENT -->[\s\S]*?justify-center">)2(<\/span>)/,(_all,before,after)=>before+'3'+after);
     };
     const baseSubmit=submitCheckout;
     submitCheckout=function(event){
-      if(!validateCheckoutContact()){event.preventDefault();return;}
+      event.preventDefault();
+      attempted.delivery=attempted.contact=true;
+      const r=sync(true);
+      if(r.errors.length || c.step!==3)return;
       return baseSubmit(event);
     };
     const main=document.getElementById('app-main');
     main.addEventListener('input',event=>{
-      if(event.target?.id==='checkout-contact-name')recordCheckoutContact(event.target,'contactName');
-      if(event.target?.id==='checkout-contact-phone')recordCheckoutContact(event.target,'contactPhone');
+      const key={'checkout-contact-name':'contactName','checkout-contact-phone':'contactPhone','checkout-building':'building'}[event.target?.id];
+      if(key)c[key]=event.target.value;
+      if(key||event.target?.id==='up-index-input')sync();
+    });
+    main.addEventListener('click',event=>{
+      if(!event.target.closest('#checkout-form'))return;
+      queueMicrotask(()=>{if(document.getElementById('checkout-form'))sync();});
     });
     if(parseRoute().path==='/checkout')renderRoute();
   }

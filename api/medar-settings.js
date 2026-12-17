@@ -27,6 +27,8 @@ function handlerFactory(env = process.env, request = fetch) {
     const send = (status, data) => { res.statusCode = status; return res.end(JSON.stringify(data)); };
     const queryParams = new URL(req.url || '/api/medar-settings','http://localhost').searchParams;
     if (queryParams.has('section')) {
+      if (queryParams.size===1 && ['promo','promo-check'].includes(queryParams.get('section')))
+        return require('../server/medar-promo')(req,res,send,env,request,queryParams.get('section')==='promo-check');
       if (queryParams.get('section') !== 'payment' || queryParams.size !== 1) return send(404,{error:'not_found'});
       return paymentSettings(req,res,send,env,request);
     }

@@ -25,7 +25,11 @@ function handlerFactory(env=process.env,request=fetch) {
       });
       if (!response.ok) return fail(503,'unavailable');
       const data=await response.json();
-      return send(200,projectList(data,row=>({...product(row),inStock:row.inStock===true})));
+      return send(200,projectList(data,row=>{
+        const count=row.availableUnits;
+        return {...product(row),inStock:Number.isSafeInteger(count) && count>=0 ? count>0 : row.inStock===true,
+          ...(Number.isSafeInteger(count) && count>=0 ? {availableUnits:count} : {})};
+      }));
     } catch {
       return fail(503,'unavailable');
     }

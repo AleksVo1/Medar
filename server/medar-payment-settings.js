@@ -2,9 +2,6 @@
 const {originsFor} = require('./medar-access');
 
 const testStore = 'https://medarstore.vercel.app';
-// The fixed public WayForPay demo credential (not a real Medar secret).
-// https://wiki.wayforpay.com/view/852472
-const publicDemoKey = 'flk3409refn54t54t*FNJRET';
 const validMode = mode => mode === 'off' || mode === 'sandbox';
 const validRevision = revision => Number.isSafeInteger(revision) && revision > 0 && revision <= 2147483647;
 
@@ -18,13 +15,11 @@ function dbConfig(env) {
 function describeSandbox(env) {
   const db = dbConfig(env);
   const site = env.MEDAR_CHECKOUT_ORIGIN || testStore;
-  const testSecret = env.MEDAR_WFP_TEST_SECRET ?? publicDemoKey;
   const missing = [];
   if (!db) missing.push('supabase');
   if ((env.MEDAR_CHECKOUT_MODE ?? 'sandbox') !== 'sandbox') missing.push('checkout_mode');
   if (!/^https:\/\/[a-z0-9.-]+$/.test(site) || !originsFor(env).has(site)) missing.push('checkout_origin');
-  if (typeof testSecret !== 'string' || !/^[\x21-\x7e]{16,128}$/.test(testSecret)) missing.push('test_key');
-  return {config:missing.length ? null : {...db, site, testSecret}, missing};
+  return {config:missing.length ? null : {...db, site}, missing};
 }
 
 function sandboxConfiguration(env) { return describeSandbox(env).config; }
@@ -63,7 +58,7 @@ async function inspectSandbox(env,request) {
   const live = 'disabled';
   if (!config) return {sandbox:'not_configured',live,missing};
   try {
-    const response = await request(config.db+'/rest/v1/rpc/medar_card_ready_v2',{
+    const response = await request(config.db+'/rest/v1/rpc/medar_card_catalog_ready_v1',{
       method:'POST', headers:{apikey:config.dbSecret, Accept:'application/json', 'Content-Type':'application/json'},
       body:'{}', redirect:'error', signal:AbortSignal.timeout(5000)
     });

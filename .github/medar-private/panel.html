@@ -398,6 +398,7 @@
           <div class="menu" role="group" aria-labelledby="settings-title">
             <button type="button" aria-pressed="true" aria-controls="settings-payment">Оплата</button>
             <button type="button" aria-pressed="false" aria-controls="settings-delivery">Доставка</button>
+            <button type="button" aria-pressed="false" aria-controls="settings-promo">Промокод</button>
             <button type="button" aria-pressed="false" aria-controls="settings-feeds">Фіди</button>
             <button type="button" aria-pressed="false" aria-controls="settings-other">Інше</button>
           </div>
@@ -430,6 +431,18 @@
                 </ul>
               </details>
             </div>
+          </section>
+          <section id="settings-promo" hidden>
+            <form id="promo-form" class="settings-card">
+              <div class="row"><h2>Промокод</h2><button type="button" id="promo-reload">Оновити</button></div>
+              <fieldset id="promo-fields" aria-label="Промокод" disabled>
+                <label class="setting-switch">Увімкнено <input type="checkbox" name="enabled" role="switch"></label>
+                <label>Промокод <input type="text" name="code" minlength="3" maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}" autocomplete="off" spellcheck="false"></label>
+                <label>Знижка, % <input type="number" name="percent" min="1" max="99" step="1" required></label>
+              </fieldset>
+              <div class="row settings-actions"><output id="promo-status" class="notice" aria-live="polite"></output>
+                <button type="submit" id="promo-save" class="primary" disabled>Зберегти зміни</button></div>
+            </form>
           </section>
           <section id="settings-delivery" hidden>
             <form id="delivery-form" class="settings-card">

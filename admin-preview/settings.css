@@ -117,3 +117,6 @@
   #apanel-pay #payment-options { grid-template-columns:minmax(0,1fr); }
   #apanel-pay #payment-form .settings-actions button { flex:1; }
 }
+#promo-fields { display:grid; gap:.75rem; }
+#promo-fields label:not(.setting-switch) { display:grid; gap:.25rem; font-weight:600; }
+#promo-fields input:not([type=checkbox]) { width:100%; max-width:24rem; border:1px solid #d4d4d8; border-radius:.65rem; padding:.55rem .7rem; color:#111113; background:white; }

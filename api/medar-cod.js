@@ -1,10 +1,11 @@
 'use strict';
 const {createHmac} = require('node:crypto');
 const {originsFor} = require('../server/medar-access');
+const {normalize} = require('../checkout/fulfillment');
 const testStore = 'https://medarstore.vercel.app';
 
 const methods = new Map([['availability','GET'],['start','POST'],['status','GET'],['catalog-availability','GET'],['catalog-start','POST']]);
-const errors = new Map([['invalid',400],['unsupported_item',422],['conflict',409],['unsupported_carrier',422],['rate_limit',429],['insufficient_stock',409],['unavailable',503]]);
+const errors = new Map([['invalid',400],['invalid_promo',422],['unsupported_item',422],['conflict',409],['unsupported_carrier',422],['rate_limit',429],['insufficient_stock',409],['unavailable',503]]);
 const carriers = new Set(['novaposhta','ukrposhta','pickup']);
 const handle = /^[a-zA-Z0-9_-]{43}$/;
 const off = {available:false,mode:'off'};
@@ -42,7 +43,8 @@ async function readJson(req) {
 }
 
 function cartError(data) {
-  if (Object.keys(data).length !== 3 || !carriers.has(data.carrier) || typeof data.requestId !== 'string' ||
+  if (Object.keys(data).some(k=>!['requestId','items','carrier','fulfillment','promoCode','expectedDiscountMinor'].includes(k)) || !normalize(data.carrier,data.fulfillment) ||
+      (data.promoCode===undefined ? data.expectedDiscountMinor!==undefined : (typeof data.promoCode!=='string' || !/^[A-Z0-9_-]{3,32}$/.test(data.promoCode) || !Number.isSafeInteger(data.expectedDiscountMinor) || data.expectedDiscountMinor<0 || data.expectedDiscountMinor>1000000)) || !carriers.has(data.carrier) || typeof data.requestId !== 'string' ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.requestId) ||
       !Array.isArray(data.items) || !data.items.length || data.items.length > 20) return 'invalid';
   const seen = new Set();
@@ -81,8 +83,7 @@ function handlerFactory(env=process.env,request=fetch) {
       if (query.getAll('action').length !== 1 ||
           query.size !== (action === 'status' ? 2 : 1)) return fail(400,'invalid');
       const config = configuration(env);
-      const catalogAction = action === 'catalog-start' || action === 'catalog-availability';
-      if (!config || (catalogAction && (env.MEDAR_CHECKOUT_MODE ?? 'sandbox') !== 'sandbox')) return availability ? send(200,off) : fail(503,'unavailable');
+      if (!config || (env.MEDAR_CHECKOUT_MODE ?? 'sandbox') !== 'sandbox') return availability ? send(200,off) : fail(503,'unavailable');
       if ((action === 'start' || action === 'catalog-start') && (req.headers.origin !== config.site ||
           !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))) return fail(403,'invalid');
       if (Number(req.headers['content-length']) > maxBody) return fail(413,'invalid');
@@ -95,7 +96,7 @@ function handlerFactory(env=process.env,request=fetch) {
         if (!response.ok) throw new Error('checkout offline');
         return response.json();
       };
-      if (availability) return send(200,(await rpc(action === 'catalog-availability' ? 'catalog_ready_v1' : 'ready')) === true ? {available:true,mode:'sandbox'} : off);
+      if (availability) return send(200,(await rpc(action === 'catalog-availability' ? 'catalog_ready_v2' : 'ready_v2')) === true ? {available:true,mode:'sandbox'} : off);
 
       const mac = (purpose,value,encoding='base64url') => createHmac('sha256',config.dbSecret)
         .update('medar:cod:sandbox:'+purpose+':'+value).digest(encoding);
@@ -117,7 +118,7 @@ function handlerFactory(env=process.env,request=fetch) {
       const id = mac(action === 'catalog-start' ? 'catalog-guest-handle' : 'guest-handle',data.requestId.toLowerCase());
       const items = data.items.slice().sort((a,b)=>a.productId === b.productId
         ? a.variantIndex - b.variantIndex : a.productId < b.productId ? -1 : 1);
-      const order = await rpc(action === 'catalog-start' ? 'catalog_create_v1' : 'create',{p_hash:digest(id),p_carrier:data.carrier,p_items:items});
+      const order = await rpc('order_v2',{p_hash:digest(id),p_carrier:data.carrier,p_items:items,p_shared:action==='catalog-start',p_details_hash:mac('fulfillment',JSON.stringify(normalize(data.carrier,data.fulfillment)),'hex'),p_promo:data.promoCode??null,p_discount:data.expectedDiscountMinor??0});
       if (errors.has(order?.error)) return fail(errors.get(order.error),order.error);
       if (order?.status !== 'unpaid' || typeof order.created !== 'boolean' || order.error)
         return fail(503,'unavailable');

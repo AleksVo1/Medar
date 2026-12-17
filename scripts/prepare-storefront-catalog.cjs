@@ -28,7 +28,7 @@ function when(start, end, condition) {
 }
 when('                <button onclick="document.getElementById(\'home-box-builder\')',
      '              </div>\n            </div>', 'showBox');
-when('      <!-- 2. TOP BESTSELLERS','      <!-- 3. COMPACT GIFT BOX BUILDER','bestsellers.length');
+// Keep a stable, initially hidden rail; populate it when the public catalog arrives.
 when('      <!-- 3. COMPACT GIFT BOX BUILDER','      <!-- 4. MOTIVATION','showBox');
 swap('        if (!p) return \'\';\n        const qty = getStock(p, 0);',
      '        if (!p?.ch?.site || !p.variants?.length) return \'\';\n        const qty = getStock(p, 0);');

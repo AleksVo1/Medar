@@ -121,6 +121,7 @@
   <script src="./shared-data.js"></script>
   <link rel="stylesheet" href="./comments/comments.css" />
   <style>#checkout-pay-link[hidden]{display:none!important}</style>
+  <script src="./checkout/fulfillment.js"></script>
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <style>
@@ -457,6 +458,7 @@
       openFaq: 0,
       promoCode: '',
       promoApplied: false,
+      promoPercent: 0,
       openDd: null,
       ddQuery: { npCity: '', npPoint: '', upCity: '', upBranch: '' },
       ddList: { npCities: [], npPoints: [], upCities: [], upBranches: [] },
@@ -476,14 +478,14 @@
         payment: 'card', // card | cod
         carrier: 'novaposhta', // novaposhta | ukrposhta | pickup
         npType: 'branch', // branch | postomat | courier
-        npCity: 'Одеса',
-        npCityRef: 'db5c88d0-391c-11dd-90d9-001a92567626',
-        npBranch: 'Відділення №14: просп. Кн. Володимира Великого, 130',
+        npCity: '',
+        npCityRef: '',
+        npBranch: '',
         upTariff: 'express', // express | standard
-        upCity: 'Одеса',
-        upCityId: '22668',
-        upIndex: '65069',
-        upBranch: '65069 • Відділення №69: просп. Кн. Володимира Великого, 137',
+        upCity: '',
+        upCityId: '',
+        upIndex: '',
+        upBranch: '', building:'', contactName:'', contactPhone:'', step:1,
       }
     };
 
@@ -665,8 +667,9 @@
         subtotalMinor += Math.round(unit * 100) * item.qty;
       });
       const subtotal=subtotalMinor/100;
-      const discount = ui.promoApplied ? Math.round(subtotal * 0.1) : 0;
-      const afterDiscount = Math.max(0, subtotal - discount);
+      const discountMinor = ui.promoApplied ? Math.max(0,Math.min(subtotalMinor-1,Math.round(subtotalMinor*ui.promoPercent/100))) : 0;
+      const discount = discountMinor/100;
+      const afterDiscount = Math.max(0,subtotalMinor-discountMinor)/100;
       return { qty, subtotal, discount, afterDiscount };
     }
 
@@ -678,13 +681,15 @@
     function isShared(id) { return !!window.MedarPublished?.isCanonicalId(id); }
     function canRequest(p,vi,n) {
       if (!p?.ch?.site || !p.variants?.[vi] || !Number.isInteger(n) || n<1 || n>99) return false;
-      return isShared(p.id) ? vi===0 && window.MedarPublished?.meta(p)?.inStock===true : getStock(p,vi)>=n;
+      if (!isShared(p.id)) return getStock(p,vi)>=n;
+      const stock=window.MedarPublished?.meta(p);
+      return vi===0 && stock?.inStock===true && (stock.availableUnits==null || n<=stock.availableUnits);
     }
     function sharedCartKind() {
       const shared=store.cart.some(it=>isShared(it.prodId) || (it.type==='box' && Array.isArray(it.comps) && it.comps.some(c=>isShared(c?.prodId))));
       return !shared ? 'legacy' : store.cart.every(it=>it.type==='prod' && isShared(it.prodId))?'shared':'mixed';
     }
-    function checkoutPayment() { return sharedCartKind()!=='legacy'?'cod':ui.checkout.payment; }
+    function checkoutPayment() { return ui.checkout.payment; }
     function addProductToCart(id, vi = 0, qtyAdd = 1, silent = false) {
       const p = getP(id);
       if (!p || !Number.isInteger(qtyAdd) || qtyAdd<1 || !Number.isInteger(vi)) return false;
@@ -924,6 +929,7 @@
         main.innerHTML = viewLegal(path);
       } else {
         main.innerHTML = viewHome();
+        refreshHomeBestsellers();
         renderHeroSlideDom();
         renderBoxBuilderDom();
       }
@@ -991,15 +997,35 @@
       return [...primary, ...rest].slice(0, 8);
     }
 
+    function refreshHomeBestsellers() {
+      const grid=document.getElementById('home-bestsellers-grid');
+      if (!grid) return;
+      const products=getHomeBestsellers(), section=grid.closest('section');
+      section.hidden=!products.length;
+      const total=section.querySelector('[data-catalog-count]');
+      if(total)total.textContent=store.products.filter(p=>p.ch.site).length;
+      const cards=products.map(productCardHtml);
+      // Keep existing DOM/images/position when unrelated inventory changes.
+      const nodes=new Map(Array.from(grid.children,c=>[c.dataset.productId,c]));
+      const wanted=new Set(products.map(p=>p.id));
+      for(const [id,el] of nodes) if(!wanted.has(id))el.remove();
+      products.forEach((p,i)=>{
+        let el=nodes.get(p.id);
+        if (!el || el._medarCard!==cards[i]) {
+          const tmpl=document.createElement('template'); tmpl.innerHTML=cards[i].trim();
+          const next=tmpl.content.firstElementChild; next.dataset.productId=p.id; next._medarCard=cards[i];
+          if(el)el.replaceWith(next); el=next;
+        }
+        if(grid.children[i]!==el)grid.insertBefore(el,grid.children[i]||null);
+      });
+    }
+
     function selectCardVariant(pid, idx) {
       ui.selVar[pid] = idx;
       const { path } = parseRoute();
       if (path === '/catalog') renderCatalogGridOnly();
       else if (path === '/') {
-        const el = document.getElementById('home-bestsellers-grid');
-        if (el) {
-          el.innerHTML = getHomeBestsellers().map(productCardHtml).join('');
-        }
+        refreshHomeBestsellers();
       } else if (path.startsWith('/product/')) {
         renderRoute();
       }
@@ -1113,7 +1139,7 @@
       </section>
 
       <!-- 2. TOP BESTSELLERS (SINGLE HORIZONTAL SCROLLABLE ROW) -->
-      <section class="max-w-[1320px] mx-auto px-4 sm:px-6 pt-14 pb-12 space-y-6">
+      <section ${bestsellers.length ? '' : 'hidden'} class="max-w-[1320px] mx-auto px-4 sm:px-6 pt-14 pb-12 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Вибір покупців</span>
@@ -1121,7 +1147,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <a href="#/catalog" class="inline-flex items-center gap-2 text-sm font-bold text-[#111113] hover:text-[#B45309] transition">
-              <span>Увесь каталог (${store.products.filter(p=>p.ch.site).length})</span>
+              <span>Увесь каталог (<span data-catalog-count>${store.products.filter(p=>p.ch.site).length}</span>)</span>
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
             <div class="inline-flex items-center gap-1.5">
@@ -1133,7 +1159,7 @@
           </div>
         </div>
         <div id="home-bestsellers-grid" class="medar-desktop-rail" role="region" aria-labelledby="home-bestsellers-title" tabindex="0">
-          ${bestsellers.map(productCardHtml).join('')}
+
         </div>
       </section>
 
@@ -1359,7 +1385,7 @@
         <div class="space-y-2.5">
           ${faqs.map((f, idx) => `
             <div class="bento-surface rounded-2xl overflow-hidden">
-              <button onclick="toggleFaq(${idx})" class="w-full px-5 py-4 flex items-center justify-between gap-4 text-left cursor-pointer">
+              <button aria-expanded="${ui.openFaq===idx}" data-faq="${idx}" onclick="toggleFaq(${idx})" class="w-full px-5 py-4 flex items-center justify-between gap-4 text-left cursor-pointer">
                 <span class="text-sm font-bold text-[#111113]">${f.q}</span>
                 <span class="text-lg font-semibold text-[#6E6E73] shrink-0">${ui.openFaq === idx ? '−' : '+'}</span>
               </button>
@@ -1377,7 +1403,13 @@
 
     function toggleFaq(idx) {
       ui.openFaq = ui.openFaq === idx ? -1 : idx;
-      renderRoute();
+      document.querySelectorAll('[data-faq]').forEach(button=>{
+        const open=ui.openFaq===Number(button.dataset.faq);
+        button.setAttribute('aria-expanded',String(open));
+        button.lastElementChild.textContent=open?'−':'+';
+        button.nextElementSibling.classList.toggle('hidden',!open);
+        button.nextElementSibling.classList.toggle('block',open);
+      });
     }
 
     function setHeroSlide(i) { ui.heroSlide = i; renderHeroSlideDom(); }
@@ -2095,7 +2127,7 @@
       const priorityIds = ['wax-candle', 'cream-seabuck', 'nuts-mix', 'cream-berry', 'cream-choco', 'api-extract', 'honey-acacia', 'honey-buckwheat', 'set-family'];
       const priorityProds = priorityIds.map(getP).filter(p => p && p.ch.site && !inCartIds.has(p.id));
       const extraProds = store.products.filter(p => p.ch.site && !inCartIds.has(p.id) && !priorityIds.includes(p.id));
-      const crossSells = [...priorityProds, ...extraProds].slice(0, 8);
+      const crossSells = [...priorityProds, ...extraProds].map(p=>({p,vi:p.variants.findIndex((v,i)=>canRequest(p,i,1))})).filter(x=>x.vi>=0).slice(0,8);
 
       return `
       <section class="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-8">
@@ -2151,7 +2183,7 @@
             </div>
 
             <!-- Impulse Cross-Sell Horizontal Scroll Carousel -->
-            <div class="pt-4 space-y-3">
+            ${crossSells.length ? `<div class="pt-4 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div class="text-xs font-bold uppercase tracking-wider text-[#6E6E73]">Додати до замовлення</div>
                 <div class="inline-flex items-center gap-1.5">
@@ -2162,20 +2194,20 @@
                 </div>
               </div>
               <div id="cart-upsell-rail" class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-1 px-1" style="scrollbar-width:thin;">
-                ${crossSells.map(cp => `
+                ${crossSells.map(({p:cp,vi}) => `
                   <div class="bento-surface rounded-2xl p-3.5 flex items-center gap-3 min-w-[235px] max-w-[255px] shrink-0 snap-start">
                     <a href="#/product/${cp.id}" class="w-12 h-12 rounded-xl bg-white flex items-center justify-center p-1 shrink-0 overflow-hidden">
                       <img src="${cp.img}" alt="${cp.name}" class="max-h-10 w-auto object-contain" />
                     </a>
                     <div class="min-w-0 flex-1">
                       <a href="#/product/${cp.id}" class="block text-xs font-bold text-[#111113] hover:text-[#B45309] truncate">${cp.name}</a>
-                      <div class="text-[11px] text-[#6E6E73] truncate">${cp.variants[0].label}</div>
-                      <div class="text-xs font-extrabold tabular text-[#B45309]">${cp.variants[0].price} ₴</div>
+                      <div class="text-[11px] text-[#6E6E73] truncate">${cp.variants[vi].label}</div>
+                      <div class="text-xs font-extrabold tabular text-[#B45309]">${cp.variants[vi].price} ₴</div>
                     </div>
-                    <button onclick="addProductToCart('${cp.id}',0);renderRoute()" class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer" title="Додати">+</button>
+                    <button onclick="addProductToCart('${cp.id}',${vi});renderRoute()" class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer" title="Додати">+</button>
                   </div>`).join('')}
               </div>
-            </div>
+            </div>` : ''}
           </div>
 
           <!-- Right Summary Card -->
@@ -2184,15 +2216,15 @@
 
             <!-- Promo Code -->
             <div class="flex gap-2">
-              <input id="promo-inp" value="${ui.promoCode}" type="text" placeholder="Промокод (напр. MEDAR10)"
+              <input id="promo-inp" value="${escapeDeliveryText(ui.promoCode)}" type="text" maxlength="32" aria-label="Промокод" placeholder="Промокод"
                 class="flex-1 rounded-xl bg-white border border-black/[0.09] px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#111113]" />
               <button onclick="applyPromo()" class="btn-glass px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer">OK</button>
             </div>
-            ${ui.promoApplied ? `<div class="text-xs font-semibold text-[#047857]">✓ Промокод MEDAR10 застосовано (−10%)</div>` : ''}
+            ${ui.promoApplied ? `<div class="text-xs font-semibold text-[#047857]">✓ Промокод застосовано (−${ui.promoPercent}%)</div>` : ''}
 
             <div class="space-y-2.5 pt-2 border-t border-black/[0.06] text-sm">
               <div class="flex justify-between text-[#52525B]"><span>Товари</span><span class="font-bold text-[#111113] tabular">${subtotal} ₴</span></div>
-              ${discount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка −10%</span><span class="font-bold tabular">−${discount} ₴</span></div>` : ''}
+              ${discount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка −${ui.promoPercent}%</span><span class="font-bold tabular">−${discount} ₴</span></div>` : ''}
               <div class="flex justify-between text-[#52525B]"><span>Доставка</span><span class="font-semibold text-[#111113]">${rem === 0 ? 'Безкоштовно' : 'За тарифами НП / УП'}</span></div>
               <div class="flex justify-between text-xl font-extrabold text-[#111113] pt-3 border-t border-black/[0.06] tabular">
                 <span>До сплати</span><span>${afterDiscount} ₴</span>
@@ -2224,11 +2256,27 @@
       renderRoute();
     }
     function removeCartItem(i) { store.cart.splice(i, 1); persist(); renderRoute(); }
-    function applyPromo() {
-      const code = (document.getElementById('promo-inp')?.value || '').trim().toUpperCase();
-      ui.promoCode = code;
-      if (code === 'MEDAR10') { ui.promoApplied = true; toast('Промокод MEDAR10 активовано (−10%)!', 'ok'); }
-      else { ui.promoApplied = false; toast('Промокод не знайдено. Введіть MEDAR10 для знижки −10%.', 'warn'); }
+    let promoRequest = 0;
+    window.MedarPromo = {code:()=>ui.promoApplied?ui.promoCode:'',minor:()=>Math.round(cartTotals().discount*100)};
+    async function applyPromo() {
+      const token=++promoRequest;
+      const code=(document.getElementById('promo-inp')?.value||'').trim().toUpperCase();
+      ui.promoApplied=false; ui.promoCode=''; ui.promoPercent=0;
+      if(!code){renderRoute();return;}
+      if(!/^[A-Z0-9_-]{3,32}$/.test(code)){toast('Промокод не знайдено.','warn');renderRoute();return;}
+      try{
+        const r=await fetch('/api/medar-settings?section=promo-check',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({code}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6500)});
+        if(token!==promoRequest)return;
+        if(r.status===422){toast('Промокод не знайдено.','warn');}
+        else {
+          if(!r.ok)throw Error('unavailable');
+          const {percent}=await r.json();
+          if(token!==promoRequest)return;
+          if(!Number.isInteger(percent)||percent<1||percent>99)throw Error('unavailable');
+          ui.promoApplied=true;ui.promoCode=code;ui.promoPercent=percent;
+        }
+      }catch{if(token!==promoRequest)return;toast('Не вдалося перевірити промокод.','warn');}
       renderRoute();
     }
 
@@ -2514,7 +2562,7 @@
           <a href="#/cart" class="text-xs font-bold text-[#52525B] hover:text-[#111113]">← Повернутись у кошик</a>
         </div>
 
-        <form onsubmit="submitCheckout(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <form id="checkout-form" novalidate onsubmit="submitCheckout(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <!-- Delivery and sandbox checkout -->
           <div class="lg:col-span-7 space-y-5">
 
@@ -2575,6 +2623,10 @@
                   </div>
                 </div>` : ''}
 
+              ${c.carrier === 'novaposhta' && c.npType === 'courier' ? `
+                <label class="block text-xs font-bold">Будинок *
+                  <input id="checkout-building" required maxlength="20" value="${escapeDeliveryText(c.building)}" class="block w-full mt-1 bg-white rounded-2xl border px-3 py-2" />
+                </label>` : ''}
               ${c.carrier === 'ukrposhta' ? `
                 <div class="bg-white rounded-2xl p-4 border border-black/[0.06] space-y-3 text-xs">
                   <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2607,10 +2659,12 @@
                   <div class="text-[#52525B]">просп. Князя Володимира Великого, 137г (колишн. Добровольського) • Пн–Сб: 09:00 – 18:00, Нд: 09:00 – 17:00</div>
                   <div class="text-[#047857] font-semibold">Самовивіз без оплати за доставку.</div>
                 </div>` : ''}
+              <p id="delivery-errors" class="text-xs text-[#B42318]" role="alert"></p>
+              <button type="button" id="checkout-next-delivery" class="btn-glass rounded-full px-5 py-2 text-sm font-bold" onclick="MedarCheckoutSteps.next('delivery')">Далі</button>
             </div>
 
             <!-- STEP 2: PAYMENT -->
-            <div class="bento-surface rounded-[32px] p-6 sm:p-7 space-y-3">
+            <div id="checkout-payment-step" ${c.step<3?'hidden':''} class="bento-surface rounded-[32px] p-6 sm:p-7 space-y-3">
               <div class="flex items-center gap-2.5">
                 <span class="w-7 h-7 rounded-full bg-[#111113] text-white text-xs font-extrabold flex items-center justify-center">2</span>
                 <h2 class="text-lg font-extrabold text-[#111113]">Спосіб оплати</h2>
@@ -2649,7 +2703,7 @@
 
             <div class="space-y-2 pt-4 border-t border-black/[0.07] text-xs sm:text-sm">
               <div class="flex justify-between text-[#52525B]"><span>Товари</span><span class="font-bold text-[#111113] tabular">${subtotal} ₴</span></div>
-              ${discount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка MEDAR10</span><span class="font-bold tabular">−${discount} ₴</span></div>` : ''}
+              ${discount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка</span><span class="font-bold tabular">−${discount} ₴</span></div>` : ''}
               <div class="flex justify-between text-[#52525B]">
                 <span>Доставка (${c.carrier === 'novaposhta' ? 'Нова Пошта' : c.carrier === 'ukrposhta' ? 'Укрпошта' : 'Самовивіз'})</span>
                 <span class="font-bold ${deliveryFee === 0 ? 'text-[#047857]' : 'text-[#111113]'} tabular">${deliveryFee === 0 ? 'Безкоштовно' : `~${deliveryFee} ₴`}</span>
@@ -2673,6 +2727,7 @@
         cancelUpRequest('upCities');
         cancelUpRequest('upBranches');
       }
+      if(ui.checkout.carrier!==car) ui.checkout.step=1;
       ui.checkout.carrier = car;
       renderRoute();
     }
@@ -2691,18 +2746,19 @@
     }
 
     let paymentAvailable = null, codAvailable = null, availabilityRequest = null, catalogAvailabilityRequest=null, catalogAvailable=null;
+    let sharedCardAvailable=null;
     let paymentBusy = false, pendingCheckout = null;
     let resultRequestId = 0;
     let lastInvoice=null;
     function chooseCheckoutPayment(method) {
-      if (paymentBusy || !['card','cod'].includes(method) || (method==='card' && sharedCartKind()!=='legacy')) return;
+      if (paymentBusy || !['card','cod'].includes(method) || ui.checkout.step<3) return;
       ui.checkout.payment=method;
       renderRoute();
       document.querySelector('input[name=payment]:checked')?.focus({preventScroll:true});
     }
     function supportedCheckoutItems() {
       const c=ui.checkout;
-      if (!store.cart.length || store.cart.length>20 || ui.promoApplied || !deliverySettings[c.carrier] || sharedCartKind()==='mixed') return null;
+      if (!store.cart.length || store.cart.length>20 || !deliverySettings[c.carrier] || sharedCartKind()==='mixed') return null;
       if (!store.cart.every(it=>it.type==='prod' && getP(it.prodId)?.variants[it.vIdx] &&
           Number.isInteger(it.qty) && it.qty>=1 && it.qty<=99 && (!isShared(it.prodId)||canRequest(getP(it.prodId),it.vIdx,it.qty)))) return null;
       return store.cart.map(it=>({productId:it.prodId,variantIndex:it.vIdx,quantity:it.qty}));
@@ -2711,27 +2767,31 @@
       const button=document.getElementById('card-checkout-submit');
       if(!button)return;
       const cod=checkoutPayment()==='cod';
-      const available=sharedCartKind()==='shared'?catalogAvailable:cod?codAvailable:paymentAvailable;
+      const available=sharedCartKind()==='shared'?(cod?catalogAvailable:sharedCardAvailable):cod?codAvailable:paymentAvailable;
       const eligible=Boolean(supportedCheckoutItems());
       const note=document.getElementById('card-checkout-note');
       const pickup=ui.checkout.carrier==='pickup';
-      button.textContent=cod?(pickup?'Замовити з самовивозом':'Оформити з післяплатою'):'Оплатити тестовою карткою';
-      button.disabled=available!==true || !eligible || paymentBusy;
-      for(const radio of document.querySelectorAll('input[name=payment]'))radio.disabled=paymentBusy || (radio.value==='card' && sharedCartKind()!=='legacy');
+      button.textContent=cod?(pickup?'Замовити з самовивозом':'Оформити з післяплатою'):'Оплатити карткою';
+      button.disabled=available!==true || !eligible || paymentBusy || ui.checkout.step<3;
+      for(const radio of document.querySelectorAll('input[name=payment]'))radio.disabled=paymentBusy || ui.checkout.step<3;
       note.textContent=message || (available===null?'Перевіряємо доступність оплати…':
-        available!==true?(cod?'Тестове замовлення без передоплати поки недоступне.':'Онлайн-оплата ще недоступна.'):
+        available!==true?(cod?'Замовлення без передоплати поки недоступне.':'Онлайн-оплата ще недоступна.'):
         sharedCartKind()==='shared' && store.cart.some(it=>!canRequest(getP(it.prodId),it.vIdx,it.qty))?'Немає в наявності':
-        !eligible?'Для тестового замовлення оберіть товари з каталогу без промокоду та індивідуального набору.':
-        cod?'Тестове замовлення. Оплата й відправлення не виконуються.':
-          'Тестова оплата. Не використовуйте реальну картку. Замовлення не відправляється.');
+        !eligible?'Оберіть товари з каталогу без індивідуального набору.':
+        cod?'Оплата й відправлення не виконуються.':
+          'Кошти не списуються. Не використовуйте реальну картку. Замовлення не відправляється.');
     }
     async function refreshCheckoutAvailability() {
       if(!document.getElementById('card-checkout-submit'))return;
       renderPaymentControls();
       if(sharedCartKind()==='shared'){
-        if(catalogAvailable===true)return;
-        catalogAvailabilityRequest ||= (window.MedarCardCheckout?.catalogAvailability() ?? Promise.resolve(false)).catch(()=>false);
-        catalogAvailable=await catalogAvailabilityRequest;
+        if(catalogAvailable===true && sharedCardAvailable===true)return;
+        const checkout=window.MedarCardCheckout;
+        catalogAvailabilityRequest ||= Promise.all([
+          (checkout?.catalogAvailability() ?? Promise.resolve(false)).catch(()=>false),
+          (checkout?.catalogCardAvailability() ?? Promise.resolve(false)).catch(()=>false)
+        ]);
+        [catalogAvailable,sharedCardAvailable]=await catalogAvailabilityRequest;
         catalogAvailabilityRequest=null;
         renderPaymentControls();
         return;
@@ -2750,8 +2810,16 @@
       const items=supportedCheckoutItems();
       const {carrier}=ui.checkout, payment=checkoutPayment(), shared=sharedCartKind()==='shared';
       const cod=payment==='cod';
-      if((shared?catalogAvailable:cod?codAvailable:paymentAvailable)!==true||!items||paymentBusy)return;
-      const signature=JSON.stringify([payment,carrier,items]);
+      const fulfillment=window.MedarCheckoutSteps?.current();
+      const promoCode=window.MedarPromo?.code() || undefined;
+      const expectedDiscountMinor=promoCode ? window.MedarPromo?.minor() : undefined;
+      if(!fulfillment || ui.checkout.step!==3 || (shared?(cod?catalogAvailable:sharedCardAvailable):cod?codAvailable:paymentAvailable)!==true||!items||paymentBusy)return;
+      // Store only a digest with the retry ID. Never put names, addresses or phones into browser storage.
+      if(paymentBusy)return;
+      paymentBusy=true;
+      let signature;
+      try { signature=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([payment,carrier,items,fulfillment,promoCode,expectedDiscountMinor])))),b=>b.toString(16).padStart(2,'0')).join(''); }
+      catch { paymentBusy=false;renderPaymentControls('Не вдалося зберегти замовлення. Спробуйте ще раз.');return; }
       if(shared && pendingCheckout?.signature!==signature)try{
         const previous=JSON.parse(sessionStorage.getItem('medar-catalog-request')||'null');
         if(previous?.signature===signature && /^[a-f0-9-]{36}$/i.test(previous.id))pendingCheckout=previous;
@@ -2759,10 +2827,10 @@
       if(pendingCheckout?.signature!==signature)pendingCheckout={signature,id:crypto.randomUUID()};
       if(shared)try{sessionStorage.setItem('medar-catalog-request',JSON.stringify(pendingCheckout));}catch{}
       paymentBusy=true;
-      renderPaymentControls(cod?'Зберігаємо тестове замовлення…':'Готуємо тестовий рахунок…');
+      renderPaymentControls(cod?'Зберігаємо замовлення…':'Готуємо рахунок…');
       try {
         if(cod){
-          const id=await (shared?window.MedarCardCheckout.startCatalog:window.MedarCardCheckout.startCod)(pendingCheckout.id,items,carrier);
+          const id=await (shared?window.MedarCardCheckout.startCatalog:window.MedarCardCheckout.startCod)(pendingCheckout.id,items,carrier,fulfillment,promoCode,expectedDiscountMinor);
           if(shared){
             // Never clear an edited cart on another tab or after an unsuccessful request.
             const current=supportedCheckoutItems();
@@ -2776,13 +2844,18 @@
           if(parseRoute().path==='/checkout')location.hash='#/order-success?cod='+encodeURIComponent(id);
           return;
         }
-        const {url,id}=await window.MedarCardCheckout.start(pendingCheckout.id,items,carrier);
+        const {url,id}=await (shared?window.MedarCardCheckout.startCatalogCard:window.MedarCardCheckout.start)(pendingCheckout.id,items,carrier,fulfillment,promoCode,expectedDiscountMinor);
         lastInvoice={url,id};
         try{sessionStorage.setItem('medar-sandbox-invoice',JSON.stringify(lastInvoice));}catch{}
         paymentBusy=false;
-        if(parseRoute().path==='/checkout') location.hash='#/order-success?payment='+encodeURIComponent(id);
+        if(parseRoute().path==='/checkout') {
+          history.replaceState(null,'','#/order-success?payment='+encodeURIComponent(id));
+          renderRoute();
+          location.assign(url);
+        }
       } catch (err) {
         paymentBusy=false;
+        if(err?.message==='invalid_promo'){renderPaymentControls('Перевірте промокод у кошику.');return;}
         if(shared && err?.message==='insufficient_stock') {
           if(await window.MedarPublished.load()) refreshCatalog();
           renderPaymentControls('Немає в наявності');
@@ -2798,7 +2871,7 @@
           <h1 class="section-title text-3xl font-extrabold text-[#111113]">Статус оплати</h1>
           <p id="checkout-result" class="text-sm text-[#52525B]" role="status"></p>
           <div class="flex flex-wrap justify-center gap-3">
-            <a id="checkout-pay-link" hidden target="_blank" rel="noopener noreferrer" class="btn-ink px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">До тестової оплати</a>
+            <a id="checkout-pay-link" hidden target="_blank" rel="noopener noreferrer" class="btn-ink px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">До оплати</a>
             <button id="checkout-refresh" type="button" class="btn-glass px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">Оновити статус</button>
             <a href="#/cart" class="btn-ink px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">До кошика</a>
           </div>
@@ -2818,9 +2891,9 @@
       const attempt=++resultRequestId;
       if(!token){result.textContent='Немає даних для перевірки оплати.';reload.hidden=true;return;}
       reload.disabled=true;
-      result.textContent=cod?'Перевіряємо тестове замовлення…':'Перевіряємо статус тестової оплати…';
-      const phrases={unpaid:'Тестове замовлення збережено. Не оплачено й не відправлено.',pending:'Провайдер ще не підтвердив тестову оплату.',paid:'Провайдер підтвердив тестову оплату. Замовлення не відправляється.',
-        failed:'Тестова оплата не пройшла.',expired:'Термін дії тестового рахунку минув.',reversed:'Тестову оплату скасовано.'};
+      result.textContent=cod?'Перевіряємо замовлення…':'Перевіряємо статус оплати…';
+      const phrases={unpaid:'Замовлення збережено. Не оплачено й не відправлено.',pending:'Провайдер ще не підтвердив оплату.',paid:'Провайдер підтвердив оплату. Замовлення не відправляється.',
+        failed:'Оплата не пройшла.',expired:'Термін дії рахунку минув.',reversed:'Оплату скасовано.'};
       try {
         const status=await (cod?window.MedarCardCheckout.codStatus(token):window.MedarCardCheckout.status(token));
         if(result.isConnected && attempt===resultRequestId){

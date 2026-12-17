@@ -1,33 +1,17 @@
 'use strict';
 const {createHmac,timingSafeEqual} = require('node:crypto');
-const {originsFor} = require('../server/medar-access');
+const {normalize:normalizeFulfillment} = require('../checkout/fulfillment');
 const wayforpay = require('../server/medar-wayforpay');
 const hutko = require('../server/medar-hutko');
-const {readPaymentMode} = require('../server/medar-payment-settings');
+const {readPaymentMode,sandboxConfiguration} = require('../server/medar-payment-settings');
 
-const methods = new Map([['availability','GET'],['start','POST'],['status','GET'],['webhook','POST'],['hutko_hook','POST']]);
-const errors = new Map([['invalid',400],['unsupported_item',422],['conflict',409],['pending',409],['rate_limit',429],['unsupported_carrier',422]]);
+const methods = new Map([['catalog-availability','GET'],['catalog-start','POST'],['availability','GET'],['start','POST'],['status','GET'],['webhook','POST'],['hutko_hook','POST']]);
+const errors = new Map([['invalid_promo',422],['insufficient_stock',409],['invalid',400],['unsupported_item',422],['conflict',409],['pending',409],['rate_limit',429],['unsupported_carrier',422]]);
 const carriers = new Set(['pickup','novaposhta','ukrposhta']);
 const statusList = new Set(['pending','paid','failed','expired','reversed']);
 const handle = /^[a-zA-Z0-9_-]{43}$/;
 const off = {available:false,mode:'off'};
 const maxBody = 16384;
-// Public integration credentials for the fixed WayForPay test merchant only.
-// https://wiki.wayforpay.com/view/852472
-const publicDemoKey = 'flk3409refn54t54t*FNJRET';
-const testStore = 'https://medarstore.vercel.app';
-
-function configuration(env) {
-  const site = env.MEDAR_CHECKOUT_ORIGIN || testStore;
-  const db = env.SUPABASE_URL?.replace(/\/$/,'');
-  const dbSecret = env.MEDAR_DB_SECRET_KEY, testSecret = env.MEDAR_WFP_TEST_SECRET ?? publicDemoKey;
-  if ((env.MEDAR_CHECKOUT_MODE ?? 'sandbox') !== 'sandbox' ||
-      !/^https:\/\/[a-z0-9.-]+$/.test(site) || !originsFor(env).has(site) ||
-      !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(db) || !dbSecret?.startsWith('sb_secret_') ||
-      typeof testSecret !== 'string' || !/^[\x21-\x7e]{16,128}$/.test(testSecret)) return null;
-  return {site,db,dbSecret,testSecret};
-}
-
 async function readJson(req,webhook) {
   let value = req.body;
   if (value == null) {
@@ -94,12 +78,19 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
         res.setHeader('Allow',methods.get(action));
         return fail(405,'invalid');
       }
-      const webhook = action === 'webhook' || action === 'hutko_hook', availability = action === 'availability';
+      const webhook = action === 'webhook' || action === 'hutko_hook', availability = action === 'availability' || action === 'catalog-availability';
+      const catalog = action === 'catalog-start' || action === 'catalog-availability';
+      const start = action === 'start' || action === 'catalog-start';
       if (query.getAll('action').length !== 1 ||
           query.size !== (webhook || action === 'status' ? 2 : 1)) return fail(400,'invalid');
-      const config = configuration(env);
+      const config = sandboxConfiguration(env);
       if (!config) return availability ? send(200,off) : fail(503,'unavailable');
-      if (action === 'start' && (req.headers.origin !== config.site ||
+      const legacySelected = env.MEDAR_SANDBOX_GATEWAY==='wayforpay';
+      const testSecret = legacySelected && !catalog && action!=='hutko_hook' ? env.MEDAR_WFP_TEST_SECRET : null;
+      const legacyConfigured = typeof testSecret==='string' && /^[\x21-\x7e]{16,128}$/.test(testSecret);
+      if ((action==='webhook' || (!catalog && legacySelected && (start || availability))) && !legacyConfigured)
+        return availability ? send(200,off) : fail(503,'unavailable');
+      if (start && (req.headers.origin !== config.site ||
           !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))) return fail(403,'invalid');
       if (Number(req.headers['content-length']) > maxBody) return fail(413,'invalid');
       if (webhook && !handle.test(query.get('k') || '')) return fail(403,'invalid');
@@ -112,16 +103,16 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
         if (!response.ok) throw new Error('checkout offline');
         return response.json();
       };
-      if ((action === 'start' || availability) && await readPaymentMode(env,request) !== 'sandbox')
+      if ((start || availability) && await readPaymentMode(env,request) !== 'sandbox')
         return availability ? send(200,off) : fail(503,'unavailable');
-      if (availability) return send(200,(await rpc('ready_v2')) === true ? {available:true,mode:'sandbox'} : off);
+      if (availability) return send(200,(await rpc(catalog ? 'catalog_ready_v1' : 'ready_v2')) === true ? {available:true,mode:'sandbox'} : off);
 
       const mac = (purpose,value,encoding='base64url') => createHmac('sha256',config.dbSecret)
         .update('medar:card:sandbox:'+purpose+':'+value).digest(encoding);
-      const gatewayName = action==='hutko_hook'?'hutko':action==='webhook'?'wayforpay':
-        env.MEDAR_SANDBOX_GATEWAY==='wayforpay'?'wayforpay':'hutko';
-      let providerName = gatewayName;
+      let providerName = legacyConfigured ? 'wayforpay' : 'hutko';
       const adapter = name => name==='hutko'?hutko:wayforpay;
+      const gateway = name => name === 'hutko'
+        ? hutko.gateway(config,request) : wayforpay.gateway({...config,testSecret},request);
       const macScope = (name,purpose) => name==='hutko'?'hutko-v1:'+purpose:purpose;
       const digest = (id,name) => mac(macScope(name,'guest-lookup'),id,'hex');
       const notifyToken = (reference,name) => mac(macScope(name,'notify'),reference);
@@ -131,11 +122,27 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
         try { data = await readJson(req,webhook); } catch { return fail(400,'invalid'); }
       }
 
-      if (action === 'start') {
+      if (start) {
+        let extra = {};
+        {
+          const {fulfillment,promoCode,expectedDiscountMinor,...cart} = data;
+          const recipient = normalizeFulfillment(cart.carrier,fulfillment);
+          if (!recipient || (promoCode !== undefined && (typeof promoCode !== 'string' || promoCode.length > 32)) ||
+              (promoCode ? (!Number.isSafeInteger(expectedDiscountMinor) || expectedDiscountMinor < 0 || expectedDiscountMinor > 1000000)
+                        : expectedDiscountMinor !== undefined && expectedDiscountMinor !== 0)) return fail(400,'invalid');
+          extra = {p_details_hash:mac('fulfillment',JSON.stringify(recipient),'hex'),
+            p_code:promoCode || '',p_expected_discount:expectedDiscountMinor ?? 0};
+          data = cart;
+          if (!catalog) {
+            if (promoCode) return fail(422,'invalid_promo');
+            extra={p_details_hash:extra.p_details_hash};
+          }
+        }
         const error = cartError(data);
         if (error) return fail(errors.get(error),error);
-        const id = mac(macScope(providerName,'guest-handle'),data.requestId.toLowerCase());
-        const order = await rpc('reserve_v2',{p_hash:digest(id,providerName),p_items:data.items,p_carrier:data.carrier ?? 'pickup'});
+        const id = mac(macScope(providerName,catalog ? 'catalog-guest-handle' : 'guest-handle'),data.requestId.toLowerCase());
+        const order = await rpc(catalog ? 'catalog_reserve_v1' : 'legacy_reserve_v3',{
+          p_hash:digest(id,providerName),p_items:data.items,p_carrier:data.carrier ?? 'pickup',...extra});
         if (order.error) {
           if (!errors.has(order.error)) return fail(503,'unavailable');
           return fail(errors.get(order.error),order.error);
@@ -144,7 +151,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
         if (order.url) return adapter(providerName).validInvoiceUrl(order.url) ? send(200,result(order.url)) : fail(503,'unavailable');
         const callbackAction = providerName==='hutko'?'hutko_hook':'webhook';
         const serviceUrl = config.site+'/api/medar-checkout?action='+callbackAction+'&k='+notifyToken(order.reference,providerName);
-        const provider = adapter(providerName).gateway(config,request);
+        const provider = gateway(providerName);
         // No retry of CREATE_INVOICE, including on timeout: the durable
         // reservation prevents creating a second invoice for this requestId.
         const url = await provider.create(order,serviceUrl,time());
@@ -154,7 +161,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
 
       let incoming,order;
       if (webhook) {
-        incoming = adapter(providerName).gateway(config,request).verify(data);
+        incoming = gateway(providerName).verify(data);
         if (!incoming || !timingSafeEqual(Buffer.from(query.get('k')),Buffer.from(notifyToken(incoming.reference,providerName))))
           return fail(403,'invalid');
         order = await rpc('probe',{p_hash:null,p_reference:incoming.reference,p_amount:incoming.amountKop});
@@ -163,14 +170,14 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
       } else {
         const id = query.get('id');
         if (!handle.test(id || '')) return fail(404,'not_found');
-        for(const name of [providerName,providerName==='hutko'?'wayforpay':'hutko']) {
+        for(const name of legacyConfigured ? ['wayforpay','hutko'] : ['hutko']) {
           order = await rpc('probe',{p_hash:digest(id,name),p_reference:null,p_amount:null});
           if(order){providerName=name; break;}
         }
         if (!order) return fail(404,'not_found');
       }
 
-      const provider = adapter(providerName).gateway(config,request);
+      const provider = gateway(providerName);
       let status = order.status;
       if (webhook || order.check) {
         const checked = await provider.check(order);
@@ -181,7 +188,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
       if (webhook) return send(200,provider.accept(order.reference,time()));
       return send(200,{status,mode:'sandbox'});
     } catch {
-      return action === 'availability' ? send(200,off) : fail(503,'unavailable');
+      return (action === 'availability' || action === 'catalog-availability') ? send(200,off) : fail(503,'unavailable');
     }
   };
 }

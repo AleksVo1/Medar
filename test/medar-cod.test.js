@@ -12,11 +12,14 @@ const env = {
   VERCEL_ENV:'production',MEDAR_CHECKOUT_ORIGIN:site,MEDAR_CHECKOUT_MODE:'sandbox'
 };
 const item = {productId:'nuts-mix',variantIndex:0,quantity:2};
-const body = {requestId:'33333333-3333-4333-8333-333333333333',items:[item],carrier:'novaposhta'};
+const fake = {name:'Олена Шевченко',phone:'+380501234567'};
+const np = {...fake,delivery:{type:'branch',city:'Одеса',cityRef:'fixture-city',point:'Відділення 10'}};
+const up = {...fake,delivery:{tariff:'standard',city:'Одеса',cityRef:'123',postcode:'65123',point:'Відділення 123'}};
+const body = {requestId:'33333333-3333-4333-8333-333333333333',items:[item],carrier:'novaposhta',fulfillment:np};
 const off = {available:false,mode:'off'};
 
 function fixture(patch={}) {
-  const calls = [], db = {ready:true,create:{created:true,status:'unpaid'},status:'unpaid'};
+  const calls = [], db = {ready_v2:true,order_v2:{created:true,status:'unpaid'},status:'unpaid'};
   const handler = handlerFactory({...env,...patch},async (url,options)=>{
     const action = url.split('/').pop().replace(/^medar_cod_/,'');
     calls.push({url,action,args:JSON.parse(options.body)});
@@ -47,7 +50,7 @@ test('COD is off until a trusted deployment, database and delivery options are r
   }
   const f = fixture();
   for (const ready of [false,undefined]) {
-    f.db.ready = ready;
+    f.db.ready_v2 = ready;
     assert.deepEqual((await f.hit('action=availability')).body,off);
   }
 });
@@ -70,7 +73,7 @@ test('rejects cross-origin, ambiguous, invalid and oversized requests before RPC
   assert.equal((await f.hit('action=start')).statusCode,405);
   assert.equal((await f.hit('action=availability&action=start')).statusCode,400);
   assert.equal((await f.hit('action=webhook','POST',{})).statusCode,404);
-  for (const value of ['{',Buffer.alloc(17000),{...body,carrier:'invalid'},{...body,address:'private'},
+  for (const value of ['{',Buffer.alloc(17000),{...body,carrier:'invalid'},{...body,address:'private'},{...body,fulfillment:null},{...body,fulfillment:{...np,name:'Олена'}},{...body,fulfillment:{...np,phone:'000'}},{...body,fulfillment:{...fake,delivery:{}}},{...body,promoCode:'SALE',expectedDiscountMinor:-1},
       {...body,amount:5},{...body,requestId:'not-a-uuid'},{...body,items:[]},{...body,items:[item,item]},
       {...body,items:[{...item,quantity:0}]},{...body,items:[{...item,quantity:100}]},
       {...body,items:[{...item,priceKop:1}]}]) assert.equal((await f.start(value)).statusCode,400);
@@ -88,13 +91,15 @@ test('a valid order only calls the COD database RPC, without a gateway or a cust
   assert.deepEqual(first.body,{id:first.body.id,status:'unpaid',mode:'sandbox'});
   const hash = f.calls[1].args.p_hash;
   assert.match(hash,/^[a-f0-9]{64}$/);
-  assert.deepEqual(f.calls[1].args,{p_hash:hash,p_items:[item],p_carrier:'novaposhta'});
-  f.db.create.created = false;
+  assert.match(f.calls[1].args.p_details_hash,/^[0-9a-f]{64}$/);
+  assert.deepEqual(f.calls[1].args,{p_hash:hash,p_items:[item],p_carrier:'novaposhta',p_shared:false,p_promo:null,p_discount:0,p_details_hash:f.calls[1].args.p_details_hash});
+  assert.ok(!JSON.stringify(f.calls).includes(fake.phone));
+  f.db.order_v2.created = false;
   const replay = await f.start();
   assert.deepEqual(replay.body,first.body);
   assert.equal(replay.statusCode,200);
   assert.deepEqual((await f.hit('action=status&id='+first.body.id)).body,{status:'unpaid',mode:'sandbox'});
-  assert.deepEqual(f.calls.map(x=>x.action),['ready','create','create','status']);
+  assert.deepEqual(f.calls.map(x=>x.action),['ready_v2','order_v2','order_v2','status']);
   assert.deepEqual(f.calls[3].args,{p_hash:hash});
   const second = await f.start({...body,requestId:'44444444-4444-4444-8444-444444444444'});
   assert.notEqual(second.body.id,first.body.id);
@@ -104,12 +109,12 @@ test('a valid order only calls the COD database RPC, without a gateway or a cust
 test('database errors fail closed; a paid status can never be fabricated',async()=>{
   const f = fixture();
   for (const [error,code] of Object.entries({unsupported_carrier:422,unsupported_item:422,rate_limit:429,conflict:409})) {
-    f.db.create = {error};
-    assert.equal((await f.start({...body,carrier:'ukrposhta'})).statusCode,code);
+    f.db.order_v2 = {error};
+    assert.equal((await f.start({...body,carrier:'ukrposhta',fulfillment:up})).statusCode,code);
     assert.equal(f.calls.at(-1).args.p_carrier,'ukrposhta');
   }
   for (const value of [undefined,null,{created:true,status:'paid'}]) {
-    f.db.create = value;
+    f.db.order_v2 = value;
     assert.equal((await f.start()).statusCode,503);
   }
   const query = 'action=status&id='+'k'.repeat(43);
@@ -124,32 +129,33 @@ test('guests can order pickup with multiple products and variants, canonically; 
   const f = fixture();
   const variant = {...item,variantIndex:1,quantity:1};
   const another = {productId:'honey-acacia',variantIndex:2,quantity:3};
-  const pickup = {...body,carrier:'pickup',items:[variant,item,another]};
+  const pickup = {...body,carrier:'pickup',fulfillment:{...fake,delivery:{}},items:[variant,item,another]};
   const response = await f.start(pickup);
   assert.equal(response.statusCode,201);
   assert.deepEqual(response.body,{id:response.body.id,status:'unpaid',mode:'sandbox'});
-  assert.deepEqual(f.calls.map(x=>x.action),['create']);
+  assert.deepEqual(f.calls.map(x=>x.action),['order_v2']);
   assert.deepEqual(f.calls[0].args.p_items,[another,item,variant]);
   assert.equal(f.calls[0].args.p_carrier,'pickup');
 
-  f.db.create = {created:false,status:'unpaid'};
+  f.db.order_v2 = {created:false,status:'unpaid'};
   const replay = await f.start({...pickup,items:[another,item,variant]});
   assert.equal(replay.statusCode,200);
   assert.deepEqual(replay.body,response.body);
   assert.deepEqual(f.calls[0].args,f.calls[1].args);
 
-  f.db.create = {error:'unsupported_carrier'};
+  f.db.order_v2 = {error:'unsupported_carrier'};
   assert.equal((await f.start(pickup)).statusCode,422);
-  f.db.create = {error:'unsupported_item'};
+  f.db.order_v2 = {error:'unsupported_item'};
   assert.equal((await f.start({...pickup,items:[{...item,variantIndex:33}]})).statusCode,422);
 });
 
 test('catalog paths never downgrade to legacy checkout when migration or stock is missing',async()=>{
   const f=fixture();
   assert.deepEqual((await f.hit('action=catalog-availability')).body,off);
+  f.db.order_v2=undefined;
   assert.equal((await f.hit('action=catalog-start','POST',body)).statusCode,503);
-  f.db.catalog_ready_v1=true;
-  f.db.catalog_create_v1={created:true,status:'unpaid'};
+  f.db.catalog_ready_v2=true;
+  f.db.order_v2={created:true,status:'unpaid'};
   assert.deepEqual((await f.hit('action=catalog-availability')).body,{available:true,mode:'sandbox'});
   for(const headers of [{origin:'https://elsewhere.invalid'},{'content-type':'text/plain'}])
     assert.equal((await f.hit('action=catalog-start','POST',body,headers)).statusCode,403);
@@ -159,13 +165,13 @@ test('catalog paths never downgrade to legacy checkout when migration or stock i
   assert.deepEqual(args.p_items,body.items);
   assert.equal((await f.hit('action=status&id='+shared.body.id)).body.status,'unpaid');
   assert.equal(f.calls.at(-1).args.p_hash,args.p_hash);
-  f.db.catalog_create_v1={created:false,status:'unpaid'};
+  f.db.order_v2={created:false,status:'unpaid'};
   const replay=await f.hit('action=catalog-start','POST',body);
   assert.equal(replay.statusCode,200);
   assert.deepEqual(replay.body,shared.body);
   assert.notEqual((await f.start()).body.id,shared.body.id);
   for(const [error,code] of Object.entries({insufficient_stock:409,unsupported_item:422,unsupported_carrier:422,conflict:409,rate_limit:429,unavailable:503})){
-    f.db.catalog_create_v1={error};
+    f.db.order_v2={error};
     assert.equal((await f.hit('action=catalog-start','POST',body)).statusCode,code);
   }
   for (const patch of [{MEDAR_COD_TEST_DISABLED:'true'},{MEDAR_CHECKOUT_MODE:'live'},{MEDAR_CHECKOUT_MODE:'off'}]) {

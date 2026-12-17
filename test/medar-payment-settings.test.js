@@ -7,7 +7,7 @@ const origin = 'https://shop.example.org';
 const env = {
   MEDAR_ORIGINS:origin, MEDAR_CHECKOUT_ORIGIN:origin, SUPABASE_URL:'https://demo.supabase.co',
   SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture', MEDAR_DB_SECRET_KEY:'sb_secret_fixture',
-  MEDAR_WFP_TEST_SECRET:'fixture_not_a_real_key', MEDAR_OWNER_IDS:'11111111-1111-4111-8111-111111111111'
+  MEDAR_OWNER_IDS:'11111111-1111-4111-8111-111111111111'
 };
 const owner = {id:env.MEDAR_OWNER_IDS,email_confirmed_at:'2026-12-17'};
 const headers = {origin,'content-type':'application/json',cookie:'__Host-medar-session=a.b.c'};
@@ -21,7 +21,7 @@ async function send({method='GET',opts={},config=env,identity=owner,respond}={})
     calls.push({u,o});
     if (u.pathname === '/auth/v1/user') return Response.json(identity);
     if (respond) return respond(u,o);
-    if (u.pathname === '/rest/v1/rpc/medar_card_ready_v2') return Response.json(true);
+    if (u.pathname === '/rest/v1/rpc/medar_card_catalog_ready_v1') return Response.json(true);
     if (o.method === 'PATCH') return Response.json([JSON.parse(o.body)]);
     return Response.json([{mode:'sandbox',revision:1}]);
   })(req,res);
@@ -36,7 +36,7 @@ test('owner sees only selected mode and safe readiness fields, not credentials o
   assert.equal(res.headers['Cache-Control'],'no-store');
   assert.equal(res.calls.length,3);
   assert.ok(res.calls.every(c=>c.u.hostname==='demo.supabase.co'));
-  for(const secret of [env.MEDAR_DB_SECRET_KEY,env.MEDAR_WFP_TEST_SECRET,env.SUPABASE_PUBLISHABLE_KEY,owner.id])
+  for(const secret of [env.MEDAR_DB_SECRET_KEY,env.SUPABASE_PUBLISHABLE_KEY,owner.id])
     assert.ok(!JSON.stringify(res.data).includes(secret));
 });
 test('GET/PATCH reject unauthenticated, seller, unconfirmed and dual-role accounts',async()=>{
@@ -74,7 +74,7 @@ test('invalid or live input, stored secret fields, unsupported selector, cross-o
   assert.equal((await send({opts:{url:url+'&section=delivery'}})).status,404);
   assert.equal((await send({method:'POST'})).status,405);
 });
-test('safe status differentiates environment, missing schema, test SKU and service availability',async()=>{
+test('safe status differentiates environment, missing schema, shared catalog and service availability',async()=>{
   const off=await send({config:{...env,MEDAR_CHECKOUT_MODE:'off'}});
   assert.deepEqual(off.data.readiness,{sandbox:'not_configured',live:'disabled',missing:['checkout_mode']});
   for (const [mock,sandbox,missing] of [[new Response('unexpected secret',{status:404}),'not_configured',['schema']],

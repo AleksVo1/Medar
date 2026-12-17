@@ -15,7 +15,7 @@ const env = {
   MEDAR_WFP_TEST_SECRET:'synthetic-offline-key',MEDAR_SANDBOX_GATEWAY:'wayforpay'
 };
 const requestId = '33333333-3333-4333-8333-333333333333';
-const item = {productId:'nuts-mix',variantIndex:0,quantity:2}, body = {requestId,items:[item]};
+const item = {productId:'nuts-mix',variantIndex:0,quantity:2}, body = {requestId,items:[item],carrier:'pickup',fulfillment:{name:'Марія Коваль',phone:'0501234567',delivery:{}}};
 const ref = 'MD'+'a'.repeat(32), now = 1800000000;
 const invoice = 'https://secure.wayforpay.com/invoice/itest01234567';
 const sign = input => createHmac('md5',env.MEDAR_WFP_TEST_SECRET).update(input).digest('hex');
@@ -31,7 +31,7 @@ function fixture(patch={}) {
   const calls = [], moves = [];
   const db = {
     ready_v2:true,
-    reserve_v2:{reference:ref,amountKop:96000,lines:[{name:'Горіхи в меді акації',quantity:2,priceKop:48000}]},
+    legacy_reserve_v3:{reference:ref,amountKop:96000,lines:[{name:'Горіхи в меді акації',quantity:2,priceKop:48000}]},
     probe:{reference:ref,status:'pending',amountKop:96000,check:true}
   };
   const service = {create:{reasonCode:1100,invoiceUrl:invoice},check:signed()};
@@ -64,7 +64,7 @@ function fixture(patch={}) {
 
 test('off and live configurations never call a provider or database; unavailable migration stays off',async()=>{
   for (const patch of [{MEDAR_CHECKOUT_MODE:'live'},{MEDAR_CHECKOUT_MODE:'off'},{VERCEL_ENV:'preview'},
-      {MEDAR_WFP_TEST_SECRET:''},{MEDAR_CHECKOUT_ORIGIN:'https://unapproved.invalid'},{MEDAR_DB_SECRET_KEY:''}]) {
+      {MEDAR_WFP_TEST_SECRET:''},{MEDAR_WFP_TEST_SECRET:undefined},{MEDAR_CHECKOUT_ORIGIN:'https://unapproved.invalid'},{MEDAR_DB_SECRET_KEY:''}]) {
     const f = fixture(patch);
     assert.deepEqual((await f.hit('action=availability')).body,{available:false,mode:'off'});
     assert.equal((await f.start()).statusCode,503);
@@ -74,8 +74,8 @@ test('off and live configurations never call a provider or database; unavailable
   assert.deepEqual((await f.hit('action=availability')).body,{available:false,mode:'off'});
 });
 
-test('guests can use the sandbox with no variables for the public test merchant; wrong origin is rejected',async()=>{
-  const f = fixture({MEDAR_CHECKOUT_MODE:undefined,MEDAR_CHECKOUT_ORIGIN:undefined,MEDAR_WFP_TEST_SECRET:undefined});
+test('configured legacy sandbox accepts guests; wrong origin is rejected',async()=>{
+  const f = fixture({MEDAR_CHECKOUT_MODE:undefined,MEDAR_CHECKOUT_ORIGIN:undefined});
   assert.deepEqual((await f.hit('action=availability')).body,{available:true,mode:'sandbox'});
   const result = await f.start();
   assert.equal(result.statusCode,201);
@@ -91,7 +91,7 @@ test('guests can use the sandbox with no variables for the public test merchant;
 
 test('cart shape excludes duplicate variants, extra fields, invalid shipping, prices and private details',async()=>{
   const f = fixture();
-  for (const value of [{...body,amount:1},{...body,email:'fixture'},{...body,card:'no'},
+  for (const value of [{...body,fulfillment:null},{...body,fulfillment:{...body.fulfillment,phone:'1'}},{...body,amount:1},{...body,email:'fixture'},{...body,card:'no'},
        {...body,carrier:'custom'},{...body,carrier:null},{...body,status:'paid'},{...body,requestId:'not-a-uuid'},
        {requestId,items:[]},{requestId,items:[item,item]},
        {requestId,items:[{...item,price:1}]},'{}','{bad',
@@ -108,14 +108,14 @@ test('mixed variants and approved carriers pass to the server and create a signe
   const otherSize={...item,variantIndex:1};
   const candle={productId:'wax-candle',variantIndex:0,quantity:1};
   const mixed=[otherSize,{...item,quantity:1},candle];
-  f.db.reserve_v2={reference:ref,amountKop:124500,lines:[
+  f.db.legacy_reserve_v3={reference:ref,amountKop:124500,lines:[
     {name:'Горіхи в меді акації · 200 мл',priceKop:29500,quantity:2},
     {name:'Горіхи в меді акації · 350 мл',priceKop:48000,quantity:1},
     {name:'Свічка з натурального воску · 13 см',priceKop:13000,quantity:1}]};
-  f.db.reserve_v2.amountKop=120000; // threshold ≥ 1100: no delivery fee
-  const result=await f.start({requestId,items:mixed,carrier:'ukrposhta'});
+  f.db.legacy_reserve_v3.amountKop=120000; // threshold ≥ 1100: no delivery fee
+  const result=await f.start({...body,items:mixed,carrier:'ukrposhta',fulfillment:{...body.fulfillment,delivery:{city:'Одеса',cityRef:'123',tariff:'standard',point:'Відділення',postcode:'65123'}}});
   assert.equal(result.statusCode,201);
-  const rpc=f.calls.find(c=>c.url.endsWith('_reserve_v2'));
+  const rpc=f.calls.find(c=>c.url.endsWith('_legacy_reserve_v3'));
   assert.equal(rpc.data.p_carrier,'ukrposhta');
   assert.deepEqual(rpc.data.p_items,mixed);
   const order=f.provider()[0];
@@ -125,10 +125,10 @@ test('mixed variants and approved carriers pass to the server and create a signe
   assert.equal(order.merchantSignature,sign([
     'test_merch_n1','medarstore.vercel.app',ref,now,1200,'UAH',...order.productName,2,1,1,295,480,130
   ].join(';')));
-  f.db.reserve_v2={reference:ref,amountKop:36500,lines:[
+  f.db.legacy_reserve_v3={reference:ref,amountKop:36500,lines:[
     {name:'Горіхи в меді акації · 200 мл',priceKop:29500,quantity:1},
     {name:'Доставка · Нова пошта',priceKop:7000,quantity:1}]};
-  assert.equal((await f.start({requestId,items:[{...otherSize,quantity:1}],carrier:'novaposhta'})).statusCode,201);
+  assert.equal((await f.start({...body,items:[{...otherSize,quantity:1}],carrier:'novaposhta',fulfillment:{...body.fulfillment,delivery:{city:'Одеса',cityRef:'123',type:'branch',point:'Відділення'}}})).statusCode,201);
   assert.equal(f.provider().at(-1).amount,365);
   assert.equal(f.provider().at(-1).productName.at(-1),'Доставка · Нова пошта');
 });
@@ -147,13 +147,13 @@ test('creates exactly one signed, server-priced card invoice; only scoped tokens
   assert.match(order.serviceUrl,/^https:\/\/medarstore\.vercel\.app\/api\/medar-checkout\?action=webhook&k=[A-Za-z0-9_-]{43}$/);
   assert.ok(!JSON.stringify(order).includes(id) && !JSON.stringify(order).includes(requestId));
   assert.deepEqual(f.moves,[{p_reference:ref,p_amount:96000,p_state:'pending',p_url:invoice}]);
-  const reserve = f.calls.find(c=>c.url.endsWith('_reserve_v2'));
+  const reserve = f.calls.find(c=>c.url.endsWith('_legacy_reserve_v3'));
   assert.match(reserve.data.p_hash,/^[a-f0-9]{64}$/);
   assert.deepEqual(reserve.data.p_items,[item]);
   assert.equal(reserve.data.p_carrier,'pickup');
   assert.ok(f.calls.every(c=>c.options.redirect==='error' && c.options.signal));
   assert.deepEqual(f.calls.find(c=>c.data?.transactionType).options.headers,{'Content-Type':'application/json',Accept:'application/json'});
-  f.db.reserve_v2 = {url:invoice};
+  f.db.legacy_reserve_v3 = {url:invoice};
   assert.deepEqual((await f.start()).body,result.body);
   assert.equal(f.provider().length,1);
 });
@@ -161,7 +161,7 @@ test('creates exactly one signed, server-priced card invoice; only scoped tokens
 test('idempotency conflict, in-flight retry, quota and unsupported product do not dispatch another invoice',async()=>{
   const f = fixture();
   for (const [error,code] of Object.entries({conflict:409,pending:409,rate_limit:429,unsupported_item:422,unsupported_carrier:422})) {
-    f.db.reserve_v2 = {error};
+    f.db.legacy_reserve_v3 = {error};
     assert.equal((await f.start()).statusCode,code);
   }
   assert.equal(f.provider().length,0);

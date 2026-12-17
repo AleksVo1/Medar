@@ -65,6 +65,7 @@
       metadata.set(product, {
         name, sku, description, title:text(row.seoTitleUk) || name,
         summary:text(row.seoDescriptionUk) || (description || name).slice(0,160),
+        availableUnits:Number.isSafeInteger(row.availableUnits) && row.availableUnits>=0 ? row.availableUnits : null,
         inStock:row.inStock===true, categories:group.filterIds, search:[name, sku, group.name].join(' ').toLowerCase()
       });
       nextProducts.set(row.id, product);
@@ -118,6 +119,13 @@
   }
   window.MedarPublished = Object.freeze({
     load, merge, categories, maxPrice, has:stockFree, isCanonicalId,
+    availabilityLabel(product) {
+      const meta=metadata.get(product);
+      if(!meta?.inStock)return 'Немає в наявності';
+      if(meta.availableUnits==null)return 'В наявності';
+      const unit=product.variants[0].label, qty=meta.availableUnits;
+      return 'В наявності ('+(unit==='100 г' ? (qty*100)+' г' : qty+' '+unit)+')';
+    },
     meta:product => metadata.get(product),
     matches:(product,id) => product.cat === id || !!metadata.get(product)?.categories.includes(id)
   });
