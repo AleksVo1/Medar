@@ -18,9 +18,6 @@ const off = {available:false,mode:'off'};
 function fixture(patch={}) {
   const calls = [], db = {ready:true,create:{created:true,status:'unpaid'},status:'unpaid'};
   const handler = handlerFactory({...env,...patch},async (url,options)=>{
-    if (url === env.SUPABASE_URL+'/auth/v1/user') return Response.json({
-      id:options.headers.Authorization.endsWith('.owner') ? owner : seller,email_confirmed_at:'2026-12-17'
-    });
     const action = url.split('/').pop().replace(/^medar_cod_/,'');
     calls.push({url,action,args:JSON.parse(options.body)});
     if (url !== env.SUPABASE_URL+'/rest/v1/rpc/medar_cod_'+action || !Object.hasOwn(db,action))
@@ -30,7 +27,7 @@ function fixture(patch={}) {
   });
   const hit = async (query,method='GET',payload,headers={})=>{
     const req = {url:'/api/medar-cod?'+query,method,body:payload,
-      headers:{origin:site,'content-type':'application/json',cookie:'__Host-medar-session=fixture.session.owner',...headers}};
+      headers:{origin:site,'content-type':'application/json',...headers}};
     const res = {headers:{},setHeader(k,v){this.headers[k]=v;},end(raw){this.body=JSON.parse(raw);}};
     await handler(req,res);
     assert.equal(res.headers['Cache-Control'],'private, no-store');
@@ -40,9 +37,9 @@ function fixture(patch={}) {
   return {hit,start,calls,db};
 }
 
-test('COD is off until the sandbox, configured origin, database and delivery options are ready',async()=>{
-  for (const patch of [{MEDAR_CHECKOUT_MODE:'live'},{MEDAR_CHECKOUT_MODE:undefined},
-      {MEDAR_CHECKOUT_ORIGIN:'https://other.invalid'},{MEDAR_DB_SECRET_KEY:''}]) {
+test('COD is off until a trusted deployment, database and delivery options are ready',async()=>{
+  for (const patch of [{MEDAR_COD_TEST_DISABLED:'true'},{VERCEL_ENV:'preview'},
+      {MEDAR_COD_TEST_ORIGIN:'https://other.invalid'},{MEDAR_DB_SECRET_KEY:''}]) {
     const f = fixture(patch);
     assert.deepEqual((await f.hit('action=availability')).body,off);
     assert.equal((await f.start()).statusCode,503);
@@ -55,15 +52,14 @@ test('COD is off until the sandbox, configured origin, database and delivery opt
   }
 });
 
-test('anonymous, seller and overlapping roles cannot create or read a COD receipt',async()=>{
-  const f = fixture();
-  for (const cookie of ['', '__Host-medar-session=fixture.session.seller']) {
-    assert.deepEqual((await f.hit('action=availability','GET',undefined,{cookie})).body,off);
-    assert.equal((await f.start(body,{cookie})).statusCode,403);
-    assert.equal((await f.hit('action=status&id='+'x'.repeat(43),'GET',undefined,{cookie})).statusCode,403);
-  }
-  assert.equal((await fixture({MEDAR_SELLER_IDS:owner}).start()).statusCode,403);
-  assert.equal(f.calls.length,0);
+test('guest COD works without card configuration, credentials or an account',async()=>{
+  const f = fixture({MEDAR_CHECKOUT_MODE:undefined,MEDAR_CHECKOUT_ORIGIN:undefined,
+    SUPABASE_PUBLISHABLE_KEY:undefined,MEDAR_OWNER_IDS:undefined});
+  assert.deepEqual((await f.hit('action=availability')).body,{available:true,mode:'sandbox'});
+  const first = await f.start();
+  assert.equal(first.statusCode,201);
+  assert.deepEqual((await f.hit('action=status&id='+first.body.id)).body,{status:'unpaid',mode:'sandbox'});
+  assert.equal((await f.hit('action=status&id=bad')).statusCode,404);
 });
 
 test('rejects cross-origin, ambiguous, invalid and oversized requests before RPC',async()=>{
@@ -99,9 +95,9 @@ test('a valid order only calls the COD database RPC, without a gateway or a cust
   assert.deepEqual((await f.hit('action=status&id='+first.body.id)).body,{status:'unpaid',mode:'sandbox'});
   assert.deepEqual(f.calls.map(x=>x.action),['ready','create','create','status']);
   assert.deepEqual(f.calls[3].args,{p_hash:hash});
-  const other = fixture({MEDAR_OWNER_IDS:seller,MEDAR_SELLER_IDS:''});
-  await other.hit('action=status&id='+first.body.id,'GET',undefined,{cookie:'__Host-medar-session=fixture.session.seller'});
-  assert.notEqual(other.calls[0].args.p_hash,hash);
+  const second = await f.start({...body,requestId:'44444444-4444-4444-8444-444444444444'});
+  assert.notEqual(second.body.id,first.body.id);
+  assert.notEqual(f.calls.at(-1).args.p_hash,hash);
 });
 
 test('database errors fail closed; a paid status can never be fabricated',async()=>{

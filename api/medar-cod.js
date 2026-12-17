@@ -1,6 +1,7 @@
 'use strict';
 const {createHmac} = require('node:crypto');
-const {originsFor,ownerFor} = require('../server/medar-access');
+const {originsFor} = require('../server/medar-access');
+const testStore = 'https://medarstore.vercel.app';
 
 const methods = new Map([['availability','GET'],['start','POST'],['status','GET']]);
 const errors = new Map([['invalid',400],['unsupported_item',422],['conflict',409],['unsupported_carrier',422],['rate_limit',429]]);
@@ -10,10 +11,10 @@ const off = {available:false,mode:'off'};
 const maxBody = 16384;
 
 function configuration(env) {
-  const site = env.MEDAR_CHECKOUT_ORIGIN;
+  const site = env.MEDAR_COD_TEST_ORIGIN || testStore;
   const db = env.SUPABASE_URL?.replace(/\/$/,'');
   const dbSecret = env.MEDAR_DB_SECRET_KEY;
-  if (env.MEDAR_CHECKOUT_MODE !== 'sandbox' ||
+  if (env.MEDAR_COD_TEST_DISABLED === 'true' ||
       !/^https:\/\/[a-z0-9.-]+$/.test(site) || !originsFor(env).has(site) ||
       !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(db) || !dbSecret?.startsWith('sb_secret_')) return null;
   return {site,db,dbSecret};
@@ -83,9 +84,6 @@ function handlerFactory(env=process.env,request=fetch) {
           !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))) return fail(403,'invalid');
       if (Number(req.headers['content-length']) > maxBody) return fail(413,'invalid');
 
-      const owner = await ownerFor(req,env,request);
-      if (!owner || (env.MEDAR_SELLER_IDS || '').split(',').some(id=>id.trim() === owner))
-        return availability ? send(200,off) : fail(403,'unavailable');
       const rpc = async (name,args={}) => {
         const response = await request(config.db+'/rest/v1/rpc/medar_cod_'+name,{
           method:'POST',headers:{apikey:config.dbSecret,Accept:'application/json','Content-Type':'application/json'},
@@ -98,7 +96,7 @@ function handlerFactory(env=process.env,request=fetch) {
 
       const mac = (purpose,value,encoding='base64url') => createHmac('sha256',config.dbSecret)
         .update('medar:cod:sandbox:'+purpose+':'+value).digest(encoding);
-      const digest = id => mac('lookup',owner+':'+id,'hex');
+      const digest = id => mac('guest-lookup',id,'hex');
       if (action === 'status') {
         const id = query.get('id');
         if (!handle.test(id || '')) return fail(404,'not_found');
@@ -111,9 +109,9 @@ function handlerFactory(env=process.env,request=fetch) {
       try { data = await readJson(req); } catch { return fail(400,'invalid'); }
       const error = cartError(data);
       if (error) return fail(errors.get(error),error);
-      // Bind the opaque handle to this owner. Store only its separate lookup
-      // digest, never the browser's handle, requestId or personal details.
-      const id = mac('handle',owner+':'+data.requestId.toLowerCase());
+      // The high-entropy checkout ID yields a private receipt capability.
+      // Persist only its separate lookup digest and never store personal data.
+      const id = mac('guest-handle',data.requestId.toLowerCase());
       const items = data.items.slice().sort((a,b)=>a.productId < b.productId ? -1 : 1);
       const order = await rpc('create',{p_hash:digest(id),p_carrier:data.carrier,p_items:items});
       if (errors.has(order?.error)) return fail(errors.get(order.error),order.error);
