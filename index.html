@@ -895,9 +895,9 @@
         activeProduct = prod;
         main.innerHTML = viewProduct(prod);
         initInfiniteRail('related-products-grid');
-        if (foundProduct && ui.prodDetailTab === 'reviews') {
+        if (ui.prodDetailTab === 'reviews') {
           productComments = window.MedarComments?.mountPublic(
-            main.querySelector('#medar-product-comments-anchor'), prod.id, productComments, count => {
+            main.querySelector('#medar-product-comments-anchor'), prod.id, productComments, prod.reviews, Boolean(foundProduct), count => {
               if (parseRoute().path !== '/product/' + prod.id) return;
               const badge = document.getElementById('medar-review-count');
               if (badge) badge.textContent = '(' + ((prod.reviews?.length || 0) + count) + (count===100?'+':'') + ')';
@@ -1802,12 +1802,6 @@
       } else {
         tabBody = `<div id="medar-reviews-panel" class="space-y-3">
           <div id="medar-product-comments-anchor" hidden></div>
-          ${(p.reviews || []).map(r => `
-            <div class="p-4 rounded-2xl bg-white border border-black/[0.06] space-y-1.5">
-              <div class="flex justify-between items-center text-xs"><strong class="text-[#111113]">${r.author} • ${r.city}</strong><span class="text-[#8E8E93]">${r.date}</span></div>
-              <div class="text-xs text-[#D97706]">★★★★★</div>
-              <p class="text-xs sm:text-sm text-[#3F3F46]">${r.text}</p>
-            </div>`).join('')}
         </div>`;
       }
 

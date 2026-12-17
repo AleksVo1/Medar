@@ -17,7 +17,7 @@
   const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/;
   const utfLen = value => Array.from(value).length;
   const get = (root, sel) => root.querySelector(sel);
-  const dateFmt = new Intl.DateTimeFormat('uk-UA',{dateStyle:'medium',timeZone:'Europe/Kyiv'});
+  const dateFmt = new Intl.DateTimeFormat('uk-UA',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Kyiv'});
   const publicTemplate = `
     <div class="mc-row">
       <button id="mc-add-comment" type="button" class="btn-glass" aria-expanded="false" aria-controls="mc-public-form" hidden>Додати коментар</button>
@@ -108,12 +108,16 @@
     const row = node('li',null,'mc-entry');
     row.dataset.commentId = comment.id;
     const top = node('div', null, 'mc-entry-head');
-    const name = node('h3',comment.displayName?.trim() || 'Гість');
-    const date = node('time',dateFmt.format(new Date(comment.createdAt)));
-    date.dateTime = comment.createdAt;
-    top.append(name,date);
+    const identity = node('div',null,'mc-entry-identity');
+    identity.append(node('h3',comment.displayName?.trim() || 'Гість'));
+    if (comment.city) identity.append(node('span',comment.city,'mc-entry-city'));
+    top.append(identity);
+    if (comment.createdAt) {
+      const date = node('time',dateFmt.format(new Date(comment.createdAt)));
+      date.dateTime = comment.createdAt;
+      top.append(date);
+    }
     row.append(top);
-    if (comment.city) row.append(node('p',comment.city,'mc-product'));
     if (Number.isInteger(comment.rating) && comment.rating>=1 && comment.rating<=5) {
       const rating = node('span','★'.repeat(comment.rating)+'☆'.repeat(5-comment.rating),'mc-entry-rating');
       rating.setAttribute('role','img');
@@ -125,14 +129,29 @@
     return row;
   }
 
-  function mountPublic(anchor, productId, previous, onCount) {
-    if (!enabled || !anchor || typeof productId !== 'string' || !ID.test(productId) || !products.has(productId)) return;
-    if (previous?.dataset.productComments === productId) {
+  function fromLegacy(item,index) {
+    const parts = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(String(item.date||''));
+    const date = parts ? parts[3]+'-'+parts[2]+'-'+parts[1]+'T12:00:00Z' : null;
+    return {
+      id:'legacy-'+index,
+      displayName:typeof item.author==='string'?item.author:null,
+      city:typeof item.city==='string'?item.city:null,
+      rating:item.rating,
+      text:item.text,
+      createdAt:date && Number.isFinite(Date.parse(date)) ? date : null
+    };
+  }
+
+  function mountPublic(anchor, productId, previous, previousReviews, allowLive, onCount) {
+    if (!anchor || typeof productId !== 'string' || !ID.test(productId)) return;
+    const live = enabled && allowLive && products.has(productId);
+    if (previous?.dataset.productComments === productId && previous.dataset.liveReviews === String(live)) {
       anchor.replaceWith(previous);
       return previous;
     }
     const root = node('div',null,'medar-comments medar-comments--public mc-stack');
     root.dataset.productComments = productId;
+    root.dataset.liveReviews = String(live);
     root.innerHTML = publicTemplate; // Static interface text only. API data is rendered as text nodes.
     anchor.replaceWith(root);
     const route = catalog+'?action=comments&product='+encodeURIComponent(productId);
@@ -145,19 +164,26 @@
     const receive = get(root,'#mc-public-receipt');
     const list = get(root,'#mc-public-list');
     const status = get(root,'#mc-public-status');
+    const legacy = Array.isArray(previousReviews) ? previousReviews.filter(item=>item && typeof item.text==='string').map(fromLegacy) : [];
+    function showReviews(approved) {
+      const ordered = [...approved,...legacy].sort((a,b)=>(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0));
+      list.replaceChildren(...ordered.map(comment=>entry(comment)));
+    }
+    showReviews([]);
+    if (!live) return root;
     const retry = get(root,'#mc-public-retry');
     const send = get(root,'#mc-send');
     let ready=false, loading=false, posting=false, reviewDetails=false;
     async function loadList() {
       if (loading || posting) return;
       ready=false; loading=true; add.hidden=true; form.hidden=true; retry.hidden=true;
-      list.replaceChildren(); list.setAttribute('aria-busy','true');
+      list.setAttribute('aria-busy','true');
       notify(status,'Завантаження…');
       try {
         const payload=await api(route);
         const data = rowsFrom(payload).filter(comment=>comment.productId===productId
           && (!Object.hasOwn(comment,'status') || comment.status==='approved'));
-        list.replaceChildren(...data.map(comment=>entry(comment)));
+        showReviews(data);
         root.dataset.approvedCount = String(data.length);
         if (root.isConnected) onCount?.(data.length);
         add.hidden=false;

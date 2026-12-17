@@ -56,21 +56,16 @@
 @media (max-width:390px){.medar-comments .mc-row>button{flex:1 1 auto}}
 @media (forced-colors:active){.medar-comments .mc-status select{appearance:auto;background-image:none}}
 
-/* Storefront: flat list and one quiet form, using native Medar typography. */
+/* Same cards for all reviews; the editor retains its independent width. */
 .medar-comments--public {
   gap:12px;
 }
-.medar-comments--public .mc-list {gap:0}
+.medar-comments--public .mc-list {gap:8px;width:100%}
 .medar-comments--public .mc-list:empty {display:none}
 .medar-comments--public .mc-entry {
-  background:transparent;
-  border:0;
-  border-radius:0;
-  border-bottom:1px solid var(--mc-border);
-  padding:12px 0;
-  gap:4px;
+  padding:12px 14px;
+  gap:5px;
 }
-.medar-comments--public .mc-entry:first-child {padding-top:0}
 .medar-comments--public form {
   background:rgba(255,255,255,.7);
   border:1px solid var(--mc-border);
@@ -86,7 +81,7 @@
 
 @media (max-width:600px){
   .medar-comments--public {gap:8px}
-  .medar-comments--public .mc-entry {padding-block:8px}
+  .medar-comments--public .mc-entry {padding:10px 12px}
   .medar-comments--public form {padding:10px;border-radius:12px;gap:7px}
   .medar-comments--public .mc-field {gap:3px}
   .medar-comments--public form :is(input,textarea) {padding:6px 9px;border-radius:10px}
@@ -136,3 +131,15 @@
   .medar-comments--public .mc-review-actions > .mc-row {grid-row:2}
   .medar-comments--public .mc-review-actions > .mc-rating[hidden] ~ .mc-row {grid-row:1}
 }
+
+.mc-entry-identity {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:2px 7px;
+  min-width:0;
+}
+.mc-entry-city {font-size:13px;color:var(--mc-muted)}
+.mc-entry-city::before {content:'•';margin-inline-end:6px}
+.medar-comments--public .mc-entry-head {column-gap:12px}
+.medar-comments--public .mc-entry-head time {white-space:nowrap}
