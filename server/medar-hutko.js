@@ -17,8 +17,7 @@ const states = new Map([
 
 function validInvoiceUrl(value) {
   return typeof value === 'string' &&
-    /^https:\/\/pay\.hutko\.org\/checkout\?token=[0-9a-f]{40}$/i.test(value) &&
-    value.startsWith('https://pay.hutko.org/checkout?token=');
+    /^https:\/\/pay\.hutko\.org\/(?:checkout|merchants\/a02323cc7b79504f1fcae9e680bf5cb546c2f155\/default\/index\.html)\?token=[0-9a-fA-F]{40}$/.test(value);
 }
 
 function plain(value) {
@@ -62,7 +61,7 @@ function gateway(config, request) {
       method:'POST',
       headers:{'Content-Type':'application/json',Accept:'application/json'},
       body:JSON.stringify({request:{...fields,signature}}),
-      redirect:'error',signal:AbortSignal.timeout(6000)
+      redirect:'error',signal:AbortSignal.timeout(12000)
     });
     if (!result.ok) throw new Error('payment gateway unavailable');
     const data = await result.json();

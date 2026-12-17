@@ -7,7 +7,7 @@
   function hosted(value) {
     try {
       const url=new URL(value);
-      if (/^https:\/\/pay\.hutko\.org\/checkout\?token=[a-fA-F0-9]{40}$/.test(value))return url.href;
+      if (/^https:\/\/pay\.hutko\.org\/(?:checkout|merchants\/a02323cc7b79504f1fcae9e680bf5cb546c2f155\/default\/index\.html)\?token=[a-fA-F0-9]{40}$/.test(value))return url.href;
       return url.protocol==='https:' && url.hostname===supported && (url.pathname==='/pay/invoice' || /^\/invoice\/[a-zA-Z0-9_-]+\/?$/.test(url.pathname)) &&
         !url.username && !url.password && !url.port?url.href:'';
     }catch{return '';}

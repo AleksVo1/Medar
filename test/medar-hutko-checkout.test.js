@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const {handlerFactory}=require('../api/medar-checkout');
 const site='https://medarstore.vercel.app', db='https://fixture.supabase.co';
-const reference='MD'+'a'.repeat(32), link='https://pay.hutko.org/checkout?token='+'d'.repeat(40);
+const reference='MD'+'a'.repeat(32), link='https://pay.hutko.org/merchants/a02323cc7b79504f1fcae9e680bf5cb546c2f155/default/index.html?token='+'d'.repeat(40);
 const basket={requestId:'11111111-2222-4333-8444-555555555555',carrier:'ukrposhta',items:[
   {productId:'nuts-mix',variantIndex:1,quantity:2},{productId:'wax-candle',variantIndex:0,quantity:1}]};
 function sign(fields) {
