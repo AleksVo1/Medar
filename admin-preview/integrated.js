@@ -156,6 +156,12 @@ function boundZip(bytes){
 async function workbookRows(x,bytes,kind){
  boundZip(bytes);
  const wb=new x.Workbook();await wb.xlsx.load(bytes);
+ if(kind==='products'&&['Export Products Sheet','Export Groups Sheet'].some(name=>wb.getWorksheet(name))){
+  if(adminUi.role!=='owner')throw Object.assign(Error('owner'),{status:403});
+  const prom=await library('MedarPromXlsx','/admin-preview/prom-xlsx.js');
+  try{return {prom:await prom.parse(wb,bytes)};}
+  catch(e){throw Object.assign(e,{status:422});}
+ }
  const expected=headers[kind];
  const ws=wb.getWorksheet(kind==='products'?'Товари':'Залишки');
  if(!ws||ws.rowCount>501||ws.actualColumnCount!==expected.length)fail('TEMPLATE_REQUIRED');
@@ -171,7 +177,7 @@ async function workbookRows(x,bytes,kind){
    rows.push(Object.fromEntries(keys.map((k,j)=>[k,values[j]])));
   }
  }
- return rows;
+ return {rows};
 }
 function scanLines(text){
  const rows=[];let unrecognized=0;const {bySku}=readState();
@@ -204,7 +210,7 @@ async function request(path,data){
  }
  if(path==='/read/products'||path==='/read/stock'){
   const x=await library('ExcelJS','https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
-  return {rows:await workbookRows(x,await data.arrayBuffer(),path.split('/').pop())};
+  return workbookRows(x,await data.arrayBuffer(),path.split('/').pop());
  }
  fail('NOT_FOUND');
 }
@@ -213,7 +219,60 @@ const $=id=>document.getElementById('stage-a-'+id);
 const show=s=>{$('status').textContent=s};
 const panes=[$('excel'),$('camera')];
 const files=[$('productsFile'),$('stockFile'),$('photo')];
-let active=null,draft=null,reviewed=null,batch=null,busy=false,fromPhoto=false,unrecognized=0,generation=0,source=null;
+let active=null,draft=null,reviewed=null,batch=null,busy=false,fromPhoto=false,unrecognized=0,generation=0,source=null,promReview=null;
+const applyLabel=$('apply').textContent;
+const promMessages={
+ 400:'Формат файлу не підходить для імпорту.',
+ 403:'Імпорт доступний лише власнику. Увійдіть ще раз.',
+ 404:'Чернетки Prom доступні лише в адмінці Medar на Vercel.',
+ 409:'Файл змінився. Перевірте його ще раз.',
+ 413:'Файл завеликий для імпорту.',
+ 422:'Перевірте записи товарів або категорій у файлі.'
+};
+function promError(error){return promMessages[error.status]||'Не вдалося зберегти чи перевірити чернетку.'}
+async function promRequest(action,payload,digest){
+ const response=await fetch('/api/medar-prom-staging?action='+action,{
+  method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify(action==='inspect'?{payload}:{payload,confirmDigest:digest}),
+  signal:AbortSignal.timeout(22000)
+ });
+ if(!response.ok)throw Object.assign(Error('prom'),{status:response.status});
+ const body=await response.json();
+ if(body?.state!=='draft'||!/^[a-f0-9]{64}$/.test(body.digest)||
+    body.productCount!==payload.products.length||body.categoryCount!==payload.categories.length||
+    (action==='stage'&&(digest!==body.digest||!body.batchId)))fail('INVALID_RECEIPT');
+ return body;
+}
+function promNameCell(product){
+ const content=document.createElement('div');
+ const name=document.createElement('div');
+ name.textContent=product.nameUk;
+ content.append(name);
+ const seo=product.sourceSeo;
+ const details=document.createElement('details');
+ const summary=document.createElement('summary');
+ summary.textContent='SEO';
+ summary.style.whiteSpace='nowrap';
+ details.append(summary);
+ for(const [lang,text] of [['uk',seo?.sourceDescriptionUk],['ru',seo?.sourceDescriptionRu]]){
+  if(text==null)continue;
+  const line=document.createElement('p');
+  line.lang=lang;
+  line.textContent=text;
+  details.append(line);
+ }
+ content.append(details);
+ return content;
+}
+function unbroken(text){
+ const value=document.createElement('span');
+ value.style.whiteSpace='nowrap';
+ value.textContent=text;
+ return value;
+}
+const promCounts=body=>`${body.productCount} товарних позицій, ${body.categoryCount} категорій.`;
+
 function table(target,heads,rows){
  const t=document.createElement('table');
  const h=t.createTHead().insertRow();
@@ -236,7 +295,8 @@ function listing(){
  table('journal',['Дата','SKU','Було','Стало','Операція'],d.movements.slice(0,100).map(x=>[x.at,x.sku,x.before,x.after,x.kind]));
 }
 function invalidate(){
- generation++;draft=null;reviewed=null;source=null;batch=null;fromPhoto=false;
+ generation++;draft=null;reviewed=null;source=null;batch=null;fromPhoto=false;promReview=null;
+ $('apply').textContent=applyLabel;
  $('apply').disabled=true;$('apply').hidden=true;$('draft').replaceChildren();$('preview').hidden=true;show('');
 }
 function switchPane(pane){
@@ -264,6 +324,7 @@ document.getElementById('add-modal').addEventListener('product-modal-close',()=>
  $('operation').value='receipt';
 });
 function canApply(){
+ if(promReview){$('apply').disabled=busy||adminUi.role!=='owner';return;}
  $('apply').disabled=busy||!reviewed||reviewed.some(x=>x.error)||(fromPhoto&&!$('reference').value.trim());
 }
 function editable(value,property,i){
@@ -306,15 +367,26 @@ for(const [id,url,kind] of [['productsFile','/read/products',()=> 'products'],['
   if(busy)return;
   switchPane($(id).closest('details'));invalidate();
   if(!f||!active?.open)return;
-  const mine=generation,k=kind();source=id;
+  const mine=generation,k=kind();source=id;let readingProm=false;
   $('preview').hidden=false;$('preview').setAttribute('aria-busy','true');
   try{
    const obj=await request(url,f);
    if(mine!==generation)return;
+   if(obj.prom){
+    readingProm=true;
+    const preview=await promRequest('inspect',obj.prom);
+    if(mine!==generation||adminUi.role!=='owner')return;
+    promReview={payload:obj.prom,digest:preview.digest};
+    table('draft',['SKU','Товар','Ціна, грн'],obj.prom.products.map(p=>[
+      p.sourceSku||unbroken(p.promId),promNameCell(p),unbroken((p.priceMinor/100).toFixed(2))
+    ]));
+    show('До чернетки: '+promCounts(preview)+' Не публікує товари й не змінює залишки.');
+    $('apply').textContent='Зберегти чернетку';$('apply').hidden=false;canApply();return;
+   }
    if(!obj.rows.length)return show('Рядків не знайдено');
    draft={kind:k,rows:obj.rows};fromPhoto=id==='photo';unrecognized=obj.unrecognized??0;
    await check();
-  }catch(e){if(mine===generation)show(e.message)}
+  }catch(e){if(mine===generation)show(readingProm||e.status?promError(e):e.message)}
   finally{
    if(source===id&&(mine===generation||mine+1===generation)){
     $('preview').setAttribute('aria-busy','false');
@@ -324,17 +396,28 @@ for(const [id,url,kind] of [['productsFile','/read/products',()=> 'products'],['
  };
 }
 $('apply').onclick=async()=>{
- if(!reviewed||busy||$('apply').disabled||!active?.open)return;
+ if((!reviewed&&!promReview)||busy||$('apply').disabled||!active?.open)return;
+ const prom=promReview;
  const mine=generation;busy=true;canApply();
  const controls=[...files,$('operation'),$('reference'),...$('draft').querySelectorAll('input')];
  controls.forEach(c=>c.disabled=true);
  try{
+  if(prom){
+   if(adminUi.role!=='owner')return;
+   const receipt=await promRequest('stage',prom.payload,prom.digest);
+   if(generation===mine){invalidate();$('preview').hidden=false;show('Чернетка збережена: '+promCounts(receipt)+' Нічого не опубліковано.');}
+   return;
+  }
   await request('/apply',{...draft,expected:reviewed,batch,reference:fromPhoto?$('reference').value:'',generation:mine});
   if(generation===mine){
    invalidate();$('reference').value='';$('preview').hidden=false;show('Збережено');
   }
  }catch(e){
   if(generation===mine){
+   if(prom){
+    if(e.status===409){promReview=null;$('apply').hidden=true;}
+    show(promError(e));return;
+   }
    if(e.message==='STALE_PREVIEW')await check();
    show(e.message);
   }

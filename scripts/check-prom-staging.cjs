@@ -169,4 +169,73 @@ test('Prom import isolated PostgreSQL',options,async t=>{
     assert.equal(after.statusCode,200);assert.deepEqual(after.body,{...first,batchId,created:false});
     assert.equal(await count('medar_prom_import_batches'),2);
   });
+
+  await t.test('015 preserves the old private batches and grants; accepts only optional plain-text source SEO',async()=>{
+    await db.exec('reset role');
+    const getAcl=()=>scalar("select proacl::text from pg_proc where oid='public.medar_prom_seo_v1(jsonb)'::regprocedure");
+    const acl=await getAcl();
+    const checkOld=()=>scalar('select jsonb_agg(p order by p.prom_id) from medar_prom_product_drafts p where batch_id=$1',[batchId]);
+    const old=await checkOld();
+    for(let n=0;n<2;n++) await db.exec(sql('202612170015_prom_xlsx_seo'));
+    assert.equal(await getAcl(),acl);
+    assert.deepEqual(await checkOld(),old);
+    assert.deepEqual(await inspect(),first);
+    for(const role of ['anon','authenticated']){
+      await db.exec('set role '+role);
+      await assert.rejects(scalar("select medar_prom_seo_v1('{}'::jsonb)"),{code:'42501'});
+      await assert.rejects(count('medar_prom_product_drafts'),{code:'42501'});
+      await db.exec('reset role');
+    }
+    await db.exec('set role service_role');
+    const valid=obj=>scalar('select medar_prom_seo_v1($1::jsonb)',[JSON.stringify(obj)]);
+    assert.equal(await valid(seo),true);
+    for (const value of [null,'','а'.repeat(4000)]) {
+      assert.equal(await valid({...seo,sourceDescriptionRu:value}),true);
+    }
+    for (const value of [false,{},[],'а'.repeat(4001),'<b>text</b>','&amp;',String.fromCharCode(7)]) {
+      assert.equal(await valid({...seo,sourceDescriptionRu:value}),false);
+    }
+    for (const value of [{...seo,stock:1},{...seo,notes:'private'},{sourceDescriptionRu:'text'}]) {
+      assert.equal(await valid(value),false);
+    }
+  });
+
+  await t.test('Prom XLSX SEO changes bind the digest; both texts persist only in a private draft',async()=>{
+    // Optional local-only check: supply the redacted DTO produced by the browser parser.
+    const xlsx=process.env.MEDAR_PROM_XLSX_FIXTURE;
+    const next=xlsx ? JSON.parse(readFileSync(xlsx,'utf8')) : {
+      ...fixture,products:fixture.products.map(p=>({...p,sourceSeo:{
+        ...p.sourceSeo,sourceDescriptionUk:'Опис '+p.promId,sourceDescriptionRu:'Описание '+p.promId
+      }}))
+    };
+    assert.equal(next.products.length,316);
+    assert.equal(next.categories.length,60);
+    const planned=await inspect(next);
+    assert.notEqual(planned.digest,digest);
+    const [p,...rest]=next.products;
+    const change=edits=>({...next,products:[{...p,sourceSeo:{...p.sourceSeo,...edits}},...rest]});
+    for(const key of ['sourceDescriptionUk','sourceDescriptionRu']) {
+      const revised=change({[key]:'changed'});
+      await assert.rejects(stage(planned.digest,revised),{code:'PT409'});
+      await assert.rejects(stage(planned.digest,change({[key]:'<b>text</b>'})),{code:'PT422'});
+    }
+    await assert.rejects(stage(planned.digest,change({quantity:10})),{code:'PT422'});
+    assert.equal(await count('medar_prom_import_batches'),2);
+    const saved=await stage(planned.digest,next);
+    assert.equal(saved.state,'draft');
+    assert.equal(saved.created,true);
+    assert.deepEqual(await stage(planned.digest,next),{...saved,created:false});
+    const byId=new Map(next.products.map(row=>[row.promId,row]));
+    const {rows}=await db.query('select prom_id,state,data from medar_prom_product_drafts where batch_id=$1',[saved.batchId]);
+    assert.equal(rows.length,316);
+    for(const row of rows){
+      assert.equal(row.state,'draft');
+      assert.deepEqual(row.data,byId.get(row.prom_id));
+      assert.ok(row.data.sourceSeo.sourceDescriptionUk);
+      assert.ok(row.data.sourceSeo.sourceDescriptionRu);
+    }
+    assert.equal(await count('medar_prom_import_batches'),3);
+    await db.exec('reset role');
+    assert.deepEqual(await preexisting(),prior);
+  });
 });
