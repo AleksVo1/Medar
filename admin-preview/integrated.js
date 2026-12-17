@@ -25,10 +25,15 @@ function archive(){
 }
 function readState(){
  const raw=localStorage.getItem(MedarStore.STORAGE_KEY);
- // MedarStore.load() falls back to seed data when parsing fails. Never overwrite
- // a damaged saved catalog with that fallback during import.
- const platform=raw===null?MedarStore.load():JSON.parse(raw);
- if(!Array.isArray(platform?.products)||!platform.products.length||!Array.isArray(platform.logs))fail('INVALID_ROWS');
+ // Validate persisted JSON before calling MedarStore.load(), which normalizes
+ // the catalog. A valid empty inventory can accept its first XLSX product.
+ if(raw!==null){
+  const saved=JSON.parse(raw);
+  if(!Array.isArray(saved?.products)||!Array.isArray(saved.logs))fail('INVALID_ROWS');
+ }
+ const platform=MedarStore.load();
+ if(localStorage.getItem(MedarStore.STORAGE_KEY)!==raw)fail('STALE_PREVIEW');
+ if(!Array.isArray(platform?.products)||!Array.isArray(platform.logs))fail('INVALID_ROWS');
  const ledger=platform.adminImports??{batches:[],refs:[]};
  if(!Array.isArray(ledger.batches)||!Array.isArray(ledger.refs))fail('INVALID_ROWS');
  const old=archive(),blocked=new Set(old.items.map(x=>x.sku)),bySku=new Map();

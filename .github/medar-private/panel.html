@@ -224,8 +224,7 @@
           </div>
           <div class="admin-card rounded-2xl p-4">
             <div class="text-xs text-[#71717A]">Prom YML / Google Safe</div>
-            <div id="kpi-feed" class="text-sm font-bold mt-1.5 text-[#18181B]">Google Safe: 8</div>
-            <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] mt-1.5">Синхронізовано</span>
+            <div id="kpi-feed" class="text-sm font-bold mt-1.5 text-[#18181B]">Google Safe: 0 з 0</div>
           </div>
         </div>
 
@@ -348,7 +347,7 @@
                 <span class="text-sm font-bold text-[#52525B]">Разом:</span>
                 <span id="pos-dock-sum" class="text-xl font-extrabold tabular text-[#18181B]">0 ₴</span>
               </div>
-              <button onclick="submitPos()" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer">Провести та списати</button>
+              <button onclick="submitPos()" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-40" disabled>Провести та списати</button>
             </div>
           </div>
         </div>
@@ -364,7 +363,7 @@
             <div class="text-xs text-[#52525B] font-semibold">Картка (Термінал)</div>
             <div id="pos-full-list" class="space-y-2 text-xs min-h-[70px]"></div>
             <div class="flex justify-between text-lg font-extrabold pt-2 border-t border-[#F0ECE6] tabular"><span>Разом:</span><span id="pos-full-sum">0 ₴</span></div>
-            <button onclick="submitPos()" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer">Провести та списати</button>
+            <button onclick="submitPos()" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-40" disabled>Провести та списати</button>
           </div>
         </div>
 
@@ -1570,8 +1569,15 @@
       toast(`Товар «${p.name}» видалено з каталогу.`, 'ok');
     }
 
+    function canRestoreOrder(order) {
+      return order?.paySt !== 'Повернено' && Array.isArray(order?.items) && order.items.length > 0 &&
+        order.items.every(item => Number.isInteger(item.qty) && item.qty > 0 &&
+          Boolean(getP(item.prodId)?.variants?.[item.vIdx ?? 0]));
+    }
+
     function renderAdmin() {
       const own = adminUi.role === 'owner';
+      adminUi.posCart = adminUi.posCart.filter(item => getP(item.prodId)?.variants?.[0]);
       const showBlog = adminUi.tab === 'blog' && own;
       const hasComments = Boolean(window.MedarComments?.enabled);
       const showComments = adminUi.tab === 'comments' && own && hasComments;
@@ -1694,7 +1700,7 @@
             </div>
           </td>
         </tr>`;
-      }).join('');
+      }).join('') || `<tr><td colspan="${own ? 6 : 5}" class="px-4 py-3 text-[#71717A]">—</td></tr>`;
 
       document.getElementById('pos-quick-dock').innerHTML = store.products.slice(0, 4).map(p => {
         const qty = getStock(p, 0);
@@ -1715,11 +1721,14 @@
       let pt = 0;
       const posListHtml = adminUi.posCart.length
         ? adminUi.posCart.map(it => { const p = getP(it.prodId), s = p.variants[0].price * it.qty; pt += s; return `<div class="flex justify-between items-center px-2.5 py-2 rounded-lg bg-[#FAF9F6]"><span class="truncate pr-2">${p.name} × ${it.qty}</span><strong class="tabular shrink-0">${s} ₴</strong></div>`; }).join('')
-        : `<div class="py-3 text-center text-[#A1A1AA]">Натисніть позицію вище для чеку</div>`;
+        : `<div class="py-3 text-center text-[#71717A]">${store.products.length ? 'Натисніть позицію вище для чеку' : '—'}</div>`;
       document.getElementById('pos-dock-list').innerHTML = posListHtml;
       document.getElementById('pos-full-list').innerHTML = posListHtml;
       document.getElementById('pos-dock-sum').textContent = `${pt} ₴`;
       document.getElementById('pos-full-sum').textContent = `${pt} ₴`;
+      document.querySelectorAll('button[onclick="submitPos()"]').forEach(button => {
+        button.disabled = !adminUi.posCart.length;
+      });
 
       document.getElementById('admin-ord-body').innerHTML = store.orders.map((o, i) => `
         <tr>
@@ -1727,7 +1736,7 @@
           <td class="py-2.5 px-3"><div class="font-semibold">${o.cust}</div><div class="text-[#71717A]">${o.delivery || ''}</div></td>
           <td class="py-2.5 px-3">${o.summary}</td>
           <td class="py-2.5 px-3 tabular"><strong>${o.total} ₴</strong><div class="text-[#71717A]">${/liqpay/i.test(o.pay || '') ? '' : o.pay}</div><div class="text-[11px] font-semibold ${o.paySt==='Повернено'?'text-[#DC2626]':'text-[#047857]'}">${o.paySt}</div></td>
-          <td class="py-2.5 px-3 text-right">${own && o.paySt !== 'Повернено' ? `<button onclick="refundOrd(${i})" class="px-2 py-1 rounded bg-[#FEE2E2] text-[#B91C1C] font-bold cursor-pointer">Refund</button>` : '—'}</td>
+          <td class="py-2.5 px-3 text-right">${own && canRestoreOrder(o) ? `<button onclick="refundOrd(${i})" class="px-2 py-1 rounded bg-[#FEE2E2] text-[#B91C1C] font-bold cursor-pointer">Refund</button>` : '—'}</td>
         </tr>`).join('');
 
       document.getElementById('admin-log-body').innerHTML = store.logs.map(l => `
@@ -1750,6 +1759,7 @@
       p.ch[ch] = !p.ch[ch]; persist(); renderAdmin();
     }
     function addPos(id) {
+      if (!getP(id)?.variants?.[0]) return;
       const ex = adminUi.posCart.find(i => i.prodId === id);
       if (ex) ex.qty++; else adminUi.posCart.push({ prodId: id, qty: 1 });
       renderAdmin();
@@ -1775,8 +1785,10 @@
       adminUi.posCart = []; persist(); renderAdmin(); toast('Залишки оновлено', 'ok');
     }
     function refundOrd(i) {
-      const o = store.orders[i]; o.paySt = 'Повернено';
-      o.items.forEach(it => MedarStore.restore(store, it.prodId, it.vIdx, it.qty, `Refund ${o.id}`, 'Власник'));
+      const o = store.orders[i];
+      if (adminUi.role !== 'owner' || !canRestoreOrder(o)) return;
+      o.paySt = 'Повернено';
+      o.items.forEach(it => MedarStore.restore(store, it.prodId, it.vIdx ?? 0, it.qty, `Refund ${o.id}`, 'Власник'));
       persist(); renderAdmin(); toast(`Повернення ${o.id}: залишки відновлено!`, 'ok');
     }
 
