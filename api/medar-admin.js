@@ -31,6 +31,14 @@ function handlerFactory(env = process.env, request = fetch) {
     try {
       const origins = new Set((env.MEDAR_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean));
       if (env.VERCEL_URL) origins.add('https://' + env.VERCEL_URL);
+      // The generated deployment URL can differ from the project's public alias.
+      // Vercel exposes the production alias on Preview too; trust it only in production.
+      if (env.VERCEL_ENV === 'production' || env.VERCEL_TARGET_ENV === 'production') {
+        origins.add('https://medarstore.vercel.app');
+        if (env.VERCEL_PROJECT_PRODUCTION_URL) {
+          origins.add('https://' + env.VERCEL_PROJECT_PRODUCTION_URL);
+        }
+      }
       const owner = (env.MEDAR_OWNER_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
       const sellers = (env.MEDAR_SELLER_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
       const roleFor = id => owner.includes(id) ? 'owner' : sellers.includes(id) ? 'seller' : null;

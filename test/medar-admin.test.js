@@ -45,3 +45,20 @@ test('expired or removed account does not receive administrative HTML', async ()
   for(const response of [new Response('',{status:401}),Response.json(user('removed'))]){const r=await run({headers:{cookie},respond:()=>response});assert.equal(r.statusCode,401);assert.match(r.headers['Set-Cookie'],/Max-Age=0/);assert.doesNotMatch(r.body,/apanel-inv/);}
 });
 test('logout clears browser cookie without exposing data', async () => {const r=await run({...post,body:{action:'logout'}});assert.equal(r.statusCode,204);assert.match(r.headers['Set-Cookie'],/Max-Age=0/);assert.equal(r.body,'');});
+
+test('stable production domain is accepted when the generated Vercel URL is different', async () => {
+  const environment = {...env, MEDAR_ORIGINS:'', VERCEL_ENV:'production',
+    VERCEL_URL:'medar-generated.vercel.app', VERCEL_PROJECT_PRODUCTION_URL:'shop.example.org'};
+  for (const origin of ['https://medarstore.vercel.app', 'https://shop.example.org', 'https://medar-generated.vercel.app']) {
+    const r = await run({...post, environment, headers:{...post.headers,origin},
+      respond:()=>Response.json({access_token:token,expires_in:300,user:user(owner)})});
+    assert.equal(r.statusCode,303);
+  }
+});
+test('automatic production aliases are not trusted on Preview', async () => {
+  const environment = {...env, MEDAR_ORIGINS:'', VERCEL_ENV:'preview',
+    VERCEL_URL:'preview.vercel.app', VERCEL_PROJECT_PRODUCTION_URL:'shop.example.org'};
+  for (const origin of ['https://medarstore.vercel.app', 'https://shop.example.org']) {
+    assert.equal((await run({...post,environment,headers:{...post.headers,origin}})).statusCode,403);
+  }
+});
