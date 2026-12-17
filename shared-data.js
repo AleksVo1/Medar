@@ -71,8 +71,11 @@
       const isDemo = p=>p&&RETIRED_DEMO.has(p.id)&&RETIRED_DEMO.get(p.id)===p.sku;
       parsed.products = parsed.products.filter(p=>p&&!isDemo(p));
       const activeIds = new Set(parsed.products.map(p=>p.id));
+      // A public catalog cart stores references only, never copies of server products.
+      const publishedLine = item => /^(?:nuts-mix|prom-[0-9]+)$/.test(item.prodId) &&
+        item.vIdx===0 && Number.isInteger(item.qty) && item.qty>=1 && item.qty<=99;
       if(Array.isArray(parsed.cart))parsed.cart = parsed.cart.filter(item=>item&&
-        (item.type==='prod'?activeIds.has(item.prodId):item.type==='box'?Array.isArray(item.comps)&&item.comps.length>0&&item.comps.every(part=>part&&activeIds.has(part.prodId)):false));
+        (item.type==='prod'?(activeIds.has(item.prodId)||publishedLine(item)):item.type==='box'?Array.isArray(item.comps)&&item.comps.length>0&&item.comps.every(part=>part&&activeIds.has(part.prodId)):false));
       else parsed.cart=[];
       if(Array.isArray(parsed.boxSlots))parsed.boxSlots = parsed.boxSlots.map(slot=>slot&&activeIds.has(slot.prodId)?slot:null);
       else parsed.boxSlots=[null,null,null];

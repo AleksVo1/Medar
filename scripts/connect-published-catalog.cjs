@@ -18,8 +18,8 @@ module.exports = function connectPublishedCatalog(swap, when) {
     function refreshCatalog() {
       mergeCatalog();
       const {path} = parseRoute();
-      if (path === '/' || path === '/catalog' || path.startsWith('/product/')) renderRoute();
-      if (path === '/checkout') renderPaymentControls();
+      if (['/', '/cart', '/checkout', '/catalog'].includes(path) || path.startsWith('/product/')) renderRoute();
+      else updateNavCartCount();
       if (!document.getElementById('search-modal')?.classList.contains('hidden')) renderSearchModal();
       if (!document.getElementById('filter-drawer')?.classList.contains('hidden')) openFilterDrawer();
     }`);
@@ -30,14 +30,14 @@ module.exports = function connectPublishedCatalog(swap, when) {
       if (!loaded) return;
       window.MedarComments.applyProducts(store.products);
       renderRoute();
-    });`, `    void published.load().then(loaded => {
+    });`, `    void published.load().then(() => {
       catalogPending = false;
-      if (loaded || parseRoute().path.startsWith('/product/') || parseRoute().path === '/catalog') refreshCatalog();
+      refreshCatalog();
     });
     let lastCatalogRefresh=0;
     function refreshOpenedCatalog() {
       const path=parseRoute().path;
-      if (document.visibilityState!=='visible'||!(path==='/'||path==='/catalog'||path.startsWith('/product/'))||
+      if (document.visibilityState!=='visible'||!(['/', '/catalog', '/cart', '/checkout'].includes(path)||path.startsWith('/product/'))||
           document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'))return;
       if (Date.now()-lastCatalogRefresh<1000)return;
       lastCatalogRefresh=Date.now();
@@ -49,31 +49,23 @@ module.exports = function connectPublishedCatalog(swap, when) {
       if (loaded) refreshCatalog();
     });`);
 
-  // The cart and box builder can reference stale records separately from the
-  // product list. Exclude those references from display and checkout without
-  // rewriting the persisted cart, local products or gift slots.
+  // Resolve published product lines from the current projection. A stale
+  // reference can be removed but must not reveal or order a hidden product.
   swap('    function cartTotals() {', `    function isCanonicalRef(item) {
       return published.isCanonicalId(item?.prodId) ||
         (item?.type === 'box' && Array.isArray(item.comps) && item.comps.some(part => published.isCanonicalId(part?.prodId)));
     }
-    function visibleCart() { return store.cart.filter(item => !isCanonicalRef(item)); }
+    function visibleItem(it) {
+      if (!isCanonicalRef(it)) return true;
+      return it.type === 'prod' && published.has(it.prodId) && it.vIdx === 0 &&
+        Number.isInteger(it.qty) && it.qty >= 1 && it.qty <= 99;
+    }
+    function visibleCart() { return store.cart.filter(visibleItem); }
     function cartTotals() {`);
   swap('store.cart.forEach(item => {', 'visibleCart().forEach(item => {');
-  swap('    function viewCart() {\n      if (!store.cart.length) {',
-       '    function viewCart() {\n      if (!visibleCart().length) {');
-  swap('    function viewCheckout() {\n      if (!store.cart.length) {',
-       '    function viewCheckout() {\n      if (!visibleCart().length) {');
-  swap('${store.cart.map((it, i) => {','${store.cart.map((it, i) => {\n                if (isCanonicalRef(it)) return \'\';');
+  swap('${store.cart.map((it, i) => {', `\${store.cart.map((it, i) => {
+                if (!visibleItem(it)) return \`<div class="bento-surface rounded-[26px] p-4 flex justify-between"><span>Товар недоступний</span><button onclick="removeCartItem(\${i})" title="Видалити">✕</button></div>\`;`);
   swap('${store.cart.map(it => {','${visibleCart().map(it => {');
-  swap(`      if (!store.cart.length || store.cart.length>20 || ui.promoApplied || !deliverySettings[c.carrier]) return null;
-      if (!store.cart.every(it=>it.type==='prod' && getP(it.prodId)?.variants[it.vIdx] &&
-          Number.isInteger(it.qty) && it.qty>=1 && it.qty<=99)) return null;
-      return store.cart.map(it=>({productId:it.prodId,variantIndex:it.vIdx,quantity:it.qty}));`,
-       `      const cart = visibleCart();
-      if (!cart.length || cart.length>20 || ui.promoApplied || !deliverySettings[c.carrier]) return null;
-      if (!cart.every(it=>it.type==='prod' && getP(it.prodId)?.variants[it.vIdx] &&
-          Number.isInteger(it.qty) && it.qty>=1 && it.qty<=99)) return null;
-      return cart.map(it=>({productId:it.prodId,variantIndex:it.vIdx,quantity:it.qty}));`);
   swap('store.boxSlots.forEach(sl => {\n        if (sl && getP(sl.prodId)) {',
        'store.boxSlots.forEach(sl => {\n        if (sl && !isCanonicalRef(sl) && getP(sl.prodId)) {');
   swap('slotsEl.innerHTML = store.boxSlots.map((sl, i) => {\n        if (sl && getP(sl.prodId)) {',
@@ -165,6 +157,6 @@ module.exports = function connectPublishedCatalog(swap, when) {
        '${isPublished ? \'\' : `<span class="font-bold text-[#111113]">★ ${p.rating} (${p.reviewsCount} відгуків)</span><span class="opacity-30">•</span>`}');
   when('            <!-- Taste Profile Bars -->','          </div>\n        </div>\n\n        <!-- Product Tabs -->','!isPublished');
   when('            <!-- Variant / Volume Selector (compact on mobile) -->','            <!-- Price + Qty + Buy Actions -->','!isPublished');
-  when('                <div class="inline-flex items-center gap-3 bg-white rounded-full px-3 py-1.5 border border-black/[0.07]">','              </div>\n              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">','!isPublished');
-  swap('${v.price * ui.prodQty} ₴', '${isPublished ? v.price : v.price * ui.prodQty} ₴${isPublished ? " / " + v.label : ""}');
+
+  swap('${v.price * ui.prodQty} ₴', '${+(v.price * ui.prodQty).toFixed(2)} ₴${isPublished && ui.prodQty===1 ? " / " + v.label : ""}');
 };

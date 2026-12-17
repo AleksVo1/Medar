@@ -564,7 +564,7 @@
                 </a>
                 <div class="flex items-center gap-2.5 shrink-0">
                   <span class="text-sm font-extrabold tabular text-[#111113]">${v.price} ₴</span>
-                  <button type="button" ${qty === 0 ? 'disabled' : ''} onclick="addProductToCart('${p.id}', 0)" class="btn-ink px-3.5 py-2 rounded-full text-xs font-bold cursor-pointer">+ У кошик</button>
+                  <button type="button" ${!canRequest(p,0,1) ? 'disabled' : ''} onclick="addProductToCart('${p.id}', 0)" class="btn-ink px-3.5 py-2 rounded-full text-xs font-bold cursor-pointer">+ У кошик</button>
                 </div>
               </div>`;
             }).join('')}
@@ -658,12 +658,13 @@
     }
 
     function cartTotals() {
-      let qty = 0, subtotal = 0;
+      let qty = 0, subtotalMinor = 0;
       store.cart.forEach(item => {
         qty += item.qty;
         const unit = item.type === 'box' ? item.price : (getP(item.prodId)?.variants[item.vIdx]?.price || 0);
-        subtotal += unit * item.qty;
+        subtotalMinor += Math.round(unit * 100) * item.qty;
       });
+      const subtotal=subtotalMinor/100;
       const discount = ui.promoApplied ? Math.round(subtotal * 0.1) : 0;
       const afterDiscount = Math.max(0, subtotal - discount);
       return { qty, subtotal, discount, afterDiscount };
@@ -674,13 +675,24 @@
       if (el) el.textContent = cartTotals().qty;
     }
 
+    function isShared(id) { return !!window.MedarPublished?.isCanonicalId(id); }
+    function canRequest(p,vi,n) {
+      if (!p?.ch?.site || !p.variants?.[vi] || !Number.isInteger(n) || n<1 || n>99) return false;
+      return isShared(p.id) ? vi===0 && window.MedarPublished?.meta(p)?.inStock===true : getStock(p,vi)>=n;
+    }
+    function sharedCartKind() {
+      const shared=store.cart.some(it=>isShared(it.prodId) || (it.type==='box' && Array.isArray(it.comps) && it.comps.some(c=>isShared(c?.prodId))));
+      return !shared ? 'legacy' : store.cart.every(it=>it.type==='prod' && isShared(it.prodId))?'shared':'mixed';
+    }
+    function checkoutPayment() { return sharedCartKind()!=='legacy'?'cod':ui.checkout.payment; }
     function addProductToCart(id, vi = 0, qtyAdd = 1, silent = false) {
       const p = getP(id);
-      if (!p) return false;
+      if (!p || !Number.isInteger(qtyAdd) || qtyAdd<1 || !Number.isInteger(vi)) return false;
       const avail = getStock(p, vi);
       const ex = store.cart.find(c => c.type === 'prod' && c.prodId === id && c.vIdx === vi);
-      if ((ex?.qty || 0) + qtyAdd > avail) {
-        toast(`На складі залишилось лише ${avail} шт.`, 'warn');
+      if (!canRequest(p,vi,(ex?.qty || 0) + qtyAdd)) {
+        if (!isShared(id)) toast(`На складі залишилось лише ${avail} шт.`, 'warn');
+        else if (!canRequest(p,vi,1)) toast('Немає в наявності', 'warn');
         return false;
       }
       if (ex) ex.qty += qtyAdd;
@@ -966,7 +978,7 @@
             ${v.old ? `<span class="text-xs line-through text-[#8E8E93] mr-1.5 tabular">${v.old} ₴</span>` : ''}
             <span class="text-lg font-extrabold text-[#111113] tabular">${v.price} ₴</span>
           </div>
-          <button ${qty === 0 ? 'disabled' : ''} onclick="addProductToCart('${p.id}', ${vi})"
+          <button ${!canRequest(p,vi,1) ? 'disabled' : ''} onclick="addProductToCart('${p.id}', ${vi})"
             class="btn-ink w-10 h-10 rounded-full flex items-center justify-center text-lg font-medium cursor-pointer" title="Додати у кошик">+</button>
         </div>
       </article>`;
@@ -1856,12 +1868,12 @@
                 <div class="inline-flex items-center gap-3 bg-white rounded-full px-3 py-1.5 border border-black/[0.07]">
                   <button onclick="ui.prodQty=Math.max(1,ui.prodQty-1);renderRoute()" class="w-6 h-6 font-bold text-base cursor-pointer">−</button>
                   <span class="font-extrabold text-sm tabular w-5 text-center">${ui.prodQty}</span>
-                  <button onclick="ui.prodQty=Math.min(${Math.max(1, qtyAvail)},ui.prodQty+1);renderRoute()" class="w-6 h-6 font-bold text-base cursor-pointer">+</button>
+                  <button ${!canRequest(p,vi,ui.prodQty+1) ? 'disabled' : ''} onclick="ui.prodQty++;renderRoute()" class="w-6 h-6 font-bold text-base cursor-pointer">+</button>
                 </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button ${qtyAvail === 0 ? 'disabled' : ''} onclick="addProductToCart('${p.id}', ${vi}, ui.prodQty)" class="btn-ink py-3.5 rounded-full text-xs sm:text-sm font-bold cursor-pointer">Додати у кошик</button>
-                <button ${qtyAvail === 0 ? 'disabled' : ''} onclick="buyNowProduct('${p.id}', ${vi}, ui.prodQty)" class="btn-glass py-3.5 rounded-full text-xs sm:text-sm font-bold cursor-pointer">Купити зараз →</button>
+                <button ${!canRequest(p,vi,ui.prodQty) ? 'disabled' : ''} onclick="addProductToCart('${p.id}', ${vi}, ui.prodQty)" class="btn-ink py-3.5 rounded-full text-xs sm:text-sm font-bold cursor-pointer">Додати у кошик</button>
+                <button ${!canRequest(p,vi,ui.prodQty) ? 'disabled' : ''} onclick="buyNowProduct('${p.id}', ${vi}, ui.prodQty)" class="btn-glass py-3.5 rounded-full text-xs sm:text-sm font-bold cursor-pointer">Купити зараз →</button>
               </div>
             </div>
 
@@ -2077,7 +2089,7 @@
       }
 
       const { subtotal, discount, afterDiscount } = cartTotals();
-      const rem = Math.max(0, MedarStore.FREE_SHIPPING - afterDiscount);
+      const rem = Math.max(0, Math.round((MedarStore.FREE_SHIPPING - afterDiscount)*100)/100);
       const pct = Math.min(100, Math.round(afterDiscount / MedarStore.FREE_SHIPPING * 100));
       const inCartIds = new Set(store.cart.filter(it => it.type === 'prod').map(it => it.prodId));
       const priorityIds = ['wax-candle', 'cream-seabuck', 'nuts-mix', 'cream-berry', 'cream-choco', 'api-extract', 'honey-acacia', 'honey-buckwheat', 'set-family'];
@@ -2123,15 +2135,15 @@
                   <div class="min-w-0 flex-1 space-y-1">
                     <a href="${href}" class="block text-sm sm:text-base font-extrabold text-[#111113] hover:text-[#B45309] truncate">${title}</a>
                     <div class="text-xs text-[#6E6E73] truncate">${sub}</div>
-                    <div class="text-xs font-bold text-[#111113] tabular">${unitPrice} ₴ / шт.</div>
+                    <div class="text-xs font-bold text-[#111113] tabular">${unitPrice} ₴ / ${p && isShared(p.id)?p.variants[it.vIdx].label:'шт.'}</div>
                   </div>
                   <div class="flex flex-col sm:flex-row items-end sm:items-center gap-3 shrink-0">
                     <div class="inline-flex items-center gap-2 bg-white rounded-full px-2.5 py-1 border border-black/[0.08]">
                       <button onclick="changeCartQty(${i},-1)" class="w-6 h-6 font-bold cursor-pointer">−</button>
                       <span class="w-5 text-center font-extrabold text-xs tabular">${it.qty}</span>
-                      <button onclick="changeCartQty(${i},1)" class="w-6 h-6 font-bold cursor-pointer">+</button>
+                      <button ${it.type==='prod' && !canRequest(p,it.vIdx,it.qty+1)?'disabled':''} onclick="changeCartQty(${i},1)" class="w-6 h-6 font-bold cursor-pointer">+</button>
                     </div>
-                    <div class="text-base font-extrabold tabular w-20 text-right">${unitPrice * it.qty} ₴</div>
+                    <div class="text-base font-extrabold tabular w-20 text-right">${Math.round(unitPrice*100)*it.qty/100} ₴</div>
                     <button onclick="removeCartItem(${i})" class="text-xs text-[#8E8E93] hover:text-[#DC2626] cursor-pointer" title="Видалити">✕</button>
                   </div>
                 </div>`;
@@ -2201,7 +2213,10 @@
       else {
         if (it.type === 'prod') {
           const avail = getStock(getP(it.prodId), it.vIdx);
-          if (it.qty + d > avail) { toast(`На складі лише ${avail} шт.`, 'warn'); return; }
+          if (d>0 && !canRequest(getP(it.prodId),it.vIdx,it.qty+d)) {
+            if (!isShared(it.prodId)) toast(`На складі лише ${avail} шт.`, 'warn');
+            return;
+          }
         }
         it.qty += d;
       }
@@ -2484,7 +2499,7 @@
         </section>`;
       }
 
-      const c = ui.checkout;
+      const c = {...ui.checkout,payment:checkoutPayment()};
       const { subtotal, discount, afterDiscount } = cartTotals();
       const deliveryFee = getDeliveryFee(afterDiscount);
       const grandTotal = afterDiscount + deliveryFee;
@@ -2622,7 +2637,7 @@
                 const p = it.type === 'prod' ? getP(it.prodId) : null;
                 const title = p ? p.name : it.title;
                 const sub = p ? p.variants[it.vIdx].label : it.sub;
-                const price = (p ? p.variants[it.vIdx].price : it.price) * it.qty;
+                const price = Math.round((p ? p.variants[it.vIdx].price : it.price)*100)*it.qty/100;
                 const img = p ? p.img : './assets/prod_giftbox.webp';
                 return `<div class="flex items-center gap-3 text-xs">
                   <img src="${img}" alt="" class="w-12 h-12 rounded-xl bg-white object-contain p-1 shrink-0" />
@@ -2675,36 +2690,37 @@
       if(parseRoute().path==='/checkout')renderRoute();
     }
 
-    let paymentAvailable = null, codAvailable = null, availabilityRequest = null;
+    let paymentAvailable = null, codAvailable = null, availabilityRequest = null, catalogAvailabilityRequest=null, catalogAvailable=null;
     let paymentBusy = false, pendingCheckout = null;
     let resultRequestId = 0;
     let lastInvoice=null;
     function chooseCheckoutPayment(method) {
-      if (paymentBusy || !['card','cod'].includes(method)) return;
+      if (paymentBusy || !['card','cod'].includes(method) || (method==='card' && sharedCartKind()!=='legacy')) return;
       ui.checkout.payment=method;
       renderRoute();
       document.querySelector('input[name=payment]:checked')?.focus({preventScroll:true});
     }
     function supportedCheckoutItems() {
       const c=ui.checkout;
-      if (!store.cart.length || store.cart.length>20 || ui.promoApplied || !deliverySettings[c.carrier]) return null;
+      if (!store.cart.length || store.cart.length>20 || ui.promoApplied || !deliverySettings[c.carrier] || sharedCartKind()==='mixed') return null;
       if (!store.cart.every(it=>it.type==='prod' && getP(it.prodId)?.variants[it.vIdx] &&
-          Number.isInteger(it.qty) && it.qty>=1 && it.qty<=99)) return null;
+          Number.isInteger(it.qty) && it.qty>=1 && it.qty<=99 && (!isShared(it.prodId)||canRequest(getP(it.prodId),it.vIdx,it.qty)))) return null;
       return store.cart.map(it=>({productId:it.prodId,variantIndex:it.vIdx,quantity:it.qty}));
     }
     function renderPaymentControls(message) {
       const button=document.getElementById('card-checkout-submit');
       if(!button)return;
-      const cod=ui.checkout.payment==='cod';
-      const available=cod?codAvailable:paymentAvailable;
+      const cod=checkoutPayment()==='cod';
+      const available=sharedCartKind()==='shared'?catalogAvailable:cod?codAvailable:paymentAvailable;
       const eligible=Boolean(supportedCheckoutItems());
       const note=document.getElementById('card-checkout-note');
       const pickup=ui.checkout.carrier==='pickup';
       button.textContent=cod?(pickup?'Замовити з самовивозом':'Оформити з післяплатою'):'Оплатити тестовою карткою';
       button.disabled=available!==true || !eligible || paymentBusy;
-      for(const radio of document.querySelectorAll('input[name=payment]'))radio.disabled=paymentBusy;
+      for(const radio of document.querySelectorAll('input[name=payment]'))radio.disabled=paymentBusy || (radio.value==='card' && sharedCartKind()!=='legacy');
       note.textContent=message || (available===null?'Перевіряємо доступність оплати…':
         available!==true?(cod?'Тестове замовлення без передоплати поки недоступне.':'Онлайн-оплата ще недоступна.'):
+        sharedCartKind()==='shared' && store.cart.some(it=>!canRequest(getP(it.prodId),it.vIdx,it.qty))?'Немає в наявності':
         !eligible?'Для тестового замовлення оберіть товари з каталогу без промокоду та індивідуального набору.':
         cod?'Тестове замовлення. Оплата й відправлення не виконуються.':
           'Тестова оплата. Не використовуйте реальну картку. Замовлення не відправляється.');
@@ -2712,6 +2728,14 @@
     async function refreshCheckoutAvailability() {
       if(!document.getElementById('card-checkout-submit'))return;
       renderPaymentControls();
+      if(sharedCartKind()==='shared'){
+        if(catalogAvailable===true)return;
+        catalogAvailabilityRequest ||= (window.MedarCardCheckout?.catalogAvailability() ?? Promise.resolve(false)).catch(()=>false);
+        catalogAvailable=await catalogAvailabilityRequest;
+        catalogAvailabilityRequest=null;
+        renderPaymentControls();
+        return;
+      }
       if(paymentAvailable!==null && codAvailable!==null)return;
       const checkout=window.MedarCardCheckout;
       availabilityRequest ||= Promise.all([
@@ -2724,16 +2748,30 @@
     async function submitCheckout(e) {
       e.preventDefault();
       const items=supportedCheckoutItems();
-      const {payment,carrier}=ui.checkout;
+      const {carrier}=ui.checkout, payment=checkoutPayment(), shared=sharedCartKind()==='shared';
       const cod=payment==='cod';
-      if((cod?codAvailable:paymentAvailable)!==true||!items||paymentBusy)return;
+      if((shared?catalogAvailable:cod?codAvailable:paymentAvailable)!==true||!items||paymentBusy)return;
       const signature=JSON.stringify([payment,carrier,items]);
+      if(shared && pendingCheckout?.signature!==signature)try{
+        const previous=JSON.parse(sessionStorage.getItem('medar-catalog-request')||'null');
+        if(previous?.signature===signature && /^[a-f0-9-]{36}$/i.test(previous.id))pendingCheckout=previous;
+      }catch{}
       if(pendingCheckout?.signature!==signature)pendingCheckout={signature,id:crypto.randomUUID()};
+      if(shared)try{sessionStorage.setItem('medar-catalog-request',JSON.stringify(pendingCheckout));}catch{}
       paymentBusy=true;
       renderPaymentControls(cod?'Зберігаємо тестове замовлення…':'Готуємо тестовий рахунок…');
       try {
         if(cod){
-          const id=await window.MedarCardCheckout.startCod(pendingCheckout.id,items,carrier);
+          const id=await (shared?window.MedarCardCheckout.startCatalog:window.MedarCardCheckout.startCod)(pendingCheckout.id,items,carrier);
+          if(shared){
+            // Never clear an edited cart on another tab or after an unsuccessful request.
+            const current=supportedCheckoutItems();
+            if(sharedCartKind()==='shared' && JSON.stringify(current)===JSON.stringify(items)){
+              store.cart=[];persist();
+            }
+            pendingCheckout=null;
+            try{sessionStorage.removeItem('medar-catalog-request');}catch{}
+          }
           paymentBusy=false;
           if(parseRoute().path==='/checkout')location.hash='#/order-success?cod='+encodeURIComponent(id);
           return;
@@ -2743,8 +2781,13 @@
         try{sessionStorage.setItem('medar-sandbox-invoice',JSON.stringify(lastInvoice));}catch{}
         paymentBusy=false;
         if(parseRoute().path==='/checkout') location.hash='#/order-success?payment='+encodeURIComponent(id);
-      } catch {
+      } catch (err) {
         paymentBusy=false;
+        if(shared && err?.message==='insufficient_stock') {
+          if(await window.MedarPublished.load()) refreshCatalog();
+          renderPaymentControls('Немає в наявності');
+          return;
+        }
         renderPaymentControls(cod?'Не вдалося зберегти замовлення. Спробуйте ще раз.':'Не вдалося відкрити оплату. Спробуйте ще раз.');
       }
     }

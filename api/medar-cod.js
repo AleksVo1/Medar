@@ -3,8 +3,8 @@ const {createHmac} = require('node:crypto');
 const {originsFor} = require('../server/medar-access');
 const testStore = 'https://medarstore.vercel.app';
 
-const methods = new Map([['availability','GET'],['start','POST'],['status','GET']]);
-const errors = new Map([['invalid',400],['unsupported_item',422],['conflict',409],['unsupported_carrier',422],['rate_limit',429]]);
+const methods = new Map([['availability','GET'],['start','POST'],['status','GET'],['catalog-availability','GET'],['catalog-start','POST']]);
+const errors = new Map([['invalid',400],['unsupported_item',422],['conflict',409],['unsupported_carrier',422],['rate_limit',429],['insufficient_stock',409],['unavailable',503]]);
 const carriers = new Set(['novaposhta','ukrposhta','pickup']);
 const handle = /^[a-zA-Z0-9_-]{43}$/;
 const off = {available:false,mode:'off'};
@@ -77,12 +77,13 @@ function handlerFactory(env=process.env,request=fetch) {
         res.setHeader('Allow',methods.get(action));
         return fail(405,'invalid');
       }
-      const availability = action === 'availability';
+      const availability = (action === 'availability' || action === 'catalog-availability');
       if (query.getAll('action').length !== 1 ||
           query.size !== (action === 'status' ? 2 : 1)) return fail(400,'invalid');
       const config = configuration(env);
-      if (!config) return availability ? send(200,off) : fail(503,'unavailable');
-      if (action === 'start' && (req.headers.origin !== config.site ||
+      const catalogAction = action === 'catalog-start' || action === 'catalog-availability';
+      if (!config || (catalogAction && (env.MEDAR_CHECKOUT_MODE ?? 'sandbox') !== 'sandbox')) return availability ? send(200,off) : fail(503,'unavailable');
+      if ((action === 'start' || action === 'catalog-start') && (req.headers.origin !== config.site ||
           !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))) return fail(403,'invalid');
       if (Number(req.headers['content-length']) > maxBody) return fail(413,'invalid');
 
@@ -94,7 +95,7 @@ function handlerFactory(env=process.env,request=fetch) {
         if (!response.ok) throw new Error('checkout offline');
         return response.json();
       };
-      if (availability) return send(200,(await rpc('ready')) === true ? {available:true,mode:'sandbox'} : off);
+      if (availability) return send(200,(await rpc(action === 'catalog-availability' ? 'catalog_ready_v1' : 'ready')) === true ? {available:true,mode:'sandbox'} : off);
 
       const mac = (purpose,value,encoding='base64url') => createHmac('sha256',config.dbSecret)
         .update('medar:cod:sandbox:'+purpose+':'+value).digest(encoding);
@@ -113,16 +114,16 @@ function handlerFactory(env=process.env,request=fetch) {
       if (error) return fail(errors.get(error),error);
       // The high-entropy checkout ID yields a private receipt capability.
       // Persist only its separate lookup digest and never store personal data.
-      const id = mac('guest-handle',data.requestId.toLowerCase());
+      const id = mac(action === 'catalog-start' ? 'catalog-guest-handle' : 'guest-handle',data.requestId.toLowerCase());
       const items = data.items.slice().sort((a,b)=>a.productId === b.productId
         ? a.variantIndex - b.variantIndex : a.productId < b.productId ? -1 : 1);
-      const order = await rpc('create',{p_hash:digest(id),p_carrier:data.carrier,p_items:items});
+      const order = await rpc(action === 'catalog-start' ? 'catalog_create_v1' : 'create',{p_hash:digest(id),p_carrier:data.carrier,p_items:items});
       if (errors.has(order?.error)) return fail(errors.get(order.error),order.error);
       if (order?.status !== 'unpaid' || typeof order.created !== 'boolean' || order.error)
         return fail(503,'unavailable');
       return send(order.created ? 201 : 200,{id,status:'unpaid',mode:'sandbox'});
     } catch {
-      return action === 'availability' ? send(200,off) : fail(503,'unavailable');
+      return (action === 'availability' || action === 'catalog-availability') ? send(200,off) : fail(503,'unavailable');
     }
   };
 }

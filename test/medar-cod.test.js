@@ -143,3 +143,35 @@ test('guests can order pickup with multiple products and variants, canonically; 
   f.db.create = {error:'unsupported_item'};
   assert.equal((await f.start({...pickup,items:[{...item,variantIndex:33}]})).statusCode,422);
 });
+
+test('catalog paths never downgrade to legacy checkout when migration or stock is missing',async()=>{
+  const f=fixture();
+  assert.deepEqual((await f.hit('action=catalog-availability')).body,off);
+  assert.equal((await f.hit('action=catalog-start','POST',body)).statusCode,503);
+  f.db.catalog_ready_v1=true;
+  f.db.catalog_create_v1={created:true,status:'unpaid'};
+  assert.deepEqual((await f.hit('action=catalog-availability')).body,{available:true,mode:'sandbox'});
+  for(const headers of [{origin:'https://elsewhere.invalid'},{'content-type':'text/plain'}])
+    assert.equal((await f.hit('action=catalog-start','POST',body,headers)).statusCode,403);
+  const shared=await f.hit('action=catalog-start','POST',body);
+  assert.equal(shared.statusCode,201);
+  const args=f.calls.at(-1).args;
+  assert.deepEqual(args.p_items,body.items);
+  assert.equal((await f.hit('action=status&id='+shared.body.id)).body.status,'unpaid');
+  assert.equal(f.calls.at(-1).args.p_hash,args.p_hash);
+  f.db.catalog_create_v1={created:false,status:'unpaid'};
+  const replay=await f.hit('action=catalog-start','POST',body);
+  assert.equal(replay.statusCode,200);
+  assert.deepEqual(replay.body,shared.body);
+  assert.notEqual((await f.start()).body.id,shared.body.id);
+  for(const [error,code] of Object.entries({insufficient_stock:409,unsupported_item:422,unsupported_carrier:422,conflict:409,rate_limit:429,unavailable:503})){
+    f.db.catalog_create_v1={error};
+    assert.equal((await f.hit('action=catalog-start','POST',body)).statusCode,code);
+  }
+  for (const patch of [{MEDAR_COD_TEST_DISABLED:'true'},{MEDAR_CHECKOUT_MODE:'live'},{MEDAR_CHECKOUT_MODE:'off'}]) {
+    const disabled=fixture(patch);
+    assert.deepEqual((await disabled.hit('action=catalog-availability')).body,off);
+    assert.equal((await disabled.hit('action=catalog-start','POST',body)).statusCode,503);
+    assert.equal(disabled.calls.length,0);
+  }
+});

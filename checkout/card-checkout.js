@@ -18,7 +18,10 @@
       signal:AbortSignal.timeout(12000),
       ...(body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})
     });
-    if(!response.ok)throw Error('payment unavailable');
+    if(!response.ok) {
+      if(query.action==='catalog-start' && response.status===409 && (await response.json().catch(()=>null))?.error==='insufficient_stock') throw Error('insufficient_stock');
+      throw Error('payment unavailable');
+    }
     return response.json();
   }
   async function availability() {
@@ -42,6 +45,15 @@
     const data=await request({action:'availability'},undefined,codUrl);
     return data?.available===true && data.mode==='sandbox';
   }
+  async function catalogAvailability() {
+    const data=await request({action:'catalog-availability'},undefined,codUrl);
+    return data?.available===true && data.mode==='sandbox';
+  }
+  async function startCatalog(requestId,items,carrier) {
+    const data=await request({action:'catalog-start'},{requestId,items,carrier},codUrl);
+    if(!tokenPattern.test(data?.id||'') || data.mode!=='sandbox' || data.status!=='unpaid')throw Error('order unavailable');
+    return data.id;
+  }
   async function startCod(requestId,items,carrier){
     const data=await request({action:'start'},{requestId,items,carrier},codUrl);
     if(!tokenPattern.test(data?.id||'') || data.mode!=='sandbox' || data.status!=='unpaid')throw Error('order unavailable');
@@ -53,7 +65,7 @@
     if(data?.mode!=='sandbox'||data.status!=='unpaid')throw Error('invalid order status');
     return 'unpaid';
   }
-  window.MedarCardCheckout=Object.freeze({availability,start,status,hosted,codAvailability,startCod,codStatus});
+  window.MedarCardCheckout=Object.freeze({availability,start,status,hosted,codAvailability,startCod,codStatus,catalogAvailability,startCatalog});
 })();
 
 // Delivery and contact inputs are confined to the sandbox storefront.
