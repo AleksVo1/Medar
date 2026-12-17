@@ -16,12 +16,42 @@ swap("if (foundProduct && /^[0-9]{1,3}$/.test(variant||'') && prod.variants[Numb
 swap('main.innerHTML = viewProduct(prod);','main.innerHTML = prod ? viewProduct(prod) : '+JSON.stringify(unavailable)+';');
 swap("        if (ui.prodDetailTab === 'reviews') {","        if (prod && ui.prodDetailTab === 'reviews') {");
 swap('const isNoindex = noindexPaths.includes(path);',"const isNoindex = noindexPaths.includes(path) || (path.startsWith('/product/') && !prod);");
-swap('    function viewHome() {\n      const bestsellers = getHomeBestsellers();',
-  '    function viewHome() {\n      if (!store.products.some(p=>p.ch?.site)) return '+JSON.stringify(
-    '<section class="max-w-[1320px] mx-auto px-4 sm:px-6 py-14"><div class="bento-surface rounded-[32px] p-8 sm:p-12 space-y-4"><h1 class="section-title text-3xl font-extrabold">Медова крамничка «Медар»</h1><p class="text-sm text-[#52525B]">У каталозі поки немає товарів.</p><a class="btn-ink inline-block px-6 py-3 rounded-full text-sm font-bold" href="#/catalog">До каталогу</a></div></section>'
-  )+';\n      const bestsellers = getHomeBestsellers();');
-swap('      const img = document.getElementById(\'hero-bg-img\');\n      if (!img) return;', 
-     "      const img = document.getElementById('hero-bg-img');\n      if (!img) return;\n      const spot=document.getElementById('hero-spot-link')?.parentElement?.parentElement;\n      if (spot) spot.hidden=!s||!getP(s.prodId)?.ch?.site;\n      if(!s||!getP(s.prodId)?.ch?.site)return;");
+// Keep the original landing page. An empty catalog should only remove
+// the product-dependent controls, not the homepage layout or its copy.
+swap('      const bestsellers = getHomeBestsellers();',
+  '      const bestsellers = getHomeBestsellers();\n      const showBox = boxPool.some(id => getP(id)?.ch?.site && getP(id)?.variants?.length);');
+function when(start, end, condition) {
+  const a=html.indexOf(start), b=html.indexOf(end,a+start.length);
+  if(a<0||b<0||html.indexOf(start,a+start.length)!==-1)throw Error('Home section changed: '+start);
+  const before=html.slice(a,b);
+  swap(before,'${'+condition+' ? `'+before+'` : \'\'}\n');
+}
+when('                <button onclick="document.getElementById(\'home-box-builder\')',
+     '              </div>\n            </div>', 'showBox');
+when('      <!-- 2. TOP BESTSELLERS','      <!-- 3. COMPACT GIFT BOX BUILDER','bestsellers.length');
+when('      <!-- 3. COMPACT GIFT BOX BUILDER','      <!-- 4. MOTIVATION','showBox');
+swap('        if (!p) return \'\';\n        const qty = getStock(p, 0);',
+     '        if (!p?.ch?.site || !p.variants?.length) return \'\';\n        const qty = getStock(p, 0);');
+// Keep the image carousel usable, without any demo offer when its item is absent.
+when('            <div class="absolute inset-x-4 bottom-4 z-10">',
+     '          </div>\n        </div>\n      </section>',
+     'heroSlides.some(slide => getP(slide.prodId)?.ch?.site && getP(slide.prodId)?.variants?.[slide.vIdx])');
+swap(`      document.getElementById('hero-spot-label').textContent = s.label;
+      document.getElementById('hero-spot-title').textContent = s.title;
+      document.getElementById('hero-spot-sub').textContent = s.sub;
+      document.getElementById('hero-spot-price').textContent = s.price;
+      document.getElementById('hero-spot-link').href = \`#/product/\${s.prodId}\`;`, `      const link = document.getElementById('hero-spot-link');
+      const spot = link?.parentElement?.parentElement;
+      const product = getP(s.prodId);
+      const variant = product?.ch?.site && product.variants?.[s.vIdx];
+      if (spot) spot.hidden = !variant;
+      if (link && variant) {
+        document.getElementById('hero-spot-label').textContent = s.label;
+        document.getElementById('hero-spot-title').textContent = product.name;
+        document.getElementById('hero-spot-sub').textContent = variant.label;
+        document.getElementById('hero-spot-price').textContent = variant.price + ' ₴';
+        link.href = \`#/product/\${s.prodId}\`;
+      }`);
 swap("    function emptyCatalogHtml() {\n      return `<div",
   '    function emptyCatalogHtml() {\n      if (!store.products.some(p=>p.ch?.site)) return '+JSON.stringify(
     '<div class="sm:col-span-2 xl:col-span-3 bento-surface rounded-[28px] p-8 text-center"><p class="text-base font-extrabold">У каталозі поки немає товарів.</p></div>'
