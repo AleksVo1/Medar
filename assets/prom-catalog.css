@@ -1,20 +1,34 @@
+/* Shared bento card: keep the original photo-first balance, adapted to narrow rails. */
+.medar-product-card { display:flex; flex-direction:column; min-width:0; padding:12px; gap:8px; }
+.medar-product-card__meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:2px 6px; }
+.medar-product-card__category { min-width:0; flex:1 1 38px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#6E6E73; }
+.medar-product-card__stock { flex:none; max-width:100%; }
+.medar-product-card__photo { display:block; height:clamp(176px, 45vw, 192px); min-width:0; }
+.medar-product-card__photo > .prod-photo { display:block; width:100%; height:100%; object-fit:contain; }
+.medar-product-card:hover .prod-photo { transform:none; }
+.medar-product-card__name { line-height:1.3; overflow-wrap:anywhere; }
+.medar-product-card__variants { display:flex; gap:4px; flex-wrap:wrap; align-self:flex-start; }
+.medar-product-card__variants > button { min-height:32px; }
+.medar-product-card__footer { margin-top:auto; display:flex; justify-content:space-between; align-items:center; padding-top:6px; gap:6px; }
+.medar-product-card__footer > button { width:44px; height:44px; flex:none; }
+.medar-product-card :is(a,button):focus-visible { outline:2px solid #92400E; outline-offset:2px; }
+.medar-card-rail > .bento-product.medar-product-card a.medar-product-card__photo { height:clamp(126px, 42vw, 156px); }
+@media (min-width: 640px) { .medar-product-card { padding:14px; } }
+/* Override the source page's old compact-rail image and footer caps. */
+.medar-card-rail > .bento-product.medar-product-card .medar-product-card__photo > img.prod-photo {
+  width:100%; height:100%; max-width:none; max-height:none;
+}
+.medar-card-rail > .bento-product.medar-product-card > div.medar-product-card__footer { padding-top:6px; gap:6px; }
+
 /* Keep the existing card layout, including the compact rails, but reserve
    space for long category names and wide packaging labels. */
 .prom-loading { min-height: 12rem; border-radius: 28px; background: #f5f5f7; }
 [data-prom-card], [data-prom-detail], #search-modal-body { overflow-wrap: anywhere; }
-[data-prom-card] > div:first-child > div:first-child {
-  height: auto; min-height: 1.25rem; gap: .4rem; align-items: flex-start;
-}
-[data-prom-card] > div:first-child > div:first-child span:last-child { flex: none; }
-[data-prom-card] > div:first-child > div:first-child span:first-child {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-}
-[data-prom-card] .prod-photo, [data-prom-detail] img { object-fit: contain; }
+[data-prom-detail] img { object-fit:contain; }
 [data-prom-detail] .prom-thumbs { overflow-x: auto; padding: 3px; scroll-snap-type: x proximity; }
 [data-prom-detail] .prom-thumbs button { flex-shrink: 0; scroll-snap-align: start; }
 [data-prom-detail] .tabular { overflow-wrap: normal; }
 [data-prom-detail] .display-title { text-wrap: pretty; }
-[data-prom-card] .inline-flex button:only-child { pointer-events: none; }
 @media (max-width: 540px) {
   #search-modal-body > div > div:has(a[href^="#/product/"]) { flex-wrap: wrap; }
   #search-modal-body > div > div:has(a[href^="#/product/"]) > div:last-child { margin-inline-start: auto; }

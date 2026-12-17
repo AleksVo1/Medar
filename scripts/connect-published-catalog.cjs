@@ -129,17 +129,10 @@ module.exports = function connectPublishedCatalog(swap, when) {
   swap('p.ch.site && (!q ||', 'p.ch.site && (!q || published.meta(p)?.search.includes(q) || published.meta(p)?.description.toLowerCase().includes(q) ||');
 
   // Imported items display their source gallery, real unit/price and attributes.
-  // Omit invented ratings, taste data, and a redundant single-option picker.
-  swap('<article class="bento-product rounded-[28px] p-5 flex flex-col justify-between">',
-       '<article class="bento-product rounded-[28px] p-5 flex flex-col justify-between" ${published.has(p.id) ? \'data-prom-card\' : \'\'}>');
-  swap('<img src="${p.img}" alt="${p.name}" class="prod-photo ', '<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${p.img}" alt="${p.name}" class="prod-photo ');
+  // The reusable product card is emitted separately by prepare-storefront-catalog.
   swap('<img src="${p.img}" alt="${p.name}" class="${p.blend ? \'max-h-11',
        '<img loading="lazy" referrerpolicy="no-referrer" src="${p.img}" alt="${p.name}" class="${p.blend ? \'max-h-11');
   swap('${v.label} • ${p.sub}', '${v.label}${p.sub ? " • " + p.sub : ""}');
-  swap("const pill = qty === 0 ? 'Немає' : qty < 5 ? \`Лише \${qty} шт.\` : p.badge;",
-       "const publicStock=published.meta(p)?.inStock;\n      const pill = published.has(p.id) ? (publicStock ? published.availabilityLabel(p) : 'Немає') : qty === 0 ? 'Немає' : qty < 5 ? \`Лише \${qty} шт.\` : p.badge;");
-  swap("${qty < 5 ? 'bg-[#FEE2E2] text-[#B91C1C]' : 'bg-white text-[#111113] shadow-sm'}",
-       "${publicStock ? 'bg-[#ECFDF5] text-[#047857]' : qty < 5 ? 'bg-[#FEE2E2] text-[#B91C1C]' : 'bg-white text-[#111113] shadow-sm'}");
   swap("if (f.inStockOnly && !p.variants.some((v, i) => getStock(p, i) > 0)) return false;",
        "if (f.inStockOnly && !(published.has(p.id) ? published.meta(p)?.inStock : p.variants.some((v, i) => getStock(p, i) > 0))) return false;");
   swap("<span class=\"font-semibold ${qtyAvail > 0 ? 'text-[#047857]' : 'text-[#DC2626]'}\">${qtyAvail > 0 ? `В наявності (${qtyAvail} шт.)` : 'Немає в наявності'}</span>",

@@ -57,4 +57,13 @@ swap("    function emptyCatalogHtml() {\n      return `<div",
     '<div class="sm:col-span-2 xl:col-span-3 bento-surface rounded-[28px] p-8 text-center"><p class="text-base font-extrabold">У каталозі поки немає товарів.</p></div>'
   )+';\n      return `<div');
 require('./connect-published-catalog.cjs')(swap,when);
+// Replace only the card renderer. Other storefront content (including static
+// GitHub Pages source) stays byte-for-byte untouched by this card transform.
+const cardStart='    function productCardHtml(p) {';
+const cardNext='    function getHomeBestsellers() {';
+const a=html.indexOf(cardStart), b=html.indexOf(cardNext,a+cardStart.length);
+if(a<0 || b<0 || html.indexOf(cardStart,a+1)!==-1)
+  throw Error('Storefront product card changed');
+swap(html.slice(a,b), require('./storefront-product-card.cjs').toString()
+  .split('\n').map(line=>'    '+line).join('\n') + '\n\n');
 fs.writeFileSync(target,html);
