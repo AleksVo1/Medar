@@ -1,4 +1,5 @@
 'use strict';
+const {isIP} = require('node:net');
 const {createHmac} = require('node:crypto');
 const {originsFor, ownerFor} = require('../server/medar-access');
 const id = /^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/;
@@ -43,6 +44,7 @@ function handlerFactory(env=process.env, request=fetch) {
       if (!allowed.includes(method)) {res.setHeader('Allow',allowed.join(', '));return fail(405,'method');}
       if (method!=='GET' && (!originsFor(env).has(req.headers.origin) ||
           !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))) return fail(403,'origin');
+      if (method!=='GET' && Number(req.headers['content-length'])>16384) return fail(413,'size');
       if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(origin) || !secret?.startsWith('sb_secret_')) return fail(503,'unavailable');
       const db=(table, query, options={})=>request(origin+'/rest/v1/'+table+(query?'?'+new URLSearchParams(query):''),{
         method:options.method||'GET',headers:{apikey:secret,Accept:'application/json',
@@ -63,13 +65,22 @@ function handlerFactory(env=process.env, request=fetch) {
           return send(200,{comments:list.map(present)});
         }
         let data; try { data=await jsonBody(req); } catch {return fail(400,'input');}
+        // Reject ordinary form bots without touching Supabase. This is only a filter,
+        // not a replacement for the durable rate limits in the SQL function.
+        if (Object.hasOwn(data,'contactWebsite') && data.contactWebsite!=='') return fail(400,'input');
         const body=trim(data.text), name=trim(data.displayName);
         if (!body || [...body].length>2000 || [...name].length>80 ||
             (data.displayName!=null && typeof data.displayName!=='string') || /\u0000/.test(body+name)) return fail(400,'input');
         const address=String(req.headers['x-vercel-forwarded-for']||'').split(',')[0].trim();
-        const actor=createHmac('sha256',secret).update('medar-comment:'+ (address || 'unknown')).digest('hex');
+        const actor=createHmac('sha256',secret).update('medar-comment:'+ (isIP(address) ? address.toLowerCase() : 'unknown')).digest('hex');
         const result=await db('rpc/medar_submit_comment',null,{method:'POST',body:{p_product:product,p_name:name||null,p_body:body,p_actor:actor}});
-        if (result.status===429) {res.setHeader('Retry-After','3600');return fail(429,'rate_limit');}
+        if (result.status===429) {
+          const reason=await result.json().catch(()=>null);
+          const minute=reason?.message==='comment burst';
+          const period=minute?60:3600;
+          res.setHeader('Retry-After',String(period - Math.floor(Date.now()/1000)%period));
+          return fail(429,'rate_limit');
+        }
         const stored=await rows(result);
         if (stored.length!==1) return fail(404,'not_found');
         return send(201,{comment:present(stored[0])});

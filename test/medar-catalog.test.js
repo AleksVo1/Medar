@@ -79,3 +79,20 @@ test('unconfigured DB fails closed',async()=>{
   assert.equal((await hit('action=products')).statusCode,503);
   assert.equal(calls.length,0);
 });
+test('filters automated forms and oversized bodies before reaching the database',async()=>{
+  const {hit,calls}=fixture();
+  const route='action=comments&product=nuts-mix';
+  assert.equal((await hit(route,'POST',{text:'Мед',contactWebsite:'example.com'})).statusCode,400);
+  assert.equal((await hit(route,'POST',{text:'Мед',contactWebsite:null})).statusCode,400);
+  assert.equal((await hit(route,'POST',{text:'Мед'},{'content-length':'17000'})).statusCode,413);
+  assert.equal(calls.length,0);
+  assert.equal((await hit(route,'POST',{text:'Мед',contactWebsite:''})).statusCode,201);
+});
+test('global burst limit sends a short bounded retry time',async()=>{
+  const handler=handlerFactory(base,async()=>Response.json({message:'comment burst'},{status:429}));
+  const res={headers:{},setHeader(k,v){this.headers[k]=v},end(){}};
+  await handler({url:'/api/medar-catalog?action=comments&product=nuts-mix',method:'POST',
+    headers:{origin:'https://medarstore.vercel.app','content-type':'application/json'},body:{text:'Мед'}},res);
+  assert.equal(res.statusCode,429);
+  assert.ok(Number(res.headers['Retry-After'])>=1 && Number(res.headers['Retry-After'])<=60);
+});

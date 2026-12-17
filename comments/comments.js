@@ -19,13 +19,17 @@
     <p role="status" id="mc-public-status"></p>
     <button id="mc-public-retry" type="button" class="btn-glass self-start" hidden>Повторити</button>
     <ul id="mc-public-list" class="mc-list"></ul>
+    <details class="mc-compose" hidden>
+      <summary>Коментар</summary>
     <form id="mc-public-form" class="mc-stack" hidden novalidate>
+      <input name="contactWebsite" type="text" hidden tabindex="-1" autocomplete="off">
       <div class="mc-field"><label for="mc-display-name">Ім’я (необов’язково)</label><input id="mc-display-name" name="displayName" maxlength="80" type="text" autocomplete="nickname"></div>
-      <div class="mc-field"><label for="mc-text">Коментар</label><textarea id="mc-text" name="text" maxlength="2000" rows="3" required aria-describedby="mc-public-hint"></textarea></div>
+      <div class="mc-field"><label for="mc-text">Коментар</label><textarea id="mc-text" name="text" maxlength="2000" rows="2" required aria-describedby="mc-public-hint"></textarea></div>
       <div class="mc-row"><button type="submit" id="mc-send" class="btn-ink">Надіслати на модерацію</button></div>
       <p class="mc-hint" id="mc-public-hint">Після схвалення коментар з’явиться на сайті.</p>
       <p role="status" id="mc-public-receipt"></p>
-    </form>`;
+    </form>
+    </details>`;
   const adminTemplate = `
     <h2 id="mc-admin-heading">Модерація коментарів</h2>
     <div class="mc-admin-card admin-card mc-stack">
@@ -115,6 +119,8 @@
     root.innerHTML = publicTemplate; // Static interface text only. API data is rendered as text nodes.
     anchor.replaceWith(root);
     const route = catalog+'?action=comments&product='+encodeURIComponent(productId);
+    const compose = get(root,'.mc-compose');
+    compose.open = !window.matchMedia('(max-width:600px)').matches;
     const form = get(root,'#mc-public-form');
     const name = get(root,'#mc-display-name');
     const text = get(root,'#mc-text');
@@ -126,7 +132,7 @@
     let ready=false, loading=false, posting=false;
     async function loadList() {
       if (loading || posting) return;
-      ready=false; loading=true; form.hidden=true; retry.hidden=true;
+      ready=false; loading=true; compose.hidden=true; form.hidden=true; retry.hidden=true;
       list.replaceChildren(); list.setAttribute('aria-busy','true');
       notify(status,'Завантаження…');
       try {
@@ -135,6 +141,7 @@
         if (!root.isConnected) return;
         list.replaceChildren(...data.map(comment=>entry(comment)));
         form.hidden=false;
+        compose.hidden=false;
         ready=true;
         notify(status,data.length?'':'Поки немає коментарів.');
       } catch {
@@ -148,7 +155,7 @@
     form.addEventListener('submit',async e=>{
       e.preventDefault();
       if (!ready || posting) return;
-      const body = {displayName:name.value.trim(), text:text.value.trim()};
+      const body = {displayName:name.value.trim(), text:text.value.trim(), contactWebsite:form.elements.contactWebsite.value};
       if (!body.text || utfLen(body.text)>2000 || utfLen(body.displayName)>80) {
         text.setAttribute('aria-invalid','true'); text.focus();
         notify(receive,'Напишіть коментар.','error');
