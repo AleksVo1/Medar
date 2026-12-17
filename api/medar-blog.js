@@ -2,9 +2,11 @@
 const {randomUUID}=require('node:crypto');
 const {ownerFor,originsFor}=require('../server/medar-access');
 const view=require('../server/medar-blog-view');
+const {maxEncoded,decodeCover,coverInfo,coverURL,coverStore}=require('../server/medar-blog-cover');
 const slugPattern=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const idPattern=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const maxBytes=196608;
+const maxArticleBytes=196608;
+const maxBytes=maxArticleBytes+maxEncoded+32;
 const categories=new Set(['Мед','Карпатські трави']);
 const fields='id,slug,version,updated_at,published_at,draft';
 const publicFields='slug,published,published_at,published_updated_at';
@@ -16,6 +18,8 @@ async function input(req) {
   if(data==null){const parts=[];let size=0;for await(const chunk of req){size+=Buffer.byteLength(chunk);if(size>maxBytes) throw Error('size');parts.push(Buffer.from(chunk));} data=Buffer.concat(parts).toString('utf8');}
   if(typeof data==='string'){if(Buffer.byteLength(data)>maxBytes)throw Error('size');data=JSON.parse(data);}
   if(!data||Array.isArray(data)||typeof data!=='object'||Buffer.byteLength(JSON.stringify(data))>maxBytes)throw Error('body');
+  const {coverUpload,...article}=data;
+  if(Buffer.byteLength(JSON.stringify(article))>maxArticleBytes)throw Error('size');
   return data;
 }
 function checked(data) {
@@ -38,6 +42,7 @@ function handlerFactory(env=process.env,request=fetch) {
     const mode=query.get('mode');
     const slug=pathArticle?.[1]||query.get('slug')||'';
     const wantsPage=['list','article','sitemap'].includes(route);
+    const wantsCover=query.has('cover');
     const method=req.method;
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -49,8 +54,8 @@ function handlerFactory(env=process.env,request=fetch) {
     const pageType=route==='sitemap'?'application/xml; charset=utf-8':'text/html; charset=utf-8';
     function missing(){return out(404,'<!doctype html><html lang="uk"><meta charset="utf-8"><title>Сторінку не знайдено | Медар</title><main><h1>Сторінку не знайдено</h1><a href="/blog/">До блогу</a></main></html>',pageType);}
     try {
-      if(wantsPage && !['GET','HEAD'].includes(method)) {res.setHeader('Allow','GET, HEAD'); return fail(405,'method');}
-      if(!wantsPage && mode!=='admin') return fail(404,'not_found');
+      if((wantsPage||wantsCover) && !['GET','HEAD'].includes(method)) {res.setHeader('Allow','GET, HEAD'); return fail(405,'method');}
+      if(!wantsPage && !wantsCover && mode!=='admin') return fail(404,'not_found');
       if(route==='article' && (!slugPattern.test(slug) || slug.length>96)) return missing();
       const origin=env.SUPABASE_URL?.replace(/\/$/,'');
       const key=env.MEDAR_DB_SECRET_KEY;
@@ -64,6 +69,22 @@ function handlerFactory(env=process.env,request=fetch) {
         const rows=await resp.json();if(!Array.isArray(rows))throw Error('invalid rows');
         return rows;
       };
+      const covers=coverStore(configured?origin:null,key,request);
+      if(wantsCover){
+        const url=incoming.pathname+incoming.search, info=coverInfo(url);
+        if(!info)return fail(404,'not_found');
+        const imageOf=async field=>(await db({select:'image:'+field+'->>image',id:'eq.'+info.id,limit:'1',
+          ...(field==='published'?{published:'not.is.null'}:{})}))[0]?.image;
+        if(await imageOf('published')!==url && (!(await ownerFor(req,env,request))||await imageOf('draft')!==url))
+          return fail(404,'not_found');
+        const bytes=await covers.get(url);
+        res.setHeader('Content-Type','image/jpeg');
+        res.setHeader('Content-Length',String(bytes.length));
+        res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox");
+        res.setHeader('Vary','Cookie');
+        res.statusCode=200;
+        return res.end(method==='HEAD'?undefined:bytes);
+      }
       if(wantsPage){
         try{
           const records=await db({select:publicFields,published:'not.is.null',order:'position.asc,published_at.desc,id.asc',limit:route==='article'?'1':'250',
@@ -91,33 +112,60 @@ function handlerFactory(env=process.env,request=fetch) {
         return out(200,{articles:result.map(meta)});
       }
       let data;try{data=await input(req);}catch{return fail(400,'input');}
+      const upload=data.coverUpload===undefined?null:decodeCover(data.coverUpload);
+      if(data.coverUpload!==undefined&&(!upload||(method==='PATCH'&&data.action!=='save')))return fail(400,'input');
+      async function save(articleId,params,body) {
+        if(upload)await covers.put(body.draft.image,upload);
+        try {
+          const rows=await db({select:fields,...params},method,body);
+          if(upload&&!rows.length)await covers.discard(articleId,body.draft.image);
+          return rows;
+        } catch(error) {
+          // A rejected PostgREST write is definitive. After a timeout or 5xx
+          // the write may have committed, so don't remove the referenced file.
+          if(upload&&error.status>=400&&error.status<500)await covers.discard(articleId,body.draft.image);
+          throw error;
+        }
+      }
       const now=new Date().toISOString();
       if(method==='POST'){
         const patch=checked(data);
-        if(!patch)return fail(400,'input');
+        if(!patch||coverInfo(patch.image))return fail(400,'input');
         const nextId=randomUUID();
+        if(upload)patch.image=coverURL(nextId);
         const name='stattya-'+nextId;
-        const rows=await db({select:fields},'POST',{id:nextId,slug:name,draft:patch,updated_at:now});
+        const rows=await save(nextId,{}, {id:nextId,slug:name,draft:patch,updated_at:now});
         return rows.length===1?out(201,{article:editor(rows[0])}):fail(503,'unavailable');
       }
       if(!id||!Number.isSafeInteger(data.version)||data.version<1||!['save','publish'].includes(data.action))return fail(400,'input');
-      const current=(await db({select:fields,id:'eq.'+id,limit:'1'}))[0];
+      const current=(await db({select:fields+',published_image:published->>image',id:'eq.'+id,limit:'1'}))[0];
       if(!current)return fail(404,'not_found');
       if(current.version!==data.version)return fail(409,'conflict');
       let update={version:current.version+1,updated_at:now};
       if(data.action==='publish'){
         const d=checked(current.draft);
         if(!d?.image||!d.description||!d.body)return fail(400,'incomplete');
+        if(coverInfo(d.image)){
+          if(coverInfo(d.image).id!==id)return fail(400,'input');
+          await covers.get(d.image); // Never replace public content with a missing file.
+        }
         update={...update,published:current.draft,published_at:current.published_at||now,published_updated_at:now};
       } else {
         const d=checked(data);
         if(!d)return fail(400,'input');
         const old=current.draft;
+        if(coverInfo(d.image)&&old.image!==d.image)return fail(400,'input');
+        if(upload)d.image=coverURL(id);
         const sameImage=old.image===d.image;
         update.draft={...d,...(sameImage?{alt:old.alt,cardAlt:old.cardAlt,cardImage:old.cardImage,credits:old.credits,crop:old.crop}:{}),sources:old.sources};
       }
-      const rows=await db({select:fields,id:'eq.'+id,version:'eq.'+data.version},'PATCH',update);
-      return rows.length===1?out(200,{article:editor(rows[0])}):fail(409,'conflict');
+      const rows=await save(id,{id:'eq.'+id,version:'eq.'+data.version},update);
+      if(rows.length!==1)return fail(409,'conflict');
+      if(update.published&&current.published_image!==update.published.image)
+        await covers.discard(id,current.published_image);
+      if(update.draft&&Object.hasOwn(current,'published_image')&&current.draft.image!==update.draft.image&&current.draft.image!==current.published_image)
+        await covers.discard(id,current.draft.image);
+      return out(200,{article:editor(rows[0])});
     }catch{return fail(503,'unavailable');}
   };
 }

@@ -7,7 +7,10 @@
   const get = id => root.querySelector('#mb-' + id);
   const key = 'medar-blog-drafts-v1';
   const form = get('editor');
-  const fields = ['title', 'category', 'image', 'description', 'body'];
+  const fields = ['title', 'category', 'description', 'body'];
+  const picker = get('image');
+  const thumbnail = get('thumbnail');
+  let coverPreview = '';
   const field = name => form.elements.namedItem(name);
   const dialog = get('reader');
   const categories = Array.from(field('category').options, option => option.value);
@@ -21,13 +24,14 @@
   const localTag = entry => ({...entry,local:true});
   async function api(path='',method='GET',data) {
     const reply=await fetch(apiRoot+path,{method,credentials:'same-origin',redirect:'error',cache:'no-store',
-      signal:AbortSignal.timeout(8500),
+      signal:AbortSignal.timeout(data?.coverUpload?45000:20000),
       ...(data?{headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});
     if(!reply.ok){const e=new Error('request');e.status=reply.status;throw e;}
     return reply.json();
   }
   function setBusy(value) {
     busy=value;
+    picker.disabled=value;
     for(const id of ['save','publish','new','preview','export']) get(id).disabled=value;
     for(const name of fields) field(name).disabled=value;
   }
@@ -39,6 +43,7 @@
   }
 
   function validImage(value) {
+    if (/^\/api\/medar-blog\?cover=[a-f0-9-]{36}\.[a-f0-9-]{36}\.jpg$/.test(value)) return true;
     if (/^\/(?:assets|blog\/assets)\/[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g|gif)$/i.test(value)) return true;
     if (!/^https:\/\//i.test(value) || /[\s\\]/.test(value)) return false;
     try {
@@ -52,7 +57,7 @@
       && typeof item.updatedAt === 'string' && Number.isFinite(Date.parse(item.updatedAt))
       && fields.every(name => typeof item[name] === 'string'
         && (name === 'category' ? categories.includes(item[name]) : item[name].length <= field(name).maxLength))
-      && !!item.title.trim() && (!item.image || validImage(item.image));
+      && !!item.title.trim() && typeof item.image==='string' && item.image.length<=2048 && (!item.image || validImage(item.image));
   }
 
   function read() {
@@ -65,17 +70,72 @@
   }
 
   function collect() {
-    return Object.fromEntries(fields.map(name => [name, field(name).value]));
+    return {...Object.fromEntries(fields.map(name => [name, field(name).value])),image:active?.image||''};
   }
 
   function changed() {
-    dirty = clean !== JSON.stringify(collect());
+    dirty = !!coverPreview || clean !== JSON.stringify(collect());
     get('state').textContent = dirty ? 'Є зміни' : active?.publishedAt ? 'Опубліковано' : 'Чернетка';
     get('publish').hidden = !serverMode || !active?.version || dirty || conflict;
   }
 
+  function showCover(preview='') {
+    coverPreview=preview;
+    picker.value='';
+    picker.removeAttribute('aria-invalid');
+    const url=preview||active?.image;
+    thumbnail.hidden=!url;
+    if (url) thumbnail.src=url;
+    else thumbnail.removeAttribute('src');
+  }
+
+  async function prepareCover(file) {
+    if(!file.size || file.size>12*1024*1024) throw Error('size');
+    const bytes=new Uint8Array(await file.slice(0,12).arrayBuffer());
+    const has=(i,...sig)=>sig.every((value,n)=>bytes[i+n]===value);
+    if(!((file.type==='image/jpeg'&&has(0,0xff,0xd8,0xff)) ||
+         (file.type==='image/png'&&has(0,137,80,78,71,13,10,26,10)) ||
+         (file.type==='image/webp'&&has(0,82,73,70,70)&&has(8,87,69,66,80))))throw Error('format');
+    const source=new Image();
+    const url=URL.createObjectURL(file);
+    try {
+      source.src=url;
+      await source.decode();
+      const w=source.naturalWidth,h=source.naturalHeight;
+      if(!w||!h||w*h>60000000)throw Error('dimensions');
+      const canvas=document.createElement('canvas');
+      const scale=Math.min(1,1600/Math.max(w,h));
+      canvas.width=Math.max(1,Math.round(w*scale));
+      canvas.height=Math.max(1,Math.round(h*scale));
+      const ctx=canvas.getContext('2d',{alpha:false});
+      ctx.fillStyle='#fff';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(source,0,0,canvas.width,canvas.height);
+      const prefix='data:image/jpeg;base64,';
+      const maxBase64Length=4*Math.floor(1024*1024/3);
+      for(const quality of [.88,.78,.64,.50,.38]) {
+        const encoded=canvas.toDataURL('image/jpeg',quality);
+        if(encoded.startsWith(prefix) && encoded.length-prefix.length<=maxBase64Length)return encoded;
+      }
+      throw Error('size');
+    } finally {URL.revokeObjectURL(url);}
+  }
+
+  picker.addEventListener('change',async()=>{
+    const file=picker.files[0];
+    if(!file||busy)return;
+    setBusy(true);
+    try {showCover(await prepareCover(file));changed();}
+    catch {
+      picker.value='';
+      picker.setAttribute('aria-invalid','true');
+      message('Оберіть файл зображення (PNG, WebP або JPG).',true);
+    } finally {setBusy(false);}
+  });
+
   function load(item) {
     active = item;
+    showCover();
     conflict = false;
     for (const name of fields) {
       field(name).value = item?.[name] ?? (name === 'category' ? categories[0] : '');
@@ -143,9 +203,10 @@
   }
 
   function invalid(name, error) {
-    field(name).setAttribute('aria-invalid','true');
+    const control=name==='image'?picker:field(name);
+    control.setAttribute('aria-invalid','true');
     message(error, true);
-    field(name).focus();
+    control.focus();
     return null;
   }
 
@@ -156,8 +217,8 @@
       item[name] = item[name].trim();
     }
     if (!item.title) return invalid('title','Вкажіть заголовок.');
-    if (item.image && !validImage(item.image)) return invalid('image','Вкажіть HTTPS-посилання на зображення без логіна й пароля.');
-    if (preview && !item.image) return invalid('image','Додайте зображення для перегляду.');
+    if (!coverPreview && item.image && !validImage(item.image)) return invalid('image','Оберіть файл зображення (PNG, WebP або JPG).');
+    if (preview && !coverPreview && !item.image) return invalid('image','Додайте зображення для перегляду.');
     if (preview && !item.description) return invalid('description','Додайте короткий опис для перегляду.');
     if (preview && !item.body) return invalid('body','Додайте текст статті для перегляду.');
     return item;
@@ -174,14 +235,16 @@
     if (busy || conflict) return;
     const item = validate(false);
     if (!item) return;
-    if (serverMode===null) return message('Перевірте підключення до редактора статей і повторіть.',true);
+    if (serverMode===null || (coverPreview && !serverMode)) return message('Перевірте підключення до редактора статей і повторіть.',true);
     if (serverMode===true) {
       setBusy(true);
       try {
         const existing=active?.version;
+        if(coverPreview)item.coverUpload=coverPreview.split(',')[1];
         const result=await api(existing?'&id='+encodeURIComponent(active.id):'',existing?'PATCH':'POST',
           existing?{...item,action:'save',version:active.version}:item);
         active=result.article;
+        showCover();
         clean=JSON.stringify(collect());
         changed();
         get('edit-heading').textContent='Редагування статті';
@@ -247,10 +310,10 @@
     image.alt = '';
     image.referrerPolicy = 'no-referrer';
     image.addEventListener('error', () => {
-      if (image.isConnected) get('cover').textContent = 'Зображення не завантажилося. Перевірте посилання.';
+      if (image.isConnected) get('cover').textContent = 'Зображення не завантажилося.';
     }, {once:true});
     get('cover').replaceChildren(image);
-    image.src = item.image;
+    image.src = coverPreview || item.image;
     dialog.showModal();
     dialog.scrollTop = 0;
   });

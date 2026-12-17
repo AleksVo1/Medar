@@ -1,0 +1,129 @@
+'use strict';
+const {createHmac} = require('node:crypto');
+const {originsFor,ownerFor} = require('../server/medar-access');
+
+const methods = new Map([['availability','GET'],['start','POST'],['status','GET']]);
+const errors = new Map([['invalid',400],['unsupported_item',422],['conflict',409],['unsupported_carrier',422],['rate_limit',429]]);
+const carriers = new Set(['novaposhta','ukrposhta']);
+const handle = /^[a-zA-Z0-9_-]{43}$/;
+const off = {available:false,mode:'off'};
+const maxBody = 16384;
+
+function configuration(env) {
+  const site = env.MEDAR_CHECKOUT_ORIGIN;
+  const db = env.SUPABASE_URL?.replace(/\/$/,'');
+  const dbSecret = env.MEDAR_DB_SECRET_KEY;
+  if (env.MEDAR_CHECKOUT_MODE !== 'sandbox' ||
+      !/^https:\/\/[a-z0-9.-]+$/.test(site) || !originsFor(env).has(site) ||
+      !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(db) || !dbSecret?.startsWith('sb_secret_')) return null;
+  return {site,db,dbSecret};
+}
+
+async function readJson(req) {
+  let value = req.body;
+  if (value == null) {
+    let size = 0; const pieces = [];
+    for await (const part of req) {
+      size += Buffer.byteLength(part);
+      if (size > maxBody) throw new Error('size');
+      pieces.push(Buffer.from(part));
+    }
+    value = Buffer.concat(pieces);
+  }
+  if (Buffer.isBuffer(value)) value = value.toString('utf8');
+  if (typeof value === 'string') {
+    if (Buffer.byteLength(value) > maxBody) throw new Error('size');
+    value = JSON.parse(value);
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      Buffer.byteLength(JSON.stringify(value)) > maxBody) throw new Error('body');
+  return value;
+}
+
+function cartError(data) {
+  if (Object.keys(data).length !== 3 || !carriers.has(data.carrier) || typeof data.requestId !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data.requestId) ||
+      !Array.isArray(data.items) || !data.items.length || data.items.length > 20) return 'invalid';
+  const seen = new Set();
+  for (const item of data.items) {
+    if (!item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).length !== 3 ||
+        typeof item.productId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(item.productId) ||
+        seen.has(item.productId) || !Number.isInteger(item.quantity) || item.quantity < 1 ||
+        item.quantity > 99 || !Number.isInteger(item.variantIndex)) return 'invalid';
+    if (item.variantIndex !== 0) return 'unsupported_item';
+    seen.add(item.productId);
+  }
+  return null;
+}
+
+function handlerFactory(env=process.env,request=fetch) {
+  return async (req,res) => {
+    res.setHeader('Cache-Control','private, no-store');
+    res.setHeader('Content-Type','application/json; charset=utf-8');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('X-Robots-Tag','noindex, nofollow');
+    res.setHeader('Referrer-Policy','no-referrer');
+    const send = (code,value) => { res.statusCode = code; return res.end(JSON.stringify(value)); };
+    const fail = (code,error) => send(code,{error});
+    let action;
+    try {
+      const query = new URL(req.url,'http://localhost').searchParams;
+      action = query.get('action');
+      if (!methods.has(action)) return fail(404,'not_found');
+      if (req.method !== methods.get(action)) {
+        res.setHeader('Allow',methods.get(action));
+        return fail(405,'invalid');
+      }
+      const availability = action === 'availability';
+      if (query.getAll('action').length !== 1 ||
+          query.size !== (action === 'status' ? 2 : 1)) return fail(400,'invalid');
+      const config = configuration(env);
+      if (!config) return availability ? send(200,off) : fail(503,'unavailable');
+      if (action === 'start' && (req.headers.origin !== config.site ||
+          !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))) return fail(403,'invalid');
+      if (Number(req.headers['content-length']) > maxBody) return fail(413,'invalid');
+
+      const owner = await ownerFor(req,env,request);
+      if (!owner || (env.MEDAR_SELLER_IDS || '').split(',').some(id=>id.trim() === owner))
+        return availability ? send(200,off) : fail(403,'unavailable');
+      const rpc = async (name,args={}) => {
+        const response = await request(config.db+'/rest/v1/rpc/medar_cod_'+name,{
+          method:'POST',headers:{apikey:config.dbSecret,Accept:'application/json','Content-Type':'application/json'},
+          body:JSON.stringify(args),redirect:'error',signal:AbortSignal.timeout(5000)
+        });
+        if (!response.ok) throw new Error('checkout offline');
+        return response.json();
+      };
+      if (availability) return send(200,(await rpc('ready')) === true ? {available:true,mode:'sandbox'} : off);
+
+      const mac = (purpose,value,encoding='base64url') => createHmac('sha256',config.dbSecret)
+        .update('medar:cod:sandbox:'+purpose+':'+value).digest(encoding);
+      const digest = id => mac('lookup',owner+':'+id,'hex');
+      if (action === 'status') {
+        const id = query.get('id');
+        if (!handle.test(id || '')) return fail(404,'not_found');
+        const status = await rpc('status',{p_hash:digest(id)});
+        if (status === null) return fail(404,'not_found');
+        return status === 'unpaid' ? send(200,{status,mode:'sandbox'}) : fail(503,'unavailable');
+      }
+
+      let data;
+      try { data = await readJson(req); } catch { return fail(400,'invalid'); }
+      const error = cartError(data);
+      if (error) return fail(errors.get(error),error);
+      // Bind the opaque handle to this owner. Store only its separate lookup
+      // digest, never the browser's handle, requestId or personal details.
+      const id = mac('handle',owner+':'+data.requestId.toLowerCase());
+      const items = data.items.slice().sort((a,b)=>a.productId < b.productId ? -1 : 1);
+      const order = await rpc('create',{p_hash:digest(id),p_carrier:data.carrier,p_items:items});
+      if (errors.has(order?.error)) return fail(errors.get(order.error),order.error);
+      if (order?.status !== 'unpaid' || typeof order.created !== 'boolean' || order.error)
+        return fail(503,'unavailable');
+      return send(order.created ? 201 : 200,{id,status:'unpaid',mode:'sandbox'});
+    } catch {
+      return action === 'availability' ? send(200,off) : fail(503,'unavailable');
+    }
+  };
+}
+module.exports = handlerFactory();
+module.exports.handlerFactory = handlerFactory;

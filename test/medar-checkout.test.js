@@ -1,0 +1,207 @@
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {createHmac} = require('node:crypto');
+const {handlerFactory} = require('../api/medar-checkout');
+const {validInvoiceUrl} = require('../server/medar-wayforpay');
+
+// All requests terminate in this process. The secret below is synthetic,
+// not a credential for the documented test merchant.
+const owner = '11111111-1111-4111-8111-111111111111', seller = '22222222-2222-4222-8222-222222222222';
+const site = 'https://medarstore.vercel.app';
+const env = {
+  SUPABASE_URL:'https://fixture.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',
+  MEDAR_DB_SECRET_KEY:'sb_secret_fixture',MEDAR_OWNER_IDS:owner,MEDAR_SELLER_IDS:seller,
+  VERCEL_ENV:'production',MEDAR_CHECKOUT_ORIGIN:site,MEDAR_CHECKOUT_MODE:'sandbox',
+  MEDAR_WFP_TEST_SECRET:'synthetic-offline-key'
+};
+const requestId = '33333333-3333-4333-8333-333333333333';
+const item = {productId:'nuts-mix',variantIndex:0,quantity:2}, body = {requestId,items:[item]};
+const ref = 'MD'+'a'.repeat(32), now = 1800000000;
+const invoice = 'https://secure.wayforpay.com/invoice/itest01234567';
+const ownerCookie = '__Host-medar-session=fixture.session.owner';
+const sign = input => createHmac('md5',env.MEDAR_WFP_TEST_SECRET).update(input).digest('hex');
+function signed(changes={}) {
+  const row = {merchantAccount:'test_merch_n1',orderReference:ref,amount:'960.00',currency:'UAH',
+    authCode:'123',cardPan:'42****4242',transactionStatus:'Approved',reasonCode:1100,paymentSystem:'card',...changes};
+  row.merchantSignature = sign(['merchantAccount','orderReference','amount','currency','authCode',
+                               'cardPan','transactionStatus','reasonCode'].map(k=>row[k]).join(';'));
+  return row;
+}
+
+function fixture(patch={}) {
+  const calls = [], moves = [];
+  const db = {
+    ready:true,
+    reserve:{reference:ref,amountKop:96000,lines:[{name:'Горіхи в меді акації',quantity:2,priceKop:48000}]},
+    probe:{reference:ref,status:'pending',amountKop:96000,check:true}
+  };
+  const service = {create:{reasonCode:1100,invoiceUrl:invoice},check:signed()};
+  const handler = handlerFactory({...env,...patch},async (url,options)=>{
+    const data = options.body ? JSON.parse(options.body) : null;
+    calls.push({url,options,data});
+    if (url === env.SUPABASE_URL+'/auth/v1/user') return Response.json({
+      id:options.headers.Authorization.endsWith('.owner') ? owner : seller,email_confirmed_at:'2026-12-17'});
+    if (url === 'https://api.wayforpay.com/api') {
+      const reply = data.transactionType === 'CREATE_INVOICE' ? service.create : service.check;
+      if (!reply) throw new Error('simulated timeout');
+      return Response.json(reply);
+    }
+    const action = url.slice((env.SUPABASE_URL+'/rest/v1/rpc/medar_card_').length);
+    if (action === 'move') { moves.push(data); return Response.json(data.p_state); }
+    if (Object.hasOwn(db,action)) return Response.json(db[action]);
+    throw new Error('unexpected outbound request');
+  },()=>now*1000);
+  const hit = async (query,method='GET',payload,headers={})=>{
+    const req = {url:'/api/medar-checkout?'+query,method,body:payload,
+      headers:{origin:site,'content-type':'application/json',cookie:ownerCookie,...headers}};
+    const res = {headers:{},setHeader(k,v){this.headers[k]=v;},end(raw){this.body=JSON.parse(raw);}};
+    await handler(req,res);
+    assert.equal(res.headers['Cache-Control'],'private, no-store');
+    return res;
+  };
+  const start = (payload=body,headers) => hit('action=start','POST',payload,headers);
+  const provider = () => calls.filter(c=>c.url==='https://api.wayforpay.com/api').map(c=>c.data);
+  return {hit,start,db,service,calls,moves,provider};
+}
+
+test('off and live configurations never call a provider or database; unavailable migration stays off',async()=>{
+  for (const patch of [{MEDAR_CHECKOUT_MODE:'live'},{MEDAR_CHECKOUT_MODE:undefined},
+      {MEDAR_WFP_TEST_SECRET:''},{MEDAR_CHECKOUT_ORIGIN:'https://unapproved.invalid'},{MEDAR_DB_SECRET_KEY:''}]) {
+    const f = fixture(patch);
+    assert.deepEqual((await f.hit('action=availability')).body,{available:false,mode:'off'});
+    assert.equal((await f.start()).statusCode,503);
+    assert.equal(f.calls.length,0);
+  }
+  const f = fixture(); f.db.ready = false;
+  assert.deepEqual((await f.hit('action=availability')).body,{available:false,mode:'off'});
+});
+
+test('only an authenticated owner at the configured origin can start a test',async()=>{
+  const f = fixture();
+  for (const cookie of ['', '__Host-medar-session=fixture.session.seller']) {
+    assert.deepEqual((await f.hit('action=availability','GET',undefined,{cookie})).body,{available:false,mode:'off'});
+    assert.equal((await f.start(body,{cookie})).statusCode,403);
+    assert.equal((await f.hit('action=status&id='+'x'.repeat(43),'GET',undefined,{cookie})).statusCode,403);
+  }
+  assert.equal((await f.start(body,{origin:'https://unapproved.invalid'})).statusCode,403);
+  assert.equal((await f.start(body,{'content-type':'text/plain'})).statusCode,403);
+  assert.equal((await f.start(body,{'content-length':'17000'})).statusCode,413);
+  assert.equal((await f.hit('action=start')).statusCode,405);
+  assert.equal((await f.hit('action=start&action=start','POST',body)).statusCode,400);
+  assert.deepEqual((await f.hit('action=availability')).body,{available:true,mode:'sandbox'});
+  assert.equal(f.provider().length,0);
+});
+
+test('no request prices, customer fields, card fields, custom statuses, duplicate products or unsupported variants',async()=>{
+  const f = fixture();
+  for (const value of [{...body,amount:1},{...body,email:'fixture'},{...body,card:'no'},
+       {...body,status:'paid'},{...body,requestId:'not-a-uuid'},
+       {requestId,items:[]},{requestId,items:[{...item,price:1}]},'{}','{bad',
+       ...[0,-1,2.2,'2',100].map(quantity=>({requestId,items:[{...item,quantity}]}))]) {
+    assert.equal((await f.start(value)).statusCode,400);
+  }
+  for (const items of [[item,item],[{...item,variantIndex:1}],[{...item,productId:'other'}],[{...item,quantity:6}]])
+    assert.equal((await f.start({requestId,items})).statusCode,422);
+  assert.ok(f.calls.every(c => c.url.endsWith('/auth/v1/user')));
+});
+
+test('creates exactly one signed, server-priced card invoice; only scoped tokens cross boundaries',async()=>{
+  const f = fixture();
+  const result = await f.start(Buffer.from(JSON.stringify(body)));
+  assert.equal(result.statusCode,201);
+  const {id} = result.body; assert.match(id,/^[a-zA-Z0-9_-]{43}$/);
+  assert.deepEqual(result.body,{id,url:invoice,status:'pending',mode:'sandbox'});
+  const [order] = f.provider();
+  assert.equal(order.merchantAccount,'test_merch_n1');
+  assert.equal(order.paymentSystems,'card'); assert.equal(order.amount,960); assert.equal(order.currency,'UAH');
+  assert.equal(order.merchantDomainName,'medarstore.vercel.app');
+  assert.equal(order.merchantSignature,sign('test_merch_n1;medarstore.vercel.app;'+ref+';1800000000;960;UAH;Горіхи в меді акації;2;480'));
+  assert.match(order.serviceUrl,/^https:\/\/medarstore\.vercel\.app\/api\/medar-checkout\?action=webhook&k=[A-Za-z0-9_-]{43}$/);
+  assert.ok(!JSON.stringify(order).includes(id) && !JSON.stringify(order).includes(requestId));
+  assert.deepEqual(f.moves,[{p_reference:ref,p_amount:96000,p_state:'pending',p_url:invoice}]);
+  const reserve = f.calls.find(c=>c.url.endsWith('_reserve'));
+  assert.match(reserve.data.p_hash,/^[a-f0-9]{64}$/);
+  assert.deepEqual(reserve.data.p_items,[item]);
+  assert.ok(f.calls.every(c=>c.options.redirect==='error' && c.options.signal));
+  assert.deepEqual(f.calls.find(c=>c.data?.transactionType).options.headers,{'Content-Type':'application/json',Accept:'application/json'});
+  f.db.reserve = {url:invoice};
+  assert.deepEqual((await f.start()).body,result.body);
+  assert.equal(f.provider().length,1);
+});
+
+test('idempotency conflict, in-flight retry, quota and unsupported product do not dispatch another invoice',async()=>{
+  const f = fixture();
+  for (const [error,code] of Object.entries({conflict:409,pending:409,rate_limit:429,unsupported_item:422})) {
+    f.db.reserve = {error};
+    assert.equal((await f.start()).statusCode,code);
+  }
+  assert.equal(f.provider().length,0);
+});
+
+test('an ambiguous provider response never exposes an unverified link or an approved state',async()=>{
+  const f = fixture();
+  for (const reply of [null,{invoiceUrl:invoice,reasonCode:1112},{invoiceUrl:invoice,reasonCode:1100,merchantAccount:'other'},
+        {reasonCode:1100,invoiceUrl:'https://unapproved.invalid/invoice/12345678'}]) {
+    f.service.create = reply;
+    assert.deepEqual((await f.start()).body,{error:'unavailable'});
+  }
+  assert.deepEqual(f.moves,[]);
+  const long = 'https://secure.wayforpay.com/pay/invoice?acc=test_merch_n1&id=12345678&sign='+'f'.repeat(32);
+  assert.ok(validInvoiceUrl(long) && validInvoiceUrl(invoice));
+  for (const url of [long+'&extra=1',long.replace('test_merch_n1','other'),invoice+'#extra',invoice+'?next=foo',
+                     invoice.replace('https','http'),invoice.replace('secure.','secure.other.'),invoice+'/extra'])
+    assert.equal(validInvoiceUrl(url),false);
+});
+
+test('only signed provider status with exact reference, currency and integer amount can mark paid',async()=>{
+  const f = fixture();
+  const path = 'action=status&id='+'s'.repeat(43);
+  assert.equal((await f.hit(path+'&paid=true')).statusCode,400);
+  for (const response of [null,{},signed({amount:959.99}),signed({amount:'960.001'}),signed({currency:'EUR'}),
+      signed({orderReference:'MD'+'e'.repeat(32)}),signed({merchantAccount:'different'}),signed({reasonCode:1114}),
+      signed({paymentSystem:'other'}),signed({refundAmount:5}),{...signed(),merchantSignature:'0'.repeat(32)}]) {
+    f.service.check = response;
+    assert.equal((await f.hit(path)).statusCode,503);
+  }
+  assert.deepEqual(f.moves,[]);
+  f.service.check = signed({amount:960});
+  assert.deepEqual((await f.hit(path)).body,{status:'paid',mode:'sandbox'});
+  assert.deepEqual(f.moves,[{p_reference:ref,p_amount:96000,p_state:'paid',p_url:null}]);
+  const last = f.provider().at(-1);
+  assert.equal(last.transactionType,'CHECK_STATUS');
+  assert.equal(last.merchantSignature,sign('test_merch_n1;'+ref));
+  f.db.probe = null;
+  assert.equal((await f.hit(path)).statusCode,404);
+});
+
+test('hold, pending, decline, expiry, refund and reversal are not approvals',async()=>{
+  const f = fixture();
+  for (const [transactionStatus,status] of Object.entries({WaitingAuthComplete:'pending',Pending:'pending',
+       InProcessing:'pending',Declined:'failed',Expired:'expired',Refunded:'reversed',Voided:'reversed'})) {
+    f.service.check = signed({transactionStatus,reasonCode:'1131'});
+    assert.deepEqual((await f.hit('action=status&id='+'s'.repeat(43))).body,{status,mode:'sandbox'});
+  }
+  assert.ok(!f.moves.some(move => move.p_state === 'paid'));
+});
+
+test('webhook needs private callback handle, signature, DB match and independent CHECK_STATUS before signed ack',async()=>{
+  const f = fixture(); await f.start();
+  const callback = new URL(f.provider()[0].serviceUrl).search.slice(1);
+  const notify = (data,route=callback)=>f.hit(route,'POST',data,{cookie:'',origin:''});
+  assert.equal((await notify(signed(),'action=webhook&k='+'x'.repeat(43))).statusCode,403);
+  assert.equal((await notify({...signed(),merchantSignature:'bad'})).statusCode,403);
+  assert.equal((await notify(signed({amount:'1.00'}))).statusCode,409);
+  assert.equal(f.provider().length,1);
+  f.service.check = signed({transactionStatus:'Pending',reasonCode:'1134'});
+  assert.equal((await notify(signed())).statusCode,503);
+  assert.equal(f.moves.length,1);
+  f.service.check = signed();
+  const response = await notify(JSON.stringify(signed({email:'not-stored',recToken:'not-stored'})));
+  assert.deepEqual(response.body,{orderReference:ref,status:'accept',time:now,signature:sign(ref+';accept;'+now)});
+  assert.equal(f.moves[1].p_state,'paid');
+  assert.ok(!JSON.stringify(f.calls).includes('not-stored'));
+  f.db.probe.status = 'paid';
+  assert.equal((await notify(signed())).statusCode,200);
+  assert.equal(f.moves.length,2);
+});

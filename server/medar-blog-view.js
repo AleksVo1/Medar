@@ -1,6 +1,7 @@
 'use strict';
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
+const {coverInfo}=require('./medar-blog-cover');
 const root=join(__dirname,'..','blog');
 const origin='https://medarstore.vercel.app';
 const articlePath=slug=>'/blog/articles/'+slug+'/';
@@ -10,6 +11,7 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const embedded=value=>JSON.stringify(value).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
 function safeUrl(value,local=false) {
   if (typeof value!=='string' || value.length>2048 || /[\s\\]/.test(value)) return '';
+  if (local && coverInfo(value)) return value;
   if (local && /^\/(?:assets|blog\/assets)\/[a-z0-9_.-]+\.(?:avif|webp|png|jpe?g|gif)$/i.test(value)) return value;
   try {
     const url=new URL(value);

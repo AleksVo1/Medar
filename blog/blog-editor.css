@@ -58,3 +58,12 @@
 #medar-blog #mb-category{appearance:none;padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,#52525b 50%),linear-gradient(135deg,#52525b 50%,transparent 50%);background-repeat:no-repeat;background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px}
 @media (forced-colors:active){#medar-blog #mb-category{appearance:auto;background-image:none}}
 #medar-blog #mb-publish[hidden] {display:none}
+#medar-blog .mb-format{font-size:13px;font-weight:650;color:#52525b}
+#medar-blog .mb-picker{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:46px;border-radius:12px;border:1px dashed #c87a14;padding:4px 10px;background:#fffbeb;color:#92400e;cursor:pointer}
+#medar-blog .mb-picker:hover{background:#fef3c7}
+#medar-blog .mb-picker:focus-within{outline:2px solid #c87a14;outline-offset:2px}
+#medar-blog .mb-picker:has([aria-invalid="true"]){border-color:#b91c1c}
+#medar-blog #mb-thumbnail{flex:none;width:46px;height:36px;border-radius:7px;object-fit:cover}
+#medar-blog #mb-thumbnail[hidden]{display:none}
+#medar-blog #mb-image{position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;cursor:pointer}
+#medar-blog .mb-picker:has(:disabled){opacity:.65;cursor:wait}

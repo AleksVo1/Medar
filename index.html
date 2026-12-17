@@ -473,6 +473,7 @@
         sort: 'popular'
       },
       checkout: {
+        payment: 'card', // card | cod
         carrier: 'novaposhta', // novaposhta | ukrposhta | pickup
         npType: 'branch', // branch | postomat | courier
         npCity: 'Одеса',
@@ -784,8 +785,8 @@
         title = 'Оформлення замовлення | Медова крамничка «Медар»';
         desc = 'Оформлення замовлення з доставкою по Україні або самовивозом в Одесі.';
       } else if (path === '/order-success') {
-        title = 'Замовлення оформлено | Медова крамничка «Медар»';
-        desc = 'Підтвердження вашого замовлення у медовій крамничці «Медар».';
+        title = 'Статус оплати | Медова крамничка «Медар»';
+        desc = 'Перевірка статусу оплати в медовій крамничці «Медар».';
       }
 
       document.title = title;
@@ -906,7 +907,7 @@
         void refreshDeliverySettings();
       } else if (path === '/order-success') {
         main.innerHTML = viewOrderSuccess();
-        void refreshCheckoutResult(params.get('payment'));
+        void refreshCheckoutResult(params.get('payment') || params.get('cod'),params.has('cod'));
       } else if (path === '/terms' || path === '/payment-returns' || path === '/privacy') {
         main.innerHTML = viewLegal(path);
       } else {
@@ -2313,11 +2314,10 @@
     }
 
     async function hydrateDeliveryLists() {
-      const apiKey = store.apiSettings?.npApiKey || '';
       if (ui.checkout.carrier === 'novaposhta') {
         const [cRes, pRes] = await Promise.all([
-          MedarDeliveryAPI.searchNpCities('', apiKey),
-          MedarDeliveryAPI.searchNpPoints(ui.checkout.npCityRef, ui.checkout.npCity, ui.checkout.npType, '', apiKey)
+          MedarDeliveryAPI.searchNpCities(''),
+          MedarDeliveryAPI.searchNpPoints(ui.checkout.npCityRef, ui.checkout.npCity, ui.checkout.npType, '')
         ]);
         ui.ddList.npCities = cRes.items; ui.ddSource.npCities = cRes.source;
         ui.ddList.npPoints = pRes.items; ui.ddSource.npPoints = pRes.source;
@@ -2339,7 +2339,7 @@
       ddTimer = setTimeout(async () => {
         ui.ddLoading.npCities = true;
         refreshCheckoutDd('np-city', renderNpCityDropdownHtml());
-        const res = await MedarDeliveryAPI.searchNpCities(q, store.apiSettings?.npApiKey || '');
+        const res = await MedarDeliveryAPI.searchNpCities(q);
         ui.ddList.npCities = res.items; ui.ddSource.npCities = res.source; ui.ddLoading.npCities = false;
         refreshCheckoutDd('np-city', renderNpCityDropdownHtml());
       }, 180);
@@ -2351,7 +2351,7 @@
       ddTimer = setTimeout(async () => {
         ui.ddLoading.npPoints = true;
         refreshCheckoutDd('np-point', renderNpPointDropdownHtml());
-        const res = await MedarDeliveryAPI.searchNpPoints(ui.checkout.npCityRef, ui.checkout.npCity, ui.checkout.npType, q, store.apiSettings?.npApiKey || '');
+        const res = await MedarDeliveryAPI.searchNpPoints(ui.checkout.npCityRef, ui.checkout.npCity, ui.checkout.npType, q);
         ui.ddList.npPoints = res.items; ui.ddSource.npPoints = res.source; ui.ddLoading.npPoints = false;
         refreshCheckoutDd('np-point', renderNpPointDropdownHtml());
       }, 180);
@@ -2387,10 +2387,9 @@
       refresh();
 
       async function run() {
-        const token = store.apiSettings?.upToken || '';
         const response = cities
-          ? await MedarDeliveryAPI.searchUpCities(q, token)
-          : await MedarDeliveryAPI.searchUpBranches(upCityId, upCity, q, token);
+          ? await MedarDeliveryAPI.searchUpCities(q)
+          : await MedarDeliveryAPI.searchUpBranches(upCityId, upCity, q);
         if (version !== upRequests[key].version || ui.checkout.carrier !== 'ukrposhta') return;
         ui.ddList[key] = response.items;
         ui.ddSource[key] = response.source;
@@ -2427,7 +2426,7 @@
       ui.ddLoading.npPoints = true;
       refreshCheckoutDd('np-city', renderNpCityDropdownHtml());
       refreshCheckoutDd('np-point', renderNpPointDropdownHtml());
-      const pRes = await MedarDeliveryAPI.searchNpPoints(city.ref, city.name, ui.checkout.npType, '', store.apiSettings?.npApiKey || '');
+      const pRes = await MedarDeliveryAPI.searchNpPoints(city.ref, city.name, ui.checkout.npType, '');
       ui.ddList.npPoints = pRes.items; ui.ddSource.npPoints = pRes.source; ui.ddLoading.npPoints = false;
       if (pRes.items[0]) ui.checkout.npBranch = pRes.items[0].label;
       refreshCheckoutDd('np-point', renderNpPointDropdownHtml());
@@ -2445,7 +2444,7 @@
       ui.checkout.npType = npType;
       ui.ddQuery.npPoint = '';
       ui.openDd = null;
-      const pRes = await MedarDeliveryAPI.searchNpPoints(ui.checkout.npCityRef, ui.checkout.npCity, npType, '', store.apiSettings?.npApiKey || '');
+      const pRes = await MedarDeliveryAPI.searchNpPoints(ui.checkout.npCityRef, ui.checkout.npCity, npType, '');
       ui.ddList.npPoints = pRes.items; ui.ddSource.npPoints = pRes.source;
       if (pRes.items[0]) ui.checkout.npBranch = pRes.items[0].label;
       renderRoute();
@@ -2595,13 +2594,22 @@
                 </div>` : ''}
             </div>
 
-            <!-- STEP 2: CARD PAYMENT -->
+            <!-- STEP 2: PAYMENT -->
             <div class="bento-surface rounded-[32px] p-6 sm:p-7 space-y-3">
               <div class="flex items-center gap-2.5">
                 <span class="w-7 h-7 rounded-full bg-[#111113] text-white text-xs font-extrabold flex items-center justify-center">2</span>
-                <h2 class="text-lg font-extrabold text-[#111113]">Оплата карткою онлайн</h2>
+                <h2 class="text-lg font-extrabold text-[#111113]">Спосіб оплати</h2>
               </div>
-              <p class="text-xs text-[#52525B]">Visa / Mastercard</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label class="choice-card rounded-2xl p-4 cursor-pointer ${c.payment==='card'?'choice-card-active':''}">
+                  <input type="radio" name="payment" value="card" onchange="chooseCheckoutPayment('card')" ${c.payment==='card'?'checked':''}>
+                  <span class="text-sm font-bold">Карткою онлайн</span>
+                </label>
+                <label class="choice-card rounded-2xl p-4 cursor-pointer ${c.payment==='cod'?'choice-card-active':''}">
+                  <input type="radio" name="payment" value="cod" onchange="chooseCheckoutPayment('cod')" ${c.payment==='cod'?'checked':''}>
+                  <span class="text-sm font-bold">Післяплата</span>
+                </label>
+              </div>
               <p id="card-checkout-note" class="text-sm text-[#52525B]" role="status"></p>
             </div>
           </div>
@@ -2667,12 +2675,20 @@
       if(parseRoute().path==='/checkout')renderRoute();
     }
 
-    let paymentAvailable = null, availabilityRequest = null;
+    let paymentAvailable = null, codAvailable = null, availabilityRequest = null;
     let paymentBusy = false, pendingCheckout = null;
     let resultRequestId = 0;
     let lastInvoice=null;
+    function chooseCheckoutPayment(method) {
+      if (paymentBusy || !['card','cod'].includes(method)) return;
+      ui.checkout.payment=method;
+      renderRoute();
+      document.querySelector('input[name=payment]:checked')?.focus({preventScroll:true});
+    }
     function supportedCheckoutItems() {
-      if (!store.cart.length || ui.checkout.carrier!=='pickup' || ui.promoApplied) return null;
+      const c=ui.checkout;
+      if (!store.cart.length || ui.promoApplied || !deliverySettings[c.carrier] ||
+          (c.payment==='card'?c.carrier!=='pickup':!['novaposhta','ukrposhta'].includes(c.carrier))) return null;
       if (!store.cart.every(it=>it.type==='prod' && it.prodId==='nuts-mix' && it.vIdx===0 &&
           Number.isInteger(it.qty) && it.qty>=1 && it.qty<=5)) return null;
       return store.cart.map(it=>({productId:it.prodId,variantIndex:it.vIdx,quantity:it.qty}));
@@ -2680,31 +2696,49 @@
     function renderPaymentControls(message) {
       const button=document.getElementById('card-checkout-submit');
       if(!button)return;
+      const cod=ui.checkout.payment==='cod';
+      const available=cod?codAvailable:paymentAvailable;
       const eligible=Boolean(supportedCheckoutItems());
       const note=document.getElementById('card-checkout-note');
-      button.disabled=paymentAvailable!==true || !eligible || paymentBusy;
-      note.textContent=message || (paymentAvailable===null?'Перевіряємо доступність оплати…':
-        paymentAvailable!==true?'Онлайн-оплата ще недоступна.':
-        !eligible?'Тестова оплата доступна для горіхів у меді, 350 мл, із самовивозом і без промокоду.':
-        'Тестова оплата. Реальні кошти не списуються, замовлення не відправляється.');
+      button.textContent=cod?'Оформити з післяплатою':'Оплатити карткою';
+      button.disabled=available!==true || !eligible || paymentBusy;
+      for(const radio of document.querySelectorAll('input[name=payment]'))radio.disabled=paymentBusy;
+      note.textContent=message || (available===null?'Перевіряємо доступність оплати…':
+        available!==true?(cod?'Післяплата поки недоступна.':'Онлайн-оплата ще недоступна.'):
+        !eligible?(cod?'Для тестової післяплати оберіть доставку Новою Поштою або Укрпоштою й горіхи в меді, 350 мл, без промокоду.':
+          'Тестова оплата доступна для горіхів у меді, 350 мл, із самовивозом і без промокоду.'):
+        cod?'Тестове замовлення. Оплата й відправлення не виконуються.':
+          'Тестова оплата. Не використовуйте реальну картку. Замовлення не відправляється.');
     }
     async function refreshCheckoutAvailability() {
       if(!document.getElementById('card-checkout-submit'))return;
       renderPaymentControls();
-      if(paymentAvailable!==null)return;
-      availabilityRequest ||= (window.MedarCardCheckout?.availability() ?? Promise.resolve(false)).catch(()=>false);
-      paymentAvailable=await availabilityRequest;
+      if(paymentAvailable!==null && codAvailable!==null)return;
+      const checkout=window.MedarCardCheckout;
+      availabilityRequest ||= Promise.all([
+        (checkout?.availability() ?? Promise.resolve(false)).catch(()=>false),
+        (checkout?.codAvailability() ?? Promise.resolve(false)).catch(()=>false)
+      ]);
+      [paymentAvailable,codAvailable]=await availabilityRequest;
       renderPaymentControls();
     }
     async function submitCheckout(e) {
       e.preventDefault();
       const items=supportedCheckoutItems();
-      if(paymentAvailable!==true||!items||paymentBusy)return;
-      const signature=JSON.stringify(items);
+      const {payment,carrier}=ui.checkout;
+      const cod=payment==='cod';
+      if((cod?codAvailable:paymentAvailable)!==true||!items||paymentBusy)return;
+      const signature=JSON.stringify([payment,carrier,items]);
       if(pendingCheckout?.signature!==signature)pendingCheckout={signature,id:crypto.randomUUID()};
       paymentBusy=true;
-      renderPaymentControls('Відкриваємо сторінку оплати…');
+      renderPaymentControls(cod?'Зберігаємо тестове замовлення…':'Відкриваємо сторінку оплати…');
       try {
+        if(cod){
+          const id=await window.MedarCardCheckout.startCod(pendingCheckout.id,items,carrier);
+          paymentBusy=false;
+          if(parseRoute().path==='/checkout')location.hash='#/order-success?cod='+encodeURIComponent(id);
+          return;
+        }
         const {url,id}=await window.MedarCardCheckout.start(pendingCheckout.id,items);
         lastInvoice={url,id};
         try{sessionStorage.setItem('medar-sandbox-invoice',JSON.stringify(lastInvoice));}catch{}
@@ -2712,7 +2746,7 @@
         if(parseRoute().path==='/checkout') location.hash='#/order-success?payment='+encodeURIComponent(id);
       } catch {
         paymentBusy=false;
-        renderPaymentControls('Не вдалося відкрити оплату. Спробуйте ще раз.');
+        renderPaymentControls(cod?'Не вдалося зберегти замовлення. Спробуйте ще раз.':'Не вдалося відкрити оплату. Спробуйте ще раз.');
       }
     }
     function viewOrderSuccess() {
@@ -2729,24 +2763,24 @@
         </div>
       </section>`;
     }
-    async function refreshCheckoutResult(token) {
+    async function refreshCheckoutResult(token,cod=false) {
       const result=document.getElementById('checkout-result');
       const reload=document.getElementById('checkout-refresh');
       if(!result||!reload)return;
-      reload.onclick=()=>void refreshCheckoutResult(token);
+      reload.onclick=()=>void refreshCheckoutResult(token,cod);
       const link=document.getElementById('checkout-pay-link');
       let invoice=lastInvoice;
       if(!invoice)try{invoice=JSON.parse(sessionStorage.getItem('medar-sandbox-invoice')||'null');}catch{}
-      const safeLink=invoice?.id===token?window.MedarCardCheckout?.hosted(invoice.url):'';
+      const safeLink=!cod&&invoice?.id===token?window.MedarCardCheckout?.hosted(invoice.url):'';
       if(safeLink&&link){link.href=safeLink;link.hidden=false;}
       const attempt=++resultRequestId;
       if(!token){result.textContent='Немає даних для перевірки оплати.';reload.hidden=true;return;}
       reload.disabled=true;
-      result.textContent='Перевіряємо статус тестової оплати…';
-      const phrases={pending:'Провайдер ще не підтвердив тестову оплату.',paid:'Провайдер підтвердив тестову оплату. Реальні кошти не списано.',
+      result.textContent=cod?'Перевіряємо тестове замовлення…':'Перевіряємо статус тестової оплати…';
+      const phrases={unpaid:'Тестове замовлення з післяплатою збережено. Не оплачено й не відправлено.',pending:'Провайдер ще не підтвердив тестову оплату.',paid:'Провайдер підтвердив тестову оплату. Замовлення не відправляється.',
         failed:'Тестова оплата не пройшла.',expired:'Термін дії тестового рахунку минув.',reversed:'Тестову оплату скасовано.'};
       try {
-        const status=await window.MedarCardCheckout.status(token);
+        const status=await (cod?window.MedarCardCheckout.codStatus(token):window.MedarCardCheckout.status(token));
         if(result.isConnected && attempt===resultRequestId){
           result.textContent=phrases[status];
           if(link && status!=='pending') {link.hidden=true;link.removeAttribute('href');}
@@ -2785,7 +2819,7 @@
 
             <h2>4. Ціна товару, порядок розрахунків та доставка</h2>
             <p>4.1. Усі ціни на сайті вказані в національній валюті України — гривні (₴). Ціна на вже підтверджене Замовлення фіксується та не змінюється.</p>
-            <p>4.2. Спосіб оплати на сайті: платіжна картка онлайн.</p>
+            <p>4.2. Онлайн-оплата здійснюється платіжною карткою.</p>
             <p>4.3. Передача Замовлення службі доставки здійснюється щодня (при оформленні до 16:00 — у день замовлення; після 16:00 — наступного дня). Ризик випадкового знищення або пошкодження Товару переходить до Покупця з моменту фактичного отримання та підписання товарно-транспортної накладної.</p>
 
             <h2>5. Права та обов’язки сторін</h2>
@@ -2809,7 +2843,7 @@
           updated: 'Актуальна редакція 2026 • ЗУ «Про захист прав споживачів» № 1023-XII та Постанова КМУ № 172',
           bodyHtml: `
             <h2>1. Способи оплати та фіскалізація</h2>
-            <p>1.1. Спосіб оплати на сайті: банківська картка онлайн у гривнях.</p>
+            <p>1.1. Онлайн-оплата банківською карткою здійснюється у гривнях.</p>
 
 
             <h2>2. Умови та строки доставки</h2>

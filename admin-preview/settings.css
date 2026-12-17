@@ -1,0 +1,98 @@
+#atab-pay[hidden], #apanel-pay[hidden], #apanel-pay [hidden] { display:none !important; }
+#atab-pay, #apanel-pay button { min-height:44px; }
+#apanel-pay {
+  --muted:#626268; --line:#E8E4DC; --accent:#92400E;
+  max-width:54rem; min-width:0; font-size:.875rem; line-height:1.45; overflow-wrap:anywhere;
+}
+#apanel-pay :is(button, input, summary):focus-visible, #atab-pay:focus-visible {
+  outline:2px solid var(--accent,#92400E); outline-offset:2px;
+}
+#apanel-pay :is(button, input, summary) { font:inherit; color:inherit; }
+#apanel-pay button, #apanel-pay summary { cursor:pointer; font-weight:650; }
+#apanel-pay button {
+  background:white; border:1px solid var(--line); padding:.5rem .875rem;
+  border-radius:.75rem; font-size:.8125rem; line-height:1.2;
+}
+#apanel-pay button:hover:not(:disabled) { background:#F7F6F3; }
+#apanel-pay button:disabled { cursor:default; color:#71717A; background:#F4F3EF; }
+#apanel-pay button.primary:not(:disabled), #apanel-pay .choices button[aria-pressed=true] {
+  color:white; background:#18181B; border-color:#18181B;
+}
+#apanel-pay button.primary:hover:not(:disabled) { background:#3F3F46; }
+#apanel-pay h1 { font-weight:800; font-size:1.35rem; letter-spacing:-.025em; }
+#apanel-pay h2 { font-weight:750; font-size:1rem; }
+#apanel-pay .menu, #apanel-pay .choices { display:flex; gap:.25rem; }
+#apanel-pay .menu {
+  margin:1.125rem 0 0; border-bottom:1px solid var(--line); gap:1rem;
+}
+#apanel-pay .menu button {
+  border:0; background:none; border-radius:.375rem .375rem 0 0; color:#52525B;
+  padding:.625rem .5rem; border-bottom:3px solid transparent;
+}
+#apanel-pay .menu button[aria-pressed=true] { color:var(--accent); border-bottom-color:#C87A14; }
+#apanel-pay .menu button:hover { background:#FEF3C7; }
+#apanel-pay .choices { padding:.25rem; border-radius:.875rem; background:#F4F3EF; }
+#apanel-pay .choices button { flex:1; padding:.5rem; background:transparent; border-color:transparent; }
+#apanel-pay .settings-card { background:white; border:1px solid var(--line); padding:1.25rem; border-radius:1rem; margin-top:1rem; }
+#apanel-pay .row {
+  display:flex; gap:.75rem; flex-wrap:wrap; align-items:center; justify-content:space-between; min-width:0;
+}
+#apanel-pay .row > * { min-width:0; }
+#apanel-pay .row + .row, #apanel-pay .row + .choices, #apanel-pay details, #apanel-pay .choices + .row { margin-top:1rem; }
+#apanel-pay .sub { color:var(--muted); font-size:.8125rem; }
+#apanel-pay .badge {
+  display:inline-flex; align-items:center; gap:.375rem; padding:.3125rem .625rem;
+  background:#F4F3EF; border-radius:1rem; color:#52525B; font-size:.75rem; font-weight:650;
+}
+#apanel-pay .badge[data-kind=ok] { background:#ECFDF5; color:#065F46; }
+#apanel-pay .badge[data-kind=test] { background:#FEF3C7; color:#92400E; }
+#apanel-pay .notice { font-size:.8125rem; color:#065F46; }
+#apanel-pay .notice[data-error] { color:#B91C1C; }
+#apanel-pay .notice:empty { display:none; }
+#apanel-pay fieldset { margin:1rem 0; min-width:0; }
+#apanel-pay .setting-switch {
+  display:flex; align-items:center; justify-content:space-between; gap:.75rem;
+  min-height:52px; font-weight:550; cursor:pointer; border-top:1px solid #F0ECE6;
+}
+#apanel-pay .setting-switch:last-child { border-bottom:1px solid #F0ECE6; }
+#apanel-pay .setting-switch input {
+  appearance:none; flex:0 0 auto; position:relative; width:2.5rem; height:1.5rem;
+  border-radius:1rem; background:#71717A; cursor:pointer; border:1px solid transparent;
+}
+#apanel-pay .setting-switch input:after {
+  content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:white;
+}
+#apanel-pay .setting-switch input:checked { background:#A15D0C; }
+#apanel-pay .setting-switch input:checked:after { left:auto; right:2px; }
+#apanel-pay fieldset:disabled input { opacity:.5; cursor:default; }
+#apanel-pay .settings-card > .sub { margin-top:.75rem; }
+#apanel-pay summary { min-height:44px; padding:.625rem 0; }
+#apanel-pay pre {
+  font:12px/1.55 ui-monospace,monospace; max-width:100%; overflow:auto; max-height:20rem;
+  border-radius:.75rem; background:#F7F6F3; color:#3F3F46; padding:.75rem; white-space:pre-wrap;
+}
+#apanel-pay input[type=password] {
+  padding:.625rem .75rem; width:100%; min-height:44px; margin-top:.375rem; font-size:1rem; color:#18181B;
+  background:#FAF9F6; border:1px solid #E4E4E7; border-radius:.75rem;
+}
+#apanel-pay .keys { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin-top:1rem; }
+#apanel-pay .keys label { font-size:.8125rem; font-weight:600; }
+#apanel-pay .keys + .row { margin-top:1rem; }
+#apanel-pay #pay-logo-preview { width:auto; max-width:7rem; height:2.25rem; object-fit:contain; }
+@media (max-width:520px) {
+  #apanel-pay .menu { margin-top:.5rem; gap:.125rem; justify-content:space-between; }
+  #apanel-pay .menu button { font-size:.75rem; padding-inline:.375rem; }
+  #apanel-pay .settings-card { margin-top:.75rem; padding:.875rem; }
+  #apanel-pay .keys { grid-template-columns:minmax(0,1fr); }
+  #apanel-pay .row { gap:.5rem; }
+  #apanel-pay .row + .row { margin-top:.75rem; }
+  #apanel-pay .settings-actions button { flex:1 0 auto; }
+  #apanel-pay .settings-actions .notice { flex-basis:100%; }
+  #apanel-pay .choices button { font-size:.75rem; }
+}
+@media (forced-colors:active) {
+  #apanel-pay .setting-switch input { appearance:auto; }
+  #apanel-pay .setting-switch input:after { display:none; }
+}
+
+#apanel-pay #delivery-save { margin-left:auto; }

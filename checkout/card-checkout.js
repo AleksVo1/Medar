@@ -11,8 +11,8 @@
         !url.username && !url.password && !url.port?url.href:'';
     }catch{return '';}
   }
-  async function request(query, body) {
-    const response=await fetch(paymentUrl+'?'+new URLSearchParams(query),{
+  async function request(query, body, endpoint=paymentUrl) {
+    const response=await fetch(endpoint+'?'+new URLSearchParams(query),{
       cache:'no-store',mode:'same-origin',credentials:'same-origin',redirect:'error',
       signal:AbortSignal.timeout(12000),
       ...(body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})
@@ -36,5 +36,21 @@
     if(data?.mode!=='sandbox'||!states.has(data.status))throw Error('invalid payment status');
     return data.status;
   }
-  window.MedarCardCheckout=Object.freeze({availability,start,status,hosted});
+  const codUrl='/api/medar-cod';
+  async function codAvailability(){
+    const data=await request({action:'availability'},undefined,codUrl);
+    return data?.available===true && data.mode==='sandbox';
+  }
+  async function startCod(requestId,items,carrier){
+    const data=await request({action:'start'},{requestId,items,carrier},codUrl);
+    if(!tokenPattern.test(data?.id||'') || data.mode!=='sandbox' || data.status!=='unpaid')throw Error('order unavailable');
+    return data.id;
+  }
+  async function codStatus(id){
+    if(!tokenPattern.test(id||''))throw Error('invalid order reference');
+    const data=await request({action:'status',id},undefined,codUrl);
+    if(data?.mode!=='sandbox'||data.status!=='unpaid')throw Error('invalid order status');
+    return 'unpaid';
+  }
+  window.MedarCardCheckout=Object.freeze({availability,start,status,hosted,codAvailability,startCod,codStatus});
 })();

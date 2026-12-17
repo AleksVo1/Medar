@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="/tailwind.css" />
   <link rel="stylesheet" href="/blog/blog-editor.css" />
   <script src="/shared-data.js"></script>
+  <link rel="stylesheet" href="/admin-preview/settings.css" />
+  <script src="/admin-preview/feeds.js"></script>
   <link rel="stylesheet" href="/comments/comments.css" />
   <script src="/comments/comments.js" data-comments-enabled="__MEDAR_COMMENTS_ENABLED__" data-comments-local-auth="false"></script>
   <style>
@@ -154,7 +156,7 @@
             <button id="atab-bom" onclick="switchAdminTab('bom')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Композитні набори (BOM)</button>
             <button id="atab-pos" onclick="switchAdminTab('pos')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Швидка каса Одеса</button>
             <button id="atab-ord" onclick="switchAdminTab('ord')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Замовлення та журнал</button>
-            <button id="atab-pay" onclick="switchAdminTab('pay')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Оплати, Доставка і Фіди</button>
+            <button id="atab-pay" type="button" aria-controls="apanel-pay" aria-pressed="false" hidden onclick="switchAdminTab('pay')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition">Налаштування</button>
             <button id="atab-blog" type="button" aria-controls="apanel-blog" aria-pressed="false" onclick="switchAdminTab('blog')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition" hidden>Блог</button>
             <button id="atab-comments" type="button" aria-controls="apanel-comments" aria-pressed="false" onclick="switchAdminTab('comments')" class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer transition" hidden>Модерація коментарів</button>
           </nav>
@@ -184,7 +186,7 @@
       <header id="admin-workspace-header" class="bg-white border-b border-[#E8E4DC] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div id="admin-workspace-title">
           <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-[#18181B]">Товари, складські залишки та замовлення</h1>
-          <div id="admin-sub-count" class="text-xs text-[#71717A]">Жива синхронізація з сайтом, Новою Поштою, Укрпоштою та Prom YML</div>
+          <div id="admin-sub-count" class="text-xs text-[#71717A]"></div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <input id="admin-q" oninput="renderAdmin()" type="text" placeholder="Пошук за назвою або SKU..."
@@ -193,7 +195,6 @@
             <button id="role-owner-m" onclick="setAdminRole('owner')" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Власник</button>
             <button id="role-seller-m" onclick="setAdminRole('seller')" class="px-2.5 py-1 rounded-lg font-semibold cursor-pointer">Продавець</button>
           </div>
-          <button id="btn-logo-modal" onclick="openLogoModal()" class="px-3.5 py-2 rounded-xl border border-[#E4E4E7] bg-white hover:bg-[#FAF9F6] text-xs font-bold text-[#18181B] cursor-pointer transition">Логотип сайту</button>
           <button id="btn-add-prod" onclick="openAddModal()" class="btn-amber px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">+ Додати товар</button>
         </div>
       </header>
@@ -266,8 +267,12 @@
           </select>
         </div>
         <div class="mb-field">
-          <label for="mb-image">Посилання на зображення</label>
-          <input id="mb-image" name="image" type="text" inputmode="url" placeholder="https://" maxlength="2048" spellcheck="false" autocapitalize="off">
+          <span class="mb-format" id="mb-format">JPG / PNG / WebP · ≤ 12 МБ</span>
+          <label for="mb-image" class="mb-picker">
+            <img id="mb-thumbnail" alt="" hidden referrerpolicy="no-referrer">
+            <span>Завантажити фото</span>
+            <input id="mb-image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="mb-format">
+          </label>
         </div>
       </div>
       <div class="mb-field">
@@ -326,10 +331,7 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h3 class="text-sm font-extrabold text-[#18181B]">Швидка каса — Одеса</h3>
-                <div class="text-xs text-[#047857] font-semibold mt-0.5 flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
-                  <span>Онлайн (Checkbox ПРРО)</span>
-                </div>
+                <div class="text-xs text-[#52525B] font-semibold mt-0.5">Картка (Термінал)</div>
               </div>
               <button onclick="adminUi.posCart=[];renderAdmin()" class="text-xs text-[#B45309] hover:underline font-semibold cursor-pointer">Очистити</button>
             </div>
@@ -342,20 +344,11 @@
             <div id="pos-dock-list" class="space-y-1.5 pt-2 border-t border-[#F0ECE6] text-xs"></div>
 
             <div class="space-y-2.5 pt-2 border-t border-[#F0ECE6]">
-              <div class="grid grid-cols-2 gap-1.5 text-xs">
-                <button onclick="setPosMethod('Готівка')" data-pm="Готівка" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">Готівка</button>
-                <button onclick="setPosMethod('Термінал')" data-pm="Термінал" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">Картка (Термінал)</button>
-                <button onclick="setPosMethod('Переказ IBAN')" data-pm="Переказ IBAN" class="pm-btn py-2 rounded-xl border font-semibold cursor-pointer">Переказ IBAN</button>
-              </div>
-              <label class="flex items-center gap-2 text-xs text-[#52525B] cursor-pointer">
-                <input id="pos-prro" type="checkbox" checked class="accent-[#C87A14]" />
-                <span>Фіскалізувати (Checkbox ПРРО)</span>
-              </label>
               <div class="flex justify-between items-baseline pt-1">
                 <span class="text-sm font-bold text-[#52525B]">Разом:</span>
                 <span id="pos-dock-sum" class="text-xl font-extrabold tabular text-[#18181B]">0 ₴</span>
               </div>
-              <button onclick="submitPos()" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer">Провести та видати чек</button>
+              <button onclick="submitPos()" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer">Провести та списати</button>
             </div>
           </div>
         </div>
@@ -368,6 +361,7 @@
           </div>
           <div class="lg:col-span-4 admin-card rounded-2xl p-5 space-y-4 h-fit">
             <div class="flex justify-between items-center"><h3 class="text-sm font-extrabold">Поточний чек</h3><button onclick="adminUi.posCart=[];renderAdmin()" class="text-xs text-[#B45309] underline cursor-pointer">Очистити</button></div>
+            <div class="text-xs text-[#52525B] font-semibold">Картка (Термінал)</div>
             <div id="pos-full-list" class="space-y-2 text-xs min-h-[70px]"></div>
             <div class="flex justify-between text-lg font-extrabold pt-2 border-t border-[#F0ECE6] tabular"><span>Разом:</span><span id="pos-full-sum">0 ₴</span></div>
             <button onclick="submitPos()" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer">Провести та списати</button>
@@ -399,89 +393,95 @@
           </div>
         </div>
 
-        <!-- PANEL 5: PAYMENTS, DELIVERY & FEEDS -->
-        <div id="apanel-pay" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div class="lg:col-span-5">
-            <div id="pay-lock" class="hidden admin-card rounded-2xl p-6 text-center space-y-2">
-              <div class="text-sm font-bold text-[#DC2626]">403 Forbidden — Тільки для Власника</div>
-              <p class="text-xs text-[#71717A]">Продавець не має доступу до API-ключів еквайрингу, Нової Пошти та Укрпошти.</p>
-            </div>
-            <div id="pay-box" class="admin-card rounded-2xl p-5 space-y-3 text-xs">
-              <div class="flex justify-between items-center"><h3 class="text-sm font-extrabold">Оплати, Доставка та ПРРО</h3><button id="env-btn" onclick="toggleEnv()" class="px-2.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] font-bold cursor-pointer">SANDBOX</button></div>
-              <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">Картка онлайн (Visa / MC / Apple Pay)</div><div class="text-[#71717A]">3D-Secure • 0% комісії покупцю</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
-              <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">Нова Пошта API 2.0 + Укрпошта API</div><div class="text-[#71717A]">Авто-ТТН • Післяплата та Контроль оплати</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
-              <div class="p-3 rounded-xl border border-[#E8E4DC] flex justify-between items-center"><div><div class="font-bold">Checkbox ПРРО</div><div class="text-[#71717A]">Авточек Картка + Каса Одеса</div></div><span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold">Активно</span></div>
-
-              <div class="pt-2 border-t border-[#F0ECE6] space-y-2.5">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="font-extrabold text-[#18181B]">API Нової Пошти та Укрпошти</div>
-                  <span id="api-status-badge" class="px-2 py-0.5 rounded-full bg-[#F4F3EF] text-[#52525B] font-semibold text-[11px]">Live API готово</span>
-                </div>
-                <div class="space-y-1">
-                  <label for="api-np-key" class="block text-[11px] font-semibold text-[#71717A]">Ключ API Нова Пошта v2 (необов’язковий для довідника міст/відділень)</label>
-                  <input id="api-np-key" type="password" autocomplete="off" placeholder="Вставте 32-символьний ключ кабінету НП або залиште порожнім"
-                    class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-2 text-xs focus:outline-none focus:border-[#C87A14]" />
-                </div>
-                <div class="space-y-1">
-                  <label for="api-up-token" class="block text-[11px] font-semibold text-[#71717A]">Bearer Token Укрпошта Address Classifier</label>
-                  <input id="api-up-token" type="password" autocomplete="off" placeholder="Bearer Token з кабінету Укрпошти (опційно)"
-                    class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-2 text-xs focus:outline-none focus:border-[#C87A14]" />
-                </div>
-                <button type="button" onclick="saveAndTestDeliveryApi()" class="btn-amber w-full py-2.5 rounded-xl font-bold cursor-pointer">
-                  Зберегти та перевірити API
-                </button>
-              </div>
-
-              <div class="pt-2 border-t border-[#F0ECE6] space-y-2.5">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="font-extrabold text-[#18181B]">ШІ-генерація (Gemini / OpenAI)</div>
-                  <span id="ai-status-badge" class="px-2 py-0.5 rounded-full bg-[#F4F3EF] text-[#52525B] font-semibold text-[11px]">Офлайн-шаблон</span>
-                </div>
-                <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F4F3EF] text-[11px]">
-                  <button type="button" id="aip-auto" onclick="setAiProvider('auto')" class="py-1.5 rounded-lg font-semibold cursor-pointer">Авто</button>
-                  <button type="button" id="aip-gemini" onclick="setAiProvider('gemini')" class="py-1.5 rounded-lg font-semibold cursor-pointer">Gemini (Free)</button>
-                  <button type="button" id="aip-openai" onclick="setAiProvider('openai')" class="py-1.5 rounded-lg font-semibold cursor-pointer">OpenAI</button>
-                </div>
-                <div class="space-y-1">
-                  <label for="api-gemini-key" class="block text-[11px] font-semibold text-[#71717A]">Google Gemini API Key (безкоштовний рівень AI Studio)</label>
-                  <input id="api-gemini-key" type="password" autocomplete="off" placeholder="AIza... (gemini-2.5-flash + генерація фото)"
-                    class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-2 text-xs focus:outline-none focus:border-[#C87A14]" />
-                </div>
-                <div class="space-y-1">
-                  <label for="api-openai-key" class="block text-[11px] font-semibold text-[#71717A]">OpenAI API Key (gpt-4o-mini / gpt-image-1)</label>
-                  <input id="api-openai-key" type="password" autocomplete="off" placeholder="sk-... (опційно)"
-                    class="w-full rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-2 text-xs focus:outline-none focus:border-[#C87A14]" />
-                </div>
-                <button type="button" onclick="saveAiSettings()" class="btn-amber w-full py-2.5 rounded-xl font-bold cursor-pointer">
-                  Зберегти ШІ-налаштування
-                </button>
-              </div>
-
-
-              <div class="pt-2 border-t border-[#F0ECE6] space-y-2.5">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="font-extrabold text-[#18181B]">Логотип вітрини та адмін-панелі</div>
-                  <button type="button" onclick="openLogoModal()" class="text-[#C87A14] hover:underline font-bold cursor-pointer">Змінити логотип</button>
-                </div>
-                <div class="p-3 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6] flex items-center justify-between gap-3">
-                  <img id="pay-logo-preview" src="/assets/logo_medar.png" alt="Медар™" class="h-9 w-auto max-w-[140px] object-contain" />
-                  <button type="button" onclick="openLogoModal()" class="px-3 py-1.5 rounded-lg border border-[#E4E4E7] bg-white hover:bg-[#F4F3EF] font-semibold cursor-pointer">Налаштувати</button>
-                </div>
-              </div>
-            </div>
+        <!-- PANEL 5: OWNER SETTINGS -->
+        <section id="apanel-pay" aria-labelledby="settings-title" hidden>
+          <h1 id="settings-title">Налаштування</h1>
+          <div class="menu" role="group" aria-labelledby="settings-title">
+            <button type="button" aria-pressed="true" aria-controls="settings-payment">Оплата</button>
+            <button type="button" aria-pressed="false" aria-controls="settings-delivery">Доставка</button>
+            <button type="button" aria-pressed="false" aria-controls="settings-feeds">Фіди</button>
+            <button type="button" aria-pressed="false" aria-controls="settings-other">Інше</button>
           </div>
-          <div class="lg:col-span-7 admin-card rounded-2xl p-5 space-y-3">
-            <div class="flex flex-wrap justify-between items-center gap-2">
-              <h3 class="text-sm font-extrabold">Живий інспектор XML/YML-фідів</h3>
-              <div class="inline-flex rounded-lg p-0.5 bg-[#F4F3EF] text-xs">
-                <button id="fbtn-g" onclick="adminUi.feed='google';renderAdmin()" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer">Google Shopping</button>
-                <button id="fbtn-p" onclick="adminUi.feed='prom';renderAdmin()" class="px-2.5 py-1 rounded-md font-semibold cursor-pointer">Prom.ua YML</button>
+          <section id="settings-payment" class="settings-card">
+            <div class="row">
+              <h2>Оплата карткою</h2>
+              <output id="payment-status" class="badge" aria-live="polite">…</output>
+            </div>
+            <div class="row">
+              <strong>WayForPay</strong>
+              <button type="button" id="payment-check">Перевірити</button>
+            </div>
+          </section>
+          <section id="settings-delivery" hidden>
+            <form id="delivery-form" class="settings-card">
+              <div class="row">
+                <h2 id="delivery-title">Доставка</h2>
+                <button type="button" id="delivery-reload">Оновити</button>
+              </div>
+              <fieldset id="carrier-options" aria-labelledby="delivery-title" disabled>
+                <label class="setting-switch">Нова пошта <input type="checkbox" role="switch" name="novaposhta" /></label>
+                <label class="setting-switch">Укрпошта <input type="checkbox" role="switch" name="ukrposhta" /></label>
+                <label class="setting-switch">Самовивіз <input type="checkbox" role="switch" name="pickup" /></label>
+              </fieldset>
+              <div class="row settings-actions">
+                <output class="notice" id="delivery-status" aria-live="polite"></output>
+                <button type="submit" id="delivery-save" class="primary" disabled>Зберегти зміни</button>
+              </div>
+            </form>
+            <div class="settings-card">
+              <div class="row">
+                <h2>Довідники</h2>
+                <button type="button" id="directory-check">Перевірити</button>
+              </div>
+              <div class="row"><span>Нова пошта</span><output id="directory-np" class="badge">—</output></div>
+              <div class="row"><span>Укрпошта</span><output id="directory-up" class="badge">—</output></div>
+            </div>
+          </section>
+          <section id="settings-feeds" class="settings-card" hidden>
+            <div class="choices" role="group" aria-label="Фіди">
+              <button type="button" id="fbtn-g" aria-pressed="true">Google Shopping</button>
+              <button type="button" id="fbtn-p" aria-pressed="false">Prom.ua</button>
+            </div>
+            <div class="row settings-actions">
+              <output class="sub" id="feed-note" aria-live="polite"></output>
+              <button type="button" class="primary" id="feed-download" disabled>Завантажити XML</button>
+            </div>
+            <details>
+              <summary>Переглянути</summary>
+              <pre id="feed-xml" tabindex="0"></pre>
+            </details>
+          </section>
+          <section id="settings-other" hidden>
+            <div class="settings-card">
+              <h2>Логотип вітрини та адмін-панелі</h2>
+              <div class="row" style="margin-top:1rem">
+                <img id="pay-logo-preview" src="/assets/logo_medar.png" alt="Медар™" />
+                <button type="button" onclick="openLogoModal()">Змінити логотип</button>
               </div>
             </div>
-            <div id="feed-note" class="text-xs px-3 py-2 rounded-xl bg-[#ECFDF5] text-[#047857]"></div>
-            <pre id="feed-xml" class="text-xs font-mono p-4 rounded-xl bg-[#141416] text-[#E4E4E7] overflow-x-auto max-h-[290px]"></pre>
-          </div>
-        </div>
+            <div class="settings-card">
+              <div class="row">
+                <h2>ШІ-генерація</h2>
+                <output id="ai-status-badge" class="badge">Офлайн-шаблон</output>
+              </div>
+              <div class="choices" role="group" aria-label="ШІ-генерація">
+                <button type="button" id="aip-auto" onclick="setAiProvider('auto')">Авто</button>
+                <button type="button" id="aip-gemini" onclick="setAiProvider('gemini')">Gemini</button>
+                <button type="button" id="aip-openai" onclick="setAiProvider('openai')">OpenAI</button>
+              </div>
+              <details>
+                <summary>API · Лише в цій вкладці</summary>
+                <div class="keys">
+                  <label>Google Gemini API Key<input id="api-gemini-key" type="password" autocomplete="off" maxlength="512" /></label>
+                  <label>OpenAI API Key<input id="api-openai-key" type="password" autocomplete="off" maxlength="512" /></label>
+                </div>
+                <div class="row settings-actions">
+                  <button type="button" class="primary" onclick="saveAiSettings()">Зберегти зміни</button>
+                </div>
+              </details>
+            </div>
+          </section>
+        </section>
       </div>
     </div>
   </section>
@@ -753,11 +753,18 @@
       tab: 'inv',
       filter: 'all',
       role: '__MEDAR_SERVER_ROLE__',
-      env: 'SANDBOX',
       feed: 'google',
-      posCart: [{ prodId: 'honey-acacia', qty: 1 }],
-      posMethod: 'Термінал'
+      posCart: []
     };
+
+    const serverRole = adminUi.role;
+    const tabKeys = {geminiApiKey:'',openaiApiKey:''};
+    function clearTabKeys() {
+      tabKeys.geminiApiKey = tabKeys.openaiApiKey = '';
+      document.getElementById('api-gemini-key').value = '';
+      document.getElementById('api-openai-key').value = '';
+    }
+    window.addEventListener('pagehide',clearTabKeys);
 
     window.addEventListener('storage', (e) => {
       if (e.key === MedarStore.STORAGE_KEY) {
@@ -778,7 +785,7 @@
     }
 
     function switchAdminTab(t) {
-      if (t === 'blog' && adminUi.role !== 'owner') return;
+      if (['blog','pay'].includes(t) && adminUi.role !== 'owner') return;
       if (t === 'comments' && (adminUi.role !== 'owner' || !window.MedarComments?.enabled)) return;
       adminUi.tab = t;
       if (t === 'bom') adminUi.filter = 'bom';
@@ -787,15 +794,15 @@
     }
     function setAdminFilter(f) { adminUi.filter = f; renderAdmin(); }
     function setAdminRole(r) {
+      if (serverRole !== 'owner' || !['owner','seller'].includes(r)) return;
+      if (r === 'seller') clearTabKeys();
       adminUi.role = r;
-      if (r !== 'owner' && ['blog','comments'].includes(adminUi.tab)) {
+      if (r !== 'owner' && ['blog','comments','pay'].includes(adminUi.tab)) {
         switchAdminTab('inv');
         return;
       }
       renderAdmin();
     }
-    function setPosMethod(m) { if (!['Готівка', 'Термінал', 'Переказ IBAN'].includes(m)) return; adminUi.posMethod = m; renderAdmin(); }
-    function toggleEnv() { adminUi.env = adminUi.env === 'SANDBOX' ? 'PROD' : 'SANDBOX'; document.getElementById('env-btn').textContent = adminUi.env; }
     function populateAdminCatMenus() {
       const cats = MedarStore.CATEGORIES || [];
       const addMenu = document.getElementById('np-cat-menu');
@@ -889,6 +896,7 @@
     // LOGO MODAL
     // =========================================================================
     function openLogoModal() {
+      if (adminUi.role !== 'owner') return;
       const url = store.branding?.logoUrl || MedarStore.DEFAULT_LOGO;
       const inp = document.getElementById('logo-url-input');
       const prev = document.getElementById('logo-preview-img');
@@ -950,71 +958,28 @@
     }
 
     // =========================================================================
-    // DELIVERY & AI API SETTINGS (GEMINI FREE TIER / OPENAI)
+    // AI credentials live only until this tab reloads; never put them in MedarStore.
     // =========================================================================
-    async function saveAndTestDeliveryApi() {
-      const npEl = document.getElementById('api-np-key');
-      const upEl = document.getElementById('api-up-token');
-      const badge = document.getElementById('api-status-badge');
-      store.apiSettings = Object.assign({}, store.apiSettings, {
-        npApiKey: (npEl?.value || '').trim(),
-        upToken: (upEl?.value || '').trim()
-      });
-      persist();
-      if (badge) {
-        badge.textContent = 'Перевірка...';
-        badge.className = 'px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] font-semibold text-[11px]';
-      }
-      try {
-        const res = await MedarDeliveryAPI.searchNpCities('Одеса', store.apiSettings.npApiKey);
-        const live = res && res.source === 'live-api';
-        if (badge) {
-          badge.textContent = live ? `НП Live API (${res.items.length})` : 'Локальний довідник';
-          badge.className = live
-            ? 'px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold text-[11px]'
-            : 'px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] font-semibold text-[11px]';
-        }
-        toast(live
-          ? `Ключі збережено! Нова Пошта API v2 відповідає (${res.items.length} збігів по Одесі).`
-          : 'Налаштування збережено (активний резервний довідник).', 'ok');
-      } catch (err) {
-        if (badge) {
-          badge.textContent = 'Помилка перевірки';
-          badge.className = 'px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#B91C1C] font-semibold text-[11px]';
-        }
-        toast('Ключі збережено, але Live API зараз недоступне — працює офлайн-довідник.', 'warn');
-      }
-    }
-
     function setAiProvider(p) {
+      if (adminUi.role !== 'owner' || !['auto','gemini','openai'].includes(p)) return;
       store.apiSettings = Object.assign({}, store.apiSettings, { aiProvider: p });
       persist();
       renderAdmin();
     }
 
     function saveAiSettings() {
-      const gKey = (document.getElementById('api-gemini-key')?.value || '').trim();
-      const oKey = (document.getElementById('api-openai-key')?.value || '').trim();
-      store.apiSettings = Object.assign({}, store.apiSettings, {
-        geminiApiKey: gKey,
-        openaiApiKey: oKey
-      });
-      persist();
+      if (adminUi.role !== 'owner') return;
+      tabKeys.geminiApiKey = document.getElementById('api-gemini-key').value.trim();
+      tabKeys.openaiApiKey = document.getElementById('api-openai-key').value.trim();
       renderAdmin();
-      const active = gKey ? 'Gemini (Free Tier)' : (oKey ? 'OpenAI' : 'Офлайн-шаблон');
-      toast(`ШІ-налаштування збережено (${active})!`, 'ok');
+      toast('Збережено · Лише в цій вкладці');
     }
 
     function resolveAiProvider() {
-      const s = store.apiSettings || {};
-      const pref = s.aiProvider || 'auto';
-      const hasG = Boolean((s.geminiApiKey || '').trim());
-      const hasO = Boolean((s.openaiApiKey || '').trim());
-      if (pref === 'gemini' && hasG) return 'gemini';
-      if (pref === 'openai' && hasO) return 'openai';
-      if (hasG) return 'gemini';
-      if (hasO) return 'openai';
-      return 'template';
+      const pref = store.apiSettings?.aiProvider || 'auto';
+      if (adminUi.role !== 'owner') return 'template';
+      if (pref === 'gemini' || pref === 'openai') return tabKeys[pref+'ApiKey'] ? pref : 'template';
+      return tabKeys.geminiApiKey ? 'gemini' : tabKeys.openaiApiKey ? 'openai' : 'template';
     }
 
     function compressImageDataUrl(dataUrl, maxDim = 560, quality = 0.82) {
@@ -1196,11 +1161,11 @@
 
       try {
         if (provider === 'gemini') {
-          const gKey = store.apiSettings.geminiApiKey.trim();
+          const gKey = tabKeys.geminiApiKey;
           for (const model of ['gemini-2.5-flash', 'gemini-2.0-flash']) {
-            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(gKey)}`, {
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'X-Goog-Api-Key': gKey, 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 contents: [{ parts: [{ text: prompt }] }],
                 generationConfig: { temperature: 0.7, responseMimeType: 'application/json' }
@@ -1214,7 +1179,7 @@
             }
           }
         } else if (provider === 'openai') {
-          const oKey = store.apiSettings.openaiApiKey.trim();
+          const oKey = tabKeys.openaiApiKey;
           const resp = await fetch('https://api.openai.com/v1/chat/completions', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + oKey },
@@ -1279,12 +1244,12 @@
 
       try {
         if (provider === 'gemini') {
-          const gKey = store.apiSettings.geminiApiKey.trim();
+          const gKey = tabKeys.geminiApiKey;
           // Try Gemini native image generation model first (free tier eligible)
           try {
-            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(gKey)}`, {
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'X-Goog-Api-Key': gKey, 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 contents: [{ parts: [{ text: imgPrompt }] }],
                 generationConfig: { responseModalities: ['IMAGE'] }
@@ -1303,9 +1268,9 @@
           } catch (e) {}
 
           if (!resultDataUrl) {
-            const resp2 = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${encodeURIComponent(gKey)}`, {
+            const resp2 = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'X-Goog-Api-Key': gKey, 'Content-Type': 'application/json' },
               body: JSON.stringify({ instances: [{ prompt: imgPrompt }], parameters: { sampleCount: 1, aspectRatio: '1:1' } })
             });
             if (resp2.ok) {
@@ -1318,7 +1283,7 @@
             }
           }
         } else if (provider === 'openai') {
-          const oKey = store.apiSettings.openaiApiKey.trim();
+          const oKey = tabKeys.openaiApiKey;
           for (const model of ['gpt-image-1', 'dall-e-3']) {
             const body = model === 'gpt-image-1'
               ? { model, prompt: imgPrompt, size: '1024x1024' }
@@ -1596,7 +1561,8 @@
       commentsTab.setAttribute('aria-pressed', String(showComments));
       commentsPanel.hidden = !showComments;
       window.MedarComments?.setModerator(commentsPanel, showComments, own, id => getP(id)?.name);
-      const hideToolbar = showBlog || showComments;
+      const showSettings = adminUi.tab === 'pay' && own;
+      const hideToolbar = showBlog || showComments || showSettings;
       const blogTab = document.getElementById('atab-blog');
       blogTab.hidden = !own;
       blogTab.setAttribute('aria-pressed', String(showBlog));
@@ -1612,11 +1578,13 @@
       ['role-owner', 'role-owner-m'].forEach(id => { const el = document.getElementById(id); if (el) el.style.cssText = own ? 'background:#18181B;color:#FFF;' : 'color:#52525B;'; });
       ['role-seller', 'role-seller-m'].forEach(id => { const el = document.getElementById(id); if (el) el.style.cssText = !own ? 'background:#18181B;color:#FFF;' : 'color:#52525B;'; });
       document.getElementById('btn-add-prod').classList.toggle('hidden', !own || hideToolbar);
-      document.getElementById('btn-logo-modal')?.classList.toggle('hidden', !own || hideToolbar);
       document.getElementById('rbac-note').classList.toggle('hidden', own);
       document.querySelectorAll('.owner-col').forEach(el => el.classList.toggle('hidden', !own));
-      document.getElementById('pay-lock').classList.toggle('hidden', own);
-      document.getElementById('pay-box').classList.toggle('hidden', !own);
+      document.getElementById('atab-pay').hidden = !own;
+      document.getElementById('atab-pay').setAttribute('aria-pressed', String(showSettings));
+      document.getElementById('apanel-pay').hidden = !showSettings;
+      ['role-owner','role-owner-m'].forEach(id => document.getElementById(id).disabled = serverRole !== 'owner');
+      window.MedarSettings?.render(showSettings);
 
       const logoUrl = store.branding?.logoUrl || MedarStore.DEFAULT_LOGO;
       ['admin-brand-logo', 'auth-brand-logo', 'pay-logo-preview', 'logo-preview-img'].forEach(id => {
@@ -1626,35 +1594,17 @@
       const logoUrlInp = document.getElementById('logo-url-input');
       if (logoUrlInp && document.activeElement !== logoUrlInp) logoUrlInp.value = logoUrl;
 
-      const npEl = document.getElementById('api-np-key');
-      const upEl = document.getElementById('api-up-token');
-      const gmEl = document.getElementById('api-gemini-key');
-      const oaEl = document.getElementById('api-openai-key');
-      if (npEl && document.activeElement !== npEl) npEl.value = store.apiSettings?.npApiKey || '';
-      if (upEl && document.activeElement !== upEl) upEl.value = store.apiSettings?.upToken || '';
-      if (gmEl && document.activeElement !== gmEl) gmEl.value = store.apiSettings?.geminiApiKey || '';
-      if (oaEl && document.activeElement !== oaEl) oaEl.value = store.apiSettings?.openaiApiKey || '';
-
       const aiPref = store.apiSettings?.aiProvider || 'auto';
       ['auto', 'gemini', 'openai'].forEach(k => {
-        const b = document.getElementById('aip-' + k);
-        if (b) b.style.cssText = aiPref === k ? 'background:#18181B;color:#FFF;' : 'color:#52525B;';
+        document.getElementById('aip-' + k).setAttribute('aria-pressed', String(aiPref === k));
       });
-      const aiBadge = document.getElementById('ai-status-badge');
-      if (aiBadge) {
-        const prov = resolveAiProvider();
-        aiBadge.textContent = prov === 'gemini' ? 'Gemini Live' : prov === 'openai' ? 'OpenAI Live' : 'Офлайн-шаблон';
-        aiBadge.className = prov === 'template'
-          ? 'px-2 py-0.5 rounded-full bg-[#F4F3EF] text-[#52525B] font-semibold text-[11px]'
-          : 'px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-semibold text-[11px]';
-      }
+      document.getElementById('ai-status-badge').textContent =
+        {gemini:'Gemini', openai:'OpenAI', template:'Офлайн-шаблон'}[resolveAiProvider()];
 
       const showInv = adminUi.tab === 'inv' || adminUi.tab === 'bom';
       document.getElementById('apanel-inv').classList.toggle('hidden', !showInv);
       document.getElementById('apanel-pos').classList.toggle('hidden', adminUi.tab !== 'pos');
       document.getElementById('apanel-ord').classList.toggle('hidden', adminUi.tab !== 'ord');
-      document.getElementById('apanel-pay').classList.toggle('hidden', adminUi.tab !== 'pay');
-
       ['inv', 'bom', 'pos', 'ord', 'pay', 'blog', 'comments'].forEach(t => {
         const btn = document.getElementById('atab-' + t);
         if (btn) btn.style.cssText = t === adminUi.tab ? 'background:#FEF3C7;color:#92400E;' : 'background:transparent;color:#52525B;';
@@ -1667,7 +1617,7 @@
       document.getElementById('kpi-ord').textContent = `${store.orders.length} зам.`;
       document.getElementById('kpi-low').textContent = `${low} позиції`;
       document.getElementById('kpi-feed').textContent = `Google Safe: ${gCnt} з ${store.products.length}`;
-      document.getElementById('admin-sub-count').textContent = `${store.products.length} активних SKU в базі • Жива синхронізація з вітриною, НП, Укрпоштою та Prom YML`;
+      document.getElementById('admin-sub-count').textContent = `${store.products.length} активних SKU в базі`;
 
       const fDefs = [
         { id: 'all', l: `Усі товари (${store.products.length})` },
@@ -1742,7 +1692,6 @@
         </button>`;
       }).join('');
 
-      document.querySelectorAll('.pm-btn').forEach(b => b.style.cssText = b.dataset.pm === adminUi.posMethod ? 'background:#18181B;color:#FFF;border-color:#18181B;' : 'background:#FFF;color:#52525B;border-color:#E4E4E7;');
       let pt = 0;
       const posListHtml = adminUi.posCart.length
         ? adminUi.posCart.map(it => { const p = getP(it.prodId), s = p.variants[0].price * it.qty; pt += s; return `<div class="flex justify-between items-center px-2.5 py-2 rounded-lg bg-[#FAF9F6]"><span class="truncate pr-2">${p.name} × ${it.qty}</span><strong class="tabular shrink-0">${s} ₴</strong></div>`; }).join('')
@@ -1767,11 +1716,6 @@
           <div class="text-right text-[#A1A1AA]">${l.t}<br/>${l.a}</div>
         </div>`).join('');
 
-      document.getElementById('fbtn-g').style.cssText = adminUi.feed === 'google' ? 'background:#18181B;color:#FFF;' : '';
-      document.getElementById('fbtn-p').style.cssText = adminUi.feed === 'prom' ? 'background:#18181B;color:#FFF;' : '';
-      const fItems = adminUi.feed === 'google' ? store.products.filter(p => p.ch.google && getStock(p, 0) > 0) : store.products.filter(p => p.ch.prom);
-      document.getElementById('feed-note').textContent = adminUi.feed === 'google' ? `Google Merchant Safe: ${fItems.length} товарів (апітерапія захищена від експорту)` : `Prom.ua YML: ${fItems.length} товарів із живими залишками`;
-      document.getElementById('feed-xml').textContent = fItems.slice(0, 5).map(p => `<item id="${p.sku}" price="${p.variants[0].price} UAH" stock="${getStock(p,0)}">${p.name}</item>`).join('\n');
     }
 
     function adj(id, d) {
@@ -1792,6 +1736,12 @@
     }
     function submitPos() {
       if (!adminUi.posCart.length) return;
+      if (adminUi.posCart.some(c => !getP(c.prodId) || c.qty > getStock(getP(c.prodId), 0))) {
+        toast('Недостатньо товару на складі.', 'warn');
+        return;
+      }
+      const amount = adminUi.posCart.reduce((sum, c) => sum + getP(c.prodId).variants[0].price * c.qty, 0);
+      if (!confirm(`Термінал підтвердив оплату карткою на ${amount} ₴? Це лише ручний запис продажу.`)) return;
       const num = 'POS-' + (1049 + store.orders.length);
       let tot = 0; const parts = [], its = adminUi.posCart.map(c => ({ type: 'prod', prodId: c.prodId, vIdx: 0, qty: c.qty }));
       its.forEach(it => {
@@ -1801,8 +1751,8 @@
         const w = MedarStore.deduct(store, it.prodId, 0, it.qty, `Каса ${num}`, adminUi.role === 'owner' ? 'Власник' : 'Продавець');
         if (w) toast(w, 'warn');
       });
-      store.orders.unshift({ id: num, date: 'Щойно', ch: 'Каса Одеса', cust: 'Офлайн-гість', delivery: 'Бутік Одеса', summary: parts.join(', '), total: tot, pay: adminUi.posMethod, paySt: 'Оплачено в магазині', prro: '#CHK-' + (88425 + store.orders.length), items: its });
-      adminUi.posCart = []; persist(); renderAdmin(); toast('Чек проведено — залишки на сайті оновлено!', 'ok');
+      store.orders.unshift({ id: num, date: 'Щойно', ch: 'Каса Одеса', cust: 'Офлайн-гість', delivery: 'Бутік Одеса', summary: parts.join(', '), total: tot, pay: 'Картка (Термінал)', paySt: 'Оплачено в магазині', manual: true, items: its });
+      adminUi.posCart = []; persist(); renderAdmin(); toast('Залишки оновлено', 'ok');
     }
     function refundOrd(i) {
       const o = store.orders[i]; o.paySt = 'Повернено';
@@ -1812,6 +1762,7 @@
 
     renderAdmin();
   </script>
+  <script src="/admin-preview/settings.js"></script>
   <script src="/admin-preview/integrated.js" defer></script>
   <script src="/blog/blog-editor.js" defer></script>
 </body>

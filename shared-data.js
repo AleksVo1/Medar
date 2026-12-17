@@ -660,221 +660,57 @@
   ];
 
   const cache = new Map();
-
-  async function postJsonWithTimeout(url, payload, timeoutMs = 3500) {
-    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  async function directoryLookup(payload, refresh = false) {
+    if (global.location?.hostname?.endsWith('.github.io')) return null;
+    const body = JSON.stringify(payload);
+    const cached = cache.get(body);
+    if (!refresh && cached?.until > Date.now()) return cached.data;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
     try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: ctrl ? ctrl.signal : undefined
+      const response = await fetch('/api/medar-delivery', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body,
+        credentials:'omit', redirect:'error', signal:ctrl.signal
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return await res.json();
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
+      if (!response.ok) return null;
+      const result = await response.json();
+      const data = result?.source === 'live-api' && Array.isArray(result.items) ? result : null;
+      if (cache.size >= 64) cache.delete(cache.keys().next().value);
+      cache.set(body, {data, until:Date.now() + (data ? 300000 : 30000)});
+      return data;
+    } catch { return null; } finally { clearTimeout(timer); }
   }
 
-  async function getJsonWithTimeout(url, token, timeoutMs = 3500) {
-    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
-    try {
-      const headers = { 'Accept': 'application/json' };
-      if (token) headers['Authorization'] = 'Bearer ' + token;
-      const res = await fetch(url, { headers, signal: ctrl ? ctrl.signal : undefined });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return await res.json();
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
+  const words = text => String(text ?? '').toLowerCase().normalize('NFC').match(/[\p{L}\p{N}]+/gu) || [];
+  const matches = (row, q) => words(q).every(w => words(row).some(piece => piece.includes(w)));
+  const cityMeta = name => CITY_DIRECTORY.find(c => c.name.toLowerCase() === String(name || '').trim().toLowerCase());
+  function localCities(q, np) {
+    return {source:'directory',items:CITY_DIRECTORY.filter(c => matches(c.name + ' ' + c.region, q))
+      .map(c => ({name:c.name, sub:c.region, ...(np ? {ref:c.npRef} : {upCityId:c.upCityId})}))};
   }
-
-  function findCityMeta(name) {
-    const low = String(name || '').trim().toLowerCase();
-    return CITY_DIRECTORY.find(c => c.name.toLowerCase() === low) || CITY_DIRECTORY[0];
-  }
-
-  async function searchNpCities(query = '', apiKey = '') {
+  async function searchNpCities(query = '', refresh = false) {
     const q = String(query || '').trim();
-    const key = `np-cities:${q.toLowerCase()}:${apiKey}`;
-    if (cache.has(key)) return cache.get(key);
-    try {
-      const json = await postJsonWithTimeout('https://api.novaposhta.ua/v2.0/json/', {
-        apiKey: apiKey || '',
-        modelName: 'Address',
-        calledMethod: 'getCities',
-        methodProperties: { FindByString: q || 'Одеса', Limit: '18' }
-      });
-      if (json && json.success && Array.isArray(json.data) && json.data.length) {
-        const items = json.data.map(c => ({
-          name: c.Description,
-          sub: c.AreaDescription ? `${c.AreaDescription} обл.` : 'Україна',
-          ref: c.Ref
-        }));
-        const out = { items, source: 'live-api' };
-        cache.set(key, out);
-        return out;
-      }
-    } catch (e) {}
-
-    const low = q.toLowerCase();
-    const filtered = CITY_DIRECTORY.filter(c => !low || c.name.toLowerCase().includes(low) || c.region.toLowerCase().includes(low));
-    const out = {
-      items: (filtered.length ? filtered : CITY_DIRECTORY).map(c => ({ name: c.name, sub: c.region, ref: c.npRef })),
-      source: 'directory'
-    };
-    return out;
+    return await directoryLookup({action:'npCities', q}, refresh === true) || localCities(q, true);
   }
-
-  async function searchNpPoints(cityRef, cityName, npType = 'branch', query = '', apiKey = '') {
+  async function searchNpPoints(cityRef, cityName, npType = 'branch', query = '') {
+    const q = String(query || '').trim(), meta = cityMeta(cityName);
+    const ref = cityRef || meta?.npRef;
+    const result = ref && await directoryLookup({action:'npPoints', cityRef:ref, type:npType, q});
+    if (result) return {source:result.source, items:result.items.map(row => ({...row, sub:row.sub || cityName}))};
+    const list = npType === 'courier' ? meta?.npStreets : npType === 'postomat' ? meta?.npPostomats : meta?.npBranches;
+    return {source:'directory', items:(list || []).filter(s => matches(s,q)).map(label => ({label, sub:cityName}))};
+  }
+  async function searchUpCities(query = '', refresh = false) {
     const q = String(query || '').trim();
-    const meta = findCityMeta(cityName);
-    const effectiveRef = cityRef || meta.npRef;
-
-    if (npType === 'courier') {
-      const cKey = `np-streets:${effectiveRef}:${q.toLowerCase()}:${apiKey}`;
-      if (cache.has(cKey)) return cache.get(cKey);
-      try {
-        const json = await postJsonWithTimeout('https://api.novaposhta.ua/v2.0/json/', {
-          apiKey: apiKey || '',
-          modelName: 'Address',
-          calledMethod: 'getStreet',
-          methodProperties: { CityRef: effectiveRef, FindByString: q || 'просп', Limit: '15' }
-        });
-        if (json && json.success && Array.isArray(json.data) && json.data.length) {
-          const items = json.data.map(s => ({
-            label: `${s.StreetsType || ''} ${s.Description}`.trim(),
-            sub: cityName
-          }));
-          const out = { items, source: 'live-api' };
-          cache.set(cKey, out);
-          return out;
-        }
-      } catch (e) {}
-      const low = q.toLowerCase();
-      const streets = (meta.npStreets || []).filter(s => !low || s.toLowerCase().includes(low));
-      return {
-        items: (streets.length ? streets : meta.npStreets).map(s => ({ label: s, sub: cityName })),
-        source: 'directory'
-      };
-    }
-
-    const wKey = `np-wh:${effectiveRef}:${npType}:${q.toLowerCase()}:${apiKey}`;
-    if (cache.has(wKey)) return cache.get(wKey);
-    try {
-      const props = { CityRef: effectiveRef, Limit: '35' };
-      if (q) props.FindByString = q;
-      if (npType === 'postomat') props.TypeOfWarehouseRef = 'f9316480-5f2d-425d-bc2c-ac7cd29decf0';
-      const json = await postJsonWithTimeout('https://api.novaposhta.ua/v2.0/json/', {
-        apiKey: apiKey || '',
-        modelName: 'Address',
-        calledMethod: 'getWarehouses',
-        methodProperties: props
-      });
-      if (json && json.success && Array.isArray(json.data) && json.data.length) {
-        let rows = json.data;
-        if (npType === 'branch') {
-          rows = rows.filter(w => w.CategoryOfWarehouse !== 'Postomat' && w.TypeOfWarehouse !== 'f9316480-5f2d-425d-bc2c-ac7cd29decf0');
-        }
-        const items = rows.slice(0, 25).map(w => ({
-          label: w.Description,
-          sub: w.ShortAddress || cityName
-        }));
-        if (items.length) {
-          const out = { items, source: 'live-api' };
-          cache.set(wKey, out);
-          return out;
-        }
-      }
-    } catch (e) {}
-
-    const list = npType === 'postomat' ? meta.npPostomats : meta.npBranches;
-    const low = q.toLowerCase();
-    const filtered = list.filter(x => !low || x.toLowerCase().includes(low));
-    return {
-      items: (filtered.length ? filtered : list).map(x => ({ label: x, sub: cityName })),
-      source: 'directory'
-    };
+    return await directoryLookup({action:'upCities', q}, refresh === true) || localCities(q, false);
   }
-
-  async function searchUpCities(query = '', token = '') {
-    const q = String(query || '').trim();
-    const cKey = `up-cities:${q.toLowerCase()}:${Boolean(token)}`;
-    if (cache.has(cKey)) return cache.get(cKey);
-    if (token) {
-      try {
-        const url = `https://www.ukrposhta.ua/address-classifier-ws/get_city_by_region_id_and_district_id_and_city_name?city_name=${encodeURIComponent(q || 'Одеса')}`;
-        const json = await getJsonWithTimeout(url, token);
-        const rows = json?.Entries?.Entry;
-        if (Array.isArray(rows) && rows.length) {
-          const items = rows.slice(0, 18).map(r => ({
-            name: r.CITY_UA,
-            sub: r.REGION_UA ? `${r.REGION_UA} обл.` : 'Україна',
-            upCityId: r.CITY_ID
-          }));
-          const out = { items, source: 'live-api' };
-          cache.set(cKey, out);
-          return out;
-        }
-      } catch (e) {}
-    }
-
-    const low = q.toLowerCase();
-    const filtered = CITY_DIRECTORY.filter(c => !low || c.name.toLowerCase().includes(low) || c.region.toLowerCase().includes(low));
-    return {
-      items: (filtered.length ? filtered : CITY_DIRECTORY).map(c => ({ name: c.name, sub: c.region, upCityId: c.upCityId })),
-      source: 'directory'
-    };
-  }
-
-  function upSearchWords(value) {
-    return String(value ?? '').toLowerCase().normalize('NFC').match(/[\p{L}\p{N}]+/gu) || [];
-  }
-
-  async function searchUpBranches(upCityId, cityName, query = '', token = '') {
-    const q = String(query || '').trim();
-    const city = String(cityName || '').trim().toLowerCase();
-    const meta = CITY_DIRECTORY.find(c => c.name.toLowerCase() === city);
-    const effectiveId = upCityId || meta?.upCityId;
-    const postcode = /^\d{5}$/.test(q) ? q : '';
-    const terms = upSearchWords(q);
-    const matches = item => postcode ? item.index === postcode : terms.every(term =>
-      upSearchWords(item.label).some(word => word.includes(term))
-    );
-    const bKey = `up-br:${effectiveId}:${city}:${q.toLowerCase()}:${Boolean(token)}`;
-    if (cache.has(bKey)) return cache.get(bKey);
-    if (token && (effectiveId || postcode)) {
-      try {
-        const params = new URLSearchParams(postcode ? { postindex: postcode } : { city_id: effectiveId });
-        const url = `https://www.ukrposhta.ua/address-classifier-ws/get_postoffices_by_city_id?${params}`;
-        const json = await getJsonWithTimeout(url, token);
-        const entries = json?.Entries?.Entry;
-        const rows = Array.isArray(entries) ? entries : entries && typeof entries === 'object' ? [entries] : [];
-        const items = rows.filter(r => r && typeof r === 'object'
-          && (r.LOCK_CODE == null || String(r.LOCK_CODE) === '0')
-          && (r.ISVPZ == null || String(r.ISVPZ) === '1')
-          && String(r.IS_SECURITY) !== '1'
-          && (r.CITY_UA ? upSearchWords(r.CITY_UA).join(' ') === upSearchWords(cityName).join(' ')
-            : !postcode || (effectiveId && String(r.CITY_ID) === String(effectiveId))))
-          .map(r => {
-            const index = String(r.POSTINDEX || r.POSTCODE || '');
-            const address = r.ADDRESS || r.STREET_UA_VPZ || [r.STREETTYPE_UA, r.STREET_UA, r.HOUSENUMBER].filter(Boolean).join(' ');
-            return { index, label: `${index} • ${r.PO_SHORT || 'Відділення Укрпошти'}${address ? ': ' + address : ''}` };
-          })
-          .filter(item => /^\d{5}$/.test(item.index) && matches(item))
-          .slice(0, 25);
-        if (Array.isArray(entries) || (entries && typeof entries === 'object')) {
-          const out = { items, source: 'live-api' };
-          if (items.length) cache.set(bKey, out);
-          return out;
-        }
-      } catch (e) {}
-    }
-
-    return { items: (meta?.upBranches || []).filter(matches), source: 'directory' };
+  async function searchUpBranches(upCityId, cityName, query = '') {
+    const q = String(query || '').trim(), meta = cityMeta(cityName);
+    const cityId = String(upCityId || meta?.upCityId || '');
+    const result = cityId && await directoryLookup({action:'upBranches', cityId, city:cityName, q});
+    if (result) return result;
+    return {source:'directory', items:(meta?.upBranches || []).filter(row =>
+      /^\d{5}$/.test(q) ? row.index === q : matches(row.label,q))};
   }
 
   const PROM_REVIEWS = [
