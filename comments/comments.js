@@ -1,6 +1,10 @@
 (() => {
   'use strict';
   const config = document.currentScript?.dataset;
+  const cityDataUrl = new URL('../assets/ua-review-cities.json', document.currentScript.src);
+  let cityNames;
+  let cityRequest;
+  const foldCity = value => value.normalize('NFC').replace(/[’ʼ]/g,"'").toLocaleLowerCase('uk-UA');
   const enabled = config?.commentsEnabled === 'true';
   const devAuth = enabled && config?.commentsLocalAuth === 'true'
     && ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
@@ -20,9 +24,15 @@
       <button id="mc-public-retry" type="button" class="btn-glass" hidden>Повторити</button>
     </div>
     <p role="status" id="mc-public-status"></p>
-    <form id="mc-public-form" class="mc-stack" hidden novalidate>
+    <form id="mc-public-form" class="mc-stack" hidden>
       <input name="contactWebsite" type="text" hidden tabindex="-1" autocomplete="off">
-      <div class="mc-field"><label for="mc-display-name">Ім’я (необов’язково)</label><input id="mc-display-name" name="displayName" maxlength="80" type="text" autocomplete="nickname"></div>
+      <fieldset class="mc-rating"><legend>Оцінка</legend><div class="mc-stars">
+        ${[1,2,3,4,5].map(n=>`<label><input type="radio" name="rating" value="${n}" aria-label="${n} з 5" required><span aria-hidden="true">★</span></label>`).join('')}
+      </div></fieldset>
+      <div class="mc-review-identity">
+        <div class="mc-field"><label for="mc-display-name">Ім’я</label><input id="mc-display-name" name="displayName" maxlength="80" type="text" autocomplete="nickname" required></div>
+        <div class="mc-field"><label for="mc-city">Місто в Україні (необов’язково)</label><input id="mc-city" name="city" maxlength="100" type="text" list="mc-city-options" autocomplete="off"><datalist id="mc-city-options"></datalist></div>
+      </div>
       <div class="mc-field"><label for="mc-text">Коментар</label><textarea id="mc-text" name="text" maxlength="2000" rows="2" required aria-describedby="mc-public-hint"></textarea></div>
       <div class="mc-row"><button type="submit" id="mc-send" class="btn-ink">Надіслати на модерацію</button></div>
       <p class="mc-hint" id="mc-public-hint">Після схвалення коментар з’явиться на сайті.</p>
@@ -101,6 +111,13 @@
     date.dateTime = comment.createdAt;
     top.append(name,date);
     row.append(top);
+    if (comment.city) row.append(node('p',comment.city,'mc-product'));
+    if (Number.isInteger(comment.rating) && comment.rating>=1 && comment.rating<=5) {
+      const rating = node('span','★'.repeat(comment.rating)+'☆'.repeat(5-comment.rating),'mc-entry-rating');
+      rating.setAttribute('role','img');
+      rating.setAttribute('aria-label',comment.rating+' з 5');
+      row.append(rating);
+    }
     if (product) row.append(node('p',product,'mc-product'));
     row.append(node('p',comment.text,'mc-body'));
     return row;
@@ -120,25 +137,34 @@
     const add = get(root,'#mc-add-comment');
     const form = get(root,'#mc-public-form');
     const name = get(root,'#mc-display-name');
+    const city = get(root,'#mc-city');
+    const cityOptions = get(root,'#mc-city-options');
     const text = get(root,'#mc-text');
     const receive = get(root,'#mc-public-receipt');
     const list = get(root,'#mc-public-list');
     const status = get(root,'#mc-public-status');
     const retry = get(root,'#mc-public-retry');
     const send = get(root,'#mc-send');
-    let ready=false, loading=false, posting=false;
+    let ready=false, loading=false, posting=false, reviewDetails=false;
     async function loadList() {
       if (loading || posting) return;
       ready=false; loading=true; add.hidden=true; form.hidden=true; retry.hidden=true;
       list.replaceChildren(); list.setAttribute('aria-busy','true');
       notify(status,'Завантаження…');
       try {
-        const data = rowsFrom(await api(route)).filter(comment=>comment.productId===productId
+        const payload=await api(route);
+        const data = rowsFrom(payload).filter(comment=>comment.productId===productId
           && (!Object.hasOwn(comment,'status') || comment.status==='approved'));
         list.replaceChildren(...data.map(comment=>entry(comment)));
         root.dataset.approvedCount = String(data.length);
         if (root.isConnected) onCount?.(data.length);
         add.hidden=false;
+        reviewDetails=payload.reviewDetails===true;
+        const stars=get(root,'.mc-rating');
+        stars.hidden=!reviewDetails;
+        stars.disabled=!reviewDetails;
+        city.closest('.mc-field').hidden=!reviewDetails;
+        city.disabled=!reviewDetails;
         ready=true;
         notify(status);
       } catch {
@@ -150,28 +176,50 @@
       const open=form.hidden;
       form.hidden=!open;
       add.setAttribute('aria-expanded',String(open));
+      if (open && reviewDetails && !cityOptions.childElementCount) {
+        cityRequest ||= fetch(cityDataUrl,{credentials:'same-origin',mode:'same-origin'})
+          .then(r=>{if(!r.ok) throw Error('city list');return r.json();})
+          .then(items=>{
+            if (!Array.isArray(items) || items.length>1000 || items.some(item=>typeof item!=='string')) throw Error('city list');
+            cityNames=new Map(items.map(item=>[foldCity(item),item]));
+            return items;
+          }).catch(()=>{cityRequest=null;return [];});
+        void cityRequest.then(items=>{
+          if (cityOptions.childElementCount) return;
+          cityOptions.append(...items.map(item=>{const option=node('option');option.value=item;return option;}));
+        });
+      }
     });
+    city.addEventListener('input',()=>city.setCustomValidity(''));
+    name.addEventListener('input',()=>name.setCustomValidity(''));
     retry.addEventListener('click',loadList);
     text.addEventListener('input',()=>text.removeAttribute('aria-invalid'));
     form.addEventListener('submit',async e=>{
       e.preventDefault();
       if (!ready || posting) return;
-      const body = {displayName:name.value.trim(), text:text.value.trim(), contactWebsite:form.elements.contactWebsite.value};
+      const cityValue=city.value.trim();
+      const matched=cityValue&&cityNames?.get(foldCity(cityValue));
+      if (!name.value.trim()) {name.setCustomValidity('Вкажіть ім’я.');name.reportValidity();return;}
+      if (cityValue && cityNames && !matched) {city.setCustomValidity('Оберіть місто зі списку.');city.reportValidity();return;}
+      const rating = Number(new FormData(form).get('rating'));
+      if (reviewDetails && (!Number.isInteger(rating) || rating<1 || rating>5)) return;
+      const body = {displayName:name.value.trim(), text:text.value.trim(), contactWebsite:form.elements.contactWebsite.value,
+        ...(reviewDetails?{city:matched||cityValue||null,rating}:{})};
       if (!body.text || utfLen(body.text)>2000 || utfLen(body.displayName)>80) {
         text.setAttribute('aria-invalid','true'); text.focus();
         notify(receive,'Напишіть коментар.','error');
         return;
       }
-      posting=true; send.disabled=true; name.readOnly=true; text.readOnly=true;
+      posting=true; send.disabled=true; name.readOnly=true; text.readOnly=true; city.readOnly=true;
       notify(receive,'Завантаження…');
       try {
         const result = (await api(route,{method:'POST',body})).comment;
-        if (!validRow(result) || result.productId!==productId || result.status!=='pending') throw new Error('unexpected comment receipt');
+        if (!validRow(result) || result.productId!==productId || result.status!=='pending' || reviewDetails && (result.rating!==rating || foldCity(result.city||'')!==foldCity(body.city||''))) throw new Error('unexpected comment receipt');
         form.reset();
         notify(receive,'Коментар надіслано на модерацію.','success');
       } catch {
         notify(receive,'Не вдалося надіслати. Спробуйте ще раз.','error');
-      } finally { posting=false; send.disabled=false; name.readOnly=false; text.readOnly=false; }
+      } finally { posting=false; send.disabled=false; name.readOnly=false; text.readOnly=false; city.readOnly=false; }
     });
     void loadList();
     return root;
