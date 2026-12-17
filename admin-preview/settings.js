@@ -238,77 +238,141 @@
 })();
 
 (() => {
-  const panel=document.getElementById('apanel-inv');
-  if(!panel||typeof serverRole==='undefined'||serverRole!=='owner')return;
-  const block=document.createElement('section');
-  block.className='xl:col-span-12 admin-card rounded-2xl px-4 py-3';
-  block.innerHTML=`<details>
-    <summary class="cursor-pointer text-sm font-bold">Чернетка імпорту з Prom</summary>
-    <div class="mt-3 space-y-2">
-      <label class="block text-xs font-semibold" for="prom-stage-file">Підготовлений файл каталогу (.json)</label>
-      <input type="file" accept=".json,application/json" id="prom-stage-file" class="block w-full text-xs" />
+  const panel = document.getElementById('product-import');
+  const modal = document.getElementById('add-modal');
+  if (!panel || !modal || typeof serverRole === 'undefined' || serverRole !== 'owner') return;
+  const block = document.createElement('details');
+  block.id = 'prom-stage-details';
+  block.setAttribute('name','product-import');
+  block.innerHTML = `<summary>Чернетка імпорту з Prom</summary>
+    <div class="import-fields text-xs">
+      <p id="prom-stage-latest" role="status" hidden></p>
+      <label for="prom-stage-file">Підготовлений файл каталогу (.json)
+        <input type="file" accept=".json,application/json" id="prom-stage-file" />
+      </label>
       <div class="flex flex-wrap gap-2">
-        <button type="button" id="prom-stage-inspect" class="btn-amber px-3 py-2 rounded-xl text-xs font-bold" disabled>Перевірити файл</button>
-        <button type="button" id="prom-stage-confirm" class="btn-dark px-3 py-2 rounded-xl text-xs font-bold" disabled>Зберегти чернетку</button>
+        <button type="button" id="prom-stage-inspect" class="px-3 py-2 rounded-xl border border-[#E4E4E7] bg-white text-xs font-bold cursor-pointer" disabled>Перевірити файл</button>
+        <button type="button" id="prom-stage-confirm" class="btn-amber px-3 py-2 rounded-xl text-xs font-bold cursor-pointer" disabled>Зберегти чернетку</button>
       </div>
-      <p id="prom-stage-result" role="status" class="text-xs break-words">Не публікує товари й не змінює залишки.</p>
-    </div>
-  </details>`;
-  panel.prepend(block);
-  const file=block.querySelector('#prom-stage-file'), inspect=block.querySelector('#prom-stage-inspect');
-  const stage=block.querySelector('#prom-stage-confirm'), result=block.querySelector('#prom-stage-result');
-  let batch=null, pending=false;
-  const render=()=>{
-    const owner=adminUi.role==='owner';
-    block.hidden=!owner;
-    file.disabled=pending||!owner;
-    inspect.disabled=pending||!owner||file.files.length!==1;
-    stage.disabled=pending||!owner||!batch;
+      <output id="prom-stage-result" aria-live="polite">Не публікує товари й не змінює залишки.</output>
+    </div>`;
+  panel.insertBefore(block,document.getElementById('stage-a-preview'));
+  const file = block.querySelector('#prom-stage-file'), inspect = block.querySelector('#prom-stage-inspect');
+  const stage = block.querySelector('#prom-stage-confirm'), result = block.querySelector('#prom-stage-result');
+  const latest = block.querySelector('#prom-stage-latest');
+  for (const button of [inspect,stage]) button.style.minHeight = '44px';
+  latest.style.overflowWrap = 'anywhere';
+  let batch = null, pending = false, latestRequest = 0, generation = 0;
+  const owner = () => adminUi.role === 'owner';
+  const digest = /^[a-f\d]{64}$/;
+  const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
+  const notice = 'Не публікує товари й не змінює залишки.';
+  const counts = body => `${body.productCount} товарних позицій, ${body.categoryCount} категорій.`;
+  const render = () => {
+    block.hidden = !owner();
+    file.disabled = pending || !owner();
+    inspect.disabled = pending || !owner() || file.files.length !== 1;
+    stage.disabled = pending || !owner() || !batch;
+    for (const button of [inspect,stage]) button.style.opacity = button.disabled ? '.55' : '1';
   };
-  const access=new MutationObserver(render);
-  const roleIndicator=document.getElementById('rbac-note');
-  if(roleIndicator)access.observe(roleIndicator,{attributes:true,attributeFilter:['class']});
-  file.addEventListener('change',()=>{batch=null;result.textContent='Файл не перевірено.';render();});
-  const request=async (action,data)=>{
-    const response=await fetch('/api/medar-prom-staging?action='+action,{method:'POST',
-      credentials:'same-origin',cache:'no-store',redirect:'error',
-      headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(22000)});
-    const body=await response.json().catch(()=>null);
-    if(!response.ok||body?.state!=='draft'||!/^([a-f\d]){64}$/.test(body.digest||'')||
-      !Number.isSafeInteger(body.productCount)||!Number.isSafeInteger(body.categoryCount))
-        throw Object.assign(Error('invalid'),{status:response.status});
-    return body;
-  };
-  const error=e=>({
+  const access = new MutationObserver(() => {
+    if (!owner() && block.open) block.open = false;
+    render();
+  });
+  const role = document.getElementById('rbac-note');
+  if (role) access.observe(role,{attributes:true,attributeFilter:['class']});
+  file.addEventListener('change',() => {batch = null; result.textContent = 'Файл не перевірено.'; render();});
+  async function request(action,data) {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(),22000);
+    try {
+      const response = await fetch('/api/medar-prom-staging?action='+action,{
+        ...(data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)} : {method:'GET'}),
+        credentials:'same-origin',cache:'no-store',redirect:'error',signal:abort.signal
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw Object.assign(Error('status'),{status:response.status});
+      if (action === 'latest' && body?.state === 'empty') return body;
+      if (body?.state !== 'draft' || !digest.test(body.digest || '') ||
+          !Number.isSafeInteger(body.productCount) || body.productCount < 1 ||
+          !Number.isSafeInteger(body.categoryCount) || body.categoryCount < 0 ||
+          (action !== 'inspect' && !uuid.test(body.batchId || ''))) throw Error('invalid receipt');
+      return body;
+    } finally {clearTimeout(timer);}
+  }
+  const error = e => ({
     400:'Формат файлу не підходить для імпорту.',
-    403:'Імпорт доступний лише власнику.',
+    403:'Імпорт доступний лише власнику. Увійдіть ще раз.',
+    404:'Чернетки Prom доступні лише в адмінці Medar на Vercel.',
     409:'Файл змінився. Перевірте його ще раз.',
     413:'Файл завеликий для імпорту.',
-    422:'Перевірте записи товарів або категорій у файлі.'
-  }[e.status]||'Не вдалося зберегти чи перевірити чернетку.');
-  inspect.addEventListener('click',async ()=>{
-    if(pending||adminUi.role!=='owner'||file.files.length!==1)return;
-    const selected=file.files[0];
-    if(selected.size>2*1024*1024){result.textContent='Файл завеликий для імпорту.';return;}
-    batch=null;pending=true;render();
+    422:'Перевірте записи товарів або категорій у файлі.',
+    503:'Чернетки Prom недоступні. Перевірте міграцію 013 у Supabase.'
+  }[e.status] || 'Не вдалося зберегти чи перевірити чернетку.');
+  async function loadLatest() {
+    const task = ++latestRequest;
+    latest.textContent = 'Завантаження чернетки…';
+    latest.hidden = false;
     try {
-      const payload=JSON.parse(await selected.text());
-      const preview=await request('inspect',{payload});
-      batch={payload,digest:preview.digest};
-      result.textContent=`До чернетки: ${preview.productCount} товарних позицій, ${preview.categoryCount} категорій.`;
-    }catch(e){result.textContent=e instanceof SyntaxError?'Не вдалося прочитати JSON.':error(e);}
-    finally {pending=false;render();}
+      const body = await request('latest');
+      if (task !== latestRequest || !block.open || !owner()) return;
+      if (body.state === 'empty') {
+        latest.textContent = 'Збережених чернеток немає.';
+        return;
+      }
+      const time = typeof body.createdAt === 'string' && Date.parse(body.createdAt);
+      const date = Number.isFinite(time)
+        ? new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',dateStyle:'short',timeStyle:'short'}).format(time) + ' · '
+        : '';
+      latest.textContent = `Остання чернетка: ${date}${counts(body)} Не опубліковано.`;
+    } catch (e) {
+      if (task === latestRequest && block.open && owner()) latest.textContent = error(e);
+    }
+  }
+  block.addEventListener('toggle',() => {
+    if (block.open && owner() && !modal.classList.contains('hidden')) loadLatest();
+    else {latestRequest++; latest.hidden = true;}
   });
-  stage.addEventListener('click',async ()=>{
-    if(pending||adminUi.role!=='owner'||!batch)return;
-    pending=true;render();
+  modal.addEventListener('product-modal-close',() => {
+    generation++;
+    latestRequest++;
+    block.open = false;
+    latest.hidden = true;
+    batch = null; file.value = ''; result.textContent = notice;
+    render();
+  });
+  inspect.addEventListener('click',async () => {
+    if (pending || !owner() || !block.open || file.files.length !== 1) return;
+    const selected = file.files[0], current = generation;
+    if (selected.size > 2*1024*1024) {result.textContent = 'Файл завеликий для імпорту.'; return;}
+    batch = null; pending = true; render();
     try {
-      const receipt=await request('stage',{payload:batch.payload,confirmDigest:batch.digest});
-      if(receipt.digest!==batch.digest||!/^[a-f\d-]{36}$/i.test(receipt.batchId||''))throw Error('unexpected receipt');
-      result.textContent=`Чернетка збережена: ${receipt.productCount} товарних позицій, ${receipt.categoryCount} категорій. Нічого не опубліковано.`;
-      batch=null;file.value='';
-    }catch(e){result.textContent=error(e); if(e.status===409)batch=null;}
-    finally {pending=false;render();}
+      const payload = JSON.parse(await selected.text());
+      const preview = await request('inspect',{payload});
+      if (current !== generation || !owner()) return;
+      batch = {payload,digest:preview.digest};
+      result.textContent = 'До чернетки: ' + counts(preview);
+    } catch (e) {
+      if (current === generation) result.textContent = e instanceof SyntaxError ? 'Не вдалося прочитати JSON.' : error(e);
+    } finally {pending = false; render();}
+  });
+  stage.addEventListener('click',async () => {
+    if (pending || !owner() || !block.open || !batch) return;
+    const selected = batch, current = generation;
+    pending = true; render();
+    try {
+      const receipt = await request('stage',{payload:selected.payload,confirmDigest:selected.digest});
+      if (receipt.digest !== selected.digest) throw Error('unexpected receipt');
+      if (current !== generation || !owner()) return;
+      result.textContent = 'Чернетка збережена: ' + counts(receipt) + ' Нічого не опубліковано.';
+      batch = null; file.value = '';
+      if (block.open) await loadLatest();
+    } catch (e) {
+      if (current === generation) {
+        result.textContent = error(e);
+        if (e.status === 409) batch = null;
+      }
+    } finally {pending = false; render();}
   });
   render();
 })();

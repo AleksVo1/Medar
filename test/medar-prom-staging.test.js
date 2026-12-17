@@ -5,6 +5,7 @@ const {handlerFactory}=require('../api/medar-prom-staging');
 const {fromPreview}=require('../server/medar-prom-staging');
 const owner='11111111-1111-4111-8111-111111111111';
 const seller='22222222-2222-4222-8222-222222222222';
+const otherOwner='44444444-4444-4444-8444-444444444444';
 const batchId='33333333-3333-4333-8333-333333333333';
 const digest='d'.repeat(64), sourceSha256='f'.repeat(64);
 const site='https://medarstore.vercel.app';
@@ -27,12 +28,20 @@ function fixture(patch={}) {
   const snapshot={digest,state:'draft',productCount:1,categoryCount:1};
   let auth={data:{id:owner,email_confirmed_at:'time'}};
   let rpc={data:snapshot};
+  let batches=[];
+  let latestFailure=null;
   const handler=handlerFactory({...env,...patch},async(url,opts)=>{
     calls.push({url,opts,data:opts.body ? JSON.parse(opts.body) : null});
     if (url===env.SUPABASE_URL+'/auth/v1/user') return Response.json(auth.data,{status:auth.status??200});
     if (url===env.SUPABASE_URL+'/rest/v1/rpc/medar_prom_inspect_v1' ||
         url===env.SUPABASE_URL+'/rest/v1/rpc/medar_prom_stage_v1')
       return Response.json(rpc.data,{status:rpc.status??200});
+    if (url.startsWith(env.SUPABASE_URL+'/rest/v1/medar_prom_import_batches?')) {
+      if (latestFailure) return Response.json(latestFailure.data,{status:latestFailure.status});
+      const params=new URL(url).searchParams;
+      const scoped=batches.filter(r=>params.get('created_by')==='eq.'+r.created_by && params.get('state')==='eq.'+r.state);
+      return Response.json(scoped.sort((a,b)=>b.created_at.localeCompare(a.created_at)||b.id.localeCompare(a.id)).slice(0,1));
+    }
     throw new Error('unexpected outbound request');
   });
   const hit=async (action='inspect',body={payload},headers={},method='POST')=>{
@@ -43,7 +52,8 @@ function fixture(patch={}) {
     assert.equal(res.headers['Cache-Control'],'private, no-store');
     return res;
   };
-  return {hit,calls,snapshot,auth:value=>auth=value,rpc:value=>rpc=value};
+  return {hit,calls,snapshot,auth:value=>auth=value,rpc:value=>rpc=value,
+    batches:value=>batches=value,latestFailure:value=>latestFailure=value};
 }
 
 test('canonical production only, optional stop and no publish route',async()=>{
@@ -130,4 +140,73 @@ test('projection copies existing UA source data, not raw export, RU text, flags 
   for(const key of ['descriptionRu','suggestedInventorySku','note','availability','quantity','filename','publicationStatus','approvalRequired'])
     assert.ok(!encoded.includes('"'+key+'"'));
   assert.throws(()=>fromPreview({...preview,publicationStatus:'approved'}),/invalid preview/);
+});
+
+const latestRow={id:batchId,digest,state:'draft',product_count:316,category_count:60,
+  created_at:'2026-12-17T11:20:00.190316+00:00',created_by:owner,source_sha256:'private-not-for-response'};
+
+test('latest allows absent Origin for a normal same-origin GET but requires canonical host and owner',async()=>{
+  const f=fixture();
+  const get=(headers={})=>f.hit('latest',undefined,{origin:undefined,...headers},'GET');
+  assert.equal((await get({origin:'https://example.invalid'})).statusCode,403);
+  assert.equal((await get({origin:''})).statusCode,403);
+  assert.equal((await get({'sec-fetch-site':'cross-site'})).statusCode,403);
+  assert.equal((await get({host:'other.vercel.app'})).statusCode,404);
+  assert.equal((await get({cookie:''})).statusCode,403);
+  assert.equal(f.calls.length,0);
+  f.auth({data:{id:seller,email_confirmed_at:'time'}});
+  assert.equal((await get()).statusCode,403);
+  assert.ok(f.calls.every(c=>c.url.endsWith('/auth/v1/user')));
+  f.auth({data:{id:owner,email_confirmed_at:'time'}});
+  assert.deepEqual((await get()).body,{state:'empty'});
+  assert.deepEqual((await get({origin:site})).body,{state:'empty'});
+  assert.equal((await f.hit('latest')).headers.Allow,'GET');
+  assert.equal((await f.hit('latest&created_by='+otherOwner,undefined,{},'GET')).statusCode,404);
+});
+
+test('latest picks the newest retained private batch for every verified owner, no cache or product data',async()=>{
+  const f=fixture({MEDAR_OWNER_IDS:owner+','+otherOwner});
+  const older={...latestRow,id:'33333333-3333-4333-8333-333333333331',created_at:'2026-12-17T11:18:00Z'};
+  const newerFromOther={...latestRow,id:'33333333-3333-4333-8333-333333333339',
+    created_at:'2026-12-17T11:21:00Z',created_by:otherOwner};
+  f.batches([older,newerFromOther,latestRow]);
+  const latest=()=>f.hit('latest',undefined,{origin:undefined},'GET');
+  for (let reopen=0;reopen<2;reopen++) {
+    const returned=await latest();
+    assert.equal(returned.statusCode,200);
+    assert.equal(returned.headers.Vary,'Cookie, Origin');
+    assert.deepEqual(returned.body,{state:'draft',batchId,digest,productCount:316,
+      categoryCount:60,createdAt:latestRow.created_at});
+  }
+  const scoped=f.calls.find(c=>c.url.includes('/medar_prom_import_batches?'));
+  assert.deepEqual(Object.fromEntries(new URL(scoped.url).searchParams),{
+    select:'id,digest,state,product_count,category_count,created_at',created_by:'eq.'+owner,
+    state:'eq.draft',order:'created_at.desc,id.desc',limit:'1'
+  });
+  assert.equal(scoped.opts.method,'GET');
+  assert.equal(scoped.data,null);
+  assert.equal(scoped.opts.redirect,'error');
+  assert.ok(scoped.opts.signal);
+  f.auth({data:{id:otherOwner,email_confirmed_at:'time'}});
+  assert.equal((await latest()).body.batchId,newerFromOther.id);
+  f.batches([latestRow,older]);
+  assert.deepEqual((await latest()).body,{state:'empty'});
+  assert.ok(f.calls.every(c=>(c.opts.method||'GET')==='GET'));
+});
+
+test('latest fails closed on missing migration, malformed rows or unexpected upstream response',async()=>{
+  const f=fixture();
+  const get=()=>f.hit('latest',undefined,{origin:undefined},'GET');
+  f.latestFailure({status:404,data:{message:'schema has no table'}});
+  assert.deepEqual((await get()).body,{error:'unavailable'});
+  f.latestFailure({status:200,data:{state:'draft'}});
+  assert.equal((await get()).statusCode,503);
+  f.latestFailure({status:200,data:[null]});
+  assert.equal((await get()).statusCode,503);
+  f.latestFailure({status:200,data:[{...latestRow,product_count:'316'}]});
+  assert.equal((await get()).statusCode,503);
+  f.latestFailure({status:200,data:[{...latestRow,created_at:'not a timestamp'}]});
+  assert.equal((await get()).statusCode,503);
+  f.latestFailure({status:200,data:[latestRow,latestRow]});
+  assert.equal((await get()).statusCode,503);
 });
