@@ -866,6 +866,8 @@
       }
     }
 
+    let productComments = null;
+
     function renderRoute() {
       const { path, params } = parseRoute();
       const samePage = renderedRoutePath === path;
@@ -879,6 +881,7 @@
 
       const main = document.getElementById('app-main');
       let activeProduct = null;
+      if (!samePage) productComments = null;
 
       if (path === '/catalog') {
         if (params.has('cat')) ui.filters.cat = params.get('cat') || 'all';
@@ -890,10 +893,17 @@
         const foundProduct = getP(pid);
         const prod = foundProduct || store.products[0];
         activeProduct = prod;
-        const priorComments = samePage ? main.querySelector('[data-product-comments]') : null;
         main.innerHTML = viewProduct(prod);
         initInfiniteRail('related-products-grid');
-        if (foundProduct) window.MedarComments?.mountPublic(main.querySelector('#medar-product-comments-anchor'), prod.id, priorComments);
+        if (foundProduct && ui.prodDetailTab === 'reviews') {
+          productComments = window.MedarComments?.mountPublic(
+            main.querySelector('#medar-product-comments-anchor'), prod.id, productComments, count => {
+              if (parseRoute().path !== '/product/' + prod.id) return;
+              const badge = document.getElementById('medar-review-count');
+              if (badge) badge.textContent = '(' + ((prod.reviews?.length || 0) + count) + (count===100?'+':'') + ')';
+            }
+          ) || productComments;
+        }
       } else if (path === '/contacts') {
         main.innerHTML = viewContacts();
       } else if (path === '/cart') {
@@ -1790,7 +1800,8 @@
           </div>
         </div>`;
       } else {
-        tabBody = `<div class="space-y-3">
+        tabBody = `<div id="medar-reviews-panel" class="space-y-3">
+          <div id="medar-product-comments-anchor" hidden></div>
           ${(p.reviews || []).map(r => `
             <div class="p-4 rounded-2xl bg-white border border-black/[0.06] space-y-1.5">
               <div class="flex justify-between items-center text-xs"><strong class="text-[#111113]">${r.author} • ${r.city}</strong><span class="text-[#8E8E93]">${r.date}</span></div>
@@ -1884,14 +1895,12 @@
         <!-- Product Tabs -->
         <div class="bento-surface rounded-[32px] p-5 sm:p-8 space-y-6">
           <div class="flex flex-wrap gap-2 border-b border-black/[0.06] pb-4 text-xs font-bold">
-            ${[['desc','Опис і походження'],['delivery','Доставка і оплата'],['reviews',`Відгуки (${p.reviews?.length || 0})`]].map(([k, lbl]) => `
-              <button onclick="ui.prodDetailTab='${k}';renderRoute()" class="px-4 py-2 rounded-full transition cursor-pointer ${ui.prodDetailTab === k ? 'bg-[#111113] text-white' : 'bg-white text-[#52525B] hover:text-[#111113]'}">${lbl}</button>
+            ${[['desc','Опис і походження'],['delivery','Доставка і оплата'],['reviews','Відгуки']].map(([k, lbl]) => `
+              <button type="button" aria-pressed="${ui.prodDetailTab === k}" id="medar-product-tab-${k}" onclick="ui.prodDetailTab='${k}';renderRoute();document.getElementById('medar-product-tab-${k}')?.focus({preventScroll:true})" class="px-4 py-2 rounded-full transition cursor-pointer ${ui.prodDetailTab === k ? 'bg-[#111113] text-white' : 'bg-white text-[#52525B] hover:text-[#111113]'}">${lbl}${k === 'reviews' ? ` <span id="medar-review-count">(${(p.reviews?.length || 0) + Number(productComments?.dataset.approvedCount || 0)}${productComments?.dataset.approvedCount === '100' ? '+' : ''})</span>` : ''}</button>
             `).join('')}
           </div>
           <div>${tabBody}</div>
         </div>
-
-        <div id="medar-product-comments-anchor" hidden></div>
 
         <!-- Related Products (Infinite Scroll Carousel) -->
         <div class="space-y-5">

@@ -7,7 +7,6 @@
   font-size:14px; line-height:1.5; overflow-wrap:anywhere;
 }
 .medar-comments[hidden],.medar-comments [hidden],#apanel-comments[hidden],#atab-comments[hidden]{display:none!important}
-.medar-comments--public{border-radius:32px;padding:clamp(16px,4vw,32px)}
 .medar-comments--admin{
   --mc-ink:#18181b; --mc-border:#e8e4dc; --mc-field:#faf9f6;
   --mc-focus:#c87a14; --mc-radius:12px;
@@ -59,9 +58,6 @@
 
 /* Storefront: flat list and one quiet form, using native Medar typography. */
 .medar-comments--public {
-  border-top:1px solid var(--mc-border);
-  border-radius:0;
-  padding:clamp(14px,3vw,24px) 0;
   gap:12px;
 }
 .medar-comments--public .mc-list {gap:0}
@@ -89,8 +85,7 @@
 .medar-comments--public form {margin-top:2px}
 
 @media (max-width:600px){
-  .medar-comments--public {padding-block:12px;gap:9px}
-  .medar-comments--public h2 {font-size:19px}
+  .medar-comments--public {gap:8px}
   .medar-comments--public .mc-entry {padding-block:8px}
   .medar-comments--public form {padding:10px;border-radius:12px;gap:7px}
   .medar-comments--public .mc-field {gap:3px}
@@ -98,32 +93,5 @@
   .medar-comments--public textarea {min-height:58px}
   .medar-comments--public button {padding:6px 12px}
 }
-.medar-comments--public .mc-compose > summary {
-  display:none;
-  min-height:44px;
-  cursor:pointer;
-  align-items:center;
-  justify-content:space-between;
-  font-weight:700;
-  padding-inline:11px;
-  border:1px solid var(--mc-border);
-  border-radius:10px;
-  list-style:none;
-}
-.medar-comments--public .mc-compose > summary::-webkit-details-marker {display:none}
-.medar-comments--public .mc-compose > summary::after {
-  content:'';
-  width:8px;
-  height:8px;
-  border-inline-end:1.5px solid currentColor;
-  border-block-end:1.5px solid currentColor;
-  transform:rotate(45deg);
-}
-.medar-comments--public .mc-compose[open] > summary::after {transform:rotate(225deg)}
-@media (max-width:600px){
-  .medar-comments--public .mc-compose > summary {display:flex}
-  .medar-comments--public .mc-compose[open] > form {margin-top:7px}
-}
-@media (min-width:601px){
-  .medar-comments--public .mc-compose:not([open]) > summary {display:flex}
-}
+#mc-add-comment {flex:0 1 auto}
+.medar-comments--public > .mc-row:not(:has(button:not([hidden]))) {display:none}

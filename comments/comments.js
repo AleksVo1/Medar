@@ -15,12 +15,11 @@
   const get = (root, sel) => root.querySelector(sel);
   const dateFmt = new Intl.DateTimeFormat('uk-UA',{dateStyle:'medium',timeZone:'Europe/Kyiv'});
   const publicTemplate = `
-    <h2 id="mc-public-heading" class="section-title">Коментарі</h2>
+    <div class="mc-row">
+      <button id="mc-add-comment" type="button" class="btn-glass" aria-expanded="false" aria-controls="mc-public-form" hidden>Додати коментар</button>
+      <button id="mc-public-retry" type="button" class="btn-glass" hidden>Повторити</button>
+    </div>
     <p role="status" id="mc-public-status"></p>
-    <button id="mc-public-retry" type="button" class="btn-glass self-start" hidden>Повторити</button>
-    <ul id="mc-public-list" class="mc-list"></ul>
-    <details class="mc-compose" hidden>
-      <summary>Коментар</summary>
     <form id="mc-public-form" class="mc-stack" hidden novalidate>
       <input name="contactWebsite" type="text" hidden tabindex="-1" autocomplete="off">
       <div class="mc-field"><label for="mc-display-name">Ім’я (необов’язково)</label><input id="mc-display-name" name="displayName" maxlength="80" type="text" autocomplete="nickname"></div>
@@ -29,7 +28,7 @@
       <p class="mc-hint" id="mc-public-hint">Після схвалення коментар з’явиться на сайті.</p>
       <p role="status" id="mc-public-receipt"></p>
     </form>
-    </details>`;
+    <ul id="mc-public-list" class="mc-list"></ul>`;
   const adminTemplate = `
     <h2 id="mc-admin-heading">Модерація коментарів</h2>
     <div class="mc-admin-card admin-card mc-stack">
@@ -107,20 +106,18 @@
     return row;
   }
 
-  function mountPublic(anchor, productId, previous) {
+  function mountPublic(anchor, productId, previous, onCount) {
     if (!enabled || !anchor || typeof productId !== 'string' || !ID.test(productId) || !products.has(productId)) return;
     if (previous?.dataset.productComments === productId) {
       anchor.replaceWith(previous);
-      return;
+      return previous;
     }
-    const root = node('section',null,'medar-comments medar-comments--public mc-stack');
+    const root = node('div',null,'medar-comments medar-comments--public mc-stack');
     root.dataset.productComments = productId;
-    root.setAttribute('aria-labelledby','mc-public-heading');
     root.innerHTML = publicTemplate; // Static interface text only. API data is rendered as text nodes.
     anchor.replaceWith(root);
     const route = catalog+'?action=comments&product='+encodeURIComponent(productId);
-    const compose = get(root,'.mc-compose');
-    compose.open = !window.matchMedia('(max-width:600px)').matches;
+    const add = get(root,'#mc-add-comment');
     const form = get(root,'#mc-public-form');
     const name = get(root,'#mc-display-name');
     const text = get(root,'#mc-text');
@@ -132,24 +129,28 @@
     let ready=false, loading=false, posting=false;
     async function loadList() {
       if (loading || posting) return;
-      ready=false; loading=true; compose.hidden=true; form.hidden=true; retry.hidden=true;
+      ready=false; loading=true; add.hidden=true; form.hidden=true; retry.hidden=true;
       list.replaceChildren(); list.setAttribute('aria-busy','true');
       notify(status,'Завантаження…');
       try {
         const data = rowsFrom(await api(route)).filter(comment=>comment.productId===productId
           && (!Object.hasOwn(comment,'status') || comment.status==='approved'));
-        if (!root.isConnected) return;
         list.replaceChildren(...data.map(comment=>entry(comment)));
-        form.hidden=false;
-        compose.hidden=false;
+        root.dataset.approvedCount = String(data.length);
+        if (root.isConnected) onCount?.(data.length);
+        add.hidden=false;
         ready=true;
-        notify(status,data.length?'':'Поки немає коментарів.');
+        notify(status);
       } catch {
-        if (!root.isConnected) return;
         notify(status,'Коментарі тимчасово недоступні.','error');
         retry.hidden=false;
       } finally { loading=false; list.removeAttribute('aria-busy'); }
     }
+    add.addEventListener('click',()=>{
+      const open=form.hidden;
+      form.hidden=!open;
+      add.setAttribute('aria-expanded',String(open));
+    });
     retry.addEventListener('click',loadList);
     text.addEventListener('input',()=>text.removeAttribute('aria-invalid'));
     form.addEventListener('submit',async e=>{
@@ -173,6 +174,7 @@
       } finally { posting=false; send.disabled=false; name.readOnly=false; text.readOnly=false; }
     });
     void loadList();
+    return root;
   }
 
   let moderator = null;
