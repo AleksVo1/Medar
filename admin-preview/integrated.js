@@ -230,15 +230,23 @@ const promMessages={
  422:'Перевірте записи товарів або категорій у файлі.'
 };
 function promError(error){return promMessages[error.status]||'Не вдалося зберегти чи перевірити чернетку.'}
-async function promRequest(action,payload,digest){
+async function promApi(action,data){
+ if(adminUi.role!=='owner'||serverRole!=='owner')throw Object.assign(Error('owner'),{status:403});
  const response=await fetch('/api/medar-prom-staging?action='+action,{
-  method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
-  headers:{'Content-Type':'application/json'},
-  body:JSON.stringify(action==='inspect'?{payload}:{payload,confirmDigest:digest}),
+  credentials:'same-origin',cache:'no-store',redirect:'error',
+  ...(action==='latest'?{method:'GET'}:{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)
+  }),
   signal:AbortSignal.timeout(22000)
  });
- if(!response.ok)throw Object.assign(Error('prom'),{status:response.status});
- const body=await response.json();
+ if(!response.ok){
+  const error=await response.json().catch(()=>null);
+  throw Object.assign(Error('prom'),{status:response.status,code:error?.error});
+ }
+ return response.json();
+}
+async function promRequest(action,payload,digest){
+ const body=await promApi(action,action==='inspect'?{payload}:{payload,confirmDigest:digest});
  if(body?.state!=='draft'||!/^[a-f0-9]{64}$/.test(body.digest)||
     body.productCount!==payload.products.length||body.categoryCount!==payload.categories.length||
     (action==='stage'&&(digest!==body.digest||!body.batchId)))fail('INVALID_RECEIPT');
@@ -273,6 +281,77 @@ function unbroken(text){
 }
 const promCounts=body=>`${body.productCount} товарних позицій, ${body.categoryCount} категорій.`;
 
+// Keep the server receipt separate from the unsaved workbook and the local stock ledger.
+const saved=document.createElement('section'),savedStatus=document.createElement('output'),publish=document.createElement('button');
+saved.id='stage-a-saved';saved.className='import-fields';saved.hidden=true;
+savedStatus.id='stage-a-saved-status';savedStatus.setAttribute('aria-live','polite');
+publish.id='stage-a-publish';publish.type='button';publish.className=$('apply').className;
+publish.style.minHeight='44px';publish.textContent='Опублікувати';publish.hidden=publish.disabled=true;
+saved.append(savedStatus,publish);
+if(serverRole==='owner')$('excel').querySelector('summary').after(saved);
+let savedDraft=null,recheckOnOpen=false;
+function finishImport(){
+ busy=false;
+ if(recheckOnOpen){recheckOnOpen=false;latestProm();}
+}
+const currentExcel=mine=>generation===mine&&active===$('excel')&&active.open&&adminUi.role==='owner'&&serverRole==='owner';
+const sameBatch=(a,b)=>['batchId','digest','productCount','categoryCount'].every(key=>a?.[key]===b[key]);
+function showSaved(message='',receipt=null){
+ savedDraft=receipt;
+ saved.hidden=!message;
+ savedStatus.textContent=message;
+ publish.hidden=publish.disabled=!receipt;
+}
+function showReceipt(receipt){
+ const published=receipt.state==='published';
+ if(!['draft','published'].includes(receipt.state)||
+    typeof receipt.batchId!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(receipt.batchId)||
+    typeof receipt.digest!=='string'||!/^[a-f0-9]{64}$/.test(receipt.digest)||
+    !Number.isInteger(receipt.productCount)||receipt.productCount<1||receipt.productCount>500||
+    !Number.isInteger(receipt.categoryCount)||receipt.categoryCount<1||receipt.categoryCount>200||
+    (published&&(typeof receipt.publishedAt!=='string'||!Number.isFinite(Date.parse(receipt.publishedAt)))))fail('INVALID_RECEIPT');
+ showSaved((published?'Опубліковано: ':'Чернетка збережена: ')+promCounts(receipt),published?null:receipt);
+}
+async function latestProm(staged){
+ const mine=generation;
+ if(!currentExcel(mine))return;
+ try{
+  const receipt=await promApi('latest');
+  if(!currentExcel(mine))return;
+  // Re-staging an old file must not offer to publish a different (newer) batch.
+  if(staged&&!sameBatch(receipt,staged))showSaved(promMessages[409]);
+  else if(receipt?.state==='empty')showSaved();
+  else showReceipt(receipt);
+ }catch(e){
+  if(currentExcel(mine))showSaved(promError(e));
+ }
+ if(staged&&currentExcel(mine))saved.scrollIntoView({block:'nearest'});
+}
+publish.onclick=async()=>{
+ const mine=generation,selected=savedDraft;
+ if(!currentExcel(mine)||!selected||busy||publish.disabled)return;
+ if(!window.confirm('Опублікувати на вітрині?\n'+promCounts(selected)))return;
+ busy=true;publish.disabled=true;publish.style.opacity='.5';publish.setAttribute('aria-busy','true');
+ files.forEach(c=>c.disabled=true);
+ try{
+  const receipt=await promApi('publish',{batchId:selected.batchId,confirmDigest:selected.digest});
+  if(!currentExcel(mine))return;
+  if(receipt?.state!=='published'||typeof receipt.replayed!=='boolean'||!sameBatch(receipt,selected))fail('INVALID_RECEIPT');
+  showReceipt(receipt);
+ }catch(e){
+  if(currentExcel(mine)){
+   const message=e.status===403?promMessages[403]:
+    e.code==='catalog_conflict'?'Публікацію зупинено через конфлікт у каталозі.':
+    e.status===409||e.status===404?'Чернетка змінилася або недоступна. Відкрийте «Імпорт Excel» ще раз.':
+    'Не вдалося підтвердити публікацію. Відкрийте «Імпорт Excel» ще раз.';
+   showSaved(message);
+  }
+ }finally{
+  publish.style.opacity='';publish.removeAttribute('aria-busy');
+  files.forEach(c=>c.disabled=false);finishImport();
+ }
+};
+
 function table(target,heads,rows){
  const t=document.createElement('table');
  const h=t.createTHead().insertRow();
@@ -295,6 +374,7 @@ function listing(){
  table('journal',['Дата','SKU','Було','Стало','Операція'],d.movements.slice(0,100).map(x=>[x.at,x.sku,x.before,x.after,x.kind]));
 }
 function invalidate(){
+ showSaved();
  generation++;draft=null;reviewed=null;source=null;batch=null;fromPhoto=false;promReview=null;
  $('apply').textContent=applyLabel;
  $('apply').disabled=true;$('apply').hidden=true;$('draft').replaceChildren();$('preview').hidden=true;show('');
@@ -306,7 +386,10 @@ function switchPane(pane){
  if(pane){
   for(const other of panes)if(other!==pane)other.open=false;
   pane.append($('preview'));
-  if(pane===$('excel')){try{listing()}catch{$('archive').hidden=true}}
+  if(pane===$('excel')){
+   try{listing()}catch{$('archive').hidden=true}
+   if(busy)recheckOnOpen=true;else latestProm();
+  }
  }
 }
 for(const pane of panes){
@@ -405,7 +488,7 @@ $('apply').onclick=async()=>{
   if(prom){
    if(adminUi.role!=='owner')return;
    const receipt=await promRequest('stage',prom.payload,prom.digest);
-   if(generation===mine){invalidate();$('preview').hidden=false;show('Чернетка збережена: '+promCounts(receipt)+' Нічого не опубліковано.');}
+   if(generation===mine){invalidate();await latestProm(receipt);}
    return;
   }
   await request('/apply',{...draft,expected:reviewed,batch,reference:fromPhoto?$('reference').value:'',generation:mine});
@@ -422,7 +505,7 @@ $('apply').onclick=async()=>{
    show(e.message);
   }
  }finally{
-  busy=false;controls.forEach(c=>c.disabled=false);canApply();
+  controls.forEach(c=>c.disabled=false);finishImport();canApply();
  }
 };
 })();

@@ -2,6 +2,9 @@
 const {ownerFor} = require('../server/medar-access');
 const host = 'medarstore.vercel.app';
 const origin = 'https://'+host;
+const MAX_COUNTS = {products:500,categories:200};
+const count = (n,max) => Number.isInteger(n) && n >= 1 && n <= max;
+const timestamp = str => typeof str === 'string' && Number.isFinite(Date.parse(str));
 const {uuid,sha256,exact,matches,validPayload,readStageJson} = require('../server/medar-prom-staging');
 
 function handlerFactory(env=process.env,request=fetch) {
@@ -19,7 +22,7 @@ function handlerFactory(env=process.env,request=fetch) {
           req.headers.host !== host) return fail(404,'not_found');
       const query = new URL(req.url,'http://localhost').searchParams;
       const action = query.get('action');
-      if (query.size !== 1 || !['inspect','stage','latest'].includes(action)) return fail(404,'not_found');
+      if (query.size !== 1 || !['inspect','stage','latest','publish'].includes(action)) return fail(404,'not_found');
       const latest = action === 'latest';
       const method = latest ? 'GET' : 'POST';
       if (req.method !== method) {
@@ -40,30 +43,61 @@ function handlerFactory(env=process.env,request=fetch) {
       if (!matches(uuid,owner) || (env.MEDAR_SELLER_IDS||'').split(',').some(id=>id.trim() === owner))
         return fail(403,'owner');
       if (latest) {
+        const select='id,digest,state,product_count,category_count,created_at';
         const filter = new URLSearchParams({
-          select:'id,digest,state,product_count,category_count,created_at',
+          select:select+',published_at',
           created_by:'eq.'+owner,state:'eq.draft',order:'created_at.desc,id.desc',limit:'1'
         });
-        const response = await request(url+'/rest/v1/medar_prom_import_batches?'+filter,{
+        const queryLatest=()=>request(url+'/rest/v1/medar_prom_import_batches?'+filter,{
           method:'GET',headers:{apikey:secret,Accept:'application/json'},
           redirect:'error',signal:AbortSignal.timeout(9000)
         });
+        // Keep already saved drafts readable while 016 is being deployed.
+        let response=await queryLatest();
+        if (response.status===400 && (await response.json().catch(()=>null))?.code==='42703') {
+          filter.set('select',select);
+          response=await queryLatest();
+        }
         if (!response.ok) return fail(503,'unavailable');
         const rows = await response.json();
         if (!Array.isArray(rows) || rows.length > 1) return fail(503,'unavailable');
         if (!rows.length) return send(200,{state:'empty'});
         const row = rows[0];
         if (!row || row.state !== 'draft' || !matches(uuid,row.id) || !matches(sha256,row.digest) ||
-            !Number.isInteger(row.product_count) || row.product_count < 1 || row.product_count > 500 ||
-            !Number.isInteger(row.category_count) || row.category_count < 1 || row.category_count > 200 ||
-            typeof row.created_at !== 'string' || !Number.isFinite(Date.parse(row.created_at)))
+            !count(row.product_count,MAX_COUNTS.products) || !count(row.category_count,MAX_COUNTS.categories) ||
+            !timestamp(row.created_at) || (row.published_at != null && !timestamp(row.published_at)))
           return fail(503,'unavailable');
-        return send(200,{state:'draft',batchId:row.id,digest:row.digest,productCount:row.product_count,
-          categoryCount:row.category_count,createdAt:row.created_at});
+        return send(200,{state:row.published_at?'published':'draft',batchId:row.id,digest:row.digest,productCount:row.product_count,
+          categoryCount:row.category_count,createdAt:row.created_at,
+          ...(row.published_at?{publishedAt:row.published_at}:{})});
       }
       let data;
       try { data = await readStageJson(req); }
       catch (error) { return error.statusCode === 413 ? fail(413,'size') : fail(400,'invalid'); }
+      if (action === 'publish') {
+        if (!exact(data,['batchId','confirmDigest']) || !matches(uuid,data.batchId) ||
+            !matches(sha256,data.confirmDigest)) return fail(400,'invalid');
+        const response = await request(url+'/rest/v1/rpc/medar_prom_publish_v1',{
+          method:'POST',
+          headers:{apikey:secret,Accept:'application/json','Content-Type':'application/json'},
+          body:JSON.stringify({p_batch:data.batchId,p_digest:data.confirmDigest,p_owner:owner}),
+          redirect:'error',signal:AbortSignal.timeout(9000)
+        });
+        if (response.status===404 && (await response.json().catch(()=>null))?.code==='PT404') return fail(404,'not_found');
+        if (response.status===409) {
+          const detail=await response.json().catch(()=>null);
+          return fail(409,detail?.message==='catalog conflict'?'catalog_conflict':'preview_changed');
+        }
+        if (response.status===422) return fail(422,'invalid_catalog');
+        if (!response.ok) return fail(503,'unavailable');
+        const result=await response.json();
+        if (result?.state!=='published' || result.batchId!==data.batchId || result.digest!==data.confirmDigest ||
+            !count(result.productCount,MAX_COUNTS.products) || !count(result.categoryCount,MAX_COUNTS.categories) ||
+            !timestamp(result.publishedAt) || typeof result.replayed!=='boolean') return fail(503,'unavailable');
+        return send(200,{state:'published',batchId:result.batchId,digest:result.digest,
+          productCount:result.productCount,categoryCount:result.categoryCount,
+          publishedAt:result.publishedAt,replayed:result.replayed});
+      }
       const inspecting = action === 'inspect';
       if (!exact(data,inspecting ? ['payload'] : ['payload','confirmDigest']) ||
           !validPayload(data.payload) || (!inspecting && !matches(sha256,data.confirmDigest))) return fail(400,'invalid');

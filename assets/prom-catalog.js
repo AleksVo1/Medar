@@ -1,0 +1,106 @@
+// Public, read-only projection. Prom data never becomes Medar inventory or
+// browser state. Keep source rows out of template objects and localStorage.
+(() => {
+  'use strict';
+  const units = new Map([['piece','шт.'], ['kilogram','кг'], ['100g','100 г']]);
+  const cdn = /^https:\/\/images\.prom\.ua\/[A-Za-z0-9_./%~-]+\.(?:jpg|jpeg|png|webp|gif|avif)$/;
+  const escape = value => String(value ?? '').replace(/[&<>"']/g,
+    c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
+  const text = value => typeof value === 'string' ? value.trim() : '';
+  const published = new Map();
+  const metadata = new WeakMap();
+  const groups = [];
+  const stockFree = id => published.has(id);
+
+  // Match the site's existing shortcuts to the published category tree.
+  const shortcuts = [
+    ['honey', /^мед натуральний/iu], ['cream', /^крем[- ]мед/iu],
+    ['gifts', /^подарунков|^бокс/iu], ['apitherapy', /^настоянк|^апітерапі/iu]
+  ];
+  function readCatalog(data) {
+    if (!Array.isArray(data?.categories) || !Array.isArray(data?.products)) return;
+    const tree = new Map();
+    for (const {id, parentId, name} of data.categories) {
+      if (typeof id === 'string' && /^\d+$/.test(id) && text(name))
+        tree.set(id, {id, parentId, name, children:[]});
+    }
+    const roots = [];
+    for (const group of tree.values()) (tree.get(group.parentId)?.children || roots).push(group);
+    const visited = new Set();
+    function visit(group, path = [], aliases = []) {
+      if (visited.has(group.id)) return;
+      visited.add(group.id);
+      const categories = [...path, group.id];
+      if (!path.length) aliases = shortcuts.filter(([,pattern]) => pattern.test(group.name)).map(([id]) => id);
+      group.filterIds = [...categories, ...aliases];
+      groups.push({id:group.id, label:escape(group.name), depth:path.length});
+      for (const child of group.children) visit(child, categories, aliases);
+    }
+    for (const root of roots) visit(root);
+
+    for (const row of data.products) {
+      const group = tree.get(row?.categoryId);
+      if (!group?.filterIds || typeof row.id !== 'string' || !/^(?:prom-\d+|nuts-mix)$/.test(row.id)
+        || !text(row.name) || !Number.isSafeInteger(row.priceMinor) || row.priceMinor < 1 || !units.has(row.salesUnit)) continue;
+      const gallery = Array.isArray(row.imageUrls) ? row.imageUrls.filter(url => typeof url === 'string' && cdn.test(url)) : [];
+      const features = Array.isArray(row.characteristics) ? row.characteristics
+        .filter(entry => text(entry?.name) && text(entry.value))
+        .map(entry => escape(entry.name + ': ' + entry.value + (text(entry.unit) ? ' ' + entry.unit : ''))) : [];
+      const name = text(row.name), sku = text(row.sku), description = text(row.description);
+      const product = {
+        id:row.id, name:escape(name), sku:escape(sku), desc:escape(description), sub:'',
+        cat:group.id, catName:escape(group.name), ch:{site:true}, reviews:[],
+        img:gallery[0] || './assets/logo_medar.webp', gallery, pairings:features,
+        variants:[{label:units.get(row.salesUnit), price:row.priceMinor / 100, stock:0}]
+      };
+      metadata.set(product, {
+        name, sku, description, title:text(row.seoTitleUk) || name,
+        summary:text(row.seoDescriptionUk) || (description || name).slice(0,160),
+        categories:group.filterIds, search:[name, sku, group.name].join(' ').toLowerCase()
+      });
+      published.set(row.id, product);
+    }
+  }
+
+  async function load() {
+    if (/(^|\.)github\.io$/.test(location.hostname)) return false;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch('/api/medar-prom-catalog', {
+        credentials:'omit', cache:'no-store', redirect:'error', signal:controller.signal
+      });
+      if (!response.ok) return false;
+      readCatalog(await response.json());
+      return published.size > 0;
+    } catch { return false; }
+    finally { clearTimeout(timeout); }
+  }
+
+  function merge(localProducts) {
+    // The older /medar-catalog overlay can change a local name and price. Give
+    // it copies, not the records persisted when saving a cart or an inquiry.
+    const local = localProducts.filter(p => !published.has(p.id)).map(p => ({
+      ...p, variants:p.variants?.map(v => ({...v}))
+    }));
+    window.MedarComments?.applyProducts(local);
+    return [...published.values(), ...local];
+  }
+
+  function categories(products) {
+    const legacy = window.MedarStore.CATEGORIES || [];
+    if (!published.size) return legacy;
+    const local = new Set(products.filter(p => p.ch?.site && !published.has(p.id)).map(p => p.cat));
+    return [...groups, ...legacy.filter(group => local.has(group.id))];
+  }
+  function maxPrice(products) {
+    const limit = products.reduce((max,p) => !p.ch?.site ? max :
+      (p.variants || []).reduce((n,v) => Math.max(n, Number(v.price) || 0),max),800);
+    return Math.ceil(limit / 10) * 10;
+  }
+  window.MedarPublished = Object.freeze({
+    load, merge, categories, maxPrice, has:stockFree,
+    meta:product => metadata.get(product),
+    matches:(product,id) => product.cat === id || !!metadata.get(product)?.categories.includes(id)
+  });
+})();

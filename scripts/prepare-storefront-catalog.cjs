@@ -56,4 +56,5 @@ swap("    function emptyCatalogHtml() {\n      return `<div",
   '    function emptyCatalogHtml() {\n      if (!store.products.some(p=>p.ch?.site)) return '+JSON.stringify(
     '<div class="sm:col-span-2 xl:col-span-3 bento-surface rounded-[28px] p-8 text-center"><p class="text-base font-extrabold">У каталозі поки немає товарів.</p></div>'
   )+';\n      return `<div');
+require('./connect-published-catalog.cjs')(swap,when);
 fs.writeFileSync(target,html);

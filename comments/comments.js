@@ -144,7 +144,7 @@
 
   function mountPublic(anchor, productId, previous, previousReviews, allowLive, onCount) {
     if (!anchor || typeof productId !== 'string' || !ID.test(productId)) return;
-    const live = enabled && allowLive && products.has(productId);
+    const live = enabled && allowLive && (products.has(productId) || window.MedarPublished?.has(productId) === true);
     if (previous?.dataset.productComments === productId && previous.dataset.liveReviews === String(live)) {
       anchor.replaceWith(previous);
       return previous;

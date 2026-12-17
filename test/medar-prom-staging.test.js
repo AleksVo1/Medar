@@ -56,7 +56,7 @@ function fixture(patch={}) {
     batches:value=>batches=value,latestFailure:value=>latestFailure=value};
 }
 
-test('canonical production only, optional stop and no publish route',async()=>{
+test('canonical production only, optional stop and method guard',async()=>{
   const off=fixture({MEDAR_PROM_STAGING_DISABLED:'true'});
   assert.equal((await off.hit()).statusCode,404);
   assert.equal(off.calls.length,0);
@@ -65,7 +65,7 @@ test('canonical production only, optional stop and no publish route',async()=>{
   assert.equal(preview.calls.length,0);
   const f=fixture();
   assert.equal((await f.hit('inspect',undefined,{host:'preview.vercel.app'})).statusCode,404);
-  assert.equal((await f.hit('publish')).statusCode,404);
+  assert.equal((await f.hit('publish',undefined,{},'GET')).statusCode,405);
   assert.equal((await f.hit('inspect',undefined,{},'GET')).statusCode,405);
   assert.equal((await f.hit('inspect&action=stage')).statusCode,404);
   assert.equal(f.calls.length,0);
@@ -180,7 +180,7 @@ test('latest picks the newest retained private batch for every verified owner, n
   }
   const scoped=f.calls.find(c=>c.url.includes('/medar_prom_import_batches?'));
   assert.deepEqual(Object.fromEntries(new URL(scoped.url).searchParams),{
-    select:'id,digest,state,product_count,category_count,created_at',created_by:'eq.'+owner,
+    select:'id,digest,state,product_count,category_count,created_at,published_at',created_by:'eq.'+owner,
     state:'eq.draft',order:'created_at.desc,id.desc',limit:'1'
   });
   assert.equal(scoped.opts.method,'GET');

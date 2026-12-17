@@ -1,0 +1,21 @@
+/* Keep the existing card layout, including the compact rails, but reserve
+   space for long category names and wide packaging labels. */
+.prom-loading { min-height: 12rem; border-radius: 28px; background: #f5f5f7; }
+[data-prom-card], [data-prom-detail], #search-modal-body { overflow-wrap: anywhere; }
+[data-prom-card] > div:first-child > div:first-child {
+  height: auto; min-height: 1.25rem; gap: .4rem; align-items: flex-start;
+}
+[data-prom-card] > div:first-child > div:first-child span:last-child { flex: none; }
+[data-prom-card] > div:first-child > div:first-child span:first-child {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+[data-prom-card] .prod-photo, [data-prom-detail] img { object-fit: contain; }
+[data-prom-detail] .prom-thumbs { overflow-x: auto; padding: 3px; scroll-snap-type: x proximity; }
+[data-prom-detail] .prom-thumbs button { flex-shrink: 0; scroll-snap-align: start; }
+[data-prom-detail] .tabular { overflow-wrap: normal; }
+[data-prom-detail] .display-title { text-wrap: pretty; }
+[data-prom-card] .inline-flex button:only-child { pointer-events: none; }
+@media (max-width: 540px) {
+  #search-modal-body > div > div:has(a[href^="#/product/"]) { flex-wrap: wrap; }
+  #search-modal-body > div > div:has(a[href^="#/product/"]) > div:last-child { margin-inline-start: auto; }
+}
