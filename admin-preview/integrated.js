@@ -337,7 +337,7 @@ publish.onclick=async()=>{
   const receipt=await promApi('publish',{batchId:selected.batchId,confirmDigest:selected.digest});
   if(receipt?.state!=='published'||typeof receipt.replayed!=='boolean'||!sameBatch(receipt,selected))fail('INVALID_RECEIPT');
   if(currentExcel(mine))showReceipt(receipt);
-  void refreshPublishedInventory();
+  void window.MedarAdminCatalog?.refresh();
  }catch(e){
   if(currentExcel(mine)){
    const message=e.status===403?promMessages[403]:
@@ -509,101 +509,4 @@ $('apply').onclick=async()=>{
  }
 };
 
-// Published products are a read-only projection, not part of the browser
-// stock ledger. Catalog rows never reach storage, POS, channels, or editing.
-const catalogStatus=document.getElementById('admin-catalog-status');
-const catalogMessage=document.getElementById('admin-catalog-message');
-const catalogRetry=document.getElementById('admin-catalog-retry');
-const stockUnits=new Map([['piece','шт.'],['kilogram','кг'],['100g','100 г']]);
-const categoryId=/^\d{1,24}$/;
-const productId=/^(?:nuts-mix|prom-\d{1,24})$/;
-const photo=/^https:\/\/images\.prom\.ua\/[A-Za-z0-9_./%~-]+\.(?:jpg|jpeg|png|webp|gif|avif)$/;
-const fits=(regexp,value)=>typeof value==='string'&&regexp.test(value);
-const formatCatalogPrice=new Intl.NumberFormat('uk-UA',{maximumFractionDigits:2});
-let publishedInventory=[],publishedIds=new Set(),publishedSkus=new Set(),inventoryRequest=null;
-function readPublishedInventory(data){
- if(!Array.isArray(data?.products)||!Array.isArray(data.categories))fail('INVALID_CATALOG');
- const categories=new Map(),products=new Set();
- for(const row of data.categories){
-  if(!fits(categoryId,row?.id)||categories.has(row.id)||
-     !(row.parentId===null||fits(categoryId,row.parentId))||typeof row.name!=='string')fail('INVALID_CATALOG');
-  categories.set(row.id,row);
- }
- const inApitherapy=new Map();
- for(const category of categories.values()){
-  let root=category;
-  const seen=new Set();
-  while(root.parentId!==null){
-   if(seen.has(root.id)||!categories.has(root.parentId))fail('INVALID_CATALOG');
-   seen.add(root.id);root=categories.get(root.parentId);
-  }
-  inApitherapy.set(category.id,/^настоянк|^апітерапі/iu.test(root.name.trim()));
- }
- return data.products.map(row=>{
-  if(!fits(productId,row?.id)||products.has(row.id)||typeof row.name!=='string'||typeof row.sku!=='string'||
-     !categories.has(row.categoryId)||!stockUnits.has(row.salesUnit)||
-     !Number.isSafeInteger(row.priceMinor)||row.priceMinor<0||row.priceMinor>100000000)fail('INVALID_CATALOG');
-  products.add(row.id);
-  const image=Array.isArray(row.imageUrls)?row.imageUrls.find(url=>fits(photo,url)&&!url.includes('..')):null;
-  return {id:row.id,name:row.name,sku:row.sku,price:formatCatalogPrice.format(row.priceMinor/100)+' ₴',
-   unit:stockUnits.get(row.salesUnit),image,search:(row.name+' '+row.sku).toLowerCase(),
-   apitherapy:inApitherapy.get(row.categoryId)};
- });
-}
-function appendPublishedInventory(container,query,filter,owner){
- if(filter!=='all'&&filter!=='apitherapy')return;
- const fragment=document.createDocumentFragment();
- for(const p of publishedInventory){
-  if((query&&!p.search.includes(query))||(filter==='apitherapy'&&!p.apitherapy))continue;
-  const row=document.createElement('tr');row.className='hover:bg-[#FAF9F6]';row.dataset.publishedId=p.id;
-  const heading=row.insertCell();heading.className='py-3 px-4';
-  const line=document.createElement('div');line.className='flex items-center gap-3';
-  const img=document.createElement('img');img.className='w-10 h-10 rounded-xl bg-[#F5F5F7] object-contain p-1 shrink-0';
-  img.src=p.image||'/assets/logo_medar.webp';img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';
-  const labels=document.createElement('div');labels.style.overflowWrap='anywhere';
-  const name=document.createElement('div');name.className='font-bold text-[#18181B]';name.textContent=p.name;
-  const sku=document.createElement('div');sku.className='text-[#71717A] font-mono text-[11px]';
-  sku.textContent=[p.sku,p.unit].filter(Boolean).join(' • ');
-  labels.append(name,sku);line.append(img,labels);heading.append(line);
-  function cell(text,css='text-[#71717A]'){const td=row.insertCell();td.className='py-3 px-3 '+css;td.textContent=text;}
-  cell(p.price,'font-bold tabular');cell('—');
-  if(owner)cell('—');
-  cell('Сайт');cell('—','text-right text-[#71717A]');
-  fragment.append(row);
- }
- container.append(fragment);
-}
-async function refreshPublishedInventory(){
- if(!catalogStatus||!['owner','seller'].includes(serverRole))return;
- inventoryRequest?.abort();
- const request=new AbortController();inventoryRequest=request;
- const timeout=setTimeout(()=>request.abort(),12000);
- catalogStatus.hidden=false;catalogRetry.hidden=true;catalogMessage.textContent='Завантажуємо каталог…';
- try{
-  const response=await fetch('/api/medar-prom-catalog',{
-   method:'GET',credentials:'omit',cache:'no-store',redirect:'error',signal:request.signal
-  });
-  if(!response.ok)fail('UNAVAILABLE');
-  const next=readPublishedInventory(await response.json());
-  if(inventoryRequest!==request)return;
-  publishedInventory=next;
-  publishedIds=new Set(next.map(p=>p.id));
-  publishedSkus=new Set(next.map(p=>p.sku).filter(Boolean));
-  renderAdmin();
-  catalogStatus.hidden=true;catalogMessage.textContent='';
- }catch{
-  if(inventoryRequest!==request)return;
-  catalogMessage.textContent='Не вдалося завантажити каталог.';
-  catalogRetry.hidden=false;
- }finally{
-  clearTimeout(timeout);
-  if(inventoryRequest===request)inventoryRequest=null;
- }
-}
-window.MedarAdminCatalog=Object.freeze({
- count:()=>publishedInventory.length,
- localRows:products=>products.filter(p=>!publishedIds.has(p.id)&&!publishedSkus.has(p.sku)),
- appendRows:appendPublishedInventory
-});
-if(catalogRetry){catalogRetry.onclick=refreshPublishedInventory;void refreshPublishedInventory();}
 })();

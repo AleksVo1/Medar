@@ -1,6 +1,6 @@
 'use strict';
 
-// Bind the read-only catalogue to the existing inventory table. Do not add
+// Bind the server catalogue to the existing inventory table. Do not add
 // projection records to store.products: local SKU handlers use that list.
 module.exports = function connectInventoryCatalog(panel) {
   function replace(from, to) {
@@ -29,5 +29,55 @@ module.exports = function connectInventoryCatalog(panel) {
   replace("      }).join('') || `<tr><td colspan=\"\${own ? 6 : 5}\" class=\"px-4 py-3 text-[#71717A]\">—</td></tr>`;", `      }).join('');
       catalog?.appendRows(inventoryBody, q, f, own);
       if (!inventoryBody.childElementCount) inventoryBody.innerHTML = \`<tr><td colspan="\${own ? 6 : 5}" class="px-4 py-3 text-[#71717A]">—</td></tr>\`;`);
+  replace('  <script src="/admin-preview/integrated.js" defer></script>', `  <script src="/admin-preview/catalog-admin.js" defer></script>
+  <script src="/admin-preview/integrated.js" defer></script>`);
+  replace('    /* Scroll inside the dialog, not the page. */', `    #edit-product-modal[data-shared-product] [data-local-edit],
+    #edit-product-modal:not([data-shared-product]) [data-shared-edit] { display:none !important; }
+    #edit-product-modal[data-shared-product] #ep-gwarn { display:none !important; }
+    #edit-product-modal input, #edit-product-modal textarea { min-width:0; }
+    /* Scroll inside the dialog, not the page. */`);
+  replace(`            <div class="font-bold text-[#18181B]">Фотографія товару та ШІ-генерація</div>
+            <div class="flex flex-wrap gap-2">`, `            <div data-local-edit class="font-bold text-[#18181B]">Фотографія товару та ШІ-генерація</div>
+            <div data-local-edit class="flex flex-wrap gap-2">`);
+  replace('            <input id="ep-img-url" type="text"', '            <input data-local-edit id="ep-img-url" type="text"');
+  replace('        <!-- Core Fields -->', `        <div data-shared-edit class="space-y-1">
+          <label for="ep-published-photos" class="block font-semibold text-[#52525B]">Фото товару</label>
+          <textarea id="ep-published-photos" aria-describedby="ep-published-photo-help" rows="3"
+            class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5"></textarea>
+          <p id="ep-published-photo-help" class="text-[#71717A]">Посилання з images.prom.ua, по одному на рядок.</p>
+        </div>
+        <!-- Core Fields -->`);
+  replace(`              <button type="button" onclick="generateAiProductDescription('edit')" class="px-3.5`, `              <button data-local-edit type="button" onclick="generateAiProductDescription('edit')" class="px-3.5`);
+  for (const id of ['ep-badge','ep-sub','ep-comp','ep-origin']) {
+    const from=`<div class="space-y-1">
+              <label for="${id}"`;
+    const adjusted=id==='ep-badge'||id==='ep-sub'?from.replace('              <label','            <label'):from;
+    replace(adjusted,adjusted.replace('<div class=', '<div data-local-edit class='));
+  }
+  replace('        <!-- Description & Composition -->', `        <div data-shared-edit class="space-y-1">
+          <label for="ep-price" class="block font-semibold text-[#52525B]">Ціна (₴)</label>
+          <input id="ep-price" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01"
+            class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5 tabular" />
+        </div>
+        <!-- Description & Composition -->`);
+  replace('        <!-- Variants (Volumes, Prices, Cost, Stock) -->\n        <div class="space-y-2">', '        <!-- Variants (Volumes, Prices, Cost, Stock) -->\n        <div data-local-edit class="space-y-2">');
+  replace('        <label class="flex items-center gap-2"><input id="ep-g"', `        <p id="ep-product-status" data-shared-edit role="status" class="text-[#71717A]" hidden></p>
+        <label class="flex items-center gap-2"><input id="ep-site" type="checkbox" class="accent-[#C87A14]" /> Показувати на сайті</label>
+        <label data-local-edit class="flex items-center gap-2"><input id="ep-g"`);
+  replace('    function openEditProductModal(id) {', `    function openEditProductModal(id) {
+      if (window.MedarAdminCatalog?.open(id)) return;`);
+  replace("      document.getElementById('ep-g').checked = Boolean(p.ch?.google);", `      document.getElementById('ep-g').checked = Boolean(p.ch?.google);
+      document.getElementById('ep-site').checked = Boolean(p.ch?.site);`);
+  replace('    function closeEditProductModal() {', `    function closeEditProductModal() {
+      if (window.MedarAdminCatalog?.close() === false) return;`);
+  replace('    function saveEditedProduct(e) {\n      e.preventDefault();', `    function saveEditedProduct(e) {
+      e.preventDefault();
+      if (window.MedarAdminCatalog?.save()) return;
+      if (adminUi.role !== 'owner') return;`);
+  replace("      p.ch.google = cat !== 'apitherapy' && document.getElementById('ep-g').checked;", `      p.ch.google = cat !== 'apitherapy' && document.getElementById('ep-g').checked;
+      p.ch.site = document.getElementById('ep-site').checked;`);
+  replace("      toast(`Товар «\${p.name}» оновлено на вітрині!`, 'ok');", "      toast(`Товар «\${p.name}» збережено.`, 'ok');");
+  replace('    function deleteProduct(id, fromModal = false) {', `    function deleteProduct(id, fromModal = false) {
+      if (window.MedarAdminCatalog?.remove(id, fromModal)) return;`);
   return panel;
 };

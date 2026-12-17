@@ -39,6 +39,11 @@ test('owner and seller role come from verified Auth user ID on every GET', async
   for(const [id,role] of [[owner,'owner'],[seller,'seller']]){
     const r=await run({headers:{cookie},respond:(url,opts)=>{assert.match(url,/\/user$/);assert.equal(opts.headers.Authorization,'Bearer '+token);return Response.json(user(id))}});
     assert.equal(r.statusCode,200);assert.match(r.body,new RegExp("role: '"+role+"'"));assert.doesNotMatch(r.body,/auth-pin-input|__MEDAR_SERVER_ROLE__/);
+    for (const id of ['ep-site','ep-price','ep-published-photos','ep-product-status'])
+      assert.equal(r.body.split('id="' + id + '"').length,2);
+    assert.match(r.body, /<script src="\/admin-preview\/catalog-admin\.js" defer><\/script>/);
+    assert.match(r.body, /p\.ch\.site = document\.getElementById\('ep-site'\)\.checked/);
+    assert.match(r.body, /window\.MedarAdminCatalog\?\.open\(id\)/);
   }
 });
 test('expired or removed account does not receive administrative HTML', async () => {

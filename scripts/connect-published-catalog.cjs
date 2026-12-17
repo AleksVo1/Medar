@@ -9,6 +9,7 @@ module.exports = function connectPublishedCatalog(swap, when) {
     let localProducts = store.products;
     let catalogPending = true;
     const published = window.MedarPublished;
+    store.products = published.merge(localProducts);
     function mergeCatalog() {
       const previousMax = published.maxPrice(store.products);
       store.products = published.merge(localProducts);
@@ -33,18 +34,49 @@ module.exports = function connectPublishedCatalog(swap, when) {
       catalogPending = false;
       if (loaded || parseRoute().path.startsWith('/product/') || parseRoute().path === '/catalog') refreshCatalog();
     });
-    if (localProducts.length) void window.MedarComments?.loadProducts().then(loaded => {
+    if (store.products.length) void window.MedarComments?.loadProducts().then(loaded => {
       if (loaded) refreshCatalog();
     });`);
 
-  // Do not order a published row through a pre-existing cart, box or upsell.
-  swap("if (!store.cart.every(it=>it.type==='prod' && getP(it.prodId)?.variants[it.vIdx] &&",
-       "if (!store.cart.every(it=>it.type==='prod' && !published.has(it.prodId) && getP(it.prodId)?.variants[it.vIdx] &&");
+  // The cart and box builder can reference stale records separately from the
+  // product list. Exclude those references from display and checkout without
+  // rewriting the persisted cart, local products or gift slots.
+  swap('    function cartTotals() {', `    function isCanonicalRef(item) {
+      return published.isCanonicalId(item?.prodId) ||
+        (item?.type === 'box' && Array.isArray(item.comps) && item.comps.some(part => published.isCanonicalId(part?.prodId)));
+    }
+    function visibleCart() { return store.cart.filter(item => !isCanonicalRef(item)); }
+    function cartTotals() {`);
+  swap('store.cart.forEach(item => {', 'visibleCart().forEach(item => {');
+  swap('    function viewCart() {\n      if (!store.cart.length) {',
+       '    function viewCart() {\n      if (!visibleCart().length) {');
+  swap('    function viewCheckout() {\n      if (!store.cart.length) {',
+       '    function viewCheckout() {\n      if (!visibleCart().length) {');
+  swap('${store.cart.map((it, i) => {','${store.cart.map((it, i) => {\n                if (isCanonicalRef(it)) return \'\';');
+  swap('${store.cart.map(it => {','${visibleCart().map(it => {');
+  swap(`      if (!store.cart.length || store.cart.length>20 || ui.promoApplied || !deliverySettings[c.carrier]) return null;
+      if (!store.cart.every(it=>it.type==='prod' && getP(it.prodId)?.variants[it.vIdx] &&
+          Number.isInteger(it.qty) && it.qty>=1 && it.qty<=99)) return null;
+      return store.cart.map(it=>({productId:it.prodId,variantIndex:it.vIdx,quantity:it.qty}));`,
+       `      const cart = visibleCart();
+      if (!cart.length || cart.length>20 || ui.promoApplied || !deliverySettings[c.carrier]) return null;
+      if (!cart.every(it=>it.type==='prod' && getP(it.prodId)?.variants[it.vIdx] &&
+          Number.isInteger(it.qty) && it.qty>=1 && it.qty<=99)) return null;
+      return cart.map(it=>({productId:it.prodId,variantIndex:it.vIdx,quantity:it.qty}));`);
+  swap('store.boxSlots.forEach(sl => {\n        if (sl && getP(sl.prodId)) {',
+       'store.boxSlots.forEach(sl => {\n        if (sl && !isCanonicalRef(sl) && getP(sl.prodId)) {');
+  swap('slotsEl.innerHTML = store.boxSlots.map((sl, i) => {\n        if (sl && getP(sl.prodId)) {',
+       'slotsEl.innerHTML = store.boxSlots.map((sl, i) => {\n        if (sl && !isCanonicalRef(sl) && getP(sl.prodId)) {');
+  swap('    function pickBoxItem(id) {\n      const idx = store.boxSlots.findIndex(s => !s);',
+       '    function pickBoxItem(id) {\n      if (published.isCanonicalId(id)) return;\n      const idx = store.boxSlots.findIndex(s => !s || isCanonicalRef(s));');
+  swap('if (store.boxSlots.some(s => !s)) return;',
+       'if (store.boxSlots.some(s => !s || isCanonicalRef(s))) return;');
+  // Imported items have no online inventory and cannot be an upsell.
   swap('const showBox = boxPool.some(id => getP(id)?.ch?.site && getP(id)?.variants?.length);',
-       'const showBox = boxPool.some(id => !published.has(id) && getP(id)?.ch?.site && getP(id)?.variants?.length);');
-  swap("if (!p?.ch?.site || !p.variants?.length) return '';", "if (!p?.ch?.site || !p.variants?.length || published.has(id)) return '';");
+       'const showBox = boxPool.some(id => !published.isCanonicalId(id) && getP(id)?.ch?.site && getP(id)?.variants?.length);');
+  swap("if (!p?.ch?.site || !p.variants?.length) return '';", "if (!p?.ch?.site || !p.variants?.length || published.isCanonicalId(id)) return '';");
   swap('const crossSells = [...priorityProds, ...extraProds].slice(0, 8);',
-       'const crossSells = [...priorityProds, ...extraProds].filter(p=>!published.has(p.id)).slice(0, 8);');
+       'const crossSells = [...priorityProds, ...extraProds].filter(p=>!published.isCanonicalId(p.id)).slice(0, 8);');
 
   swap('if (!samePage) {productComments = null;selectedLinkVariant=null;}', `if (!samePage) {
         productComments = null;

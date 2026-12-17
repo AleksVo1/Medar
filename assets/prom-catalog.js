@@ -11,6 +11,9 @@
   const metadata = new WeakMap();
   const groups = [];
   const stockFree = id => published.has(id);
+  // Reserved IDs never come from browser storage. An omitted row may have
+  // been hidden or archived, so an absent/unreachable response is not a grant.
+  const isCanonicalId = id => typeof id === 'string' && /^(?:prom-\d+|nuts-mix)$/.test(id);
 
   // Match the site's existing shortcuts to the published category tree.
   const shortcuts = [
@@ -40,7 +43,7 @@
 
     for (const row of data.products) {
       const group = tree.get(row?.categoryId);
-      if (!group?.filterIds || typeof row.id !== 'string' || !/^(?:prom-\d+|nuts-mix)$/.test(row.id)
+      if (!group?.filterIds || !isCanonicalId(row.id)
         || !text(row.name) || !Number.isSafeInteger(row.priceMinor) || row.priceMinor < 1 || !units.has(row.salesUnit)) continue;
       const gallery = Array.isArray(row.imageUrls) ? row.imageUrls.filter(url => typeof url === 'string' && cdn.test(url)) : [];
       const features = Array.isArray(row.characteristics) ? row.characteristics
@@ -80,7 +83,7 @@
   function merge(localProducts) {
     // The older /medar-catalog overlay can change a local name and price. Give
     // it copies, not the records persisted when saving a cart or an inquiry.
-    const local = localProducts.filter(p => !published.has(p.id)).map(p => ({
+    const local = localProducts.filter(p => !isCanonicalId(p.id)).map(p => ({
       ...p, variants:p.variants?.map(v => ({...v}))
     }));
     window.MedarComments?.applyProducts(local);
@@ -99,7 +102,7 @@
     return Math.ceil(limit / 10) * 10;
   }
   window.MedarPublished = Object.freeze({
-    load, merge, categories, maxPrice, has:stockFree,
+    load, merge, categories, maxPrice, has:stockFree, isCanonicalId,
     meta:product => metadata.get(product),
     matches:(product,id) => product.cat === id || !!metadata.get(product)?.categories.includes(id)
   });
