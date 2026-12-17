@@ -1,0 +1,99 @@
+'use strict';
+const {createHmac} = require('node:crypto');
+const {originsFor, ownerFor} = require('../server/medar-access');
+const id = /^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/;
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const states = {pending:['approved','rejected'],approved:['hidden'],rejected:[],hidden:['approved']};
+const fields = 'id,product_id,display_name,body,status,created_at';
+const present = r => ({id:r.id,productId:r.product_id,displayName:r.display_name,text:r.body,status:r.status,createdAt:r.created_at});
+const trim = value => typeof value === 'string' ? value.trim() : '';
+async function jsonBody(req) {
+  let raw=req.body;
+  if (raw == null) {
+    const chunks=[]; let size=0;
+    for await (const chunk of req) {
+      size+=Buffer.byteLength(chunk);
+      if (size>16384) throw new Error('size');
+      chunks.push(Buffer.from(chunk));
+    }
+    raw=Buffer.concat(chunks).toString('utf8');
+  }
+  if (typeof raw==='string') {
+    if (Buffer.byteLength(raw)>16384) throw new Error('size');
+    raw=JSON.parse(raw);
+  }
+  if (!raw || Array.isArray(raw) || typeof raw!=='object' || Buffer.byteLength(JSON.stringify(raw))>16384) throw new Error('body');
+  return raw;
+}
+function handlerFactory(env=process.env, request=fetch) {
+  return async (req,res) => {
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('Content-Type','application/json; charset=utf-8');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    const send=(code,body)=>{res.statusCode=code;return res.end(JSON.stringify(body));};
+    const fail=(code,error)=>send(code,{error});
+    try {
+      const url=new URL(req.url,'http://localhost');
+      const action=url.searchParams.get('action'), product=url.searchParams.get('product'), comment=url.searchParams.get('comment');
+      const origin=env.SUPABASE_URL?.replace(/\/$/,'');
+      const secret=env.MEDAR_DB_SECRET_KEY;
+      const method=req.method;
+      if (!['products','comments','moderation'].includes(action)) return fail(404,'not_found');
+      const allowed=action==='products'?['GET']:action==='comments'?['GET','POST']:['GET','PATCH'];
+      if (!allowed.includes(method)) {res.setHeader('Allow',allowed.join(', '));return fail(405,'method');}
+      if (method!=='GET' && (!originsFor(env).has(req.headers.origin) ||
+          !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))) return fail(403,'origin');
+      if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(origin) || !secret?.startsWith('sb_secret_')) return fail(503,'unavailable');
+      const db=(table, query, options={})=>request(origin+'/rest/v1/'+table+(query?'?'+new URLSearchParams(query):''),{
+        method:options.method||'GET',headers:{apikey:secret,Accept:'application/json',
+          ...(options.body?{'Content-Type':'application/json',Prefer:'return=representation'}:{})},
+        body:options.body?JSON.stringify(options.body):undefined,redirect:'error',signal:AbortSignal.timeout(6500)
+      });
+      const rows=async response=>{if (!response.ok) throw new Error('database');const data=await response.json();if (!Array.isArray(data)) throw new Error('rows');return data;};
+      if (action==='products') {
+        const data=await rows(await db('medar_products',{select:'id,sku,name,description,price_kop',published:'eq.true',limit:'100',order:'id'}));
+        return send(200,{products:data});
+      }
+      if (action==='comments') {
+        if (!product || !id.test(product)) return fail(404,'not_found');
+        if (method==='GET') {
+          const active=await rows(await db('medar_products',{select:'id',published:'eq.true',id:'eq.'+product,limit:'1'}));
+          if (!active.length) return fail(404,'not_found');
+          const list=await rows(await db('medar_product_comments',{select:fields,product_id:'eq.'+product,status:'eq.approved',order:'created_at.desc,id.desc',limit:'100'}));
+          return send(200,{comments:list.map(present)});
+        }
+        let data; try { data=await jsonBody(req); } catch {return fail(400,'input');}
+        const body=trim(data.text), name=trim(data.displayName);
+        if (!body || [...body].length>2000 || [...name].length>80 ||
+            (data.displayName!=null && typeof data.displayName!=='string') || /\u0000/.test(body+name)) return fail(400,'input');
+        const address=String(req.headers['x-vercel-forwarded-for']||'').split(',')[0].trim();
+        const actor=createHmac('sha256',secret).update('medar-comment:'+ (address || 'unknown')).digest('hex');
+        const result=await db('rpc/medar_submit_comment',null,{method:'POST',body:{p_product:product,p_name:name||null,p_body:body,p_actor:actor}});
+        if (result.status===429) {res.setHeader('Retry-After','3600');return fail(429,'rate_limit');}
+        const stored=await rows(result);
+        if (stored.length!==1) return fail(404,'not_found');
+        return send(201,{comment:present(stored[0])});
+      }
+      const owner=await ownerFor(req,env,request);
+      if (!owner) return fail(401,'unauthorized');
+      if (method==='GET') {
+        const status=url.searchParams.get('status')||'pending';
+        if (!Object.hasOwn(states,status)) return fail(400,'input');
+        const list=await rows(await db('medar_product_comments',{select:fields,status:'eq.'+status,order:status==='pending'?'created_at.asc,id.asc':'created_at.desc,id.desc',limit:'100'}));
+        return send(200,{comments:list.map(present)});
+      }
+      if (!comment || !uuid.test(comment)) return fail(404,'not_found');
+      let data; try { data=await jsonBody(req); } catch {return fail(400,'input');}
+      const next=data.status;
+      const from=Object.keys(states).filter(state=>states[state].includes(next));
+      if (!from.length) return fail(400,'input');
+      const saved=await rows(await db('medar_product_comments',{select:fields,id:'eq.'+comment,status:'in.('+from.join(',')+')'},{
+        method:'PATCH',body:{status:next,moderated_by:owner,moderated_at:new Date().toISOString()}
+      }));
+      if (saved.length!==1) return fail(409,'stale');
+      return send(200,{comment:present(saved[0])});
+    } catch {return fail(503,'unavailable');}
+  };
+}
+module.exports=handlerFactory();
+module.exports.handlerFactory=handlerFactory;

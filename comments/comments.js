@@ -8,10 +8,12 @@
   const actions = {approved:'Схвалити',rejected:'Відхилити',hidden:'Приховати'};
   const transitions = {pending:['approved','rejected'],approved:['hidden'],rejected:[],hidden:['approved']};
   const requests = '/api';
+  const catalog = requests+'/medar-catalog';
+  let products = new Map();
   const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/;
   const utfLen = value => Array.from(value).length;
   const get = (root, sel) => root.querySelector(sel);
-  const dateFmt = new Intl.DateTimeFormat('uk-UA',{dateStyle:'short',timeStyle:'short'});
+  const dateFmt = new Intl.DateTimeFormat('uk-UA',{dateStyle:'medium',timeZone:'Europe/Kyiv'});
   const publicTemplate = `
     <h2 id="mc-public-heading" class="section-title">Коментарі</h2>
     <p role="status" id="mc-public-status"></p>
@@ -76,7 +78,7 @@
     try {
       const r = await fetch(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body),
         credentials:'same-origin',redirect:'error',cache:'no-store',mode:'same-origin',signal:ac.signal});
-      if (r.status === 401 || r.status === 403) {
+      if ([401,403,409,429].includes(r.status)) {
         const auth = new Error('unauthorized');
         auth.status = r.status;
         throw auth;
@@ -102,17 +104,17 @@
   }
 
   function mountPublic(anchor, productId, previous) {
-    if (!enabled || !anchor || typeof productId !== 'string' || !ID.test(productId)) return;
+    if (!enabled || !anchor || typeof productId !== 'string' || !ID.test(productId) || !products.has(productId)) return;
     if (previous?.dataset.productComments === productId) {
       anchor.replaceWith(previous);
       return;
     }
-    const root = node('section',null,'medar-comments medar-comments--public bento-surface mc-stack');
+    const root = node('section',null,'medar-comments medar-comments--public mc-stack');
     root.dataset.productComments = productId;
     root.setAttribute('aria-labelledby','mc-public-heading');
     root.innerHTML = publicTemplate; // Static interface text only. API data is rendered as text nodes.
     anchor.replaceWith(root);
-    const route = requests+'/products/'+encodeURIComponent(productId)+'/comments';
+    const route = catalog+'?action=comments&product='+encodeURIComponent(productId);
     const form = get(root,'#mc-public-form');
     const name = get(root,'#mc-display-name');
     const text = get(root,'#mc-text');
@@ -201,7 +203,7 @@
       const x=node('option',label); x.value=value; filter.append(x);
     }
     let epoch=0, modifying=false, authorized=false;
-    const adminUrl=requests+'/admin/comments';
+    const adminUrl=catalog+'?action=moderation';
     const current = version => root.isConnected && version===epoch;
     function blocked(error, message) {
       authorized=false; list.replaceChildren(); filter.disabled=true; retry.hidden=false;
@@ -218,7 +220,7 @@
       list.replaceChildren(); list.setAttribute('aria-busy','true');
       notify(status,'Завантаження…');
       try {
-        const payload = await api(adminUrl+'?status='+encodeURIComponent(category),{token:testToken});
+        const payload = await api(adminUrl+'&status='+encodeURIComponent(category),{token:testToken});
         const data = rowsFrom(payload);
         if (!data.every(comment=>comment.status===category)) throw new Error('wrong moderation status');
         if (!current(version)) return;
@@ -252,7 +254,7 @@
       filter.disabled=true; tokenSubmit.disabled=true;
       notify(status,'Завантаження…');
       try {
-        const result = (await api(adminUrl+'/'+encodeURIComponent(original.id),{method:'PATCH',body:{status:value},token:testToken})).comment;
+        const result = (await api(adminUrl+'&comment='+encodeURIComponent(original.id),{method:'PATCH',body:{status:value},token:testToken})).comment;
         if (!validRow(result) || result.id!==original.id || result.productId!==original.productId || result.status!==value) throw new Error('invalid moderation receipt');
         if (!current(version)) return;
         modifying=false;
@@ -281,5 +283,29 @@
     return {close(){ epoch++; container.replaceChildren(); }};
   }
 
-  window.MedarComments=Object.freeze({enabled,mountPublic,setModerator});
+  // Render only existing catalogue entries; URL/images/stock remain managed by the
+  // current storefront. No Prom import or local stock upload is performed.
+  async function loadProducts() {
+    if (!enabled || /(^|\.)github\.io$/.test(location.hostname)) return false;
+    try {
+      const result = await api(catalog+'?action=products');
+      if (!Array.isArray(result?.products) || result.products.length > 100) return false;
+      products = new Map(result.products.filter(row => row && ID.test(row.id)
+        && Number.isSafeInteger(row.price_kop) && row.price_kop >= 0
+        && typeof row.name === 'string' && typeof row.description === 'string'
+        // The existing templates also render the fields in HTML attributes.
+        && !/[<>&"']/u.test(row.name+row.description)).map(row=>[row.id,row]));
+      return products.size>0;
+    } catch { return false; }
+  }
+  function applyProducts(list) {
+    for (const product of list) {
+      const row=products.get(product.id);
+      if (!row || !product.variants?.length) continue;
+      product.name=row.name;
+      if (row.description) product.desc=row.description;
+      product.variants[0].price=row.price_kop/100;
+    }
+  }
+  window.MedarComments=Object.freeze({enabled,mountPublic,setModerator,loadProducts,applyProducts});
 })();

@@ -56,3 +56,34 @@
 #atab-comments:focus-visible{outline-offset:-2px}
 @media (max-width:390px){.medar-comments .mc-row>button{flex:1 1 auto}}
 @media (forced-colors:active){.medar-comments .mc-status select{appearance:auto;background-image:none}}
+
+/* Storefront: flat list and one quiet form, using native Medar typography. */
+.medar-comments--public {
+  border-top:1px solid var(--mc-border);
+  border-radius:0;
+  padding:clamp(14px,3vw,24px) 0;
+  gap:12px;
+}
+.medar-comments--public .mc-list {gap:0}
+.medar-comments--public .mc-list:empty {display:none}
+.medar-comments--public .mc-entry {
+  background:transparent;
+  border:0;
+  border-radius:0;
+  border-bottom:1px solid var(--mc-border);
+  padding:12px 0;
+  gap:4px;
+}
+.medar-comments--public .mc-entry:first-child {padding-top:0}
+.medar-comments--public form {
+  background:rgba(255,255,255,.7);
+  border:1px solid var(--mc-border);
+  border-radius:18px;
+  padding:clamp(12px,3vw,18px);
+  gap:10px;
+}
+.medar-comments--public form input {max-width:320px}
+.medar-comments--public textarea {min-height:84px}
+.medar-comments--public.mc-stack {display:grid}
+.medar-comments--public > * {width:min(100%,740px)}
+.medar-comments--public form {margin-top:2px}

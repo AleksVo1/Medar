@@ -120,7 +120,7 @@
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script src="./shared-data.js"></script>
   <link rel="stylesheet" href="./comments/comments.css" />
-  <script src="./comments/comments.js" data-comments-enabled="false" data-comments-local-auth="false"></script>
+  <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -447,6 +447,7 @@
     window.addEventListener('storage', (e) => {
       if (e.key === MedarStore.STORAGE_KEY) {
         store = MedarStore.load();
+        window.MedarComments?.applyProducts(store.products);
         renderRoute();
       }
     });
@@ -2995,6 +2996,11 @@
     }
 
     renderRoute();
+    void window.MedarComments?.loadProducts().then(loaded => {
+      if (!loaded) return;
+      window.MedarComments.applyProducts(store.products);
+      renderRoute();
+    });
   </script>
 </body>
 </html>

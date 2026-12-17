@@ -1,6 +1,7 @@
 'use strict';
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
+const {originsFor, readToken} = require('../server/medar-access');
 const root = join(__dirname, '..', '.github', 'medar-private');
 const SESSION = '__Host-medar-session';
 const tokenPattern = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -23,22 +24,8 @@ function handlerFactory(env = process.env, request = fetch) {
     const login = (status = 200) => send(status, 'login.html', x => x.replace('__AUTH_ERROR__', status === 200 ? 'hidden' : ''));
     const cookie = (val, maxAge) => res.setHeader('Set-Cookie', `${SESSION}=${val}; Max-Age=${maxAge}; Path=/; Secure; HttpOnly; SameSite=Strict`);
     const redirect = () => { res.statusCode = 303; res.setHeader('Location', '/admin.html'); res.end(); };
-    const readToken = () => {
-      const hits = (req.headers.cookie || '').split(';').map(x => x.trim()).filter(x => x.startsWith(SESSION + '='));
-      const token = hits.length === 1 ? hits[0].slice(SESSION.length + 1) : '';
-      return token.length <= 3500 && tokenPattern.test(token) ? token : '';
-    };
     try {
-      const origins = new Set((env.MEDAR_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean));
-      if (env.VERCEL_URL) origins.add('https://' + env.VERCEL_URL);
-      // The generated deployment URL can differ from the project's public alias.
-      // Vercel exposes the production alias on Preview too; trust it only in production.
-      if (env.VERCEL_ENV === 'production' || env.VERCEL_TARGET_ENV === 'production') {
-        origins.add('https://medarstore.vercel.app');
-        if (env.VERCEL_PROJECT_PRODUCTION_URL) {
-          origins.add('https://' + env.VERCEL_PROJECT_PRODUCTION_URL);
-        }
-      }
+      const origins = originsFor(env);
       const owner = (env.MEDAR_OWNER_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
       const sellers = (env.MEDAR_SELLER_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
       const roleFor = id => owner.includes(id) ? 'owner' : sellers.includes(id) ? 'seller' : null;
@@ -52,14 +39,14 @@ function handlerFactory(env = process.env, request = fetch) {
         body: body ? JSON.stringify(body) : undefined, redirect:'error', signal:AbortSignal.timeout(6000)
       });
       if (req.method === 'GET') {
-        const token = readToken();
+        const token = readToken(req);
         if (!token) return login();
         const check = await auth('user', token);
         if (check.status >= 500 || check.status === 429) return login(503);
         const user = check.ok ? await check.json() : null;
         const role = user?.email_confirmed_at && roleFor(user.id);
         if (!role) { cookie('', 0); return login(401); }
-        return send(200, 'panel.html', x => x.replace('__MEDAR_SERVER_ROLE__', role));
+        return send(200, 'panel.html', x => x.replace('__MEDAR_SERVER_ROLE__', role).replace('__MEDAR_COMMENTS_ENABLED__', String(Boolean(env.MEDAR_DB_SECRET_KEY?.startsWith('sb_secret_')))));
       }
       if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(405); }
       if (!origins.has(req.headers.origin) || !/^application\/x-www-form-urlencoded(?:;|$)/i.test(req.headers['content-type'] || '')) return send(403);
