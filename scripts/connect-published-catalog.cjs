@@ -34,6 +34,17 @@ module.exports = function connectPublishedCatalog(swap, when) {
       catalogPending = false;
       if (loaded || parseRoute().path.startsWith('/product/') || parseRoute().path === '/catalog') refreshCatalog();
     });
+    let lastCatalogRefresh=0;
+    function refreshOpenedCatalog() {
+      const path=parseRoute().path;
+      if (document.visibilityState!=='visible'||!(path==='/'||path==='/catalog'||path.startsWith('/product/'))||
+          document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'))return;
+      if (Date.now()-lastCatalogRefresh<1000)return;
+      lastCatalogRefresh=Date.now();
+      void published.load().then(changed=>{if(changed&&!catalogPending)refreshCatalog();});
+    }
+    window.addEventListener('focus',refreshOpenedCatalog);
+    window.addEventListener('pageshow',event=>{if(event.persisted)refreshOpenedCatalog();});
     if (store.products.length) void window.MedarComments?.loadProducts().then(loaded => {
       if (loaded) refreshCatalog();
     });`);
@@ -132,6 +143,14 @@ module.exports = function connectPublishedCatalog(swap, when) {
   swap('<img src="${p.img}" alt="${p.name}" class="${p.blend ? \'max-h-11',
        '<img loading="lazy" referrerpolicy="no-referrer" src="${p.img}" alt="${p.name}" class="${p.blend ? \'max-h-11');
   swap('${v.label} • ${p.sub}', '${v.label}${p.sub ? " • " + p.sub : ""}');
+  swap("const pill = qty === 0 ? 'Немає' : qty < 5 ? \`Лише \${qty} шт.\` : p.badge;",
+       "const publicStock=published.meta(p)?.inStock;\n      const pill = published.has(p.id) ? (publicStock ? 'В наявності' : 'Немає') : qty === 0 ? 'Немає' : qty < 5 ? \`Лише \${qty} шт.\` : p.badge;");
+  swap("${qty < 5 ? 'bg-[#FEE2E2] text-[#B91C1C]' : 'bg-white text-[#111113] shadow-sm'}",
+       "${publicStock ? 'bg-[#ECFDF5] text-[#047857]' : qty < 5 ? 'bg-[#FEE2E2] text-[#B91C1C]' : 'bg-white text-[#111113] shadow-sm'}");
+  swap("if (f.inStockOnly && !p.variants.some((v, i) => getStock(p, i) > 0)) return false;",
+       "if (f.inStockOnly && !(published.has(p.id) ? published.meta(p)?.inStock : p.variants.some((v, i) => getStock(p, i) > 0))) return false;");
+  swap("<span class=\"font-semibold ${qtyAvail > 0 ? 'text-[#047857]' : 'text-[#DC2626]'}\">${qtyAvail > 0 ? `В наявності (${qtyAvail} шт.)` : 'Немає в наявності'}</span>",
+       "<span class=\"font-semibold ${(isPublished ? published.meta(p)?.inStock : qtyAvail > 0) ? 'text-[#047857]' : 'text-[#DC2626]'}\">${isPublished ? (published.meta(p)?.inStock ? 'В наявності' : 'Немає в наявності') : qtyAvail > 0 ? `В наявності (${qtyAvail} шт.)` : 'Немає в наявності'}</span>");
   swap('const relatedBase = getRelatedProducts(p);','const relatedBase = getRelatedProducts(p).slice(0,8);');
   swap('const order = pairingPriority[p.cat] ||', 'const order = (published.has(p.id) ? [p.cat] : pairingPriority[p.cat]) ||');
   swap('const vi = ui.selVar[p.id] ?? 0;\n      const v = p.variants[vi] || p.variants[0];\n      const qtyAvail',

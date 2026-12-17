@@ -7,9 +7,10 @@
   const escape = value => String(value ?? '').replace(/[&<>"']/g,
     c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
   const text = value => typeof value === 'string' ? value.trim() : '';
-  const published = new Map();
+  let published = new Map();
+  let snapshot = null, pending = null;
   const metadata = new WeakMap();
-  const groups = [];
+  let groups = [];
   const stockFree = id => published.has(id);
   // Reserved IDs never come from browser storage. An omitted row may have
   // been hidden or archived, so an absent/unreachable response is not a grant.
@@ -21,9 +22,14 @@
     ['gifts', /^подарунков|^бокс/iu], ['apitherapy', /^настоянк|^апітерапі/iu]
   ];
   function readCatalog(data) {
-    if (!Array.isArray(data?.categories) || !Array.isArray(data?.products)) return;
+    if (!Array.isArray(data?.categories) || !Array.isArray(data?.products)) return false;
+    const signature = JSON.stringify(data);
+    if (signature === snapshot) return false;
+    const nextGroups = [], nextProducts = new Map();
     const tree = new Map();
-    for (const {id, parentId, name} of data.categories) {
+    for (const row of data.categories) {
+      if (!row || typeof row !== 'object') return false;
+      const {id, parentId, name}=row;
       if (typeof id === 'string' && /^\d+$/.test(id) && text(name))
         tree.set(id, {id, parentId, name, children:[]});
     }
@@ -36,7 +42,7 @@
       const categories = [...path, group.id];
       if (!path.length) aliases = shortcuts.filter(([,pattern]) => pattern.test(group.name)).map(([id]) => id);
       group.filterIds = [...categories, ...aliases];
-      groups.push({id:group.id, label:escape(group.name), depth:path.length});
+      nextGroups.push({id:group.id, label:escape(group.name), depth:path.length});
       for (const child of group.children) visit(child, categories, aliases);
     }
     for (const root of roots) visit(root);
@@ -59,13 +65,18 @@
       metadata.set(product, {
         name, sku, description, title:text(row.seoTitleUk) || name,
         summary:text(row.seoDescriptionUk) || (description || name).slice(0,160),
-        categories:group.filterIds, search:[name, sku, group.name].join(' ').toLowerCase()
+        inStock:row.inStock===true, categories:group.filterIds, search:[name, sku, group.name].join(' ').toLowerCase()
       });
-      published.set(row.id, product);
+      nextProducts.set(row.id, product);
     }
+    if (nextProducts.size !== data.products.length || tree.size !== data.categories.length ||
+        visited.size !== tree.size) return false;
+    const affectsProducts = published.size>0 || nextProducts.size>0;
+    published=nextProducts;groups=nextGroups;snapshot=signature;
+    return affectsProducts;
   }
 
-  async function load() {
+  async function fetchCatalog() {
     if (/(^|\.)github\.io$/.test(location.hostname)) return false;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
@@ -74,10 +85,14 @@
         credentials:'omit', cache:'no-store', redirect:'error', signal:controller.signal
       });
       if (!response.ok) return false;
-      readCatalog(await response.json());
-      return published.size > 0;
+      return readCatalog(await response.json());
     } catch { return false; }
     finally { clearTimeout(timeout); }
+  }
+
+  function load(){
+    if (!pending) pending=fetchCatalog().finally(()=>{pending=null;});
+    return pending;
   }
 
   function merge(localProducts) {

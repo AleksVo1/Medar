@@ -43,3 +43,27 @@ test('only the server-provided visible canonical entry wins; a hidden row with a
   assert.equal(local[1].variants[0].stock,4);
   assert.equal(projected[1].variants[0].stock,3);
 });
+
+test('catalog refresh atomically replaces visible products, deduplicates requests and keeps stock private',async()=>{
+ const cat={id:'4',name:'Горіхи',parentId:null};
+ const first={id:'nuts-mix',sku:'NUT-MIX',name:'Горіхи',categoryId:'4',priceMinor:48000,salesUnit:'piece',inStock:false};
+ let result={products:[first],categories:[cat]},requests=0;
+ const ctx={window:{MedarStore:{CATEGORIES:[]}},location:{hostname:'localhost'},setTimeout,clearTimeout,AbortController,
+  fetch:async()=>{requests++;return result===null?{ok:false}:{ok:true,json:async()=>result};}};
+ vm.runInNewContext(script,ctx);
+ const api=ctx.window.MedarPublished;
+ const [a,b]=await Promise.all([api.load(),api.load()]);
+ assert(a&&b);assert.equal(requests,1);
+ assert.equal(api.meta(api.merge(local)[0]).inStock,false);
+ result={products:[{...first,priceMinor:49900,inStock:true,stockQuantityMilli:123000,costMinor:39999}],categories:[cat]};
+ assert.equal(await api.load(),true);
+ const p=api.merge(local)[0];
+ assert.equal(p.variants[0].price,499);
+ assert.equal(p.variants[0].stock,0);
+ assert.equal(api.meta(p).inStock,true);
+ assert(!JSON.stringify(p).includes('39999'));assert(!Object.hasOwn(api.meta(p),'stockQuantityMilli'));
+ assert.equal(await api.load(),false);assert.equal(api.categories([{cat:'4'}]).filter(c=>c.id==='4').length,1);
+ result=null;assert.equal(await api.load(),false);assert.equal(api.has('nuts-mix'),true);
+ result={products:[],categories:[cat]};assert.equal(await api.load(),true);
+ assert.equal(api.has('nuts-mix'),false);assert.equal(api.merge(local).map(p=>p.id).join(),'prom-local');
+});

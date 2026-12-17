@@ -1,6 +1,6 @@
 'use strict';
 const host='medarstore.vercel.app';
-const {projectList}=require('../server/medar-prom-catalog-projection');
+const {product,projectList}=require('../server/medar-prom-catalog-projection');
 
 function handlerFactory(env=process.env,request=fetch) {
   return async (req,res)=>{
@@ -25,7 +25,7 @@ function handlerFactory(env=process.env,request=fetch) {
       });
       if (!response.ok) return fail(503,'unavailable');
       const data=await response.json();
-      return send(200,projectList(data));
+      return send(200,projectList(data,row=>({...product(row),inStock:row.inStock===true})));
     } catch {
       return fail(503,'unavailable');
     }
