@@ -132,7 +132,17 @@ module.exports = function connectPublishedCatalog(swap, when) {
   // The reusable product card is emitted separately by prepare-storefront-catalog.
   swap('<img src="${p.img}" alt="${p.name}" class="${p.blend ? \'max-h-11',
        '<img loading="lazy" referrerpolicy="no-referrer" src="${p.img}" alt="${p.name}" class="${p.blend ? \'max-h-11');
-  swap('${v.label} • ${p.sub}', '${v.label}${p.sub ? " • " + p.sub : ""}');
+  swap('const v = p.variants[0], qty = getStock(p, 0);', `const v = p.variants[0], qty = getStock(p, 0);
+              const available = canRequest(p,0,1);
+              const availability = published.has(p.id) ? published.availabilityLabel(p) :
+                available ? (Number.isSafeInteger(qty) ? 'В наявності ('+qty+' шт.)' : 'В наявності') : 'Немає в наявності';`);
+  swap('<div class="text-xs text-[#6E6E73] truncate">${v.label} • ${p.sub}</div>',
+       '<div class="text-xs font-semibold ${available ? \'text-[#047857]\' : \'text-[#DC2626]\'}">${availability}</div>');
+  // Set customer input through a text node, never through generated markup.
+  swap('Нічого не знайдено за запитом «${inp.value}»',
+       'Нічого не знайдено за запитом «<span data-search-no-results-query></span>»');
+  swap('      `;\n    }\n\n    // =========================================================================\n    // CUSTOM 2026 LIQUID GLASS DROPDOWNS & API PICKERS',
+       '      `;\n      const queryLabel = body.querySelector("[data-search-no-results-query]");\n      if (queryLabel) queryLabel.textContent = inp.value;\n    }\n\n    // =========================================================================\n    // CUSTOM 2026 LIQUID GLASS DROPDOWNS & API PICKERS');
   swap("if (f.inStockOnly && !p.variants.some((v, i) => getStock(p, i) > 0)) return false;",
        "if (f.inStockOnly && !(published.has(p.id) ? published.meta(p)?.inStock : p.variants.some((v, i) => getStock(p, i) > 0))) return false;");
   swap("<span class=\"font-semibold ${qtyAvail > 0 ? 'text-[#047857]' : 'text-[#DC2626]'}\">${qtyAvail > 0 ? `В наявності (${qtyAvail} шт.)` : 'Немає в наявності'}</span>",

@@ -56,6 +56,19 @@ swap("    function emptyCatalogHtml() {\n      return `<div",
   '    function emptyCatalogHtml() {\n      if (!store.products.some(p=>p.ch?.site)) return '+JSON.stringify(
     '<div class="sm:col-span-2 xl:col-span-3 bento-surface rounded-[28px] p-8 text-center"><p class="text-base font-extrabold">У каталозі поки немає товарів.</p></div>'
   )+';\n      return `<div');
+// The imported catalog contains no matching published SKU for this retired
+// course. Keep the existing Apitherapy category link, not a price or cart CTA.
+const retiredStart='              <div class="rounded-[22px] bg-white/[0.06] border border-white/10 p-4 flex items-center justify-between gap-3">';
+const apitherapyLink='              <a href="#/catalog?cat=apitherapy" class="block text-center';
+const offerStart=html.indexOf(retiredStart), offerEnd=html.indexOf(apitherapyLink,offerStart+retiredStart.length);
+if(offerStart<0 || offerEnd<0 || !html.slice(offerStart,offerEnd).includes('href="#/product/api-course-joints"'))
+  throw Error('Retired storefront offer changed');
+swap(html.slice(offerStart,offerEnd),'');
+swap('    function renderRoute() {', `    function renderRoute() {
+      const oldCoursePath = location.hash.slice(1).split('?')[0].replace(/\\/$/, '');
+      if (oldCoursePath === '/product/api-course-joints') {
+        history.replaceState(history.state, '', '#/catalog?cat=apitherapy');
+      }`);
 require('./connect-published-catalog.cjs')(swap,when);
 // Replace only the card renderer. Other storefront content (including static
 // GitHub Pages source) stays byte-for-byte untouched by this card transform.
