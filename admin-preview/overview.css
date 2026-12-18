@@ -1,0 +1,34 @@
+/* Medar Overview: the shell and non-Overview screens keep their own layout. */
+.ms-admin #admin-workspace-header[data-ms-overview],
+#apanel-overview[hidden],
+#apanel-overview [hidden] {display:none!important}
+#apanel-overview {
+  --moverview-line:#e8e4dc; --moverview-quiet:#68635a; color:#292524;
+  min-inline-size:0; margin-block:0;
+}
+.moverview-heading {margin:0 0 18px}
+.moverview-heading h1 {margin:0; font-size:clamp(25px,2.4vw,32px); line-height:1.18; letter-spacing:-.025em; font-weight:750}
+.moverview-heading h1:focus-visible {outline:2px solid var(--ms-focus);outline-offset:4px;border-radius:3px}
+.moverview-metrics,.moverview-panels {display:grid;gap:clamp(10px,1.2vw,16px);margin:0;min-width:0}
+.moverview-metrics {grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin-bottom:clamp(14px,2vw,24px)}
+.moverview-metric,.moverview-panel {min-width:0;border:1px solid var(--moverview-line);border-radius:14px;background:#fff}
+.moverview-metric {position:relative;padding:16px 18px}
+.moverview-metric dt {padding-right:36px;color:var(--moverview-quiet);font-size:13px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.moverview-metric-icon {position:absolute;inset:14px 14px auto auto;box-sizing:content-box;width:16px;height:16px;padding:7px;background:#f7f3ea;color:#86551a;border-radius:9px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.moverview-value {margin:8px 0 0;font-size:28px;line-height:1.15;font-weight:740;letter-spacing:-.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.moverview-note,.moverview-empty {font-size:12px;line-height:1.5;color:var(--moverview-quiet);overflow-wrap:anywhere}
+.moverview-note {margin:6px 0 0}
+.moverview-panels {grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.moverview-panel {display:flex;flex-direction:column;padding:clamp(16px,2vw,24px)}
+.moverview-panel h2 {margin:0;font-size:clamp(15px,1.5vw,18px);font-weight:680;line-height:1.35;letter-spacing:-.01em}
+.moverview-wide {grid-column:1/-1}
+.moverview-empty {margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--moverview-line)}
+@media(max-width:639px) {
+ .moverview-heading{margin-bottom:14px}
+ .moverview-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .moverview-metric{padding:13px 12px}.moverview-metric dt{padding-right:22px;font-size:12px}
+ .moverview-metric-icon{width:14px;height:14px;padding:4px;inset:10px 9px auto auto}
+ .moverview-panels {grid-template-columns:minmax(0,1fr)}.moverview-wide{grid-column:auto}
+}
+
+#apanel-overview .moverview-metric[hidden] + .moverview-metric { grid-column:1/-1; }

@@ -14,5 +14,5 @@ module.exports=function connectMetrics(html,enabled){
   html=single(html,'НП • Укрпошта • Каса',enabled?'<span id="crm-metrics-day">Тестовий режим</span>':'Немає даних');
   // A decorative rising trend implies data that we do not have.
   html=html.replace(/<svg width="56" height="28"[^>]*>[\s\S]*?<\/svg>/,'');
-  return enabled?single(html,'</head>','<script defer src="/admin-preview/crm-metrics.js?v=034"></script></head>'):html;
+  return enabled?single(html,'</head>','<script defer src="/admin-preview/crm-metrics.js?v=034-overview1"></script></head>'):html;
 };

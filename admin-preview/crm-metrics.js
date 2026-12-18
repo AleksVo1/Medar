@@ -2,8 +2,13 @@
   'use strict';
   const count=document.getElementById('kpi-ord'),caption=document.getElementById('crm-metrics-day');
   if(!count||!caption)return;
+  const overviewCount=document.getElementById('overview-order-count'),overviewScope=document.getElementById('overview-metric-scope');
+  function paintOverview(countText, scopeText){
+    if(overviewCount)overviewCount.textContent=countText;
+    if(overviewScope)overviewScope.textContent=scopeText;
+  }
   let serial=0,pending=null;
-  function clear(){count.textContent='—';caption.textContent='Тестовий режим';}
+  function clear(){count.textContent='—';caption.textContent='Тестовий режим';paintOverview('—','Немає даних');}
   function invalidate(){serial++;pending?.abort();pending=null;clear();}
   async function load(){
     invalidate();
@@ -21,6 +26,7 @@
          o.orderCount!==o.pickupCount+o.cardCount+o.deliveryCount)return;
       count.textContent=o.orderCount.toLocaleString('uk-UA')+' зам.';
       caption.textContent='Тестовий режим · '+o.day.split('-').reverse().join('.');
+      paintOverview(o.orderCount.toLocaleString('uk-UA'),caption.textContent);
     }catch{}finally{clearTimeout(timeout);if(own===serial)pending=null;}
   }
   document.getElementById('crm-refresh')?.addEventListener('click',load);

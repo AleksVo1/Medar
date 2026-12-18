@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/blog/blog-editor.css" />
   <script src="/shared-data.js"></script>
   <link rel="stylesheet" href="/admin-preview/settings.css" />
+  <link rel="stylesheet" href="/admin-preview/overview.css?v=1" />
   <script src="/admin-preview/feeds.js"></script>
   <link rel="stylesheet" href="/comments/comments.css" />
   <script src="/comments/comments.js" data-comments-enabled="__MEDAR_COMMENTS_ENABLED__" data-comments-local-auth="false"></script>
@@ -214,7 +215,7 @@
             <div class="ms-group">
               <h2 id="ms-nav-0" class="ms-group-heading">Операції</h2>
               <ul class="ms-group-list" aria-labelledby="ms-nav-0">
-                <li><button id="atab-overview" type="button" class="ms-row" aria-controls="stage-a-kpis"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-dash"></use></svg><span>Огляд</span></button></li>
+                <li><button id="atab-overview" type="button" class="ms-row" aria-controls="apanel-overview"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-dash"></use></svg><span>Огляд</span></button></li>
                 <li><button id="atab-ord" type="button" class="ms-row" aria-controls="apanel-ord"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-orders"></use></svg><span>Замовлення</span></button></li>
                 <li><button id="atab-customers" type="button" class="ms-row" disabled><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-customers"></use></svg><span>Клієнти</span></button></li>
                 <li><button id="atab-pos" type="button" class="ms-row" aria-controls="apanel-pos"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-pos"></use></svg><span>Каса · Одеса</span><small class="ms-pos-badge">POS</small></button></li>
@@ -271,6 +272,33 @@
       </header>
 
       <main id="workspace" class="ms-workspace space-y-5" tabindex="-1">
+        <section id="apanel-overview" aria-labelledby="overview-title" hidden>
+          <header class="moverview-heading"><h1 id="overview-title" tabindex="-1">Огляд</h1></header>
+          <dl class="moverview-metrics">
+            <div class="moverview-metric" id="overview-revenue" hidden>
+              <dt>Виторг<svg class="moverview-metric-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="#mi-pos"></use></svg></dt>
+              <dd class="moverview-value">—</dd><dd class="moverview-note">Немає даних</dd>
+            </div>
+            <div class="moverview-metric">
+              <dt>Замовлення<svg class="moverview-metric-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="#mi-orders"></use></svg></dt>
+              <dd class="moverview-value" id="overview-order-count">—</dd><dd class="moverview-note" id="overview-metric-scope">Немає даних</dd>
+            </div>
+          </dl>
+          <div class="moverview-panels">
+            <section class="moverview-panel" aria-labelledby="overview-channels">
+              <h2 id="overview-channels">Продажі за каналами</h2>
+              <p class="moverview-empty">Немає даних</p>
+            </section>
+            <section class="moverview-panel" aria-labelledby="overview-attention">
+              <h2 id="overview-attention">Потребують уваги</h2>
+              <p class="moverview-empty">Немає даних</p>
+            </section>
+            <section class="moverview-panel moverview-wide" aria-labelledby="overview-popular">
+              <h2 id="overview-popular">Популярні товари</h2>
+              <p class="moverview-empty">Немає даних</p>
+            </section>
+          </div>
+        </section>
         <!-- 4 KPI Cards -->
         <div id="stage-a-kpis" class="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
           <div class="admin-card rounded-2xl p-4 flex items-end justify-between gap-2">
@@ -620,10 +648,9 @@
       const customers = document.getElementById('atab-customers');
       customers.disabled = !crmCustomers;
       if (crmCustomers) customers.setAttribute('aria-controls', crmCustomers.id);
-      const selected = adminUi.tab === 'ord' && nav.dataset.customerActive === 'true' && crmCustomers ? 'customers' :
-        nav.dataset.overviewActive === 'true' && adminUi.tab === 'inv' ? 'overview' : adminUi.tab;
+      const selected = adminUi.tab === 'ord' && nav.dataset.customerActive === 'true' && crmCustomers ? 'customers' : adminUi.tab;
       nav.querySelectorAll('.ms-row').forEach(button => {
-        if (button.id === 'atab-' + selected) button.setAttribute('aria-current', selected === 'customers' || selected === 'overview' ? 'location' : 'page');
+        if (button.id === 'atab-' + selected) button.setAttribute('aria-current', selected === 'customers' ? 'location' : 'page');
         else button.removeAttribute('aria-current');
       });
       const active = document.getElementById('atab-' + selected);
@@ -670,7 +697,6 @@
         if (!button || button.disabled || button.hidden) return;
         const key = button.id.slice(5);
         nav.dataset.customerActive = String(key === 'customers');
-        nav.dataset.overviewActive = String(key === 'overview');
         if (dialog.open) dismiss(workspace);
         if (key === 'customers') {
           if (!document.getElementById('crm-customers')) return;
@@ -679,10 +705,8 @@
           details.open = true;
           details.querySelector('summary')?.focus();
         } else if (key === 'overview') {
-          switchAdminTab('inv');
-          const target = document.getElementById('stage-a-kpis');
-          target.tabIndex = -1;
-          target.focus();
+          switchAdminTab('overview');
+          document.getElementById('overview-title').focus();
         } else {
           switchAdminTab(key);
         }
@@ -1797,7 +1821,11 @@
       window.MedarComments?.setModerator(commentsPanel, showComments, own, id => getP(id)?.name);
       const showSettings = adminUi.tab === 'pay' && own;
       const showCrmOrders = adminUi.tab === 'ord' && Boolean(document.getElementById('crm-pickups'));
-      const hideToolbar = showBlog || showComments || showSettings || showCrmOrders;
+      const showOverview = adminUi.tab === 'overview';
+      document.getElementById('apanel-overview').hidden = !showOverview;
+      document.getElementById('overview-revenue').hidden = !own;
+      document.getElementById('admin-workspace-header').toggleAttribute('data-ms-overview', showOverview);
+      const hideToolbar = showOverview || showBlog || showComments || showSettings || showCrmOrders;
       document.getElementById('admin-workspace-header').toggleAttribute('data-ms-orders', showCrmOrders);
       const blogTab = document.getElementById('atab-blog');
       blogTab.hidden = !own;
