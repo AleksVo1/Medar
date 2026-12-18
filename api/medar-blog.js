@@ -1,6 +1,7 @@
 'use strict';
 const {randomUUID}=require('node:crypto');
 const {ownerFor,originsFor}=require('../server/medar-access');
+const {readJsonSource, parseJsonSource}=require('../server/medar-json-body');
 const view=require('../server/medar-blog-view');
 const {maxEncoded,decodeCover,coverInfo,coverURL,coverStore}=require('../server/medar-blog-cover');
 const slugPattern=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -14,9 +15,7 @@ const meta=row=>({id:row.id,slug:row.slug,version:row.version,updatedAt:row.upda
 const editor=row=>({...meta(row),...Object.fromEntries(['title','category','image','description','body'].map(k=>[k,row.draft[k]]))});
 async function input(req) {
   if(Number(req.headers['content-length'])>maxBytes) throw Error('size');
-  let data=req.body;
-  if(data==null){const parts=[];let size=0;for await(const chunk of req){size+=Buffer.byteLength(chunk);if(size>maxBytes) throw Error('size');parts.push(Buffer.from(chunk));} data=Buffer.concat(parts).toString('utf8');}
-  if(typeof data==='string'){if(Buffer.byteLength(data)>maxBytes)throw Error('size');data=JSON.parse(data);}
+  const data=parseJsonSource(await readJsonSource(req,maxBytes),maxBytes);
   if(!data||Array.isArray(data)||typeof data!=='object'||Buffer.byteLength(JSON.stringify(data))>maxBytes)throw Error('body');
   const {coverUpload,...article}=data;
   if(Buffer.byteLength(JSON.stringify(article))>maxArticleBytes)throw Error('size');

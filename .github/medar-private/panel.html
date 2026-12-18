@@ -730,7 +730,7 @@
                   ✨ ШІ-опис
                 </button>
               </div>
-              <input id="np-img-url" type="text" value="./assets/prod_acacia.webp" oninput="document.getElementById('np-img-preview').src=this.value||'./assets/prod_acacia.webp'" placeholder="URL фото товару"
+              <input id="np-img-url" type="text" value="./assets/prod_acacia.webp" oninput="document.getElementById('np-img-preview').src=productImage(this.value)" placeholder="URL фото товару"
                 class="w-full rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-[11px]" />
             </div>
           </div>
@@ -859,7 +859,7 @@
                 ✨ Згенерувати опис (ШІ)
               </button>
             </div>
-            <input id="ep-img-url" type="text" oninput="document.getElementById('ep-img-preview').src=this.value||'./assets/prod_acacia.webp'" placeholder="URL або Data URI зображення"
+            <input id="ep-img-url" type="text" oninput="document.getElementById('ep-img-preview').src=productImage(this.value)" placeholder="URL або Data URI зображення"
               class="w-full rounded-xl border border-[#E4E4E7] bg-white px-3 py-2 text-xs" />
           </div>
         </div>
@@ -947,6 +947,23 @@
   </div>
 
   <script>
+    // Values interpolated into local legacy table markup are text, never markup or JS.
+    function adminText(value) {
+      const characters = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+      return String(value ?? '').replace(/[&<>"']/g, ch => characters[ch]);
+    }
+    function productImage(value) {
+      const fallback = './assets/prod_acacia.webp';
+      const ref = String(value ?? '').trim();
+      if (!ref || /[\x00-\x1f\x7f\\]/.test(ref)) return fallback;
+      if (/^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(ref)) return ref;
+      if (!/^(?:https?:\/\/|(?:\.\/|\/)?assets\/)/i.test(ref)) return fallback;
+      try {
+        const url = new URL(ref, location.href);
+        return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? ref : fallback;
+      } catch { return fallback; }
+    }
+
     let store = MedarStore.load();
     const adminUi = {
       tab: 'inv',
@@ -1003,18 +1020,24 @@
       renderAdmin();
     }
     function populateAdminCatMenus() {
-      const cats = MedarStore.CATEGORIES || [];
-      const addMenu = document.getElementById('np-cat-menu');
-      const editMenu = document.getElementById('ep-cat-menu');
-      if (addMenu && !addMenu.children.length) {
-        addMenu.innerHTML = cats.map(c =>
-          `<button type="button" data-cat-opt="${c.id}" onclick="selectAdminCat('${c.id}',${JSON.stringify(c.label).replace(/"/g, '&quot;')})" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer"><span class="truncate">${c.label}</span><span class="shrink-0"></span></button>`
-        ).join('');
-      }
-      if (editMenu && !editMenu.children.length) {
-        editMenu.innerHTML = cats.map(c =>
-          `<button type="button" data-ep-cat-opt="${c.id}" onclick="selectEditCat('${c.id}',${JSON.stringify(c.label).replace(/"/g, '&quot;')})" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer"><span class="truncate">${c.label}</span><span class="shrink-0"></span></button>`
-        ).join('');
+      for (const [menuId, attr, choose] of [
+        ['np-cat-menu', 'data-cat-opt', selectAdminCat],
+        ['ep-cat-menu', 'data-ep-cat-opt', selectEditCat]
+      ]) {
+        const menu = document.getElementById(menuId);
+        if (!menu || menu.children.length) continue;
+        for (const category of MedarStore.CATEGORIES || []) {
+          const button = document.createElement('button'), name = document.createElement('span'), mark = document.createElement('span');
+          button.type = 'button';
+          button.setAttribute(attr, category.id);
+          button.className = 'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left font-semibold text-[#18181B] hover:bg-black/[0.05] cursor-pointer';
+          name.className = 'truncate';
+          name.textContent = category.label;
+          mark.className = 'shrink-0';
+          button.append(name, mark);
+          button.addEventListener('click', () => choose(category.id, category.label));
+          menu.appendChild(button);
+        }
       }
     }
     function openAddModal() {
@@ -1619,7 +1642,7 @@
       document.getElementById('ep-comp').value = p.composition || '';
       document.getElementById('ep-origin').value = p.origin || '';
       document.getElementById('ep-img-url').value = p.img || './assets/prod_acacia.webp';
-      document.getElementById('ep-img-preview').src = p.img || './assets/prod_acacia.webp';
+      document.getElementById('ep-img-preview').src = productImage(p.img);
       document.getElementById('ep-img-file').value = '';
       selectEditCat(p.cat || 'honey', catMap[p.cat] || p.catName || 'Мед натуральний');
       document.getElementById('ep-g').checked = Boolean(p.ch?.google);
@@ -1649,7 +1672,7 @@
         <div class="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl bg-[#FAF9F6] border border-[#E8E4DC]">
           <div class="col-span-3">
             <label class="block text-[10px] text-[#71717A] mb-0.5">Об’єм / Назва</label>
-            <input type="text" required value="${String(v.label).replace(/"/g, '&quot;')}" oninput="adminUi.editVariants[${i}].label=this.value"
+            <input type="text" required value="${adminText(v.label)}" oninput="adminUi.editVariants[${i}].label=this.value"
               class="w-full rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-semibold" />
           </div>
           <div class="col-span-3">
@@ -1839,40 +1862,40 @@
         const v = p.variants[0], qty = getStock(p, 0), m = v.cost == null || !v.price ? '—' : Math.round((v.price - v.cost) / v.price * 100) + '%';
         return `<tr class="hover:bg-[#FAF9F6]">
           <td class="py-3 px-4">
-            <div class="flex items-center gap-3 ${own ? 'cursor-pointer group' : ''}" ${own ? `onclick="openEditProductModal('${p.id}')"` : ''}>
-              <img src="${p.img}" alt="" class="w-10 h-10 rounded-xl bg-[#F5F5F7] object-contain p-1 shrink-0" />
+            <div class="flex items-center gap-3 ${own ? 'cursor-pointer group' : ''}" ${own ? `data-item-id="${adminText(p.id)}" onclick="openEditProductModal(this.dataset.itemId)"` : ''}>
+              <img src="${adminText(productImage(p.img))}" alt="" class="w-10 h-10 rounded-xl bg-[#F5F5F7] object-contain p-1 shrink-0" />
               <div>
-                <div class="font-bold text-[#18181B] ${own ? 'group-hover:text-[#C87A14] transition' : ''}">${p.name} ${p.isBom ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10px]">BOM</span>' : ''}</div>
-                <div class="text-[#71717A] font-mono text-[11px]">${p.sku} • ${v.label}${p.variants.length > 1 ? ` (+${p.variants.length - 1})` : ''}</div>
+                <div class="font-bold text-[#18181B] ${own ? 'group-hover:text-[#C87A14] transition' : ''}">${adminText(p.name)} ${p.isBom ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10px]">BOM</span>' : ''}</div>
+                <div class="text-[#71717A] font-mono text-[11px]">${adminText(p.sku)} • ${adminText(v.label)}${p.variants.length > 1 ? ` (+${p.variants.length - 1})` : ''}</div>
               </div>
             </div>
           </td>
-          <td class="py-3 px-3 font-bold tabular">${v.price} ₴</td>
+          <td class="py-3 px-3 font-bold tabular">${adminText(v.price)} ₴</td>
           <td class="py-3 px-3">
             ${p.isBom
-              ? `<span class="px-2.5 py-1 rounded-full font-bold text-[11px] ${qty < 5 ? 'bg-[#FEE2E2] text-[#B91C1C]' : 'bg-[#ECFDF5] text-[#047857]'}">Авто: ${qty} шт</span>`
+              ? `<span class="px-2.5 py-1 rounded-full font-bold text-[11px] ${qty < 5 ? 'bg-[#FEE2E2] text-[#B91C1C]' : 'bg-[#ECFDF5] text-[#047857]'}">Авто: ${adminText(qty)} шт</span>`
               : `<div class="space-y-1">
                   <div class="inline-flex items-center gap-1.5 border border-[#E4E4E7] rounded-lg px-1.5 py-0.5 bg-white">
-                    <button onclick="adj('${p.id}',-1)" class="w-5 h-5 font-bold text-[#52525B] cursor-pointer">−</button>
-                    <span class="w-6 text-center font-bold tabular">${qty}</span>
-                    <button onclick="adj('${p.id}',1)" class="w-5 h-5 font-bold text-[#52525B] cursor-pointer">+</button>
+                    <button data-item-id="${adminText(p.id)}" onclick="adj(this.dataset.itemId,-1)" class="w-5 h-5 font-bold text-[#52525B] cursor-pointer">−</button>
+                    <span class="w-6 text-center font-bold tabular">${adminText(qty)}</span>
+                    <button data-item-id="${adminText(p.id)}" onclick="adj(this.dataset.itemId,1)" class="w-5 h-5 font-bold text-[#52525B] cursor-pointer">+</button>
                   </div>
-                  <div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${qty < 5 ? 'bg-[#FEE2E2] text-[#B91C1C]' : 'bg-[#ECFDF5] text-[#047857]'}">${qty < 5 ? `Критично (${qty})` : 'В наявності'}</span></div>
+                  <div><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${qty < 5 ? 'bg-[#FEE2E2] text-[#B91C1C]' : 'bg-[#ECFDF5] text-[#047857]'}">${qty < 5 ? `Критично (${adminText(qty)})` : 'В наявності'}</span></div>
                 </div>`}
           </td>
           <td class="py-3 px-3 tabular font-bold text-[#047857] ${own ? '' : 'hidden'}">${m}</td>
           <td class="py-3 px-3">
             <div class="space-y-1.5 text-[11px]">
-              <button onclick="togCh('${p.id}','site')" class="flex items-center gap-1.5 cursor-pointer"><span class="toggle-pill ${p.ch.site ? 'toggle-on' : 'toggle-off'}"></span><span>Сайт</span></button>
-              <button onclick="togCh('${p.id}','prom')" class="flex items-center gap-1.5 cursor-pointer"><span class="toggle-pill ${p.ch.prom ? 'toggle-on' : 'toggle-off'}"></span><span>Prom</span></button>
-              <button onclick="togCh('${p.id}','google')" class="flex items-center gap-1.5 cursor-pointer"><span class="toggle-pill ${p.ch.google ? 'toggle-on' : (p.cat === 'apitherapy' ? 'toggle-blocked' : 'toggle-off')}"></span><span>Google</span></button>
+              <button data-item-id="${adminText(p.id)}" onclick="togCh(this.dataset.itemId,'site')" class="flex items-center gap-1.5 cursor-pointer"><span class="toggle-pill ${p.ch.site ? 'toggle-on' : 'toggle-off'}"></span><span>Сайт</span></button>
+              <button data-item-id="${adminText(p.id)}" onclick="togCh(this.dataset.itemId,'prom')" class="flex items-center gap-1.5 cursor-pointer"><span class="toggle-pill ${p.ch.prom ? 'toggle-on' : 'toggle-off'}"></span><span>Prom</span></button>
+              <button data-item-id="${adminText(p.id)}" onclick="togCh(this.dataset.itemId,'google')" class="flex items-center gap-1.5 cursor-pointer"><span class="toggle-pill ${p.ch.google ? 'toggle-on' : (p.cat === 'apitherapy' ? 'toggle-blocked' : 'toggle-off')}"></span><span>Google</span></button>
             </div>
           </td>
           <td class="py-3 px-4 text-right">
             <div class="inline-flex items-center justify-end gap-1.5">
-              ${!p.isBom ? `<button onclick="adj('${p.id}',10)" class="px-2 py-1.5 rounded-lg border border-[#E4E4E7] bg-white hover:bg-[#FAF9F6] font-semibold cursor-pointer" title="Прихід +10 шт">+10</button>` : ''}
-              ${own ? `<button onclick="openEditProductModal('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#F4F3EF] hover:bg-[#EAE8E2] text-[#18181B] font-semibold cursor-pointer" title="Редагувати товар і фото">Ред.</button>` : ''}
-              ${own ? `<button onclick="deleteProduct('${p.id}')" class="px-2 py-1.5 rounded-lg bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B91C1C] font-bold cursor-pointer" title="Видалити товар">✕</button>` : ''}
+              ${!p.isBom ? `<button data-item-id="${adminText(p.id)}" onclick="adj(this.dataset.itemId,10)" class="px-2 py-1.5 rounded-lg border border-[#E4E4E7] bg-white hover:bg-[#FAF9F6] font-semibold cursor-pointer" title="Прихід +10 шт">+10</button>` : ''}
+              ${own ? `<button data-item-id="${adminText(p.id)}" onclick="openEditProductModal(this.dataset.itemId)" class="px-2.5 py-1.5 rounded-lg bg-[#F4F3EF] hover:bg-[#EAE8E2] text-[#18181B] font-semibold cursor-pointer" title="Редагувати товар і фото">Ред.</button>` : ''}
+              ${own ? `<button data-item-id="${adminText(p.id)}" onclick="deleteProduct(this.dataset.itemId)" class="px-2 py-1.5 rounded-lg bg-[#FEE2E2] hover:bg-[#FECACA] text-[#B91C1C] font-bold cursor-pointer" title="Видалити товар">✕</button>` : ''}
             </div>
           </td>
         </tr>`;
@@ -1880,23 +1903,23 @@
 
       document.getElementById('pos-quick-dock').innerHTML = store.products.slice(0, 4).map(p => {
         const qty = getStock(p, 0);
-        return `<button ${qty === 0 ? 'disabled' : ''} onclick="addPos('${p.id}')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6] hover:border-[#C87A14] transition text-xs cursor-pointer disabled:opacity-40">
-          <span class="font-semibold text-[#18181B] truncate">${p.name}</span>
-          <span class="font-bold tabular shrink-0 ml-2">${p.variants[0].price} ₴</span>
+        return `<button ${qty === 0 ? 'disabled' : ''} data-item-id="${adminText(p.id)}" onclick="addPos(this.dataset.itemId)" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6] hover:border-[#C87A14] transition text-xs cursor-pointer disabled:opacity-40">
+          <span class="font-semibold text-[#18181B] truncate">${adminText(p.name)}</span>
+          <span class="font-bold tabular shrink-0 ml-2">${adminText(p.variants[0].price)} ₴</span>
         </button>`;
       }).join('');
 
       document.getElementById('pos-full-grid').innerHTML = store.products.map(p => {
         const qty = getStock(p, 0);
-        return `<button ${qty === 0 ? 'disabled' : ''} onclick="addPos('${p.id}')" class="text-left p-3 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6] hover:border-[#C87A14] transition cursor-pointer disabled:opacity-40 flex items-center gap-2.5">
-          <img src="${p.img}" alt="" class="w-10 h-10 object-contain rounded-lg bg-white p-1 shrink-0" />
-          <div class="min-w-0"><div class="text-xs font-bold truncate">${p.name}</div><div class="text-xs text-[#71717A] tabular"><strong>${p.variants[0].price} ₴</strong> • ${qty} шт</div></div>
+        return `<button ${qty === 0 ? 'disabled' : ''} data-item-id="${adminText(p.id)}" onclick="addPos(this.dataset.itemId)" class="text-left p-3 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6] hover:border-[#C87A14] transition cursor-pointer disabled:opacity-40 flex items-center gap-2.5">
+          <img src="${adminText(productImage(p.img))}" alt="" class="w-10 h-10 object-contain rounded-lg bg-white p-1 shrink-0" />
+          <div class="min-w-0"><div class="text-xs font-bold truncate">${adminText(p.name)}</div><div class="text-xs text-[#71717A] tabular"><strong>${adminText(p.variants[0].price)} ₴</strong> • ${adminText(qty)} шт</div></div>
         </button>`;
       }).join('');
 
       let pt = 0;
       const posListHtml = adminUi.posCart.length
-        ? adminUi.posCart.map(it => { const p = getP(it.prodId), s = p.variants[0].price * it.qty; pt += s; return `<div class="flex justify-between items-center px-2.5 py-2 rounded-lg bg-[#FAF9F6]"><span class="truncate pr-2">${p.name} × ${it.qty}</span><strong class="tabular shrink-0">${s} ₴</strong></div>`; }).join('')
+        ? adminUi.posCart.map(it => { const p = getP(it.prodId), s = p.variants[0].price * it.qty; pt += s; return `<div class="flex justify-between items-center px-2.5 py-2 rounded-lg bg-[#FAF9F6]"><span class="truncate pr-2">${adminText(p.name)} × ${adminText(it.qty)}</span><strong class="tabular shrink-0">${s} ₴</strong></div>`; }).join('')
         : `<div class="py-3 text-center text-[#71717A]">${store.products.length ? 'Натисніть позицію вище для чеку' : '—'}</div>`;
       document.getElementById('pos-dock-list').innerHTML = posListHtml;
       document.getElementById('pos-full-list').innerHTML = posListHtml;
@@ -1908,17 +1931,17 @@
 
       document.getElementById('admin-ord-body').innerHTML = store.orders.map((o, i) => `
         <tr>
-          <td class="py-2.5 px-3"><strong>${o.id}</strong><div class="text-[#71717A]">${o.ch} • ${o.date}</div></td>
-          <td class="py-2.5 px-3"><div class="font-semibold">${o.cust}</div><div class="text-[#71717A]">${o.delivery || ''}</div></td>
-          <td class="py-2.5 px-3">${o.summary}</td>
-          <td class="py-2.5 px-3 tabular"><strong>${o.total} ₴</strong><div class="text-[#71717A]">${/liqpay/i.test(o.pay || '') ? '' : o.pay}</div><div class="text-[11px] font-semibold ${o.paySt==='Повернено'?'text-[#DC2626]':'text-[#047857]'}">${o.paySt}</div></td>
+          <td class="py-2.5 px-3"><strong>${adminText(o.id)}</strong><div class="text-[#71717A]">${adminText(o.ch)} • ${adminText(o.date)}</div></td>
+          <td class="py-2.5 px-3"><div class="font-semibold">${adminText(o.cust)}</div><div class="text-[#71717A]">${adminText(o.delivery || '')}</div></td>
+          <td class="py-2.5 px-3">${adminText(o.summary)}</td>
+          <td class="py-2.5 px-3 tabular"><strong>${adminText(o.total)} ₴</strong><div class="text-[#71717A]">${adminText(/liqpay/i.test(o.pay || '') ? '' : o.pay)}</div><div class="text-[11px] font-semibold ${o.paySt==='Повернено'?'text-[#DC2626]':'text-[#047857]'}">${adminText(o.paySt)}</div></td>
           <td class="py-2.5 px-3 text-right">${own && canRestoreOrder(o) ? `<button onclick="refundOrd(${i})" class="px-2 py-1 rounded bg-[#FEE2E2] text-[#B91C1C] font-bold cursor-pointer">Refund</button>` : '—'}</td>
         </tr>`).join('');
 
       document.getElementById('admin-log-body').innerHTML = store.logs.map(l => `
         <div class="px-4 py-2.5 flex justify-between gap-2">
-          <div><strong>${l.sku}</strong> <span class="font-mono ${l.d.startsWith('+') ? 'text-[#047857]' : 'text-[#DC2626]'}">${l.d}</span><div class="text-[#71717A]">${String(l.r || '').replace(/\s*\(liqpay[^)]*\)/gi, '').replace(/liqpay(?:\s+qr)?/gi, '')}</div></div>
-          <div class="text-right text-[#A1A1AA]">${l.t}<br/>${l.a}</div>
+          <div><strong>${adminText(l.sku)}</strong> <span class="font-mono ${String(l.d ?? '').startsWith('+') ? 'text-[#047857]' : 'text-[#DC2626]'}">${adminText(l.d)}</span><div class="text-[#71717A]">${adminText(String(l.r || '').replace(/\s*\(liqpay[^)]*\)/gi, '').replace(/liqpay(?:\s+qr)?/gi, ''))}</div></div>
+          <div class="text-right text-[#A1A1AA]">${adminText(l.t)}<br/>${adminText(l.a)}</div>
         </div>`).join('');
 
     }

@@ -3,6 +3,8 @@ const cities = require('../assets/ua-review-cities.json');
 const {isIP} = require('node:net');
 const {createHmac} = require('node:crypto');
 const {originsFor, ownerFor} = require('../server/medar-access');
+const {readJsonSource, parseJsonSource} = require('../server/medar-json-body');
+const maxBytes = 16384;
 const id = /^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/;
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const states = {pending:['approved','rejected'],approved:['hidden'],rejected:[],hidden:['approved']};
@@ -14,21 +16,8 @@ const present = r => ({id:r.id,productId:r.product_id,displayName:r.display_name
   rating:r.rating??null,city:r.city??null});
 const trim = value => typeof value === 'string' ? value.trim() : '';
 async function jsonBody(req) {
-  let raw=req.body;
-  if (raw == null) {
-    const chunks=[]; let size=0;
-    for await (const chunk of req) {
-      size+=Buffer.byteLength(chunk);
-      if (size>16384) throw new Error('size');
-      chunks.push(Buffer.from(chunk));
-    }
-    raw=Buffer.concat(chunks).toString('utf8');
-  }
-  if (typeof raw==='string') {
-    if (Buffer.byteLength(raw)>16384) throw new Error('size');
-    raw=JSON.parse(raw);
-  }
-  if (!raw || Array.isArray(raw) || typeof raw!=='object' || Buffer.byteLength(JSON.stringify(raw))>16384) throw new Error('body');
+  const raw=parseJsonSource(await readJsonSource(req,maxBytes),maxBytes);
+  if (!raw || Array.isArray(raw) || typeof raw!=='object' || Buffer.byteLength(JSON.stringify(raw))>maxBytes) throw new Error('body');
   return raw;
 }
 function handlerFactory(env=process.env, request=fetch) {
@@ -49,7 +38,7 @@ function handlerFactory(env=process.env, request=fetch) {
       if (!allowed.includes(method)) {res.setHeader('Allow',allowed.join(', '));return fail(405,'method');}
       if (method!=='GET' && (!originsFor(env).has(req.headers.origin) ||
           !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))) return fail(403,'origin');
-      if (method!=='GET' && Number(req.headers['content-length'])>16384) return fail(413,'size');
+      if (method!=='GET' && Number(req.headers['content-length'])>maxBytes) return fail(413,'size');
       if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(origin) || !secret?.startsWith('sb_secret_')) return fail(503,'unavailable');
       const db=(table, query, options={})=>request(origin+'/rest/v1/'+table+(query?'?'+new URLSearchParams(query):''),{
         method:options.method||'GET',headers:{apikey:secret,Accept:'application/json',
