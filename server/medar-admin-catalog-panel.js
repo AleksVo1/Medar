@@ -32,7 +32,7 @@ module.exports = function connectInventoryCatalog(panel) {
   replace('<table class="w-full text-left border-collapse text-xs">', '<table id="medar-inventory-table" role="table" class="w-full text-left border-collapse text-xs">');
   replace('<tbody id="admin-inv-body"', '<tbody id="admin-inv-body" role="rowgroup"');
   replace('</head>', '  <link rel="stylesheet" href="/admin-preview/catalog-stock.css?v=1">\n</head>');
-  replace('  <script src="/admin-preview/integrated.js" defer></script>', `  <script src="/admin-preview/catalog-admin.js?v=stock1" defer></script>
+  replace('  <script src="/admin-preview/integrated.js" defer></script>', `  <script src="/admin-preview/catalog-admin.js?v=stock2" defer></script>
   <script src="/admin-preview/integrated.js" defer></script>`);
   replace('    /* Scroll inside the dialog, not the page. */', `    #edit-product-modal[data-shared-product] [data-local-edit],
     #edit-product-modal:not([data-shared-product]) [data-shared-edit] { display:none !important; }

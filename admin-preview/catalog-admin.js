@@ -32,6 +32,137 @@ const warehouse=new Map();
 const stockTTL=25000;
 let stockRows=new Map(),stockUntil=0,stockRequest=null,stockExpiry=0,lastStockAttempt=-Infinity;
 const clock=()=>performance.now();
+// Private, bounded atomic reads: only rendered SKUs in view (plus the currently edited SKU).
+const ownerCap=50,ownerGap=650;
+let ownerMode='probe',ownerRows=new Map(),ownerUntil=0,ownerTimer=0,ownerExpiry=0,ownerKey='';
+let ownerLast=-Infinity,ownerRead=null,ownerQueued=false,ownerFresh=false,ownerBlocked=false,ownerEpoch=0;
+let observedRows=new Set(),inView=new Set();
+const ownerObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+ let changed=false;
+ for(const e of entries){
+  if(!observedRows.has(e.target)||!e.target.isConnected)continue;
+  if(e.isIntersecting&&e.intersectionRatio>0){
+   if(!inView.has(e.target)){inView.add(e.target);changed=true;}
+  }else changed=inView.delete(e.target)||changed;
+ }
+ if(changed)scheduleOwner();
+}):null;
+const ownerActive=()=>manage()&&catalog.owner&&!mutating&&document.visibilityState==='visible';
+function inventoryVisible(){return !$('apanel-inv')?.classList.contains('hidden');}
+function ownerScope(){
+ const selected=new Map();
+ if(!ownerActive())return selected;
+ function add(id){
+  const p=catalog.items.get(id);
+  if(p&&matches(productId,p.id)&&allowedRevision(p.revision)&&selected.size<ownerCap)selected.set(p.id,p);
+ }
+ if(editing&&!editing.stale)add(editing.item.id);
+ if(!inventoryVisible())return selected;
+ const shown=[...(ownerObserver?inView:observedRows)].filter(r=>r.isConnected).map(node=>({node,rect:node.getBoundingClientRect()}));
+ shown.sort((a,b)=>a.rect.top-b.rect.top);
+ for(const {node,rect} of shown){
+  if(rect.height>0&&rect.bottom>0&&rect.top<innerHeight&&rect.right>0&&rect.left<innerWidth)add(node.dataset.publishedId);
+  if(selected.size>=ownerCap)break;
+ }
+ return selected;
+}
+const fingerprint=p=>[p.id,p.revision,p.published,p.salesUnit].join(':');
+const scopeKey=scope=>[...scope.values()].map(fingerprint).sort().join('|');
+function watchOwnerRows(container){
+ ownerObserver?.disconnect();observedRows=new Set();inView=new Set();
+ if(manage()&&catalog.owner){
+  for(const row of container.querySelectorAll('[data-published-id]')){
+   observedRows.add(row);ownerObserver?.observe(row);
+  }
+ }
+ scheduleOwner();
+}
+function clearOwnerRows(){
+ clearTimeout(ownerExpiry);ownerRows=new Map();ownerUntil=0;ownerKey='';
+}
+function invalidateOwner({reset=false}={}){
+ ownerEpoch++;ownerRead?.abort();ownerQueued=false;ownerFresh=false;clearTimeout(ownerTimer);ownerTimer=0;clearOwnerRows();
+ if(reset){ownerMode='probe';ownerBlocked=false;ownerLast=-Infinity;}
+}
+function applyOwnerSnapshot(mode,rows=new Map(),ttl=0,key=''){
+ clearOwnerRows();ownerMode=mode;ownerRows=rows;ownerKey=key;
+ if(ttl>0){
+  ownerUntil=clock()+ttl;
+  ownerExpiry=setTimeout(()=>{clearOwnerRows();repaintStock();},ttl);
+ }
+ repaintStock();
+}
+function readOwnerProjection(data,scope){
+ const snapshotMs=typeof data?.snapshotAt==='string'&&/T.*(Z|[+-]\d\d:\d\d)$/.test(data.snapshotAt)?Date.parse(data.snapshotAt):NaN;
+ const age=Date.now()-snapshotMs;
+ if(data?.mode!=='sandbox'||!Number.isFinite(age)||age < -5000||age>=stockTTL||
+   !Array.isArray(data.rows)||data.rows.length>scope.size)fail();
+ const rows=new Map(),seen=new Set(),count=n=>Number.isSafeInteger(n)&&n>=0;
+ for(const row of data.rows){
+  const id=row?.productId,p=scope.get(id);
+  if(!p||seen.has(id))fail();
+  seen.add(id);
+  if(row.revision!==p.revision||row.published!==p.published||row.salesUnit!==p.salesUnit||
+    !nullableInteger(row.stockQuantityMilli,1000000000)||!count(row.reservedUnits)||!count(row.issuedUnits)||
+    !(row.availableUnits===null||count(row.availableUnits)&&row.availableUnits<=1000000)||
+    ((!p.published||row.stockQuantityMilli===null||p.salesUnit==='piece'&&row.stockQuantityMilli%1000!==0)&&row.availableUnits!==null))continue;
+  rows.set(id,{key:fingerprint(p),physical:row.stockQuantityMilli,reserved:row.reservedUnits,available:row.availableUnits});
+ }
+ return {rows,ttl:stockTTL-Math.max(0,age)};
+}
+function scheduleOwner({normal=false,fresh=false}={}){
+ if(normal)ownerBlocked=false;
+ if(!ownerActive()||ownerBlocked)return;
+ ownerFresh||=fresh||normal;
+ if(ownerRead){ownerQueued=true;return;}
+ clearTimeout(ownerTimer);
+ ownerTimer=setTimeout(()=>{ownerTimer=0;void refreshOwnerSnapshot();},Math.max(120,ownerGap-(clock()-ownerLast)));
+}
+async function refreshOwnerSnapshot(){
+ if(ownerRead||ownerBlocked||!ownerActive())return;
+ const requested=ownerScope(),key=scopeKey(requested),forced=ownerFresh;
+ ownerFresh=false;
+ if(!requested.size||(!forced&&ownerKey===key&&clock()<ownerUntil))return;
+ const generation=ownerEpoch,ctl=new AbortController();
+ ownerRead=ctl;ownerLast=clock();
+ const timeout=setTimeout(()=>ctl.abort(),6500);
+ const params=new URLSearchParams({action:'stock',ids:[...requested.keys()].sort().join(',')});
+ try{
+  const response=await fetch('/api/medar-products-admin?'+params,{method:'GET',credentials:'same-origin',cache:'no-store',mode:'same-origin',redirect:'error',signal:ctl.signal});
+  if(generation!==ownerEpoch)return;
+  if(response.status===401||response.status===403){
+   window.dispatchEvent(new Event('medar:staff-access-denied'));return;
+  }
+  if(response.status===404){
+   const error=await response.json().catch(()=>null);
+   if(generation!==ownerEpoch)return;
+   if(error?.error!=='not_found')fail();
+   ownerBlocked=true;applyOwnerSnapshot('legacy');void refreshSharedStock();return;
+  }
+  if(!response.ok)fail();
+  const data=await response.json();
+  if(generation!==ownerEpoch)return;
+  if(key!==scopeKey(ownerScope())){ownerQueued=true;return;}
+  const snapshot=readOwnerProjection(data,requested);
+  applyOwnerSnapshot('atomic',snapshot.rows,snapshot.ttl,key);
+ }catch{
+  if(generation===ownerEpoch){ownerBlocked=true;applyOwnerSnapshot('unavailable');}
+ }finally{
+  clearTimeout(timeout);
+  if(ownerRead===ctl){
+   ownerRead=null;
+   if(ownerQueued){ownerQueued=false;scheduleOwner();}
+  }
+ }
+}
+function refreshAvailability(force=false,normal=false){
+ if(serverRole==='seller'||catalog.owner===false||ownerMode==='legacy')void refreshSharedStock(force);
+ if(manage()&&catalog.owner){
+  if(force){invalidateOwner();repaintStock();}
+  scheduleOwner({normal,fresh:force});
+ }
+}
+
 function changeStockSnapshot(rows,until=0){
  stockRows=rows;stockUntil=until;
  clearTimeout(stockExpiry);
@@ -52,18 +183,24 @@ function pickSnapshot(data,canReadReserve){
  return rows;
 }
 function stockReadings(p,owner){
- const physical=owner?warehouse.get(p.id):null;
- const current=p.published&&clock()<stockUntil?stockRows.get(p.id):null;
+ const fallback=!owner||ownerMode==='legacy';
+ const exact=!fallback&&clock()<ownerUntil?ownerRows.get(p.id):null;
+ const atomic=exact?.key===fingerprint(p)?exact:null;
+ const current=fallback&&p.published&&clock()<stockUntil?stockRows.get(p.id):null;
+ const physical=owner?(fallback?warehouse.get(p.id):atomic?.physical):null;
  return {
   physical:Number.isSafeInteger(physical)&&(p.salesUnit!=='piece'||physical%1000===0)?physical/1000:null,
-  reserved:owner?current?.reserved??null:null,
-  sellable:current?.available??null,
-  note:p.published?current?'':'Немає актуальних даних':'Приховано з сайту'
+  reserved:owner?(fallback?current?.reserved:atomic?.reserved)??null:null,
+  sellable:p.published?(fallback?current?.available:atomic?.available)??null:null,
+  note:p.published?(fallback?current:atomic?.available!=null)?'':'Немає актуальних даних':'Приховано з сайту'
  };
 }
 const stockValue=(p,quantity)=>quantity==null?'—':qtyFormat.format(quantity)+(p.salesUnit==='100g'?' × ':' ')+units.get(p.salesUnit);
 function drawStock(node,p,owner,reading=stockReadings(p,owner)){
  const {physical,reserved,sellable,note}=reading;
+ const signature=JSON.stringify([p.salesUnit,owner,physical,reserved,sellable,note]);
+ if(node.dataset.stockDisplay===signature&&node.childElementCount)return;
+ node.dataset.stockDisplay=signature;
  const list=element('dl','med-stock-list');
  function add(key,label,n){
   const pair=element('div','med-stock-pair'),dd=element('dd','med-stock-value',stockValue(p,n));
@@ -151,7 +288,7 @@ async function refresh(){
  const controller=new AbortController();pending=controller;
  const timer=setTimeout(()=>controller.abort(),12000);
  const signal=controller.signal, owner=serverRole==='owner';
- void refreshSharedStock();
+ if(serverRole==='seller')void refreshSharedStock();
  setStatus('Завантажуємо каталог…');
  try{
   let projection,fallback=false;
@@ -170,11 +307,11 @@ async function refresh(){
   if(pending!==controller)return;
   catalog=projection;staleRows.clear();warehouse.clear();
   if(owner&&!fallback)for(const item of projection.items.values())if(supportsInventory(item))warehouse.set(item.id,item.stockQuantityMilli);
-  renderAdmin();drawEditorStock();
+  renderAdmin();drawEditorStock();refreshAvailability(false,true);
   if(fallback)setStatus('Редагування каталогу недоступне.',true);else setStatus();
  }catch{
   if(pending===controller){
-   warehouse.clear();repaintStock();setStatus('Не вдалося завантажити каталог.',true);
+   warehouse.clear();invalidateOwner();repaintStock();setStatus('Не вдалося завантажити каталог.',true);
   }
  }finally{
   clearTimeout(timer);if(pending===controller)pending=null;
@@ -191,7 +328,7 @@ function action(klass,name,title,fn){
  const b=element('button',klass,name);b.type='button';b.title=title;b.onclick=fn;return b;
 }
 function appendRows(container,query,filter,owner){
- if(filter!=='all'&&filter!=='apitherapy')return;
+ if(filter!=='all'&&filter!=='apitherapy'){watchOwnerRows(container);return;}
  const fragment=document.createDocumentFragment();
  for(const p of catalog.items.values()){
   if(!visible(p)||(query&&!p.search.includes(query))||
@@ -232,7 +369,7 @@ function appendRows(container,query,filter,owner){
   }
   fragment.append(row);
  }
- container.append(fragment);
+ container.append(fragment);watchOwnerRows(container);
 }
 function lineImages(text){
  return text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
@@ -278,7 +415,7 @@ function open(id){
  stock.value=p.stockQuantityMilli==null?'':String(p.stockQuantityMilli/1000);
  cost.value=p.costMinor==null?'':(p.costMinor/100).toFixed(2);
  showCategoryOptions(p);editMessage();saveButton.disabled=false;deleteButton.disabled=false;
- drawEditorStock();modal.classList.remove('hidden');modal.firstElementChild.scrollTop=0;
+ drawEditorStock();modal.classList.remove('hidden');modal.firstElementChild.scrollTop=0;scheduleOwner();
  $('ep-name').focus({preventScroll:true});
  return true;
 }
@@ -290,10 +427,10 @@ function close(force=false){
  $('ep-sku').readOnly=false;editPrice.required=false;saveButton.disabled=false;deleteButton.disabled=false;
  stock.disabled=cost.disabled=true;inventoryBlock.hidden=true;stock.value='';cost.value='';drawEditorStock();
  closeEditCatMenu();categoriesMenu.replaceChildren();populateAdminCatMenus();editMessage();
- focusRow(p);
+ focusRow(p);scheduleOwner();
 }
 function discardOwnerProjection(){
- accessGeneration++;warehouse.clear();
+ accessGeneration++;warehouse.clear();invalidateOwner({reset:true});
  catalog={categories:new Map(),items:new Map(),skus:new Set()};
  if(editing){close(true);modal.classList.add('hidden');}
  renderAdmin();drawEditorStock();
@@ -354,7 +491,7 @@ function remove(id,fromModal){
 }
 async function update(p,body,method,focus,fromModal=false){
  if(!enabled(p))return;
- mutating=true;const accessAtStart=accessGeneration;
+ mutating=true;const accessAtStart=accessGeneration;invalidateOwner();
  pending?.abort();pending=null;setStatus();
  const restore=[];
  if(fromModal){
@@ -403,7 +540,7 @@ async function update(p,body,method,focus,fromModal=false){
    if(success&&fromModal)closeEditProductModal();
    else if(!fromModal&&!lostAccess)focusRow(p,focus);
    if(reload)void refresh();
-   if(success)void refreshSharedStock(true);
+   if(success)refreshAvailability(true);else if(!reload)scheduleOwner({fresh:true});
   }
  }
 }
@@ -433,12 +570,14 @@ async function refreshSharedStock(force=false){
   if(stockRequest===controller)stockRequest=null;
  }
 }
-const refreshInventoryStock=()=>{
- if(document.visibilityState==='visible'&&!$('apanel-inv')?.classList.contains('hidden'))void refreshSharedStock();
+const refreshInventoryStock=(normal=false)=>{
+ if(document.visibilityState==='visible'&&(inventoryVisible()||editing))refreshAvailability(false,normal===true);
 };
 window.addEventListener('focus',refreshInventoryStock);
 document.addEventListener('visibilitychange',refreshInventoryStock);
-window.addEventListener('medar:orders-changed',()=>void refreshSharedStock(true));
+document.addEventListener('scroll',()=>{if(!ownerObserver)scheduleOwner();},{passive:true,capture:true});
+window.addEventListener('resize',()=>{if(!ownerObserver)scheduleOwner();},{passive:true});
+window.addEventListener('medar:orders-changed',()=>refreshAvailability(true));
 window.addEventListener('medar:staff-access-denied',()=>{
  if(serverRole!=='owner')return;
  pending?.abort();pending=null;
@@ -447,11 +586,11 @@ window.addEventListener('medar:staff-access-denied',()=>{
  setStatus('Редагування каталогу недоступне.',true);
 });
 window.addEventListener('pagehide',()=>{
- stockRequest?.abort();stockRequest=null;lastStockAttempt=-Infinity;changeStockSnapshot(new Map());
+ stockRequest?.abort();stockRequest=null;lastStockAttempt=-Infinity;invalidateOwner({reset:true});changeStockSnapshot(new Map());
 });
 window.addEventListener('pageshow',refreshInventoryStock);
 new MutationObserver(refreshInventoryStock).observe($('apanel-inv'),{attributes:true,attributeFilter:['class']});
-setInterval(refreshInventoryStock,15000);
+setInterval(()=>refreshInventoryStock(true),15000);
 window.MedarAdminCatalog=Object.freeze({
  refresh,open,close,save,remove,appendRows,
  count:()=>[...catalog.items.values()].filter(visible).length,
