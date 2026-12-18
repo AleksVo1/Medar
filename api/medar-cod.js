@@ -3,9 +3,10 @@ const {createHmac} = require('node:crypto');
 const {originsFor} = require('../server/medar-access');
 const {normalize} = require('../checkout/fulfillment');
 const crm = require('../server/medar-pickup-crm');
+const draft = require('../server/medar-cart-drafts');
 const testStore = 'https://medarstore.vercel.app';
 
-const methods = new Map([['availability','GET'],['start','POST'],['status','GET'],['catalog-availability','GET'],['catalog-start','POST'],['orders','GET'],['order-transition','POST'],['pickup-stock','GET'],['payment-review','GET']]);
+const methods = new Map([['availability','GET'],['start','POST'],['status','GET'],['catalog-availability','GET'],['catalog-start','POST'],['orders','GET'],['order-transition','POST'],['pickup-stock','GET'],['payment-review','GET'],...draft.flags]);
 const errors = new Map([['invalid',400],['invalid_promo',422],['unsupported_item',422],['conflict',409],['unsupported_carrier',422],['rate_limit',429],['insufficient_stock',409],['unavailable',503]]);
 const carriers = new Set(['novaposhta','ukrposhta','pickup']);
 const handle = /^[a-zA-Z0-9_-]{43}$/;
@@ -82,7 +83,7 @@ function handlerFactory(env=process.env,request=fetch) {
       }
       const availability = (action === 'availability' || action === 'catalog-availability');
       if (query.getAll('action').length !== 1 ||
-          query.size !== (action === 'status' || (action==='orders' && query.has('before')) ? 2 : 1)) return fail(400,'invalid');
+          query.size !== (action === 'status' || action === 'draft-status' || (action==='orders' && query.has('before')) ? 2 : 1)) return fail(400,'invalid');
       const config = configuration(env);
       if (!config || (env.MEDAR_CHECKOUT_MODE ?? 'sandbox') !== 'sandbox') return availability ? send(200,off) : fail(503,'unavailable');
       if ((action === 'start' || action === 'catalog-start') && (req.headers.origin !== config.site ||
@@ -97,16 +98,29 @@ function handlerFactory(env=process.env,request=fetch) {
         if (!response.ok) throw new Error('checkout offline');
         return response.json();
       };
-      const context = {req,res,env,request,config,query,action,rpc,send,fail};
+      const context = {req,res,env,request,config,query,action,rpc,readJson,send,fail};
       if (crm.staffActions.has(action)) return await crm.handleStaff(context);
-      if (action==='pickup-stock') return await crm.handleStock(context);
+      if (draft.flags.has(action)) return await draft.route(context);
+      if (action==='pickup-stock'){
+        if(draft.enabled(env))return await draft.stock(context);
+        if(crm.enabled(env)){
+          try{return await draft.stock(context);}catch{/* 031 not yet installed: preserve v1 projection. */}
+        }
+        return await crm.handleStock(context);
+      }
       if (availability) {
         const base=await rpc(action==='catalog-availability'?'catalog_ready_v2':'ready_v2');
         const availabilityDTO=base===true?{available:true,mode:'sandbox'}:off;
         if(action==='catalog-availability'&&crm.enabled(env)){
           let pickupAvailable=false;
           if(base===true){try{pickupAvailable=await crm.pickupReady(env,rpc);}catch{/* Not migrated: other carriers stay available. */}}
-          return send(200,{...availabilityDTO,pickupCrm:true,pickupAvailable});
+          let draftAvailable=false;
+          if(draft.enabled(env)){
+            try{draftAvailable=base===true&&await draft.ready(env,rpc);}catch{/* schema unavailable */}
+            pickupAvailable=pickupAvailable&&draftAvailable;
+          }
+          return send(200,{...availabilityDTO,pickupCrm:true,pickupAvailable,
+            ...(draft.enabled(env)?{draftEnabled:true,draftAvailable}:{})});
         }
         return send(200,availabilityDTO);
       }
@@ -124,6 +138,17 @@ function handlerFactory(env=process.env,request=fetch) {
 
       let data;
       try { data = await readJson(req); } catch { return fail(400,'invalid'); }
+      const draftRequired=action==='catalog-start'&&draft.enabled(env);
+      let lease={};
+      if(Object.hasOwn(data,'draftId')){
+        if(!draftRequired||!draft.isHandle(data.draftId))return fail(400,'invalid');
+        lease={p_draft_hash:draft.digest(config.dbSecret,data.draftId)};
+        const {draftId,...cart}=data; data=cart;
+      }
+      if(draftRequired){
+        if(crm.paused(env))return fail(503,'unavailable');
+        if(!lease.p_draft_hash)return fail(409,'conflict');
+      }
       const error = cartError(data);
       if (error) return fail(errors.get(error),error);
       // The high-entropy checkout ID yields a private receipt capability.
@@ -134,17 +159,18 @@ function handlerFactory(env=process.env,request=fetch) {
       const useCrm=action==='catalog-start'&&data.carrier==='pickup'&&crm.enabled(env);
       if(useCrm&&!await crm.pickupReady(env,rpc))return fail(503,'unavailable');
       const recipient=normalize(data.carrier,data.fulfillment);
-      const order=useCrm?await rpc('pickup_create_v1',{
+      const order=useCrm?await rpc(draftRequired?'pickup_create_v2':'pickup_create_v1',{
         p_hash:digest(id),p_request_hash:mac('pickup-request',JSON.stringify([items.map(x=>[x.productId,x.variantIndex,x.quantity]),recipient,data.promoCode??null,data.expectedDiscountMinor??0]),'hex'),
-        p_items:items,p_name:recipient.name,p_phone:recipient.phone,p_promo:data.promoCode??null,p_discount:data.expectedDiscountMinor??0
-      }):await rpc(action==='catalog-start'&&crm.enabled(env)?'order_v3':'order_v2',{p_hash:digest(id),p_carrier:data.carrier,p_items:items,p_shared:action==='catalog-start',p_details_hash:mac('fulfillment',JSON.stringify(normalize(data.carrier,data.fulfillment)),'hex'),p_promo:data.promoCode??null,p_discount:data.expectedDiscountMinor??0});
+        p_items:items,p_name:recipient.name,p_phone:recipient.phone,p_promo:data.promoCode??null,p_discount:data.expectedDiscountMinor??0,...lease
+      }):await rpc(draftRequired?'order_v4':action==='catalog-start'&&crm.enabled(env)?'order_v3':'order_v2',{p_hash:digest(id),p_carrier:data.carrier,p_items:items,p_shared:action==='catalog-start',p_details_hash:mac('fulfillment',JSON.stringify(normalize(data.carrier,data.fulfillment)),'hex'),p_promo:data.promoCode??null,p_discount:data.expectedDiscountMinor??0,...lease});
       if (errors.has(order?.error)) return fail(errors.get(order.error),order.error);
       if (order?.status !== 'unpaid' || typeof order.created !== 'boolean' || order.error)
         return fail(503,'unavailable');
       if(useCrm&&!/^M-[1-9][0-9]{0,14}$/.test(order.orderNumber||''))return fail(503,'unavailable');
       return send(order.created ? 201 : 200,{id,status:'unpaid',mode:'sandbox',...(useCrm?{orderNumber:order.orderNumber}:{})});
     } catch {
-      return (action === 'availability' || action === 'catalog-availability') ? send(200,off) : fail(503,'unavailable');
+      return (action === 'availability' || action === 'catalog-availability') ?
+        send(200,action==='catalog-availability'&&draft.enabled(env)?{...off,draftEnabled:true,draftAvailable:false}:off) : fail(503,'unavailable');
     }
   };
 }

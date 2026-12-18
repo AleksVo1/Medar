@@ -72,17 +72,20 @@ swap('    function renderRoute() {', `    function renderRoute() {
       }`);
 require('./connect-published-catalog.cjs')(swap,when);
 // Keep the non-pickup checkout intact. Pickup needs the durable CRM contract, not just COD readiness.
-swap('src="./checkout/card-checkout.js"', 'src="./checkout/card-checkout.js?crm=3"');
+swap('src="./checkout/card-checkout.js"', 'src="./checkout/card-checkout.js?crm=4"');
+swap('  <script src="./checkout/card-checkout.js?crm=4"></script>',
+  '  <script src="./checkout/card-checkout.js?crm=4"></script>\n  <script src="./checkout/draft-hold.js?v=1"></script>');
 const pickupGuard = "sharedCartKind()==='shared' && checkoutPayment()==='cod' && ui.checkout.carrier==='pickup'";
 // Expand existing branches only. The public checkout's labels and messages remain untouched.
 swap('      const eligible=Boolean(supportedCheckoutItems());',
      `      const pickupFlow=(${pickupGuard}), svc=window.MedarCardCheckout;
       const pickupBlocked=pickupFlow && catalogAvailable!==null && svc?.pickupReady?.()===false;
-      const advice=pickupFlow && !svc?.uncertainPickup?.() ? (svc?.pickupAdvice?.(supportedCheckoutItems()) ?? 'ok') : 'ok';
-      const eligible=Boolean(supportedCheckoutItems()) && !pickupBlocked && advice==='ok';`);
+      const draft=window.MedarDraftHold, draftId=draft?.canUse(store.cart);
+      const advice=pickupFlow && !draftId && !svc?.uncertainPickup?.() ? (svc?.pickupAdvice?.(supportedCheckoutItems()) ?? 'ok') : 'ok';
+      const eligible=Boolean(supportedCheckoutItems()) && (draft?.checkoutReady(store.cart) ?? true) && !pickupBlocked && advice==='ok';`);
 swap('message || (available===null?', "message || (available===null || (advice==='loading' && !pickupBlocked)?");
 swap("        available!==true?(cod?", "        (available!==true || pickupBlocked || advice==='unavailable')?(cod?");
-swap("sharedCartKind()==='shared' && store.cart.some(it=>!canRequest(getP(it.prodId),it.vIdx,it.qty))?", "(advice==='low' || sharedCartKind()==='shared' && store.cart.some(it=>!canRequest(getP(it.prodId),it.vIdx,it.qty)))?");
+swap("sharedCartKind()==='shared' && store.cart.some(it=>!canRequest(getP(it.prodId),it.vIdx,it.qty))?", "(advice==='low' || !draftId && sharedCartKind()==='shared' && store.cart.some(it=>!canRequest(getP(it.prodId),it.vIdx,it.qty)))?");
 swap('if(catalogAvailable===true && sharedCardAvailable===true)return;',
      `if(catalogAvailable===true && sharedCardAvailable===true && (window.MedarCardCheckout?.catalogFresh?.() ?? true)){
           if(${pickupGuard})await window.MedarCardCheckout?.refreshPickupStock?.();

@@ -74,7 +74,7 @@
     try{
       const data=await api('order-transition',{body:{id:o.id,revision:o.revision,action}});
       if(!safeOrder(data.order)||data.order.id!==o.id)throw Error('invalid order');
-      rows.set(o.id,data.order);render();feedback.textContent='№ '+o.number+' · '+stateLabel[data.order.state];
+      rows.set(o.id,data.order);render();window.dispatchEvent(new Event('medar:orders-changed'));feedback.textContent='№ '+o.number+' · '+stateLabel[data.order.state];
     }catch(err){
       stale=err.status===409;if(err.status===401 || err.status===403)clear();
       feedback.textContent='Не вдалося зберегти замовлення. Спробуйте ще раз.';

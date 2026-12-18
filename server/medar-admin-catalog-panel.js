@@ -29,7 +29,8 @@ module.exports = function connectInventoryCatalog(panel) {
   replace("      }).join('') || `<tr><td colspan=\"\${own ? 6 : 5}\" class=\"px-4 py-3 text-[#71717A]\">—</td></tr>`;", `      }).join('');
       catalog?.appendRows(inventoryBody, q, f, own);
       if (!inventoryBody.childElementCount) inventoryBody.innerHTML = \`<tr><td colspan="\${own ? 6 : 5}" class="px-4 py-3 text-[#71717A]">—</td></tr>\`;`);
-  replace('  <script src="/admin-preview/integrated.js" defer></script>', `  <script src="/admin-preview/catalog-admin.js" defer></script>
+  replace('  <script src="/admin-preview/integrated.js" defer></script>', `  <script src="/assets/shared-stock.js" defer></script>
+  <script src="/admin-preview/catalog-admin.js" defer></script>
   <script src="/admin-preview/integrated.js" defer></script>`);
   replace('    /* Scroll inside the dialog, not the page. */', `    #edit-product-modal[data-shared-product] [data-local-edit],
     #edit-product-modal:not([data-shared-product]) [data-shared-edit] { display:none !important; }

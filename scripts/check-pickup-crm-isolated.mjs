@@ -103,6 +103,7 @@ try{
  assert.equal(grants,false);
  const dto=JSON.stringify(await run(a,'select medar_cod_pickup_stock_v1()'));assert.ok(!dto.includes(phone)&&!dto.includes('costMinor')&&!dto.includes(name));
  });
+ if(process.env.QA_DRAFT_SQL==='1'){const {default:draftTests}=await import('./check-drafts-independent.mjs');await draftTests({a,b,test,seed,reset,items,hash,run,get,move,name,phone});}
  if(process.env.QA_PICKUP_BROWSER==='1'){await test('independent Chromium customer + seller / actual JS routes / actual SQL RPCs',async()=>{await reset();const p=await seed(2);const {default:browserTest}=await import('./check-pickup-browser-bridge.mjs');await browserTest(a,p,staff);});}
  console.log('Independent cases:',success,'passed;',failures.length,'failed');if(failures.length)process.exitCode=1;
 } catch(e){console.error('Harness error:',e??'unable to start PostgreSQL');process.exitCode=1;} finally {for(const c of clients)await c.end().catch(()=>{});if(db.process && db.process.exitCode===null)await db.stop();}

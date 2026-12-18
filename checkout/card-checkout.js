@@ -37,8 +37,8 @@
     if(!Number.isFinite(deadline)||!Number.isFinite(server)||deadline-server>900000)return null;
     return {deadline,localEnd:Date.now()+Math.max(0,deadline-server)};
   }
-  async function start(requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor,action='start') {
-    const data=await request({action},{requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor});
+  async function start(requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor,draftId,action='start') {
+    const data=await request({action},{requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor,...(draftId?{draftId}:{})});
     const url=hosted(data?.url);
     if(!url || !tokenPattern.test(data?.id||'') || data.mode!=='sandbox' || data.status!=='pending')throw Error('payment link unavailable');
     return {url,id:data.id,hold:holdWindow(data)};
@@ -51,7 +51,7 @@
   }
   const status=async id=>(await details(id)).status;
   const codUrl='/api/medar-cod';
-  const startCatalogCard=(...args)=>start(args[0],args[1],args[2],args[3],args[4],args[5],'catalog-start');
+  const startCatalogCard=(...args)=>start(args[0],args[1],args[2],args[3],args[4],args[5],args[6],'catalog-start');
   async function catalogCardAvailability(){ const data=await request({action:'catalog-availability'}); return data?.available===true && data.mode==='sandbox'; }
   async function codAvailability(){
     const data=await request({action:'availability'},undefined,codUrl);
@@ -102,18 +102,18 @@
     checkedAt=Date.now();
     return data?.available===true && data.mode==='sandbox';
   }
-  async function startCatalog(requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor) {
+  async function startCatalog(requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor,draftId) {
     const crm=carrier==='pickup' && pickupCrm;
     if(crm && !pickupReady)throw Error('order unavailable');
     // Recovery of one submitted request must still work when it consumed the last unit.
-    if(crm && uncertainPickup()!==requestId){
+    if(crm && !draftId && uncertainPickup()!==requestId){
       await refreshPickupStock();
       const advice=pickupAdvice(items);
       if(advice!=='ok')throw Error(advice==='low'?'insufficient_stock':'order unavailable');
     }
     if(crm)rememberAttempt(requestId);
     let data;
-    try{data=await request({action:'catalog-start'},{requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor},codUrl);}
+    try{data=await request({action:'catalog-start'},{requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor,...(draftId?{draftId}:{})},codUrl);}
     catch(e){if(crm && ['insufficient_stock','invalid_promo'].includes(e.message)){rememberAttempt('');stockAt=0;
       if(e.message==='insufficient_stock')await refreshPickupStock(true);
     }throw e;}

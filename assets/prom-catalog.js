@@ -12,6 +12,13 @@
   const metadata = new WeakMap();
   let groups = [];
   const stockFree = id => published.has(id);
+  function meta(product) {
+    const base=metadata.get(product);
+    const overlay=window.MedarSharedStock?.get(product?.id);
+    if(!base||!overlay)return base;
+    const n=base.availableUnits==null?overlay.availableUnits:Math.min(base.availableUnits,overlay.availableUnits);
+    return {...base,inStock:base.inStock&&n>0,availableUnits:n};
+  }
   // Reserved IDs never come from browser storage. An omitted row may have
   // been hidden or archived, so an absent/unreachable response is not a grant.
   const isCanonicalId = id => typeof id === 'string' && /^(?:prom-\d+|nuts-mix)$/.test(id);
@@ -120,13 +127,13 @@
   window.MedarPublished = Object.freeze({
     load, merge, categories, maxPrice, has:stockFree, isCanonicalId,
     availabilityLabel(product) {
-      const meta=metadata.get(product);
-      if(!meta?.inStock)return 'Немає в наявності';
-      if(meta.availableUnits==null)return 'В наявності';
-      const unit=product.variants[0].label, qty=meta.availableUnits;
+      const stock=meta(product);
+      if(!stock?.inStock)return 'Немає в наявності';
+      if(stock.availableUnits==null)return 'В наявності';
+      const unit=product.variants[0].label, qty=stock.availableUnits;
       return 'В наявності ('+(unit==='100 г' ? (qty*100)+' г' : qty+' '+unit)+')';
     },
-    meta:product => metadata.get(product),
+    meta,
     matches:(product,id) => product.cat === id || !!metadata.get(product)?.categories.includes(id)
   });
 })();

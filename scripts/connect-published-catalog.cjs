@@ -3,7 +3,8 @@
 // by prepare-storefront-catalog.cjs; a template mismatch stops the build.
 module.exports = function connectPublishedCatalog(swap, when) {
   swap('<script src="./shared-data.js"></script>', `<script src="./shared-data.js"></script>
-  <script src="./assets/prom-catalog.js"></script>
+  <script src="./assets/shared-stock.js"></script>
+  <script src="./assets/prom-catalog.js?stock=2"></script>
   <link rel="stylesheet" href="./assets/prom-catalog.css" />`);
   swap('    let store = MedarStore.load();', `    let store = MedarStore.load();
     let localProducts = store.products;
@@ -32,15 +33,37 @@ module.exports = function connectPublishedCatalog(swap, when) {
       if (!loaded) return;
       window.MedarComments.applyProducts(store.products);
       renderRoute();
-    });`, `    void published.load().then(() => {
+    });`, `    const reloadSharedStock=(force=false)=>window.MedarSharedStock?.load({force}) ?? Promise.resolve(false);
+    void published.load().then(() => {
       catalogPending = false;
       refreshCatalog();
     });
+    function refreshSharedStock(force=false) {
+      // This async path must not replace checkout fields or the payment result.
+      const canRender=()=>{
+        const path=parseRoute().path;
+        return !catalogPending && (['/', '/catalog', '/cart'].includes(path)||path.startsWith('/product/'));
+      };
+      if(!force && (document.visibilityState!=='visible' || !canRender()))return;
+      void reloadSharedStock(force).then(changed=>{
+        if(changed && canRender())refreshCatalog();
+      });
+    }
+    refreshSharedStock(true);
+    window.addEventListener('hashchange',()=>{
+      const route=parseRoute();
+      if(route.path!=='/order-success')refreshSharedStock();
+      else if(route.params.has('cod'))refreshSharedStock(true);
+    });
+    window.addEventListener('pageshow',event=>{if(event.persisted)refreshSharedStock(true);});
+    document.addEventListener('visibilitychange',()=>refreshSharedStock());
+    setInterval(()=>refreshSharedStock(),15000);
     let lastCatalogRefresh=Date.now();
     function refreshOpenedCatalog() {
       const path=parseRoute().path;
       if (document.visibilityState!=='visible'||!(['/', '/catalog', '/cart', '/checkout'].includes(path)||path.startsWith('/product/'))||
           document.activeElement?.matches('input, textarea, select, [contenteditable="true"]'))return;
+      refreshSharedStock();
       if (Date.now()-lastCatalogRefresh<(path==='/'?30000:1000))return;
       lastCatalogRefresh=Date.now();
       void published.load().then(changed=>{if(changed&&!catalogPending)refreshCatalog();});

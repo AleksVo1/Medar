@@ -2,7 +2,8 @@
 const {createHmac,timingSafeEqual} = require('node:crypto');
 const {normalize:normalizeFulfillment} = require('../checkout/fulfillment');
 const wayforpay = require('../server/medar-wayforpay');
-const {enabled:crmEnabled} = require('../server/medar-pickup-crm');
+const {enabled:crmEnabled,paused:crmPaused} = require('../server/medar-pickup-crm');
+const draft = require('../server/medar-cart-drafts');
 const hutko = require('../server/medar-hutko');
 const {readSecret} = require('../server/medar-payment-credentials');
 const {readPaymentMode,sandboxConfiguration} = require('../server/medar-payment-settings');
@@ -136,14 +137,19 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
 
       if (start) {
         let extra = {};
+        const draftRequired=catalog&&draft.enabled(env);
         {
-          const {fulfillment,promoCode,expectedDiscountMinor,...cart} = data;
+          const {fulfillment,promoCode,expectedDiscountMinor,draftId,...cart} = data;
+          if(draftId!==undefined&&(!draftRequired||!draft.isHandle(draftId)))return fail(400,'invalid');
+          if(draftRequired&&crmPaused(env))return fail(503,'unavailable');
+          if(draftRequired&&!draftId)return fail(409,'conflict');
           const recipient = normalizeFulfillment(cart.carrier,fulfillment);
           if (!recipient || (promoCode !== undefined && (typeof promoCode !== 'string' || promoCode.length > 32)) ||
               (promoCode ? (!Number.isSafeInteger(expectedDiscountMinor) || expectedDiscountMinor < 0 || expectedDiscountMinor > 1000000)
                         : expectedDiscountMinor !== undefined && expectedDiscountMinor !== 0)) return fail(400,'invalid');
           extra = {p_details_hash:mac('fulfillment',JSON.stringify(recipient),'hex'),
-            p_code:promoCode || '',p_expected_discount:expectedDiscountMinor ?? 0};
+            p_code:promoCode || '',p_expected_discount:expectedDiscountMinor ?? 0,
+            ...(draftRequired?{p_draft_hash:draft.digest(config.dbSecret,draftId)}:{})};
           data = cart;
           if (!catalog) {
             if (promoCode) return fail(422,'invalid_promo');
@@ -155,7 +161,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
         const provider = await gateway(providerName);
         if (!provider) return fail(503,'unavailable');
         const id = mac(macScope(providerName,catalog ? 'catalog-guest-handle' : 'guest-handle'),data.requestId.toLowerCase());
-        const order = await rpc(catalog ? (crmEnabled(env)?'catalog_reserve_v2':'catalog_reserve_v1') : 'legacy_reserve_v3',{
+        const order = await rpc(catalog ? (draftRequired?'catalog_reserve_v3':crmEnabled(env)?'catalog_reserve_v2':'catalog_reserve_v1') : 'legacy_reserve_v3',{
           p_hash:digest(id,providerName),p_items:data.items,p_carrier:data.carrier ?? 'pickup',...extra});
         if (order.error) {
           if (!errors.has(order.error)) return fail(503,'unavailable');

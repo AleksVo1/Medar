@@ -61,3 +61,19 @@ the pay link but does not replace provider reconciliation or mark an order paid.
 Migration 030 is an additive, read-only receipt-window function for restoring the
 same deadline after resume/retry when no local timer snapshot remains; it does
 not change the deadline, inventory, orders, or payment settings.
+
+## Draft reserve and available stock
+
+The test site's available stock is projected from the same sandbox allocation
+ledger for the storefront and staff view. The staff input for physical stock is
+not overwritten by sandbox activity. This display is also compatible with the
+previous pickup-stock projection, without a draft migration.
+
+To enable the pre-submit shared-cart timer, apply 031 after 028–030 in the
+sandbox database, add `MEDAR_CRM_DRAFTS_ENABLED=true` in Vercel next to the
+existing sandbox CRM flag, and redeploy. The new flag remains off until both
+code and schema are ready. Use synthetic contacts only. Verify the database
+deadline survives reload and a completed pickup remains reserved after draft
+expiry, then verify that cancellation returns the available quantity on both
+screens. Turn the draft flag off to stop new draft reservations without
+deleting any orders; outstanding leases expire automatically.

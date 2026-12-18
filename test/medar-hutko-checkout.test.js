@@ -23,10 +23,10 @@ function fixture(env={},remaining=420,missingWindow=false) {
       provider:u.searchParams.get('provider').slice(3),revision:1,envelope:null}]);
     if(u.pathname==='/rest/v1/medar_payment_settings')return Response.json([{mode,revision:1}]);
     if(u.pathname.endsWith('ready_v2')||u.pathname.endsWith('catalog_ready_v1'))return Response.json(true);
-    if(u.pathname.endsWith('legacy_reserve_v3')||u.pathname.endsWith('catalog_reserve_v1')||u.pathname.endsWith('catalog_reserve_v2')) {
+    if(u.pathname.endsWith('legacy_reserve_v3')||u.pathname.endsWith('catalog_reserve_v1')||u.pathname.endsWith('catalog_reserve_v2')||u.pathname.endsWith('catalog_reserve_v3')) {
       if(stored)return Response.json({url});
-      deadline=u.pathname.endsWith('catalog_reserve_v2')?new Date(Date.now()+remaining*1000).toISOString():null;
-      stored=raw; return Response.json({reference,amountKop:76500,...(u.pathname.endsWith('catalog_reserve_v2')?{deadline:deadline}:{}),lines:[
+      deadline=/catalog_reserve_v[23]$/.test(u.pathname)?new Date(Date.now()+remaining*1000).toISOString():null;
+      stored=raw; return Response.json({reference,amountKop:76500,...(/catalog_reserve_v[23]$/.test(u.pathname)?{deadline:deadline}:{}),lines:[
         {name:'Мед з горіхами',quantity:2,priceKop:29500},{name:'Свічка',quantity:1,priceKop:13000},
         {name:'Укрпошта',quantity:1,priceKop:4500}]});
     }
@@ -151,4 +151,17 @@ test('029 without optional recovery RPC still gives first hold and preserves sub
   assert.deepEqual((await f.call('action=status&id='+created.id)).body,{status:'pending',mode:'sandbox'});
   assert.equal((await f.call('action=catalog-start',payload)).statusCode,200);
   assert.equal(f.calls.filter(c=>c.target.endsWith('/checkout/url/')).length,1);
+});
+
+
+test('draft-backed hosted checkout requires its own capability and uses the remaining original window',async()=>{
+  const f=fixture({MEDAR_CRM_PICKUP_ENABLED:'true',MEDAR_CRM_DRAFTS_ENABLED:'true'},120);
+  const payload={...basket,items:[{productId:'shared-1',variantIndex:0,quantity:1}]};
+  assert.equal((await f.call('action=catalog-start',payload)).statusCode,409);
+  assert.equal(f.calls.filter(c=>c.target.includes('pay.hutko.org')).length,0);
+  assert.equal((await f.call('action=catalog-start',{...payload,draftId:'q'.repeat(43)})).statusCode,201);
+  const reserve=f.calls.find(c=>c.target.endsWith('catalog_reserve_v3'));
+  assert.match(reserve.raw.p_draft_hash,/^[a-f0-9]{64}$/);
+  const ttl=f.calls.find(c=>c.target.endsWith('/checkout/url/')).raw.request.lifetime;
+  assert.ok(ttl>=118&&ttl<=120);
 });

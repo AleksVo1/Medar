@@ -43,13 +43,29 @@ def run(b,w,scenario=None):
  seller.add_cookies([{'name':'__Host-medar-session','value':'qa.fixture.seller','url':base,'secure':True,'httpOnly':True}]);errors=[]
  for pg in [p,s]:pg.on('pageerror',lambda e:errors.append(str(e)))
  try:
-  p.goto(base+'/#/product/'+product);p.locator('[data-prom-detail] button[onclick^="addProductToCart"]').first.click()
+  p.goto(base+'/#/product/'+product)
+  add=p.locator('[data-prom-detail] button[onclick^="addProductToCart"]').first
+  if scenario=='exhausted':
+   expect(p.locator('[data-prom-detail]')).to_contain_text('Немає в наявності')
+   expect(add).to_be_disabled()
+   check(any(a=='pickup-stock' and code==200 for _,a,code in t) and not any(m=='POST' for m,_,_ in t),
+         f'{w}: stock overlay blocks adding the depleted product before any write')
+   # Separate stale-basket case: a different buyer already had this item in a
+   # local cart before another seller issued the last unit. Exercise the same
+   # checkout gate rather than bypassing it with a synthetic checkout POST.
+   p.evaluate("""id=>{const state=MedarStore.load();
+     state.cart=[{type:'prod',prodId:id,vIdx:0,qty:1}];MedarStore.save(state);}""",product)
+   p.reload()
+  else:
+   add.click()
   p.evaluate("location.hash='#/checkout'");p.locator("button[onclick*=pickup]").first.click();p.locator('#checkout-next-delivery').click();p.fill('#checkout-contact-name','Локальний Покупець');p.fill('#checkout-contact-phone','050 000 00 01');p.locator('#checkout-next-contact').click()
   check(not any(method=='POST' for method,act,sts in t),f'{w}: no server reservation on browsing, adding, or editing cart')
   p.locator('input[type=radio][value=cod]').check(); submit=p.locator('#card-checkout-submit')
   if scenario=='exhausted':
    expect(submit).to_be_disabled();expect(p.locator('#app-main')).to_contain_text('Немає в наявності',timeout=5500)
-   check(any(a=='pickup-stock' and code==200 for _,a,code in t),str(w)+': fresh checkout reads depleted stock, blocks order before POST');return
+   check(any(a=='pickup-stock' and code==200 for _,a,code in t) and not any(m=='POST' for m,_,_ in t),
+         f'{w}: stale cart also blocks checkout for the depleted product before POST')
+   return
   submit.click()
   if scenario=='retry':
    expect(submit).to_be_enabled();check(p.evaluate('store.cart.length')==1,'lost acknowledgement retains cart')

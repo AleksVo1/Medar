@@ -7,31 +7,35 @@ module.exports = function connectVisibleHold(swap) {
   const basketTimer=scope=>`<div data-basket-hold class="mt-3 flex flex-wrap items-center gap-2.5" hidden>
               ${timer(scope+'-hold',scope+'-hold-title')}
               <a hidden class="btn-ink px-5 py-3 rounded-full text-sm font-bold">До оплати</a>
+              <button type="button" data-draft-renew hidden class="btn-glass px-5 py-3 rounded-full text-sm font-bold">Оновити</button>
             </div>`;
   for(const [scope,title] of [['cart','Ваш кошик'],['order','Оформлення замовлення']]){
     const heading='<h1 class="display-title text-3xl sm:text-4xl font-extrabold text-[#111113]">'+title+'</h1>';
     swap(heading,heading.replace('<h1 ','<h1 id="'+scope+'-hold-title" ')+'\n          '+basketTimer(scope));
   }
   swap('    function persist() { MedarStore.save(store); updateNavCartCount(); }',
-       '    function persist() { window.MedarCardCheckout?.currentBasketHold?.(store.cart); MedarStore.save(store); updateNavCartCount(); }');
-  swap('      updateRouteSeo(path, activeProduct);',`      if(path==='/cart' || (path==='/checkout' && checkoutPayment()==='card')){
-        window.MedarCardCheckout?.mountBasketHold?.(main.querySelector('[data-basket-hold]'),()=>store.cart);
+       '    function persist() { window.MedarDraftHold?.cartChanged(store.cart); window.MedarCardCheckout?.currentBasketHold?.(store.cart); MedarStore.save(store); updateNavCartCount(); }');
+  swap('      updateRouteSeo(path, activeProduct);',`      if(path==='/cart' || path==='/checkout'){
+        const slot=main.querySelector('[data-basket-hold]'),svc=window.MedarCardCheckout;
+        if(svc?.currentBasketHold(store.cart)){
+          if(path==='/cart' || checkoutPayment()==='card')svc.mountBasketHold(slot,()=>store.cart);
+        }else if(slot && sharedCartKind()==='shared' && svc){
+          stopDraftUi=window.MedarDraftHold?.mount(slot,()=>store.cart,svc.showHoldClock,svc.stopHoldClock,renderPaymentControls);
+        }
       }
       updateRouteSeo(path, activeProduct);`);
   swap(`  <style>#checkout-pay-link[hidden]{display:none!important}</style>
 `,
-       `  <style>#checkout-pay-link[hidden],[data-med-hold][hidden],[data-basket-hold][hidden],[data-basket-hold] a[hidden]{display:none!important}
+       `  <style>#checkout-pay-link[hidden],[data-med-hold][hidden],[data-basket-hold][hidden],[data-basket-hold] a[hidden],[data-draft-renew][hidden]{display:none!important}
     [data-med-hold]{display:inline-flex;align-items:center;justify-content:center;gap:.65rem;background:#fff1cd;color:#4c3005;border:1px solid #edcf83;border-radius:999px;padding:.55rem 1.1rem;line-height:1.15;font-weight:800;font-size:clamp(1.65rem,4vw,2.35rem);font-variant-numeric:tabular-nums}</style>
 `);
+  swap('    let lastInvoice=null;', '    let lastInvoice=null, freshlyPrepared=null, stopDraftUi;');
   swap(`    function renderRoute() {
 `,
        `    function renderRoute() {
+      stopDraftUi?.();stopDraftUi=undefined;
       window.MedarCardCheckout?.stopBasketHold?.();
       window.MedarCardCheckout?.stopHoldClock();
-`);
-  swap(`    let lastInvoice=null;
-`,
-       `    let lastInvoice=null, freshlyPrepared=null;
 `);
   swap(`        const {url,id}=await (shared?window.MedarCardCheckout.startCatalogCard:window.MedarCardCheckout.start)(pendingCheckout.id,items,carrier,fulfillment,promoCode,expectedDiscountMinor);
         lastInvoice={url,id};
@@ -89,4 +93,29 @@ module.exports = function connectVisibleHold(swap) {
           }
 
 `);
+  swap("      const c=ui.checkout;\n      if (!store.cart.length", `      const c=ui.checkout, draftId=window.MedarDraftHold?.canUse(store.cart);
+      if (!store.cart.length`);
+  swap('(!isShared(it.prodId)||canRequest(getP(it.prodId),it.vIdx,it.qty))',
+       '(!isShared(it.prodId)||draftId||canRequest(getP(it.prodId),it.vIdx,it.qty))');
+  swap("      const cod=payment==='cod';\n      const fulfillment=", `      const cod=payment==='cod';
+      const draft=shared?window.MedarDraftHold:null,draftId=draft?.canUse(store.cart);
+      if(draft?.restrict(store.cart) && !draftId)return;
+      const fulfillment=`);
+  swap('JSON.stringify([payment,carrier,items,fulfillment,promoCode,expectedDiscountMinor])',
+       'JSON.stringify(draftId?[payment,carrier,items,fulfillment,promoCode,expectedDiscountMinor,draftId]:[payment,carrier,items,fulfillment,promoCode,expectedDiscountMinor])');
+  swap("      renderPaymentControls(cod?'Зберігаємо замовлення…':'Готуємо рахунок…');",
+       `      draft?.begin(draftId);
+      renderPaymentControls(cod?'Зберігаємо замовлення…':'Готуємо рахунок…');`);
+  for(const command of ['startCatalog:window.MedarCardCheckout.startCod','startCatalogCard:window.MedarCardCheckout.start']){
+    const anchor=command+')(pendingCheckout.id,items,carrier,fulfillment,promoCode,expectedDiscountMinor);';
+    swap(anchor,anchor.replace('expectedDiscountMinor);','expectedDiscountMinor,draftId);'));
+  }
+  swap("          paymentBusy=false;\n          if(parseRoute().path==='/checkout')location.hash=",
+       `          paymentBusy=false;
+          draft?.end(true,draftId);
+          if(parseRoute().path==='/checkout')location.hash=`);
+  swap('        lastInvoice={url,id,hold};freshlyPrepared=hold?id:null;',
+       '        draft?.end(true,draftId);lastInvoice={url,id,hold};freshlyPrepared=hold?id:null;');
+  swap("      } catch (err) {\n        paymentBusy=false;",
+       "      } catch (err) {\n        draft?.end(false,draftId);paymentBusy=false;");
 };

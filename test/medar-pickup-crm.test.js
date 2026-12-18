@@ -61,3 +61,53 @@ test('nonpickup opted-in catalog chooses reciprocal stock guard; simple legacy s
  assert.equal((await f.hit('catalog-start',data)).statusCode,201);assert.equal(f.calls.at(-1).key,'order_v3');
  assert.equal((await f.hit('start',data)).statusCode,201);assert.equal(f.calls.at(-1).key,'order_v2');
 });
+
+const draftEnabled={MEDAR_CRM_DRAFTS_ENABLED:'true'};
+const clientId='77777777-1111-4333-8111-444444444444';
+const reserve={requestId:reqid,clientId,items:[item]};
+const windowData={expiresAt:'2026-01-01T00:15:00Z',serverNow:'2026-01-01T00:00:00Z',state:'held'};
+const draftMocks={draft_ready_v1:true,draft_reserve_v1:{...windowData,created:true},draft_status_v1:windowData,
+ draft_release_v1:{...windowData,state:'released'},pickup_create_v2:{created:true,status:'unpaid',orderNumber:'M-2'},
+ pickup_stock_v2:{adjustments:[{productId:'fixture',availableUnits:0,reservedUnits:1,issuedUnits:0,private:123}]}};
+test('draft endpoints expose immutable timing and a capability, never raw identifiers',async()=>{
+ const f=fixture(draftEnabled,draftMocks), first=await f.hit('draft-reserve',reserve);
+ assert.equal(first.statusCode,201);
+ const {id}=first.body;
+ assert.match(id,/^[A-Za-z0-9_-]{43}$/);assert.deepEqual(first.body,{id,expiresAt:windowData.expiresAt,serverNow:windowData.serverNow});
+ assert.doesNotMatch(JSON.stringify(f.calls),new RegExp(reqid+'|'+clientId));
+ assert.deepEqual((await f.hit('draft-status&id='+id)).body,windowData);
+ assert.equal(f.calls.at(-1).args.p_hash,f.calls[0].args.p_hash);
+ f.values.draft_reserve_v1={...windowData,serverNow:'2026-01-01T00:12:00Z',created:false};
+ const replay=await f.hit('draft-reserve',reserve);
+ assert.equal(replay.statusCode,200);assert.equal(replay.body.expiresAt,first.body.expiresAt);assert.equal(replay.body.id,first.body.id);
+ assert.equal((await f.hit('draft-release',{id})).body.state,'released');
+});
+test('draft endpoints reject cross-origin and invalid inventory without contacting the database',async()=>{
+ const f=fixture(draftEnabled,draftMocks);
+ assert.equal((await f.hit('draft-reserve',reserve,{origin:'https://other.invalid'})).statusCode,403);
+ for(const value of [{...reserve,clientId:'x'},{...reserve,items:[{...item,variantIndex:1}]},{...reserve,items:[item,item]},{...reserve,phone:'+380000000000'}])
+  assert.equal((await f.hit('draft-reserve',value)).statusCode,400);
+ assert.equal((await f.hit('draft-status&id=bad')).statusCode,404);
+ assert.equal(f.calls.length,0);
+});
+test('active draft requirement never falls back to a legacy order or a fake stock count',async()=>{
+ const f=fixture(draftEnabled,draftMocks);
+ assert.equal((await f.hit('catalog-start',body)).statusCode,409);assert.equal(f.calls.length,0);
+ const {id}= (await f.hit('draft-reserve',reserve)).body;
+ assert.equal((await f.hit('catalog-start',{...body,draftId:id})).statusCode,201);
+ assert.equal(f.calls.at(-1).key,'pickup_create_v2');assert.equal(f.calls.at(-1).args.p_draft_hash,f.calls[0].args.p_hash);
+ f.values.pickup_create_v2={error:'conflict'};
+ assert.equal((await f.hit('catalog-start',{...body,draftId:id})).statusCode,409);
+ assert.ok(!f.calls.some(c=>c.key==='pickup_create_v1'));
+ assert.equal((await f.hit('catalog-availability')).body.draftAvailable,true);
+ f.values.draft_ready_v1=undefined;
+ assert.equal((await f.hit('catalog-availability')).body.draftAvailable,false);
+ assert.equal((await f.hit('pickup-stock')).statusCode,503);
+});
+test('rich stock projection is also available before enabling drafts; old schema stays compatible',async()=>{
+ const f=fixture({},draftMocks);
+ assert.deepEqual((await f.hit('pickup-stock')).body,{adjustments:[{productId:'fixture',availableUnits:0,reservedUnits:1,issuedUnits:0}]});
+ const old=fixture();
+ assert.deepEqual((await old.hit('pickup-stock')).body,{adjustments:[{productId:'fixture',availableUnits:0}]});
+ assert.equal((await old.hit('draft-reserve',reserve)).statusCode,503);
+});
