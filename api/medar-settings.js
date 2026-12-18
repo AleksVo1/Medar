@@ -18,7 +18,7 @@ async function readBody(req) {
   return data;
 }
 
-function handlerFactory(env = process.env, request = fetch) {
+function handlerFactory(env = process.env, request = fetch, verifyFixture) {
   return async function settings(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -30,7 +30,7 @@ function handlerFactory(env = process.env, request = fetch) {
       if (queryParams.size===1 && ['promo','promo-check'].includes(queryParams.get('section')))
         return require('../server/medar-promo')(req,res,send,env,request,queryParams.get('section')==='promo-check');
       if (queryParams.get('section') !== 'payment' || queryParams.size !== 1) return send(404,{error:'not_found'});
-      return paymentSettings(req,res,send,env,request);
+      return paymentSettings(req,res,send,env,request,verifyFixture);
     }
     const write = req.method === 'PATCH';
     if (!write && req.method !== 'GET') {

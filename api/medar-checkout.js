@@ -5,7 +5,7 @@ const wayforpay = require('../server/medar-wayforpay');
 const {enabled:crmEnabled,paused:crmPaused} = require('../server/medar-pickup-crm');
 const draft = require('../server/medar-cart-drafts');
 const {readSecret} = require('../server/medar-payment-credentials');
-const {readPaymentMode,sandboxConfiguration} = require('../server/medar-payment-settings');
+const {settingsRow,sandboxConfiguration} = require('../server/medar-payment-settings');
 
 const methods = new Map([['catalog-availability','GET'],['catalog-start','POST'],['availability','GET'],['start','POST'],['status','GET'],['webhook','POST']]);
 const errors = new Map([['invalid_promo',422],['insufficient_stock',409],['invalid',400],['unsupported_item',422],['conflict',409],['pending',409],['rate_limit',429],['unsupported_carrier',422]]);
@@ -61,7 +61,7 @@ function cartError(data) {
   return null;
 }
 
-function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
+function handlerFactory(env=process.env,request=fetch,clock=Date.now,verifyFixture) {
   return async (req,res) => {
     res.setHeader('Cache-Control','private, no-store');
     res.setHeader('Content-Type','application/json; charset=utf-8');
@@ -71,7 +71,11 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
     const send = (code,value) => { res.statusCode = code; return res.end(JSON.stringify(value)); };
     const fail = (code,error) => send(code,{error});
     const time = () => Math.floor(clock()/1000);
-    let action;
+    let action, phase, reportDiagnostic=false;
+    const blocked = diagnostic => {
+      if (reportDiagnostic && diagnostic) res.setHeader('X-Medar-Checkout-Diagnostic',diagnostic);
+      return (action === 'availability' || action === 'catalog-availability') ? send(200,off) : fail(503,'unavailable');
+    };
     try {
       const query = new URL(req.url,'http://localhost').searchParams;
       action = query.get('action');
@@ -85,8 +89,9 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
       const start = action === 'start' || action === 'catalog-start';
       if (query.getAll('action').length !== 1 ||
           query.size !== (webhook || action === 'status' ? 2 : 1)) return fail(400,'invalid');
+      reportDiagnostic = start || availability;
       const config = sandboxConfiguration(env);
-      if (!config) return availability ? send(200,off) : fail(503,'unavailable');
+      if (!config) return blocked('checkout_unconfigured');
       if (start && (req.headers.origin !== config.site ||
           !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))) return fail(403,'invalid');
       if (Number(req.headers['content-length']) > maxBody) return fail(413,'invalid');
@@ -100,11 +105,17 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
         if (!response.ok) throw new Error('checkout offline');
         return response.json();
       };
-      if ((start || availability) && await readPaymentMode(env,request) !== 'sandbox')
-        return availability ? send(200,off) : fail(503,'unavailable');
+      if (start || availability) {
+        phase = 'payment_settings_unavailable';
+        if ((await settingsRow(env,request)).mode !== 'sandbox') return blocked('payment_disabled');
+      }
       if (availability) {
-        if (!await readSecret(env,request,'wayforpay')) return send(200,off);
-        return send(200,(await rpc(catalog ? (crmEnabled(env)?'catalog_ready_v2':'catalog_ready_v1') : 'ready_v2')) === true ? {available:true,mode:'sandbox'} : off);
+        phase = 'test_key_unavailable';
+        if (!await readSecret(env,request,'wayforpay',verifyFixture)) return blocked(phase);
+        phase = 'checkout_readiness_unavailable';
+        if ((await rpc(catalog ? (crmEnabled(env)?'catalog_ready_v2':'catalog_ready_v1') : 'ready_v2')) !== true)
+          return blocked('checkout_not_ready');
+        return send(200,{available:true,mode:'sandbox'});
       }
 
       const mac = (purpose,value,encoding='base64url') => createHmac('sha256',config.dbSecret)
@@ -112,7 +123,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
       // A single pinned provider for both checkout paths. Keep the existing WFP
       // capability domain so prior WFP sandbox receipts remain verifiable.
       const gateway = async () => {
-        const testSecret = await readSecret(env,request,'wayforpay');
+        const testSecret = await readSecret(env,request,'wayforpay',verifyFixture);
         return testSecret ? wayforpay.gateway({...config,testSecret},request) : null;
       };
       const digest = id => mac('guest-lookup',id,'hex');
@@ -137,7 +148,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
         {
           const {fulfillment,promoCode,expectedDiscountMinor,draftId,...cart} = data;
           if(draftId!==undefined&&(!draftRequired||!draft.isHandle(draftId)))return fail(400,'invalid');
-          if(draftRequired&&crmPaused(env))return fail(503,'unavailable');
+          if(draftRequired&&crmPaused(env))return blocked('checkout_paused');
           if(draftRequired&&!draftId)return fail(409,'conflict');
           const recipient = normalizeFulfillment(cart.carrier,fulfillment);
           if (!recipient || (promoCode !== undefined && (typeof promoCode !== 'string' || promoCode.length > 32)) ||
@@ -154,19 +165,21 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
         }
         const error = cartError(data);
         if (error) return fail(errors.get(error),error);
+        phase = 'test_key_unavailable';
         const provider = await gateway();
-        if (!provider) return fail(503,'unavailable');
+        if (!provider) return blocked(phase);
+        phase = 'reservation_unavailable';
         const id = mac(catalog ? 'catalog-guest-handle' : 'guest-handle',data.requestId.toLowerCase());
         const order = await rpc(catalog ? (draftRequired?'catalog_reserve_v3':crmEnabled(env)?'catalog_reserve_v2':'catalog_reserve_v1') : 'legacy_reserve_v3',{
           p_hash:digest(id),p_items:data.items,p_carrier:data.carrier ?? 'pickup',...extra});
         if (order.error) {
-          if (!errors.has(order.error)) return fail(503,'unavailable');
+          if (!errors.has(order.error)) return blocked(phase);
           return fail(errors.get(order.error),order.error);
         }
         const timed = catalog && crmEnabled(env);
         const result = (url,deadline) => ({id,url,status:'pending',mode:'sandbox',...(timed?windowFields(deadline):{})});
         if (order.url) {
-          if (!wayforpay.validInvoiceUrl(order.url)) return fail(503,'unavailable');
+          if (!wayforpay.validInvoiceUrl(order.url)) return blocked('stored_invoice_link_rejected');
           const deadline = timed ? (order.deadline || await windowFor(digest(id))) : null;
           if (deadline && Date.parse(deadline)<=clock()) return fail(409,'conflict');
           return send(200,result(order.url,deadline));
@@ -179,8 +192,10 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
           if(!Number.isInteger(remaining)||remaining<1)return fail(409,'conflict');
           order.ttlSeconds=remaining;
         }
+        phase = 'invoice_creation_failed';
         const url = await provider.create(order,serviceUrl,time());
-        if (await move(order,'pending',url) !== 'pending') return fail(503,'unavailable');
+        phase = 'invoice_state_not_saved';
+        if (await move(order,'pending',url) !== 'pending') return blocked(phase);
         if(order.deadline&&Date.parse(order.deadline)<=clock())return fail(409,'conflict');
         return send(201,result(url,order.deadline));
       }
@@ -214,8 +229,8 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
       if (webhook) return send(200,provider.accept(order.reference,time()));
       const deadline = status==='pending' && crmEnabled(env) ? await windowFor(digest(query.get('id'))) : null;
       return send(200,{status,mode:'sandbox',...windowFields(deadline)});
-    } catch {
-      return (action === 'availability' || action === 'catalog-availability') ? send(200,off) : fail(503,'unavailable');
+    } catch (error) {
+      return blocked(wayforpay.diagnostic(error) || phase);
     }
   };
 }

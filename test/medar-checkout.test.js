@@ -28,7 +28,7 @@ function signed(changes={}) {
   return row;
 }
 
-function fixture(patch={}) {
+function fixture(patch={}, verifyFixture=value=>value===env.MEDAR_WFP_TEST_SECRET) {
   const calls = [], moves = [];
   const db = {
     ready_v2:true,
@@ -39,19 +39,19 @@ function fixture(patch={}) {
   const {MEDAR_WFP_TEST_SECRET:synthetic,...config} = {...env,...patch};
   const handler = handlerFactory(config,async (url,options)=>{
     if(url.includes('/rest/v1/medar_payment_credentials'))return Response.json([vaultRow(config,synthetic)]);
-    if(url.includes('/rest/v1/medar_payment_settings'))return Response.json([{mode:'sandbox',revision:1}]);
+    if(url.includes('/rest/v1/medar_payment_settings'))return service.settings ?? Response.json([{mode:'sandbox',revision:1}]);
     const data = options.body ? JSON.parse(options.body) : null;
     calls.push({url,options,data});
     if (url === 'https://api.wayforpay.com/api') {
       const reply = data.transactionType === 'CREATE_INVOICE' ? service.create : service.check;
       if (!reply) throw new Error('simulated timeout');
-      return Response.json(reply);
+      return reply instanceof Response ? reply : Response.json(reply);
     }
     const action = url.slice((env.SUPABASE_URL+'/rest/v1/rpc/medar_card_').length);
-    if (action === 'move') { moves.push(data); return Response.json(data.p_state); }
+    if (action === 'move') { moves.push(data); return db.move ?? Response.json(data.p_state); }
     if (Object.hasOwn(db,action)) return Response.json(db[action]);
     throw new Error('unexpected outbound request');
-  },()=>now*1000);
+  },()=>now*1000,verifyFixture ?? undefined);
   const hit = async (query,method='GET',payload,headers={})=>{
     const req = {url:'/api/medar-checkout?'+query,method,body:payload,
       headers:{origin:site,'content-type':'application/json',...headers}};
@@ -235,4 +235,62 @@ test('webhook needs private callback handle, signature, DB match and independent
   f.db.probe.status = 'paid';
   assert.equal((await notify(signed())).statusCode,200);
   assert.equal(f.moves.length,2);
+});
+
+
+test('invoice errors expose only known phases, never raw gateway response, link or credentials',async()=>{
+ const denied='X-Medar-Checkout-Diagnostic';
+ for(const [reply,code] of [
+   [null,'gateway_unreachable'],
+   [new Response('private upstream content',{status:403}),'gateway_access_denied'],
+   [new Response('private upstream content',{status:422}),'gateway_request_rejected'],
+   [new Response('private upstream content',{status:503}),'gateway_unreachable'],
+   [new Response('private upstream content',{status:200}),'gateway_response_invalid'],
+   [{reasonCode:1113,reason:'private upstream content'},'gateway_credentials_rejected'],
+   [{reasonCode:'1121'},'gateway_credentials_rejected'],
+   [{reasonCode:'1117'},'gateway_operation_disallowed'],
+   [{reasonCode:1118},'gateway_operation_disallowed'],
+   [{reasonCode:1112},'gateway_duplicate_order'],
+   [{reasonCode:'1130'},'gateway_request_rejected'],
+   [{reasonCode:'1100',merchantAccount:'wrong',invoiceUrl:invoice},'gateway_response_invalid'],
+   [{reasonCode:'1100',invoiceUrl:invoice+'?unsafe=1'},'gateway_link_rejected'],
+   [{reasonCode:'1100',invoiceUrl:'https://secure.wayforpay.com/pay/invoice?acc=unrelated&id=12345678&sign='+'a'.repeat(32)},'gateway_link_rejected']
+ ]){
+   const f=fixture(); f.service.create=reply;
+   const result=await f.start();
+   assert.equal(result.statusCode,503);
+   assert.deepEqual(result.body,{error:'unavailable'});
+   assert.equal(result.headers[denied],code);
+   assert.doesNotMatch(JSON.stringify(result),/private upstream content|https:|synthetic-offline-key/);
+   assert.equal(f.provider().length,1);
+   assert.equal(f.moves.length,0);
+ }
+ const doc=fixture();
+ doc.service.create={reason:'1100',reasonCode:'Ok',invoiceUrl:invoice};
+ const success=await doc.start();
+ assert.equal(success.statusCode,201);
+ assert.equal(success.headers[denied],undefined);
+});
+
+test('checkout DB and vault failures fail closed with phase tags before provider calls',async()=>{
+ const header='X-Medar-Checkout-Diagnostic';
+ const absent=fixture({},null);
+ assert.equal((await absent.hit('action=availability')).headers[header],'test_key_unavailable');
+ assert.equal((await absent.start()).headers[header],'test_key_unavailable');
+ assert.equal(absent.calls.length,0);
+ const f=fixture();
+ f.service.settings=new Response('do not expose raw SQL',{status:503});
+ assert.equal((await f.start()).headers[header],'payment_settings_unavailable');
+ assert.equal(f.provider().length,0);
+ delete f.service.settings;
+ f.db.legacy_reserve_v3={error:'unsupported database response'};
+ assert.equal((await f.start()).headers[header],'reservation_unavailable');
+ assert.equal(f.provider().length,0);
+ f.db.legacy_reserve_v3={reference:ref,amountKop:0,lines:[]};
+ assert.equal((await f.start()).headers[header],'invoice_data_invalid');
+ assert.equal(f.provider().length,0);
+ f.db.legacy_reserve_v3={reference:ref,amountKop:96000,lines:[{name:'Продукт',quantity:2,priceKop:48000}]};
+ f.db.move=Response.json('creating');
+ assert.equal((await f.start()).headers[header],'invoice_state_not_saved');
+ assert.equal(f.provider().length,1);
 });

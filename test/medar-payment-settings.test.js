@@ -12,8 +12,10 @@ const env = {
 const owner = {id:env.MEDAR_OWNER_IDS,email_confirmed_at:'2026-12-17'};
 const headers = {origin,'content-type':'application/json',cookie:'__Host-medar-session=a.b.c'};
 const url = '/api/medar-settings?section=payment';
+const syntheticOnly = secret => ['offline-fixture-only','offline-restored-value','offline-recovery-fixture',
+  'not-an-actual-secret-for-wayforpay','synthetic-fixture-string'].includes(secret);
 const initialCredentials=()=>Object.fromEntries(['hutko','wayforpay'].map(provider=>[provider,{provider,revision:1,envelope:null}]));
-async function send({method='GET',opts={},config=env,identity=owner,respond,vaultUnavailable=false,credentials=initialCredentials()}={}) {
+async function send({method='GET',opts={},config=env,identity=owner,respond,vaultUnavailable=false,credentials=initialCredentials(),verifyFixture=syntheticOnly}={}) {
   const calls=[];
   const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(s){this.data=JSON.parse(s);}};
   const req={url,method,headers,...opts};
@@ -35,7 +37,7 @@ async function send({method='GET',opts={},config=env,identity=owner,respond,vaul
     if (['/rest/v1/rpc/medar_card_catalog_ready_v1','/rest/v1/rpc/medar_card_catalog_ready_v2'].includes(u.pathname)) return Response.json(true);
     if (o.method === 'PATCH') return Response.json([JSON.parse(o.body)]);
     return Response.json([{mode:'sandbox',revision:1}]);
-  })(req,res);
+  },verifyFixture ?? undefined)(req,res);
   return {status:res.statusCode,data:res.data,calls,headers:res.headers};
 }
 const change = (mode,revision=1) => ({method:'PATCH',opts:{body:{mode,revision}}});
@@ -175,22 +177,22 @@ test('vault encryption binds deployment, provider and revision; damaged/old secr
   const hold='offline-fixture-only';
   const original={...credentials.wayforpay};
   const lookup=(raw,o)=>Response.json([credentials[new URL(raw).searchParams.get('provider').slice(3)]]);
-  assert.equal(await readSecret(env,lookup,'wayforpay'),hold);
-  assert.equal(await readSecret({...env,MEDAR_DB_SECRET_KEY:'sb_secret_rotated_fixture'},lookup,'wayforpay'),null);
-  assert.equal(await readSecret({...env,SUPABASE_URL:'https://alternate.supabase.co'},lookup,'wayforpay'),null);
+  assert.equal(await readSecret(env,lookup,'wayforpay',syntheticOnly),hold);
+  assert.equal(await readSecret({...env,MEDAR_DB_SECRET_KEY:'sb_secret_rotated_fixture'},lookup,'wayforpay',syntheticOnly),null);
+  assert.equal(await readSecret({...env,SUPABASE_URL:'https://alternate.supabase.co'},lookup,'wayforpay',syntheticOnly),null);
   assert.equal(await readSecret(env,()=>assert.fail('unsupported provider must not access vault'),'hutko'),null);
   credentials.wayforpay={...original,provider:'hutko'};
-  assert.equal(await readSecret(env,lookup,'wayforpay'),null);
+  assert.equal(await readSecret(env,lookup,'wayforpay',syntheticOnly),null);
   credentials.wayforpay={...original,revision:3};
-  assert.equal(await readSecret(env,lookup,'wayforpay'),null);
+  assert.equal(await readSecret(env,lookup,'wayforpay',syntheticOnly),null);
   credentials.wayforpay={...original,envelope:original.envelope.replace(/(^v1\.)(.)/,(_,p,v)=>p+(v==='a'?'b':'a'))};
-  assert.equal(await readSecret(env,lookup,'wayforpay'),null);
-  assert.equal(await readSecret(env,()=>new Response('',{status:503}),'wayforpay'),null);
+  assert.equal(await readSecret(env,lookup,'wayforpay',syntheticOnly),null);
+  assert.equal(await readSecret(env,()=>new Response('',{status:503}),'wayforpay',syntheticOnly),null);
   const corrupted=await send({credentials});
   assert.deepEqual(corrupted.data.credentials.wayforpay,{configured:false,source:'admin',revision:2});
   const recovered=await send({...providerChange('wayforpay','set',2,'offline-recovery-fixture'),credentials});
   assert.equal(recovered.status,200);
-  assert.equal(await readSecret(env,lookup,'wayforpay'),'offline-recovery-fixture');
+  assert.equal(await readSecret(env,lookup,'wayforpay',syntheticOnly),'offline-recovery-fixture');
 });
 
 test('rejects unsupported providers, invalid credentials and unauthorized edits',async()=>{
@@ -224,4 +226,18 @@ test('owner can read and disable sandbox even when credential storage is unavail
   assert.equal(disabled.status,200); assert.equal(disabled.data.mode,'off');
   const cannotEnable=await send({...change('sandbox'),vaultUnavailable:true});
   assert.equal(cannotEnable.status,503); assert.equal(cannotEnable.calls.filter(c=>c.o.method==='PATCH').length,0);
+});
+
+
+test('deployed validation rejects a plausible non-fixture key and does not trust its old encrypted record',async()=>{
+  const credentials=await configuredRows();
+  const officialCheck=null; // no synthetic fixture bypass
+  const status=await send({credentials,verifyFixture:officialCheck});
+  assert.equal(status.status,200);
+  assert.deepEqual(status.data.credentials.wayforpay,{configured:false,source:'admin',revision:2});
+  assert.deepEqual(status.data.readiness.missing,['test_key']);
+  const save=await send({...providerChange('wayforpay','set',2,'wrong-key-plausible-format'),credentials,verifyFixture:officialCheck});
+  assert.equal(save.status,400);
+  assert.equal(save.calls.filter(c=>c.o.method==='PATCH').length,0);
+  assert.equal(credentials.wayforpay.revision,2);
 });

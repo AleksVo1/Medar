@@ -13,6 +13,28 @@ const states = new Map([
   ['RefundInProcessing','pending'], ['Waiting','pending'], ['Created','pending']
 ]);
 
+// Only these fixed tags may cross the API boundary. Never forward provider
+// response bodies, reasons, payment details, links, references or exceptions.
+const gatewayFailures = new Set([
+  'gateway_unreachable','gateway_access_denied','gateway_credentials_rejected',
+  'gateway_operation_disallowed','gateway_duplicate_order','gateway_request_rejected','gateway_response_invalid',
+  'gateway_link_rejected','invoice_data_invalid'
+]);
+class GatewayError extends Error {
+  constructor(code) { super('payment gateway failed'); this.code=code; }
+}
+function diagnostic(error) {
+  return error instanceof GatewayError && gatewayFailures.has(error.code) ? error.code : null;
+}
+function reasonNumber(value) {
+  return (typeof value==='string' || typeof value==='number') && /^\d{4}$/.test(String(value))
+    ? String(value) : null;
+}
+function invoiceReason(result) {
+  // The vendor's example interchanges reason & reasonCode on success.
+  return reasonNumber(result.reasonCode) || (result.reasonCode==='Ok' && reasonNumber(result.reason));
+}
+
 function validInvoiceUrl(value) {
   if (typeof value !== 'string' || value.length > 1024) return false;
   if (/^https:\/\/secure\.wayforpay\.com\/invoice\/[A-Za-z0-9_-]{8,128}$/.test(value)) return true;
@@ -37,13 +59,21 @@ function gateway(config, request) {
   // Medar's own capabilities use a different, private HMAC-SHA256 key.
   const sign = values => createHmac('md5',config.testSecret).update(values.join(';'),'utf8').digest('hex');
   async function post(fields) {
-    const response = await request(endpoint, {
-      method:'POST', headers:{'Content-Type':'application/json',Accept:'application/json'},
-      body:JSON.stringify({merchantAccount,apiVersion:1,...fields}),
-      redirect:'error',signal:AbortSignal.timeout(6000)
-    });
-    if (!response.ok) throw new Error('payment gateway unavailable');
-    return response.json();
+    let response;
+    try {
+      response = await request(endpoint, {
+        method:'POST', headers:{'Content-Type':'application/json',Accept:'application/json'},
+        body:JSON.stringify({merchantAccount,apiVersion:1,...fields}),
+        redirect:'error',signal:AbortSignal.timeout(6000)
+      });
+    } catch { throw new GatewayError('gateway_unreachable'); }
+    if (!response.ok) throw new GatewayError(
+      response.status===401 || response.status===403 ? 'gateway_access_denied' :
+        response.status>=400 && response.status<500 ? 'gateway_request_rejected' : 'gateway_unreachable');
+    let data;
+    try { data = await response.json(); } catch { throw new GatewayError('gateway_response_invalid'); }
+    if (!data || typeof data!=='object' || Array.isArray(data)) throw new GatewayError('gateway_response_invalid');
+    return data;
   }
 
   // https://wiki.wayforpay.com/uk/view/608996852
@@ -56,7 +86,7 @@ function gateway(config, request) {
           !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 99 ||
           !Number.isInteger(line.priceKop) || line.priceKop < 1 || line.priceKop > amountKop) ||
         lines.reduce((sum,line) => sum + line.priceKop*line.quantity,0) !== amountKop) {
-      throw new Error('unpriced invoice');
+      throw new GatewayError('invoice_data_invalid');
     }
     const merchantDomainName = new URL(config.site).hostname;
     const amount = amountKop/100;
@@ -70,12 +100,17 @@ function gateway(config, request) {
       merchantSignature,language:'UA',serviceUrl,orderReference:reference,orderDate:time,
       amount,currency:'UAH',orderTimeout:order.ttlSeconds??3600,productName,productCount,productPrice,paymentSystems:'card'
     });
-    // The vendor's example interchanges reason & reasonCode on success.
-    const ok = String(result.reasonCode) === '1100' ||
-      (result.reasonCode === 'Ok' && String(result.reason) === '1100');
-    if (!ok || (result.orderReference != null && result.orderReference !== reference) ||
-        (result.merchantAccount != null && result.merchantAccount !== merchantAccount) ||
-        !validInvoiceUrl(result.invoiceUrl)) throw new Error('invalid invoice');
+    const reason = invoiceReason(result);
+    if (reason!=='1100') {
+      if (reason==='1113' || reason==='1121') throw new GatewayError('gateway_credentials_rejected');
+      if (reason==='1112') throw new GatewayError('gateway_duplicate_order');
+      if (reason==='1117' || reason==='1118') throw new GatewayError('gateway_operation_disallowed');
+      throw new GatewayError(reason ? 'gateway_request_rejected' : 'gateway_response_invalid');
+    }
+    if ((result.orderReference != null && result.orderReference !== reference) ||
+        (result.merchantAccount != null && result.merchantAccount !== merchantAccount))
+      throw new GatewayError('gateway_response_invalid');
+    if (!validInvoiceUrl(result.invoiceUrl)) throw new GatewayError('gateway_link_rejected');
     return result.invoiceUrl;
   }
 
@@ -115,4 +150,4 @@ function gateway(config, request) {
   }
   return {create,verify,check,accept};
 }
-module.exports = {gateway,validInvoiceUrl};
+module.exports = {gateway,validInvoiceUrl,diagnostic};

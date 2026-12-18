@@ -44,7 +44,7 @@ function fixture(env={},remaining=420,missingWindow=false) {
       return Response.json({...res,merchantSignature:createHmac('md5',offlineSecret).update(text).digest('hex')});
     }
     throw Error('unexpected call');
-  });
+  },Date.now,value=>value===offlineSecret);
   const call=async(q,body)=>{
     const res={setHeader(){},end(raw){this.body=JSON.parse(raw);}};
     await handler({url:'/api/medar-checkout?'+q,method:body?'POST':'GET',body,headers:{origin:site,'content-type':'application/json'}},res);
