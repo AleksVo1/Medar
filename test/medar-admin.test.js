@@ -68,3 +68,32 @@ test('automatic production aliases are not trusted on Preview', async () => {
     assert.equal((await run({...post,environment,headers:{...post.headers,origin}})).statusCode,403);
   }
 });
+
+test('inbox mounts once under existing customers and preserves orders and staff roles', async () => {
+  for (const id of [owner,seller]) {
+    const environment = {...env,MEDAR_CONTACT_ENABLED:'true',MEDAR_CRM_PICKUP_ENABLED:'true'};
+    const r = await run({environment,headers:{cookie},respond:()=>Response.json(user(id))});
+    assert.equal(r.statusCode,200);
+    assert.equal(r.body.match(/id="crm-contact-inbox"/g)?.length,1);
+    assert.match(r.body, /id="crm-customers"[\s\S]+id="crm-customer-list"[\s\S]+<details id="crm-contact-inbox">[\s\S]+<summary class="font-extrabold">Звернення з сайту<\/summary>/);
+    assert.match(r.body, /id="crm-orders-list"/);
+    assert.match(r.body, /crm-contact\.js\?v=1/);
+    assert.match(r.body, /id="crm-contact-card" aria-labelledby="crm-contact-topic" hidden/);
+  }
+});
+test('customers inbox works with pickup off and does not replace the legacy orders table', async () => {
+  const r = await run({environment:{...env,MEDAR_CONTACT_ENABLED:'true'},headers:{cookie},respond:()=>Response.json(user(owner))});
+  assert.equal(r.statusCode,200);
+  assert.match(r.body, /<details id="crm-customers" class="mci-standalone">[\s\S]+<details id="crm-contact-inbox">/);
+  assert.match(r.body, /<tbody id="admin-ord-body"/);
+  assert.doesNotMatch(r.body, /id="crm-customer-directory"|id="crm-pickups"/);
+});
+test('contact off and signed-out requests never mount the inbox in admin HTML', async () => {
+  for (const r of [
+    await run({environment:{...env,MEDAR_CONTACT_ENABLED:'true'}}),
+    await run({environment:{...env,MEDAR_CONTACT_ENABLED:'true'},headers:{cookie},respond:()=>Response.json(user('removed'))}),
+    await run({environment:{...env,MEDAR_CRM_PICKUP_ENABLED:'true'},headers:{cookie},respond:()=>Response.json(user(owner))})
+  ]) {
+    assert.doesNotMatch(r.body, /crm-contact-inbox|crm-contact\.js|Звернення з сайту/);
+  }
+});

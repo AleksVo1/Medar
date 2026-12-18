@@ -1,0 +1,25 @@
+.mci-standalone,#crm-contact-inbox{color:var(--ms-ink,#292524);background:var(--ms-panel,#fff);border:1px solid var(--ms-line,#e8e4dc);border-radius:12px;min-width:0;overflow-wrap:anywhere}
+.mci-standalone{grid-column:1/-1;padding:9px 16px}
+#crm-contact-inbox{margin:12px 0 2px;padding:0 12px}
+#crm-contact-inbox [hidden]{display:none!important}
+.mci-standalone>summary,#crm-contact-inbox>summary{min-height:44px;align-content:center;cursor:pointer}
+.mci-standalone>summary:focus-visible,#crm-contact-inbox :is(summary,button):focus-visible{outline:2px solid var(--ms-focus,#a45a0d);outline-offset:2px}
+#crm-contact-inbox .mci-body{display:grid;gap:8px;padding:0 0 12px;min-width:0}
+#crm-contact-inbox button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--ms-line,#e8e4dc);border-radius:8px;background:var(--ms-panel,#fff);color:inherit;font:inherit;font-size:13px;cursor:pointer}
+#crm-contact-inbox button:is(:disabled,[aria-disabled=true]){opacity:.55;cursor:wait}
+#crm-contact-inbox .mci-actions{display:flex;justify-content:flex-end}
+#crm-contact-inbox :is([role=status],time,dt){color:var(--ms-muted,#68635a);font-size:13px}
+#crm-contact-inbox [role=status]:empty,#crm-contact-list:empty{display:none}
+#crm-contact-list{display:grid;list-style:none;padding:0;margin:0;gap:4px}
+#crm-contact-list button{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;width:100%;text-align:start}
+#crm-contact-list button[aria-expanded=true]{border-color:var(--ms-focus,#a45a0d)}
+#crm-contact-list time{white-space:nowrap;font-variant-numeric:tabular-nums}
+#crm-contact-more{justify-self:start}
+#crm-contact-card{min-width:0;padding:12px;border:1px solid var(--ms-line,#e8e4dc);border-radius:12px}
+#crm-contact-card .mci-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#crm-contact-topic{font-weight:700}
+#crm-contact-fields{margin:8px 0 0;padding:0;display:grid;gap:8px}
+#crm-contact-fields dt{font-weight:600}
+#crm-contact-fields dd{margin:0;overflow-wrap:anywhere}
+#crm-contact-message{white-space:pre-wrap}
+@media(max-width:479px){#crm-contact-list button{grid-template-columns:minmax(0,1fr);gap:0;padding-block:6px}#crm-contact-inbox{padding-inline:8px}}

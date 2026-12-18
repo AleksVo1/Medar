@@ -2021,27 +2021,30 @@
             <div class="space-y-2">
               <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Зворотний зв’язок</span>
               <h2 class="section-title text-2xl sm:text-3xl font-extrabold text-[#111113]">Напишіть нам</h2>
-              <p class="text-xs sm:text-sm text-[#52525B]">Допоможемо підібрати мед, корпоративні бокси або відповімо щодо статусу доставки протягом 15 хвилин.</p>
+              <p class="text-xs sm:text-sm text-[#52525B]">Допоможемо підібрати мед, корпоративні бокси або відповімо щодо статусу доставки.</p>
             </div>
 
-            <form onsubmit="submitContactForm(event)" class="space-y-3.5 text-xs">
-              <div>
-                <label class="block font-bold text-[#111113] mb-1">Ваше ім’я</label>
-                <input id="cf-name" required type="text" placeholder="Олена" class="w-full rounded-2xl bg-white border border-black/[0.08] px-4 py-3 text-sm focus:outline-none focus:border-[#111113]" />
-              </div>
-              <div>
-                <label class="block font-bold text-[#111113] mb-1">Телефон або Telegram</label>
-                <input id="cf-phone" required type="text" placeholder="+380 67 ..." class="w-full rounded-2xl bg-white border border-black/[0.08] px-4 py-3 text-sm focus:outline-none focus:border-[#111113]" />
-              </div>
-              <div>
-                <label class="block font-bold text-[#111113] mb-1">Тема звернення</label>
-                <div id="contact-topic-wrap">${customSelectHtml('cf-topic', ui.contactTopic, contactTopicOptions(), 'selectContactTopic', false)}</div>
-              </div>
-              <div>
-                <label class="block font-bold text-[#111113] mb-1">Повідомлення</label>
-                <textarea id="cf-msg" rows="3" required placeholder="Напишіть ваше питання..." class="w-full rounded-2xl bg-white border border-black/[0.08] px-4 py-3 text-sm focus:outline-none focus:border-[#111113]"></textarea>
-              </div>
-              <button type="submit" class="btn-ink w-full py-3.5 rounded-full text-sm font-bold cursor-pointer">Надіслати повідомлення</button>
+            <form id="cf-form" onsubmit="submitContactForm(event)" class="space-y-3.5 text-xs">
+              <fieldset class="space-y-3.5 min-w-0 m-0 p-0 border-0">
+                <div>
+                  <label for="cf-name" class="block font-bold text-[#111113] mb-1">Ваше ім’я</label>
+                  <input id="cf-name" name="name" required type="text" maxlength="160" autocomplete="name" placeholder="Олена" class="w-full rounded-2xl bg-white border border-black/[0.08] px-4 py-3 text-sm focus:outline-none focus:border-[#111113]" />
+                </div>
+                <div>
+                  <label for="cf-phone" class="block font-bold text-[#111113] mb-1">Телефон або Telegram</label>
+                  <input id="cf-phone" name="contact" required type="text" maxlength="160" placeholder="+380 67 ..." class="w-full rounded-2xl bg-white border border-black/[0.08] px-4 py-3 text-sm focus:outline-none focus:border-[#111113]" />
+                </div>
+                <div>
+                  <div id="cf-topic-label" class="block font-bold text-[#111113] mb-1">Тема звернення</div>
+                  <div id="contact-topic-wrap" role="group" aria-labelledby="cf-topic-label">${customSelectHtml('cf-topic', ui.contactTopic, contactTopicOptions(), 'selectContactTopic', false)}</div>
+                </div>
+                <div>
+                  <label for="cf-msg" class="block font-bold text-[#111113] mb-1">Повідомлення</label>
+                  <textarea id="cf-msg" name="message" rows="3" required maxlength="4000" placeholder="Напишіть ваше питання..." class="w-full rounded-2xl bg-white border border-black/[0.08] px-4 py-3 text-sm focus:outline-none focus:border-[#111113]"></textarea>
+                </div>
+                <button type="submit" class="btn-ink w-full py-3.5 rounded-full text-sm font-bold cursor-pointer">Надіслати повідомлення</button>
+              </fieldset>
+              <p id="cf-status" role="status" aria-atomic="true"></p>
             </form>
           </div>
         </div>
@@ -2088,19 +2091,59 @@
       toast('Адресу скопійовано!', 'ok');
     }
 
-    function submitContactForm(e) {
+    let contactRequest = null, contactAttempt = null;
+    function clearContactRequest() {
+      contactRequest?.abort();
+      contactRequest = contactAttempt = null;
+    }
+    window.addEventListener('hashchange', () => {
+      if (parseRoute().path !== '/contacts') clearContactRequest();
+    });
+    window.addEventListener('pagehide', clearContactRequest);
+
+    async function submitContactForm(e) {
       e.preventDefault();
-      store.inquiries = store.inquiries || [];
-      store.inquiries.unshift({
-        name: document.getElementById('cf-name').value,
-        phone: document.getElementById('cf-phone').value,
-        topic: ui.contactTopic,
-        msg: document.getElementById('cf-msg').value,
-        date: new Date().toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })
-      });
-      persist();
-      e.target.reset();
-      toast('Дякуємо! Ми зв’яжемося з вами найближчим часом.', 'ok');
+      const form = e.currentTarget, status = form.querySelector('#cf-status'), fields = form.querySelector('fieldset');
+      if (!form.isConnected || contactRequest || !form.reportValidity()) return;
+      const values = new FormData(form);
+      const draft = {name:String(values.get('name') || '').trim(),contact:String(values.get('contact') || '').trim(),
+        topic:ui.contactTopic,message:String(values.get('message') || '').trim()};
+      status.textContent = '';
+      status.classList.remove('text-[#B91C1C]');
+      function retry() {
+        status.classList.add('text-[#B91C1C]');status.textContent = 'Спробуйте ще раз.';
+      }
+      if (!draft.name || !draft.contact || !draft.message || [...draft.name].length > 80 ||
+          [...draft.contact].length > 80 || [...draft.message].length > 2000 ||
+          !contactTopicOptions().some(topic => topic.val === draft.topic) || typeof crypto.randomUUID !== 'function') {
+        retry();return;
+      }
+      const signature = JSON.stringify(draft);
+      if (contactAttempt?.signature !== signature) contactAttempt = {signature,id:crypto.randomUUID()};
+      const controller = new AbortController();
+      contactRequest = controller;fields.disabled = true;form.setAttribute('aria-busy','true');
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      try {
+        const response = await fetch('/api/medar-contact', {method:'POST',credentials:'omit',mode:'same-origin',
+          cache:'no-store',redirect:'error',signal:controller.signal,headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({...draft,requestId:contactAttempt.id})});
+        if (response.status !== 200 && response.status !== 201) throw Error('contact rejected');
+        const result = await response.json();
+        if (result?.received !== true) throw Error('contact not confirmed');
+        if (contactRequest !== controller) return;
+        contactAttempt = null;
+        if (form.isConnected) {
+          form.reset();
+          selectContactTopic(contactTopicOptions()[0].val);
+          status.textContent = 'Повідомлення надіслано.';
+        }
+      } catch {
+        if (contactRequest === controller && form.isConnected) retry();
+      } finally {
+        clearTimeout(timeout);
+        if (contactRequest === controller) contactRequest = null;
+        fields.disabled = false;form.removeAttribute('aria-busy');
+      }
     }
 
     // =========================================================================
