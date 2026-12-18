@@ -29,6 +29,7 @@ def exercise(browser,width,role):
         if u.path=='/admin.html':return r.fulfill(body=BASE['panel'](role),content_type='text/html')
         if u.path.startswith('/api/'):
             if r.request.method!='GET':writes.append((action,r.request.method))
+            if action=='order-metrics':return r.fulfill(json=dict(day='2026-12-18',mode='sandbox',orderCount=12,pickupCount=5,cardCount=7,deliveryCount=0,realRevenueMinor=None))
             if action in pages:
                 before=query.get('before',[None])[0];pages[action].append(before)
                 if status[action]!=200:return r.fulfill(status=status[action],json={'error':'unavailable'})
@@ -49,7 +50,7 @@ def exercise(browser,width,role):
         pickups=panel.locator('article[data-source=pickup]');local=panel.locator('article[data-source=local]')
         row=lambda i: cards.locator(f'[data-key="card:{i:032x}"]')
         expect(cards).to_have_count(4);expect(pickups).to_have_count(1);expect(local).to_have_count(1)
-        expect(page.locator('#kpi-rev')).to_have_text('80 ₴');expect(page.locator('#kpi-ord')).to_have_text('1 зам.')
+        expect(page.locator('#kpi-rev')).to_have_text('—');expect(page.locator('#kpi-ord')).to_have_text('12 зам.')
         state_lines=[row(i).locator('summary').inner_text() for i in [1,2,3,4]]
         # Status terms are checked independently of number and total.
         for i,terms in enumerate(EXPECTED_FIRST):
@@ -71,7 +72,7 @@ def exercise(browser,width,role):
         expect(page.locator('#crm-card-feedback')).to_contain_text('Не вдалося');expect(pickups).to_have_count(1);expect(local).to_have_count(1)
         status['card-orders']=200;page.locator('#crm-refresh').click();expect(cards).to_have_count(4)
         assert page.evaluate("JSON.stringify([store.products,store.orders,store.logs])")==before_state
-        expect(page.locator('#kpi-rev')).to_have_text('80 ₴');expect(page.locator('#kpi-ord')).to_have_text('1 зам.')
+        expect(page.locator('#kpi-rev')).to_have_text('—');expect(page.locator('#kpi-ord')).to_have_text('12 зам.')
         metrics=panel.evaluate("(e)=>[e.clientWidth,e.scrollWidth,e.getBoundingClientRect().right,innerWidth]")
         assert metrics[1]<=metrics[0]+1 and metrics[2]<=metrics[3]+1,metrics
         status['card-orders']=403;status['orders']=200;page.locator('#crm-refresh').click()

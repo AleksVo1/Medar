@@ -27,7 +27,7 @@ try{
  const dir=path.join(root,'supabase/migrations'),migrations=(await readdir(dir)).filter(x=>x.endsWith('.sql')).sort();
  for(const m of migrations) await a.query(await readFile(path.join(dir,m),'utf8'));
  console.log('PASS fresh migration chain',migrations.length,'on',await run(a,'show server_version'));
- for(const fixture of ['checkout-order-v2.sql','shared-card.sql','catalog-sandbox-cart.sql','card-orders-read.sql']){
+ for(const fixture of ['checkout-order-v2.sql','shared-card.sql','catalog-sandbox-cart.sql','card-orders-read.sql','customer-history.sql','repeat-quote.sql']){
   await test('prior contract: '+fixture,async()=>a.query(await readFile(path.join(root,'test/sql',fixture),'utf8')));
  }
  async function seed(n=10){const numeric=String(912000+(++serial)),id='prom-'+numeric;

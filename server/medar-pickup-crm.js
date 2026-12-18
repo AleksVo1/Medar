@@ -1,6 +1,7 @@
 'use strict';
 // CRM is deliberately opt-in. Once selected, storage errors do not create a local/legacy receipt.
 const {readToken}=require('./medar-access');
+const customers=require('./medar-customers');
 const cardOrders=require('./medar-card-orders');
 const readSmallJson=require('./medar-small-json');
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
@@ -8,7 +9,7 @@ const int=n=>Number.isSafeInteger(n)&&n>0;
 const enabled=env=>env.MEDAR_CRM_PICKUP_ENABLED==='true';
 const paused=env=>env.MEDAR_CRM_PICKUP_DISABLED==='true';
 const pickupReady=async(env,rpc)=>!paused(env)&&await rpc('pickup_ready_v2')===true;
-const staffActions=new Set(['orders','card-orders','order-transition','payment-review']);
+const staffActions=new Set(['orders','order-metrics','customers','customer-history','card-orders','order-transition','payment-review']);
 const actions=new Set(['ready','issue','cancel']);
 const states=new Set(['new','ready','issued','cancelled']);
 const events=new Set(['created','ready','issued','cancelled']);
@@ -45,6 +46,8 @@ async function handleStaff({req,res,env,request,config,query,action,rpc,send,fai
   const user=await staff(req,env,request,config);
   if(user.error)return fail(user.status,user.error);
   if(!enabled(env))return fail(503,'unavailable');
+  if(action==='order-metrics')return require('./medar-metrics')({action,query,rpc,send,fail});
+  if(action==='customers'||action==='customer-history')return customers({action,query,rpc,send,fail});
   if(action==='card-orders')return cardOrders({query,rpc,send,fail});
   if(action==='payment-review'){
     const out=await rpc('pickup_payment_review_v1');
@@ -81,3 +84,6 @@ async function handleStock({env,rpc,send,fail}){
   })});
 }
 module.exports={enabled,paused,pickupReady,staffActions,handleStaff,handleStock};
+
+// Share exactly the CRM session/role checks with staff-only storefront reorder quotes.
+module.exports.authenticateStaff=staff;

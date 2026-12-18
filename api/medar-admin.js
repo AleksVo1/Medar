@@ -5,6 +5,7 @@ const {originsFor, readToken} = require('../server/medar-access');
 const connectInventoryCatalog = require('../server/medar-admin-catalog-panel');
 const connectMedarAi = require('../server/medar-ai-panel');
 const connectPickupOrders = require('../server/medar-admin-orders-panel');
+const connectMetrics = require('../server/medar-admin-metrics-panel');
 const root = join(__dirname, '..', '.github', 'medar-private');
 const SESSION = '__Host-medar-session';
 const tokenPattern = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -49,7 +50,7 @@ function handlerFactory(env = process.env, request = fetch) {
         const user = check.ok ? await check.json() : null;
         const role = user?.email_confirmed_at && roleFor(user.id);
         if (!role) { cookie('', 0); return login(401); }
-        return send(200, 'panel.html', x => connectPickupOrders(connectInventoryCatalog(connectMedarAi(x)),env.MEDAR_CRM_PICKUP_ENABLED==='true').replace('__MEDAR_SERVER_ROLE__', role).replace('__MEDAR_COMMENTS_ENABLED__', String(Boolean(env.MEDAR_DB_SECRET_KEY?.startsWith('sb_secret_')))));
+        return send(200, 'panel.html', x => connectPickupOrders(connectInventoryCatalog(connectMedarAi(connectMetrics(x,env.MEDAR_CRM_PICKUP_ENABLED==='true'))),env.MEDAR_CRM_PICKUP_ENABLED==='true').replace('__MEDAR_SERVER_ROLE__', role).replace('__MEDAR_COMMENTS_ENABLED__', String(Boolean(env.MEDAR_DB_SECRET_KEY?.startsWith('sb_secret_')))));
       }
       if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(405); }
       if (!origins.has(req.headers.origin) || !/^application\/x-www-form-urlencoded(?:;|$)/i.test(req.headers['content-type'] || '')) return send(403);

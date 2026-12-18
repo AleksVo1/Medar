@@ -10,14 +10,17 @@ function handlerFactory(env=process.env,request=fetch) {
     const send=(status,body)=>{res.statusCode=status;return res.end(JSON.stringify(body));};
     const fail=(status,error)=>send(status,{error});
     try {
+      const query=new URL(req.url,'http://localhost').search;
+      const repeat=query==='?action=repeat';
       if ((env.VERCEL_ENV!=='production' && env.VERCEL_TARGET_ENV!=='production') ||
-          req.headers.host!==host || new URL(req.url,'http://localhost').search)
+          req.headers.host!==host || (!repeat && query))
         return fail(404,'not_found');
-      if (req.method!=='GET') {res.setHeader('Allow','GET');return fail(405,'method');}
+      if (!repeat && req.method!=='GET') {res.setHeader('Allow','GET');return fail(405,'method');}
       const url=env.SUPABASE_URL?.replace(/\/$/,'');
       const secret=env.MEDAR_DB_SECRET_KEY;
       if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) || !secret?.startsWith('sb_secret_'))
         return fail(503,'unavailable');
+      if(repeat)return await require('../server/medar-repeat-quote')({req,res,env,request,url,secret,send,fail,sandbox:(env.MEDAR_CHECKOUT_MODE??'sandbox')==='sandbox'});
       const response=await request(url+'/rest/v1/rpc/medar_prom_catalog_v1',{
         method:'POST',
         headers:{apikey:secret,Accept:'application/json','Content-Type':'application/json'},

@@ -14,7 +14,7 @@ def panel(role):
     code = """
 const fs=require('fs'),path='.github/medar-private/panel.html';
 let p=fs.readFileSync(path,'utf8');
-for(const [file,arg] of [['medar-ai-panel'],['medar-admin-catalog-panel'],['medar-admin-orders-panel',true]])
+for(const [file,arg] of [['medar-admin-metrics-panel',true],['medar-ai-panel'],['medar-admin-catalog-panel'],['medar-admin-orders-panel',true]])
   p=require('./server/'+file)(p,arg);
 process.stdout.write(p.replace('__MEDAR_SERVER_ROLE__',process.argv[1]).replace('__MEDAR_COMMENTS_ENABLED__','false'));
 """
@@ -32,6 +32,7 @@ def run(browser,width,role):
         if u.netloc!='medar.test': return r.abort()
         if u.path=='/admin.html': return r.fulfill(body=panel(role),content_type='text/html')
         if u.path.startswith('/api/'):
+            if action=='order-metrics':return r.fulfill(json=dict(day='2026-12-18',mode='sandbox',orderCount=7,pickupCount=2,cardCount=5,deliveryCount=0,realRevenueMinor=None))
             if action=='orders':
                 pages.append(query.get('before',[None])[0])
                 if status!=200:return r.fulfill(status=status,json={'error':'unavailable'})
@@ -58,7 +59,7 @@ def run(browser,width,role):
         page.locator('#atab-ord').click()
         root=page.locator('#crm-orders-list'); local=root.locator('[data-source=local]'); remote=root.locator('[data-source=pickup]')
         expect(local).to_have_count(2);expect(remote).to_have_count(1)
-        expect(page.locator('#kpi-rev')).to_have_text('120 ₴');expect(page.locator('#kpi-ord')).to_have_text('2 зам.')
+        expect(page.locator('#kpi-rev')).to_have_text('—');expect(page.locator('#kpi-ord')).to_have_text('7 зам.')
         local_a=local.filter(has_text='M-901');pickup_a=remote.filter(has_text='M-901')
         pickup_a.locator('summary').click();expect(pickup_a).to_contain_text('Не оплачено')
         expect(pickup_a.locator('[data-local-refund]')).to_have_count(0)
@@ -81,7 +82,7 @@ def run(browser,width,role):
             page.evaluate('store.orders.reverse()')
             local_a.locator('[data-local-refund]').click()
             assert page.evaluate("store.orders.find(o=>o.id==='M-901').paySt==='Повернено' && store.orders[0].id==='LOCAL-902' && store.orders[0].paySt!=='Повернено' && store.products[0].variants[0].stock===7")
-            expect(page.locator('#kpi-rev')).to_have_text('40 ₴'); assert len(writes)==1
+            expect(page.locator('#kpi-rev')).to_have_text('—'); assert len(writes)==1
         else:expect(local.locator('[data-local-refund]:enabled')).to_have_count(0)
         status=503;page.locator('#crm-refresh').click();expect(page.locator('#crm-feedback')).to_contain_text('Не вдалося')
         expect(local).to_have_count(2);assert len(writes)==1
@@ -93,7 +94,7 @@ def run(browser,width,role):
             duplicated=local.filter(has_text='LOCAL-902')
             expect(duplicated).to_have_count(2);expect(duplicated.locator('[data-local-refund]')).to_have_count(0)
         assert not errors,errors
-        print('PASS',width,role,'unified list, duplicate display numbers, pagination/history, isolated permissions/actions, local KPIs, refresh/retry and unauthorized clearing')
+        print('PASS',width,role,'unified list, duplicate display numbers, pagination/history, isolated permissions/actions, independent sandbox KPIs, refresh/retry and unauthorized clearing')
     finally:ctx.close()
 if __name__=='__main__':
     with sync_playwright() as p:

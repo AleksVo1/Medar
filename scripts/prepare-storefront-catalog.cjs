@@ -105,4 +105,5 @@ if(a<0 || b<0 || html.indexOf(cardStart,a+1)!==-1)
   throw Error('Storefront product card changed');
 swap(html.slice(a,b), require('./storefront-product-card.cjs').toString()
   .split('\n').map(line=>'    '+line).join('\n') + '\n\n');
+require('./connect-repeat-order.cjs')(swap);
 fs.writeFileSync(target,html);

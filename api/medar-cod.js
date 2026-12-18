@@ -6,7 +6,7 @@ const crm = require('../server/medar-pickup-crm');
 const draft = require('../server/medar-cart-drafts');
 const testStore = 'https://medarstore.vercel.app';
 
-const methods = new Map([['availability','GET'],['start','POST'],['status','GET'],['catalog-availability','GET'],['catalog-start','POST'],['orders','GET'],['card-orders','GET'],['order-transition','POST'],['pickup-stock','GET'],['payment-review','GET'],...draft.flags]);
+const methods = new Map([['availability','GET'],['start','POST'],['status','GET'],['catalog-availability','GET'],['catalog-start','POST'],['orders','GET'],['order-metrics','GET'],['customers','GET'],['customer-history','GET'],['card-orders','GET'],['order-transition','POST'],['pickup-stock','GET'],['payment-review','GET'],...draft.flags]);
 const errors = new Map([['invalid',400],['invalid_promo',422],['unsupported_item',422],['conflict',409],['unsupported_carrier',422],['rate_limit',429],['insufficient_stock',409],['unavailable',503]]);
 const carriers = new Set(['novaposhta','ukrposhta','pickup']);
 const handle = /^[a-zA-Z0-9_-]{43}$/;
@@ -83,7 +83,7 @@ function handlerFactory(env=process.env,request=fetch) {
       }
       const availability = (action === 'availability' || action === 'catalog-availability');
       if (query.getAll('action').length !== 1 ||
-          query.size !== (action === 'status' || action === 'draft-status' || ((action==='orders' || action==='card-orders') && query.has('before')) ? 2 : 1)) return fail(400,'invalid');
+          (!['customers','customer-history'].includes(action) && query.size !== (action === 'status' || action === 'draft-status' || ((action==='orders' || action==='card-orders') && query.has('before')) ? 2 : 1))) return fail(400,'invalid');
       const config = configuration(env);
       if (!config || (env.MEDAR_CHECKOUT_MODE ?? 'sandbox') !== 'sandbox') return availability ? send(200,off) : fail(503,'unavailable');
       if ((action === 'start' || action === 'catalog-start') && (req.headers.origin !== config.site ||

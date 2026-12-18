@@ -131,3 +131,32 @@ test('catalog card feed: staff roles see read-only snapshots, no provider or bea
   f.values.card_orders_v1=raw;assert.equal((await f.hit('card-orders',null,cookie)).statusCode,503);
  }
 });
+
+test('contact directory and history independently require verified, listed staff and same-origin reads',async()=>{
+ for(const action of ['customers','customer-history&id='+reqid]){
+  for(const [headers,user,status] of [
+    [{},undefined,401],[{...cookie,'sec-fetch-site':'cross-site'},undefined,403],
+    [cookie,{id:reqid,email_confirmed_at:'2026-01-01'},403],[cookie,{id:seller,email_confirmed_at:null},403]
+  ]){
+    const f=fixture({},user?{'auth/v1/user':user}:{});assert.equal((await f.hit(action,null,headers)).statusCode,status);
+    assert.ok(!f.calls.some(c=>['customers_v1','customer_history_v1'].includes(c.key)));
+  }
+ }
+ for(const action of ['customers&phone=foo','customers&before=1&before=2','customer-history','customer-history&id=bad','customer-history&id='+reqid+'&unused=x','customers&before=0']){
+  const f=fixture();assert.equal((await f.hit(action,null,cookie)).statusCode,400);assert.ok(!f.calls.some(c=>c.key.includes('customers_v1')||c.key.includes('customer_history_v1')));
+ }
+});
+test('customer projections discard raw and unrelated data; unavailable is not an empty ledger',async()=>{
+ const c={id:reqid,name:fulfillment.name,phone:'+380500000000',lastOrderAt:order.createdAt,orderCount:1,mode:'sandbox'};
+ for(const id of [owner,seller]){
+  const f=fixture({}, {'auth/v1/user':{id,email_confirmed_at:'2026-01-01'},customers_v1:{customers:[{...c,email:'private'}],nextBefore:null},customer_history_v1:{orders:[{...order,lines:order.lines.map(x=>({...x,variantIndex:0}))}],nextBefore:null}});
+  assert.deepEqual((await f.hit('customers&before=40',null,cookie)).body,{customers:[c],nextBefore:null});
+  assert.deepEqual(f.calls.at(-1).args,{p_before:40});
+  const out=await f.hit('customer-history&id='+reqid,null,cookie);assert.equal(out.statusCode,200);
+  assert.deepEqual(f.calls.at(-1).args,{p_before:null,p_id:reqid});
+  assert.doesNotMatch(JSON.stringify(out.body),/recipient|phone|events|receipt_hash|unitPriceMinor|cost_minor|staff_id/);
+  f.values.customer_history_v1={error:'not_found'};assert.equal((await f.hit('customer-history&id='+reqid,null,cookie)).statusCode,404);
+  f.values.customers_v1={customers:Array(26).fill(c),nextBefore:null};assert.equal((await f.hit('customers',null,cookie)).statusCode,503);
+  f.values.customers_v1={customers:[{...c,mode:'live'}],nextBefore:null};assert.equal((await f.hit('customers',null,cookie)).statusCode,503);
+ }
+});

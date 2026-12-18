@@ -117,6 +117,8 @@
   function resetRemote(){
     epoch++;pickupLoaded=cardLoaded=false;feedback.textContent='';if(cardFeedback)cardFeedback.textContent='';rows.clear();cards.clear();next=null;cardNext=null;cardBusy=false;lock(false);render();
   }
+  const signalDenied=()=>window.dispatchEvent(new Event('medar:staff-access-denied'));
+  window.addEventListener('medar:staff-access-denied',()=>{resetRemote();list.replaceChildren();});
   function denied(e){return e.status===401||e.status===403;}
   async function loadCards(append=false){
     if(!cardFeedback || cardBusy || (append&&cardNext===null))return;
@@ -132,7 +134,7 @@
       if(!feedback.textContent || feedback.textContent==='Нічого не знайдено')feedback.textContent=emptyFeedback();
     }catch(err){
       if(gen!==epoch)return;
-      if(denied(err))resetRemote();else if(!append){cards.clear();cardNext=null;render();}
+      if(denied(err))signalDenied();else if(!append){cards.clear();cardNext=null;render();}
       cardFeedback.textContent='Оплата карткою: Не вдалося завантажити замовлення.';
     }finally{if(gen===epoch){cardBusy=false;updateControls();}}
   }
@@ -147,7 +149,7 @@
       next=data.nextBefore;pickupLoaded=true;render();feedback.textContent=emptyFeedback();
     }catch(err){
       if(gen!==epoch)return;
-      if(denied(err))resetRemote();else if(!append)clear();
+      if(denied(err))signalDenied();else if(!append)clear();
       feedback.textContent='Не вдалося завантажити замовлення.';
     }finally{if(gen===epoch)lock(false);}
   }
@@ -162,7 +164,7 @@
       if(!safeOrder(data.order)||data.order.id!==o.id)throw Error('invalid order');
       rows.set(o.id,data.order);render();window.dispatchEvent(new Event('medar:orders-changed'));feedback.textContent='№ '+o.number+' · '+stateLabel[data.order.state];
     }catch(err){
-      if(gen!==epoch)return;stale=err.status===409;if(denied(err))resetRemote();
+      if(gen!==epoch)return;stale=err.status===409;if(denied(err))signalDenied();
       feedback.textContent='Не вдалося зберегти замовлення. Спробуйте ще раз.';
     }finally{if(gen===epoch)lock(false);}
     if(stale){await load();}
