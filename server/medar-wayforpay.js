@@ -68,7 +68,7 @@ function gateway(config, request) {
     const result = await post({
       transactionType:'CREATE_INVOICE',merchantAuthType:'SimpleSignature',merchantDomainName,
       merchantSignature,language:'UA',serviceUrl,orderReference:reference,orderDate:time,
-      amount,currency:'UAH',orderTimeout:3600,productName,productCount,productPrice,paymentSystems:'card'
+      amount,currency:'UAH',orderTimeout:order.ttlSeconds??3600,productName,productCount,productPrice,paymentSystems:'card'
     });
     // The vendor's example interchanges reason & reasonCode on success.
     const ok = String(result.reasonCode) === '1100' ||

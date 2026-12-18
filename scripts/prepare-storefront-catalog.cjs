@@ -70,6 +70,28 @@ swap('    function renderRoute() {', `    function renderRoute() {
         history.replaceState(history.state, '', '#/catalog?cat=apitherapy');
       }`);
 require('./connect-published-catalog.cjs')(swap,when);
+// Keep the non-pickup checkout intact. Pickup needs the durable CRM contract, not just COD readiness.
+swap('src="./checkout/card-checkout.js"', 'src="./checkout/card-checkout.js?crm=1"');
+const pickupGuard = "sharedCartKind()==='shared' && checkoutPayment()==='cod' && ui.checkout.carrier==='pickup'";
+// Expand existing branches only. The public checkout's labels and messages remain untouched.
+swap('      const eligible=Boolean(supportedCheckoutItems());',
+     `      const pickupFlow=(${pickupGuard}), svc=window.MedarCardCheckout;
+      const pickupBlocked=pickupFlow && catalogAvailable!==null && svc?.pickupReady?.()===false;
+      const advice=pickupFlow && !svc?.uncertainPickup?.() ? (svc?.pickupAdvice?.(supportedCheckoutItems()) ?? 'ok') : 'ok';
+      const eligible=Boolean(supportedCheckoutItems()) && !pickupBlocked && advice==='ok';`);
+swap('message || (available===null?', "message || (available===null || (advice==='loading' && !pickupBlocked)?");
+swap("        available!==true?(cod?", "        (available!==true || pickupBlocked || advice==='unavailable')?(cod?");
+swap("sharedCartKind()==='shared' && store.cart.some(it=>!canRequest(getP(it.prodId),it.vIdx,it.qty))?", "(advice==='low' || sharedCartKind()==='shared' && store.cart.some(it=>!canRequest(getP(it.prodId),it.vIdx,it.qty)))?");
+swap('if(catalogAvailable===true && sharedCardAvailable===true)return;',
+     `if(catalogAvailable===true && sharedCardAvailable===true && (window.MedarCardCheckout?.catalogFresh?.() ?? true)){
+          if(${pickupGuard})await window.MedarCardCheckout?.refreshPickupStock?.();
+          renderPaymentControls();return;
+        }`);
+swap('        catalogAvailabilityRequest=null;',
+     '        catalogAvailabilityRequest=null;\n        if('+pickupGuard+')await window.MedarCardCheckout?.refreshPickupStock?.();');
+swap('          result.textContent=phrases[status];',
+     "          const number=cod && window.MedarCardCheckout?.pickupNumber?.(token);\n          result.textContent=(number ? '№ '+number+' · ' : '')+phrases[status];");
+
 // Replace only the card renderer. Other storefront content (including static
 // GitHub Pages source) stays byte-for-byte untouched by this card transform.
 const cardStart='    function productCardHtml(p) {';

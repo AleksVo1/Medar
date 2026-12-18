@@ -1,0 +1,63 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {handlerFactory}=require('../api/medar-cod');
+const owner='10000000-1111-4111-8111-100000000001',seller='20000000-2222-4222-8222-200000000002';
+const site='https://medarstore.vercel.app',db='https://fixture.supabase.co';
+const reqid='66666666-1111-4333-8111-444444444444';
+const item={productId:'fixture',variantIndex:0,quantity:1};
+const fulfillment={name:'Тестова Особа',phone:'0500000000',delivery:{}},body={requestId:reqid,carrier:'pickup',items:[item],fulfillment};
+const order={id:reqid,number:'M-1',sequence:1,createdAt:'2026-01-01T00:00:00Z',state:'new',paymentState:'unpaid',mode:'sandbox',revision:1,recipient:{name:fulfillment.name,phone:'+380500000000'},
+ subtotalMinor:500,discountMinor:0,totalMinor:500,lines:[{name:'Fixture',productId:'fixture',quantity:1,unitPriceMinor:500,salesUnit:'piece',cost_minor:123}],events:[{type:'created',at:'2026-01-01T00:00:00Z',staff_id:seller}],receipt_hash:'private'};
+const cookie={cookie:'__Host-medar-session=signed.synthetic.test'};
+function fixture(settings={},mock={}){
+ const env={VERCEL_ENV:'production',MEDAR_DB_SECRET_KEY:'sb_secret_fixture',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',SUPABASE_URL:db,MEDAR_OWNER_IDS:owner,MEDAR_SELLER_IDS:seller,MEDAR_CRM_PICKUP_ENABLED:'true',...settings};
+ const values={catalog_ready_v2:true,pickup_ready_v2:true,pickup_create_v1:{created:true,status:'unpaid',orderNumber:'M-1',leak:fulfillment},status:'unpaid',order_v2:{created:true,status:'unpaid'},order_v3:{created:true,status:'unpaid'},pickup_list_v1:{orders:[order],nextBefore:null},pickup_stock_v1:{adjustments:[{productId:'fixture',availableUnits:0,private:123}]},pickup_transition_v1:{order:{...order,state:'ready',revision:2}},pickup_payment_review_v1:{cases:[]},'auth/v1/user':{id:seller,email_confirmed_at:'2026-01-01'},...mock};
+ const calls=[];
+ const handler=handlerFactory(env,async(url,options)=>{
+   const key=url===db+'/auth/v1/user'?'auth/v1/user':url.replace(db+'/rest/v1/rpc/medar_cod_','');
+   calls.push({key,args:options.body&&JSON.parse(options.body)});
+   const v=values[key]; return v===undefined?new Response(null,{status:404}):Response.json(v);
+ });
+ const hit=async(action,data,headers={})=>{const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(s){this.body=JSON.parse(s);}};await handler({url:'/api/medar-cod?action='+action,method:data?'POST':'GET',body:data,headers:{origin:site,'content-type':'application/json',...headers}},res);assert.equal(res.headers['Cache-Control'],'private, no-store');return res;};
+ return {hit,calls,values};
+}
+test('opt-in requires both migrations and a ready pickup; default checkout stays legacy',async()=>{
+ const off=fixture({MEDAR_CRM_PICKUP_ENABLED:undefined});assert.equal((await off.hit('catalog-start',body)).statusCode,201);assert.deepEqual(off.calls.map(x=>x.key),['order_v2']);
+ const partial=fixture({}, {pickup_ready_v2:undefined});assert.deepEqual((await partial.hit('catalog-availability')).body,{available:true,mode:'sandbox',pickupCrm:true,pickupAvailable:false});assert.equal((await partial.hit('catalog-start',body)).statusCode,503);assert.ok(!partial.calls.some(x=>x.key==='order_v2'||x.key==='pickup_create_v1'));
+ const paused=fixture({MEDAR_CRM_PICKUP_DISABLED:'true'});assert.equal((await paused.hit('catalog-start',body)).statusCode,503);assert.equal(paused.calls.length,0);
+});
+test('pickup encodes stable retries, public DTO exposes no contact, private UUID or cost',async()=>{
+ const f=fixture();const first=await f.hit('catalog-start',body),id=first.body.id;assert.equal(first.statusCode,201);
+ assert.deepEqual(first.body,{id,status:'unpaid',mode:'sandbox',orderNumber:'M-1'});
+ const initial=f.calls.find(x=>x.key==='pickup_create_v1').args;
+ f.values.pickup_create_v1.created=false;
+ const replay=await f.hit('catalog-start',{...body,items:[{quantity:1,variantIndex:0,productId:'fixture'}]});
+ assert.deepEqual(replay.body,first.body);assert.equal(replay.statusCode,200);assert.equal(f.calls.at(-1).args.p_request_hash,initial.p_request_hash);
+ assert.equal(initial.p_phone,'+380500000000');assert.deepEqual((await f.hit('status&id='+id)).body,{status:'unpaid',mode:'sandbox'});
+ assert.deepEqual((await f.hit('pickup-stock')).body,{adjustments:[{productId:'fixture',availableUnits:0}]});
+});
+test('owner and seller list only approved fields; anonymous and unlisted staff cannot query',async()=>{
+ for(const id of [seller,owner]){
+  const f=fixture({}, {'auth/v1/user':{id,email_confirmed_at:'2026-01-01'}});const out=await f.hit('orders&before=5',null,cookie);
+  assert.equal(out.statusCode,200);assert.equal(f.calls.at(-1).args.p_before,5);
+  assert.doesNotMatch(JSON.stringify(out.body),/cost_minor|staff_id|receipt_hash/);
+ }
+ for(const id of [null,reqid]){
+  const f=fixture({}, {'auth/v1/user':{id,email_confirmed_at:'2026-01-01'}});
+  assert.equal((await f.hit('orders',null,id?cookie:{})).statusCode,id?403:401);assert.ok(!f.calls.some(x=>x.key==='pickup_list_v1'));
+ }
+});
+test('staff writes require same origin + exact action; request cannot impersonate actor',async()=>{
+ const f=fixture(), change={id:reqid,revision:1,action:'ready'};
+ assert.equal((await f.hit('order-transition',change,{...cookie,origin:'https://other.invalid'})).statusCode,403);
+ assert.equal((await f.hit('order-transition',{...change,p_staff:owner},cookie)).statusCode,400);
+ assert.equal((await f.hit('order-transition',change,cookie)).statusCode,200);
+ assert.deepEqual(f.calls.at(-1).args,{p_id:reqid,p_revision:1,p_action:'ready',p_staff:seller});
+ f.values.pickup_transition_v1={error:'conflict'};assert.equal((await f.hit('order-transition',change,cookie)).statusCode,409);
+ assert.equal((await f.hit('payment-review')).statusCode,401);assert.deepEqual((await f.hit('payment-review',null,cookie)).body,{cases:[]});
+});
+test('nonpickup opted-in catalog chooses reciprocal stock guard; simple legacy still unaffected',async()=>{
+ const f=fixture(),data={...body,carrier:'ukrposhta',fulfillment:{...fulfillment,delivery:{city:'Одеса',cityRef:'123',tariff:'standard',point:'Відділення',postcode:'65123'}}};
+ assert.equal((await f.hit('catalog-start',data)).statusCode,201);assert.equal(f.calls.at(-1).key,'order_v3');
+ assert.equal((await f.hit('start',data)).statusCode,201);assert.equal(f.calls.at(-1).key,'order_v2');
+});

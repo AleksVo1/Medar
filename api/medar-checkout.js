@@ -2,6 +2,7 @@
 const {createHmac,timingSafeEqual} = require('node:crypto');
 const {normalize:normalizeFulfillment} = require('../checkout/fulfillment');
 const wayforpay = require('../server/medar-wayforpay');
+const {enabled:crmEnabled} = require('../server/medar-pickup-crm');
 const hutko = require('../server/medar-hutko');
 const {readSecret} = require('../server/medar-payment-credentials');
 const {readPaymentMode,sandboxConfiguration} = require('../server/medar-payment-settings');
@@ -106,7 +107,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
         return availability ? send(200,off) : fail(503,'unavailable');
       if (availability) {
         if (!await readSecret(env,request,providerName)) return send(200,off);
-        return send(200,(await rpc(catalog ? 'catalog_ready_v1' : 'ready_v2')) === true ? {available:true,mode:'sandbox'} : off);
+        return send(200,(await rpc(catalog ? (crmEnabled(env)?'catalog_ready_v2':'catalog_ready_v1') : 'ready_v2')) === true ? {available:true,mode:'sandbox'} : off);
       }
 
       const mac = (purpose,value,encoding='base64url') => createHmac('sha256',config.dbSecret)
@@ -119,7 +120,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
       const macScope = (name,purpose) => name==='hutko'?'hutko-v1:'+purpose:purpose;
       const digest = (id,name) => mac(macScope(name,'guest-lookup'),id,'hex');
       const notifyToken = (reference,name) => mac(macScope(name,'notify'),reference);
-      const move = (order,state,url=null) => rpc('move',{p_reference:order.reference,p_amount:order.amountKop,p_state:state,p_url:url});
+      const move = (order,state,url=null) => rpc(crmEnabled(env)?'move_v2':'move',{p_reference:order.reference,p_amount:order.amountKop,p_state:state,p_url:url});
       let data;
       if (req.method === 'POST') {
         try { data = await readJson(req,webhook); } catch { return fail(400,'invalid'); }
@@ -146,7 +147,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
         const provider = await gateway(providerName);
         if (!provider) return fail(503,'unavailable');
         const id = mac(macScope(providerName,catalog ? 'catalog-guest-handle' : 'guest-handle'),data.requestId.toLowerCase());
-        const order = await rpc(catalog ? 'catalog_reserve_v1' : 'legacy_reserve_v3',{
+        const order = await rpc(catalog ? (crmEnabled(env)?'catalog_reserve_v2':'catalog_reserve_v1') : 'legacy_reserve_v3',{
           p_hash:digest(id,providerName),p_items:data.items,p_carrier:data.carrier ?? 'pickup',...extra});
         if (order.error) {
           if (!errors.has(order.error)) return fail(503,'unavailable');
@@ -158,8 +159,14 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
         const serviceUrl = config.site+'/api/medar-checkout?action='+callbackAction+'&k='+notifyToken(order.reference,providerName);
         // No retry of CREATE_INVOICE, including on timeout: the durable
         // reservation prevents creating a second invoice for this requestId.
+        if(catalog&&crmEnabled(env)){
+          const remaining=Math.min(900,Math.floor((Date.parse(order.deadline)-clock())/1000));
+          if(!Number.isInteger(remaining)||remaining<1)return fail(409,'conflict');
+          order.ttlSeconds=remaining;
+        }
         const url = await provider.create(order,serviceUrl,time());
         if (await move(order,'pending',url) !== 'pending') return fail(503,'unavailable');
+        if(order.deadline&&Date.parse(order.deadline)<=clock())return fail(409,'conflict');
         return send(201,result(url));
       }
 

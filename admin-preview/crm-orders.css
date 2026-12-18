@@ -1,0 +1,15 @@
+#crm-pickups{min-width:0;padding:.75rem 1rem;color:#292524}
+#crm-pickups .crm-head,#crm-pickups .crm-summary,#crm-pickups .crm-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem .75rem}
+#crm-pickups button{font:inherit;font-size:.8rem;font-weight:650;background:#faf9f6;border:1px solid #e8e4dc;border-radius:.65rem;padding:.42rem .8rem;color:inherit;cursor:pointer}
+#crm-pickups button:disabled{opacity:.5;cursor:wait}
+#crm-pickups button:focus-visible,#crm-pickups summary:focus-visible{outline:2px solid #a45a0d;outline-offset:2px}
+#crm-pickups button[hidden],#crm-pickups [hidden]{display:none}
+#crm-pickups .crm-order{border-top:1px solid #ece8e1;padding:.7rem 0;font-size:.83rem;overflow-wrap:anywhere}
+#crm-pickups summary{cursor:pointer;font-weight:650}
+#crm-pickups .crm-summary{justify-content:flex-start;margin:.25rem 0}
+#crm-pickups .crm-meta,#crm-feedback{color:#57534e;font-size:.8rem}
+#crm-pickups .crm-actions{justify-content:flex-start;margin:.6rem 0}
+#crm-pickups li{margin:.2rem 0}
+#crm-pickups [data-action="cancel"]{background:transparent}
+#crm-feedback:not(:empty){margin:.5rem 0}
+@media(max-width:480px){#crm-pickups{padding:.6rem .75rem}#crm-pickups button{min-height:44px}}

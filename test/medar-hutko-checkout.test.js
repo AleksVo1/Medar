@@ -11,7 +11,7 @@ const offlineSecret='offline-fixture-only';
 function sign(fields) {
   return createHash('sha1').update([offlineSecret,...Object.keys(fields).sort().filter(k=>k!=='signature').map(k=>String(fields[k]))].join('|')).digest('hex');
 }
-function fixture(env={}) {
+function fixture(env={},remaining=420) {
   let mode='sandbox',paid=false,stored=null,url='',orderStatus='processing';
   const calls=[];
   const config=Object.defineProperties({VERCEL_ENV:'production',SUPABASE_URL:db,MEDAR_DB_SECRET_KEY:'sb_secret_fixture',MEDAR_HUTKO_TEST_SECRET:offlineSecret},
@@ -22,15 +22,15 @@ function fixture(env={}) {
       provider:u.searchParams.get('provider').slice(3),revision:1,envelope:null}]);
     if(u.pathname==='/rest/v1/medar_payment_settings')return Response.json([{mode,revision:1}]);
     if(u.pathname.endsWith('ready_v2')||u.pathname.endsWith('catalog_ready_v1'))return Response.json(true);
-    if(u.pathname.endsWith('legacy_reserve_v3')||u.pathname.endsWith('catalog_reserve_v1')) {
+    if(u.pathname.endsWith('legacy_reserve_v3')||u.pathname.endsWith('catalog_reserve_v1')||u.pathname.endsWith('catalog_reserve_v2')) {
       if(stored)return Response.json({url});
-      stored=raw; return Response.json({reference,amountKop:76500,lines:[
+      stored=raw; return Response.json({reference,amountKop:76500,...(u.pathname.endsWith('catalog_reserve_v2')?{deadline:new Date(Date.now()+remaining*1000).toISOString()}:{}),lines:[
         {name:'Мед з горіхами',quantity:2,priceKop:29500},{name:'Свічка',quantity:1,priceKop:13000},
         {name:'Укрпошта',quantity:1,priceKop:4500}]});
     }
     if(u.pathname.endsWith('probe'))return Response.json(stored && (raw.p_hash===stored.p_hash||raw.p_reference===reference)?
       {reference,status:paid?'paid':'pending',amountKop:76500,check:true}:null);
-    if(u.pathname.endsWith('move')){if(raw.p_state==='paid')paid=true; return Response.json(raw.p_state);}
+    if(u.pathname.endsWith('move')||u.pathname.endsWith('move_v2')){if(raw.p_state==='paid')paid=true; return Response.json(raw.p_state);}
     if(target==='https://pay.hutko.org/api/checkout/url/') {
       url=link; return Response.json({response:{response_status:'success',checkout_url:link}});
     }
@@ -108,4 +108,19 @@ test('missing Hutko credentials disable checkout prior to invoice reservation', 
   assert.deepEqual((await f.call('action=catalog-availability')).body,{available:false,mode:'off'});
   assert.equal((await f.call('action=catalog-start',{...basket,items:[{productId:'shared-1',variantIndex:0,quantity:1}]})).statusCode,503);
   assert.equal(f.calls.filter(c=>c.target.includes('reserve')||c.target.includes('pay.hutko.org')).length,0);
+});
+
+
+test('CRM catalog sends Hutko only the remaining server window; expired attempts never request an invoice',async()=>{
+  const payload={...basket,items:[{productId:'shared-1',variantIndex:0,quantity:1}]};
+  const f=fixture({MEDAR_CRM_PICKUP_ENABLED:'true'},420);
+  assert.equal((await f.call('action=catalog-start',payload)).statusCode,201);
+  const lifetime=f.calls.find(c=>c.target.endsWith('/checkout/url/')).raw.request.lifetime;
+  assert.ok(lifetime>=418&&lifetime<=420);
+  assert.ok(f.calls.some(c=>c.target.endsWith('/medar_card_move_v2')));
+  assert.equal((await f.call('action=catalog-start',payload)).statusCode,200);
+  assert.equal(f.calls.filter(c=>c.target.endsWith('/checkout/url/')).length,1);
+  const stale=fixture({MEDAR_CRM_PICKUP_ENABLED:'true'},-1);
+  assert.equal((await stale.call('action=catalog-start',payload)).statusCode,409);
+  assert.equal(stale.calls.filter(c=>c.target.includes('pay.hutko.org')).length,0);
 });

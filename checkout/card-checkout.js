@@ -48,13 +48,73 @@
     const data=await request({action:'availability'},undefined,codUrl);
     return data?.available===true && data.mode==='sandbox';
   }
+  let pickupReady=false,pickupCrm=false,checkedAt=0,lastPickup=null;
+  let pickupStock=null,stockRequest=null,stockAt=0,stockFailed=false,uncertain='';
+  const uncertainKey='medar-pickup-attempt';
+  function uncertainPickup(){try{return sessionStorage.getItem(uncertainKey)||uncertain;}catch{return uncertain;}}
+  function rememberAttempt(value){uncertain=value;try{if(value)sessionStorage.setItem(uncertainKey,value);else sessionStorage.removeItem(uncertainKey);}catch{}}
+  async function refreshPickupStock(force=false){
+    if(!pickupCrm || !pickupReady)return;
+    if(stockRequest)return stockRequest;
+    if(!force && Date.now()-stockAt<15000)return;
+    stockRequest=(async()=>{
+      try{
+        const data=await request({action:'pickup-stock'},undefined,codUrl);
+        if(!Array.isArray(data?.adjustments))throw Error('stock unavailable');
+        const latest=new Map();for(const r of data.adjustments){
+          if(!r || typeof r.productId!=='string' || !Number.isSafeInteger(r.availableUnits) || r.availableUnits<0 || latest.has(r.productId))throw Error('stock unavailable');
+          latest.set(r.productId,r.availableUnits);
+        }
+        pickupStock=latest;stockFailed=false;
+      }catch{pickupStock=null;stockFailed=true;}
+      finally{stockAt=Date.now();stockRequest=null;}
+    })();
+    return stockRequest;
+  }
+  function pickupAdvice(items){
+    if(!pickupCrm)return 'ok';
+    if(!pickupStock)return stockFailed?'unavailable':'loading';
+    const counts=new Map();
+    for(const row of items||[])counts.set(row.productId,(counts.get(row.productId)||0)+row.quantity);
+    for(const [id,n] of counts)if(pickupStock.has(id) && n>pickupStock.get(id))return 'low';
+    return 'ok';
+  }
+  const receiptKey="medar-pickup-receipt";
+  function pickupNumber(id) {
+    let value=lastPickup;
+    if(!value || value.id!==id)try{value=JSON.parse(sessionStorage.getItem(receiptKey));}catch{}
+    return value?.id===id && /^M-[0-9]{1,18}$/.test(value.number) ? value.number : "";
+  }
   async function catalogAvailability() {
+    pickupReady=false;
     const data=await request({action:'catalog-availability'},undefined,codUrl);
+    pickupCrm=data?.pickupCrm===true;
+    pickupReady=data?.available===true && data.mode==='sandbox' && (!pickupCrm || data.pickupAvailable===true);
+    checkedAt=Date.now();
     return data?.available===true && data.mode==='sandbox';
   }
   async function startCatalog(requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor) {
-    const data=await request({action:'catalog-start'},{requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor},codUrl);
+    const crm=carrier==='pickup' && pickupCrm;
+    if(crm && !pickupReady)throw Error('order unavailable');
+    // Recovery of one submitted request must still work when it consumed the last unit.
+    if(crm && uncertainPickup()!==requestId){
+      await refreshPickupStock();
+      const advice=pickupAdvice(items);
+      if(advice!=='ok')throw Error(advice==='low'?'insufficient_stock':'order unavailable');
+    }
+    if(crm)rememberAttempt(requestId);
+    let data;
+    try{data=await request({action:'catalog-start'},{requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor},codUrl);}
+    catch(e){if(crm && ['insufficient_stock','invalid_promo'].includes(e.message)){rememberAttempt('');stockAt=0;
+      if(e.message==='insufficient_stock')await refreshPickupStock(true);
+    }throw e;}
     if(!tokenPattern.test(data?.id||'') || data.mode!=='sandbox' || data.status!=='unpaid')throw Error('order unavailable');
+    if(carrier==='pickup' && (pickupCrm || Object.hasOwn(data,'orderNumber'))){
+      if(!/^M-[0-9]{1,18}$/.test(data.orderNumber || ''))throw Error('order unavailable');
+      lastPickup={id:data.id,number:data.orderNumber};
+      try{sessionStorage.setItem(receiptKey,JSON.stringify(lastPickup));}catch{}
+    }
+    if(crm){rememberAttempt('');stockAt=0;}
     return data.id;
   }
   async function startCod(requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor){
@@ -68,7 +128,7 @@
     if(data?.mode!=='sandbox'||data.status!=='unpaid')throw Error('invalid order status');
     return 'unpaid';
   }
-  window.MedarCardCheckout=Object.freeze({availability,start,status,hosted,catalogCardAvailability,startCatalogCard,codAvailability,startCod,codStatus,catalogAvailability,startCatalog});
+  window.MedarCardCheckout=Object.freeze({availability,start,status,hosted,catalogCardAvailability,startCatalogCard,codAvailability,startCod,codStatus,catalogAvailability,startCatalog,pickupReady:()=>pickupReady,catalogFresh:()=>Date.now()-checkedAt<30000,pickupNumber,refreshPickupStock,pickupAdvice,uncertainPickup});
 })();
 
 // Delivery and contact inputs are confined to the sandbox storefront.
@@ -300,7 +360,7 @@
       attempted[stage]=true;
       const r=sync();
       if(stage==='delivery' && !r.errors.some(k=>!contactKey(k)))c.step=Math.max(c.step,2);
-      else if(stage==='contact' && c.step>=2 && !r.errors.length)c.step=3;
+      else if(stage==='contact' && c.step>=2 && !r.errors.length){c.step=3;if(c.carrier==='pickup')void refreshCheckoutAvailability();}
       else {sync(true);return;}
       sync();
       document.querySelector(stage==='delivery'?'#checkout-contact-name':'#checkout-payment-step input:checked')?.focus();

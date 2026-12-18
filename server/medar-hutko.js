@@ -132,7 +132,7 @@ function gateway(config, request) {
     const result = await post(createUrl,{
       merchant_id:merchantId,order_id:order.reference,order_desc:description,
       amount:order.amountKop,currency:'UAH',version:'1.0.1',lang:'uk',
-      payment_systems:'card',preauth:'N',delayed:'N',lifetime:3600,
+      payment_systems:'card',preauth:'N',delayed:'N',lifetime:order.ttlSeconds??3600,
       server_callback_url:serviceUrl,required_rectoken:'N',subscription:'N'
     });
     if (result.response_status !== 'success' ||
