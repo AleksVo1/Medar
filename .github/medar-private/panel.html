@@ -466,39 +466,42 @@
         <!-- PANEL 5: OWNER SETTINGS -->
         <section id="apanel-pay" aria-labelledby="settings-title" hidden>
           <h1 id="settings-title">Налаштування</h1>
-          <div class="menu" role="group" aria-labelledby="settings-title">
-            <button type="button" aria-pressed="true" aria-controls="settings-payment">Оплата</button>
-            <button type="button" aria-pressed="false" aria-controls="settings-delivery">Доставка</button>
-            <button type="button" aria-pressed="false" aria-controls="settings-promo">Промокод</button>
-            <button type="button" aria-pressed="false" aria-controls="settings-feeds">Фіди</button>
-            <button type="button" aria-pressed="false" aria-controls="settings-other">Інше</button>
+          <div class="menu" role="tablist" aria-labelledby="settings-title">
+            <button type="button" role="tab" id="settings-tab-payment" aria-selected="true" aria-controls="settings-payment" tabindex="0"><svg class="settings-tab-icon" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.8" y="5.4" width="18.4" height="13.2" rx="2"/><path d="M3 9.5h18m-14.5 5h3.5"/></svg><span>Оплата</span></button>
+            <button type="button" role="tab" id="settings-tab-delivery" aria-selected="false" aria-controls="settings-delivery" tabindex="-1"><svg class="settings-tab-icon" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.7 5.5h11.5v11H2.7zM14.2 9h4l3 3.3v4.2h-7"/><circle cx="6.5" cy="17.1" r="2"/><circle cx="17.8" cy="17.1" r="2"/></svg><span>Доставка</span></button>
+            <button type="button" role="tab" id="settings-tab-integrations" aria-selected="false" aria-controls="settings-integrations" tabindex="-1"><svg class="settings-tab-icon" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.2v5m6-5v5m-8 0h10v3.1a5 5 0 0 1-10 0V8.2ZM12 16.3v4.5"/></svg><span>Інтеграції</span></button>
+            <button type="button" role="tab" id="settings-tab-promo" aria-selected="false" aria-controls="settings-promo" tabindex="-1"><svg class="settings-tab-icon" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v3.25a1.75 1.75 0 0 0 0 3.5V17H3v-3.25a1.75 1.75 0 0 0 0-3.5Z"/><path d="M10.4 9.8h.1m3 4.4h.1m-3.3.2 3.5-4.8"/></svg><span>Промокоди</span></button>
+            <button type="button" role="tab" id="settings-tab-feeds" aria-selected="false" aria-controls="settings-feeds" tabindex="-1"><svg class="settings-tab-icon" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5a9.5 9.5 0 0 1 9.5 9.5M4 4a16 16 0 0 1 16 16"/><circle cx="5.5" cy="18.5" r="1.4"/></svg><span>Фіди</span></button>
+            <button type="button" role="tab" id="settings-tab-general" aria-selected="false" aria-controls="settings-other" tabindex="-1"><svg class="settings-tab-icon" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h8m4 0h5M3.5 12h3m4 0h10m-17 5.5h11m4 0h2"/><circle cx="13.5" cy="6.5" r="2"/><circle cx="8.5" cy="12" r="2"/><circle cx="16.5" cy="17.5" r="2"/></svg><span>Загальні</span></button>
           </div>
-          <section id="settings-payment">
-            <form id="payment-form" class="settings-card">
-              <div class="row">
-                <h2 id="payment-title">Оплата карткою</h2>
-                <output id="payment-status" class="badge" aria-live="polite">…</output>
+          <section id="settings-payment" role="tabpanel" aria-labelledby="settings-tab-payment">
+            <div class="settings-card settings-payment-main">
+              <form id="payment-form">
+                <div class="row">
+                  <h2 id="payment-title">Оплата карткою</h2>
+                  <output id="payment-status" class="badge" aria-live="polite">…</output>
+                </div>
+                <fieldset id="payment-options" aria-labelledby="payment-title" disabled>
+                  <label class="payment-option"><input type="radio" name="mode" value="off" /> Вимкнено</label>
+                  <label class="payment-option"><input type="radio" name="mode" value="sandbox" /> Тестовий режим</label>
+                </fieldset>
+                <div class="row settings-actions">
+                  <button type="button" id="payment-check">Оновити</button>
+                  <button type="submit" id="payment-save" class="primary" disabled>Зберегти зміни</button>
+                  <output id="payment-notice" class="notice" aria-live="polite"></output>
+                </div>
+              </form>
+              <div class="settings-payment-readiness">
+                <div class="row"><h2>Тестова оплата карткою</h2><output id="payment-readiness" class="badge" aria-live="polite">—</output></div>
+                <ul id="payment-missing" class="sub payment-list" hidden></ul>
+                <div class="row"><span>Реальні платежі</span><span class="badge">Заблоковано</span></div>
+                <details>
+                  <summary>Налаштування еквайрингу</summary>
+                  <ul class="sub payment-list">
+                    <li>Для реальних платежів потрібні активований магазин у провайдера, спільний облік замовлень і перевірка фіскалізації та повернень.</li>
+                  </ul>
+                </details>
               </div>
-              <fieldset id="payment-options" aria-labelledby="payment-title" disabled>
-                <label class="payment-option"><input type="radio" name="mode" value="off" /> Вимкнено</label>
-                <label class="payment-option"><input type="radio" name="mode" value="sandbox" /> Тестовий режим</label>
-              </fieldset>
-              <div class="row settings-actions">
-                <button type="button" id="payment-check">Оновити</button>
-                <button type="submit" id="payment-save" class="primary" disabled>Зберегти зміни</button>
-                <output id="payment-notice" class="notice" aria-live="polite"></output>
-              </div>
-            </form>
-            <div class="settings-card">
-              <div class="row"><h2>Тестова оплата карткою</h2><output id="payment-readiness" class="badge" aria-live="polite">—</output></div>
-              <ul id="payment-missing" class="sub payment-list" hidden></ul>
-              <div class="row"><span>Реальні платежі</span><span class="badge">Заблоковано</span></div>
-              <details>
-                <summary>Налаштування еквайрингу</summary>
-                <ul class="sub payment-list">
-                  <li>Для реальних платежів потрібні активований магазин у провайдера, спільний облік замовлень і перевірка фіскалізації та повернень.</li>
-                </ul>
-              </details>
             </div>
             <div id="payment-provider-keys" class="settings-card" hidden>
               <h2>Налаштування еквайрингу</h2>
@@ -520,7 +523,7 @@
               </details>
             </div>
           </section>
-          <section id="settings-promo" hidden>
+          <section id="settings-promo" role="tabpanel" aria-labelledby="settings-tab-promo" hidden>
             <form id="promo-form" class="settings-card">
               <div class="row"><h2>Промокод</h2><button type="button" id="promo-reload">Оновити</button></div>
               <fieldset id="promo-fields" aria-label="Промокод" disabled>
@@ -532,7 +535,7 @@
                 <button type="submit" id="promo-save" class="primary" disabled>Зберегти зміни</button></div>
             </form>
           </section>
-          <section id="settings-delivery" hidden>
+          <section id="settings-delivery" role="tabpanel" aria-labelledby="settings-tab-delivery" hidden>
             <form id="delivery-form" class="settings-card">
               <div class="row">
                 <h2 id="delivery-title">Доставка</h2>
@@ -557,7 +560,7 @@
               <div class="row"><span>Укрпошта</span><output id="directory-up" class="badge">—</output></div>
             </div>
           </section>
-          <section id="settings-feeds" class="settings-card" hidden>
+          <section id="settings-feeds" role="tabpanel" aria-labelledby="settings-tab-feeds" class="settings-card" hidden>
             <div class="choices" role="group" aria-label="Фіди">
               <button type="button" id="fbtn-g" aria-pressed="true">Google Shopping</button>
               <button type="button" id="fbtn-p" aria-pressed="false">Prom.ua</button>
@@ -571,7 +574,7 @@
               <pre id="feed-xml" tabindex="0"></pre>
             </details>
           </section>
-          <section id="settings-other" hidden>
+          <section id="settings-other" role="tabpanel" aria-labelledby="settings-tab-general" hidden>
             <div class="settings-card">
               <h2>Логотип вітрини та адмін-панелі</h2>
               <div class="row" style="margin-top:1rem">
@@ -579,6 +582,8 @@
                 <button type="button" onclick="openLogoModal()">Змінити логотип</button>
               </div>
             </div>
+          </section>
+          <section id="settings-integrations" role="tabpanel" aria-labelledby="settings-tab-integrations" hidden>
             <div class="settings-card">
               <div class="row">
                 <h2>ШІ-генерація</h2>

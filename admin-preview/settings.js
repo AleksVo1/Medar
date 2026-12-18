@@ -1,7 +1,9 @@
 'use strict';
 (() => {
   const byId = id => document.getElementById(id);
-  const controls = [...byId('apanel-pay').querySelectorAll('.menu button')];
+  const menu = byId('apanel-pay').querySelector('.menu[role="tablist"]');
+  const controls = [...menu.querySelectorAll('[role="tab"]')];
+  const targetOf = tab => tab.getAttribute('aria-controls');
   const switches = [...byId('carrier-options').querySelectorAll('input')];
   const form = byId('delivery-form');
   const save = byId('delivery-save');
@@ -336,13 +338,19 @@
   promoForm.addEventListener('input',promoSync);
   promoForm.addEventListener('submit',e=>{e.preventDefault();loadPromo(true);});
   byId('promo-reload').addEventListener('click',()=>loadPromo());
+  function tabStop(tab) {
+    for (const button of controls) button.tabIndex = button === tab ? 0 : -1;
+  }
   function activate(id) {
     if (!owner()) return;
+    const selected = controls.find(button => targetOf(button) === id);
+    if (!selected) return;
     if(id!=='settings-payment')clearDrafts();
     active = id;
+    tabStop(selected);
     for (const button of controls) {
-      const panel = button.getAttribute('aria-controls');
-      button.setAttribute('aria-pressed', String(panel === id));
+      const panel = targetOf(button);
+      button.setAttribute('aria-selected', String(button === selected));
       byId(panel).hidden = panel !== id;
     }
     if (id === 'settings-payment' && !payDirty()) updatePayment();
@@ -351,9 +359,30 @@
     if (id === 'settings-feeds') renderFeed();
   }
   controls.forEach(button => button.addEventListener('click',() => {
-    const next = button.getAttribute('aria-controls');
+    if (!owner()) return;
+    const next = targetOf(button);
     if (next !== active) activate(next);
+    else tabStop(button);
   }));
+  // Moving focus does not activate a tab or start a settings request.
+  // Native button Enter/Space uses the same activation as a mouse or tap.
+  menu.addEventListener('keydown', event => {
+    if (!owner() || event.altKey || event.ctrlKey || event.metaKey) return;
+    const index = controls.indexOf(event.target), count = controls.length;
+    if (index < 0) return;
+    let next;
+    if (event.key === 'ArrowLeft') next = (index + count - 1) % count;
+    else if (event.key === 'ArrowRight') next = (index + 1) % count;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = count - 1;
+    else return;
+    event.preventDefault();
+    tabStop(controls[next]);
+    controls[next].focus();
+  });
+  menu.addEventListener('focusout', event => {
+    if (!menu.contains(event.relatedTarget)) tabStop(controls.find(button => targetOf(button) === active));
+  });
   window.MedarSettings = {render(visible) {
     if (visible && !open) activate(active);
     else if (visible && active === 'settings-feeds') renderFeed();
