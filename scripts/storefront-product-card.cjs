@@ -1,43 +1,42 @@
 'use strict';
-// This function is emitted into the built storefront, where its original scope supplies product and cart state.
+// Emitted into the existing storefront scope. Network projections already contain escaped display text.
 module.exports = function productCardHtml(p) {
-  const selected = ui.selVar[p.id];
-  const vi = p.variants[selected] ? selected : 0;
-  const v = p.variants[vi];
-  const unit = p.variants.length === 1 && !/^шт\.?$/iu.test(v.label) ? v.label : '';
-  const qty = getStock(p, vi);
-  const publicStock=published.meta(p)?.inStock;
-  const pill = published.has(p.id) ? (publicStock ? published.availabilityLabel(p) : 'Немає') : qty === 0 ? 'Немає' : qty < 5 ? `Лише ${qty} шт.` : p.badge;
-
-  return `
-  <article class="bento-product medar-product-card rounded-[28px]" ${published.has(p.id) ? 'data-prom-card' : ''}>
-      <div class="medar-product-card__meta">
-        <span class="medar-product-card__category text-[11px] font-semibold">${p.catName}</span>
-        ${pill ? `<span class="medar-product-card__stock text-[11px] font-bold px-2.5 py-0.5 rounded-full ${publicStock ? 'bg-[#ECFDF5] text-[#047857]' : qty < 5 ? 'bg-[#FEE2E2] text-[#B91C1C]' : 'bg-white text-[#111113] shadow-sm'}">${pill}</span>` : ''}
-      </div>
-
-      <a href="#/product/${p.id}" onclick="ui.prodDetailImgIdx=0;ui.prodQty=1;" class="medar-product-card__photo">
-        <img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${p.img}" alt="${p.name}" class="prod-photo ${p.blend ? 'blend-multiply' : ''}" />
-      </a>
-
-      <div class="medar-product-card__body">
-        <a href="#/product/${p.id}" onclick="ui.prodDetailImgIdx=0;ui.prodQty=1;" class="medar-product-card__name block text-[15px] font-bold text-[#111113] tracking-tight hover:text-[#B45309] transition">${p.name}</a>
-        ${p.sub ? `<p class="text-xs text-[#6E6E73]">${p.sub}</p>` : ''}
-      </div>
-
-      ${p.variants.length > 1 ? `<div class="medar-product-card__variants p-1 rounded-full bg-black/[0.045]">
-        ${p.variants.map((vr, i) => `
-          <button type="button" aria-pressed="${i === vi}" onclick="selectCardVariant('${p.id}', ${i})" class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer ${i === vi ? 'seg-active' : 'text-[#6E6E73]'}">${vr.label}</button>
-        `).join('')}
-      </div>` : ''}
-
-    <div class="medar-product-card__footer border-t border-black/[0.06]">
-      <div>
-        ${v.old ? `<span class="text-xs line-through text-[#8E8E93] mr-1.5 tabular">${v.old} ₴</span>` : ''}
-        <span class="text-lg font-extrabold text-[#111113] tabular">${v.price} ₴</span>${unit ? `<span class="text-[11px] text-[#6E6E73]"> / ${unit}</span>` : ''}
-      </div>
-      <button type="button" ${!canRequest(p,vi,1) ? 'disabled' : ''} onclick="addProductToCart('${p.id}', ${vi})"
-        class="btn-ink medar-mini-add rounded-full cursor-pointer" title="Додати у кошик">Додати</button>
-    </div>
-  </article>`;
+  if (!p?.variants?.length) return '';
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
+  const shared = published.has(p.id), text = value => shared ? String(value || '') : esc(value);
+  const vi = Number.isInteger(ui.selVar[p.id]) && p.variants[ui.selVar[p.id]] ? ui.selVar[p.id] : 0;
+  const v = p.variants[vi], publishedStock = shared ? published.meta(p) : null;
+  const available = canRequest(p,vi,1);
+  const count = shared ? publishedStock?.availableUnits : getStock(p,vi);
+  const stock = shared ? published.availabilityLabel(p) : !available ? 'Немає в наявності' : Number.isFinite(count) ? `В наявності (${count} шт.)` : 'В наявності';
+  const cartQty = store.cart.find(c => c.type==='prod' && c.prodId===p.id && c.vIdx===vi)?.qty || 0;
+  const liked = window.MedarMiniCard?.likes(p.id) === true;
+  const href = '#/product/'+encodeURIComponent(p.id).replace(/'/g,'%27');
+  const selectedHref = vi ? href+'?variant='+vi : href;
+  const id = esc(p.id), name=text(p.name), money = n => Number(n).toLocaleString('uk-UA',{minimumFractionDigits:0,maximumFractionDigits:2})+' ₴';
+  const img = shared ? (p.gallery?.[0] || '') : (p.img||'');
+  const image = img && !/(?:^|\/)logo_medar\.(?:png|webp)(?:[?#]|$)/i.test(img) && /^(?:https?:\/\/|\.?\.?\/|assets\/)/i.test(img);
+  const media = `<span aria-hidden="true" class="mc-placeholder"><svg viewBox="0 0 100 86" fill="none" focusable="false"><g stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="m35 12 15-9 15 9v18l-15 9-15-9zM19 39l15-9 15 9v18l-15 9-15-9zm32 0 15-9 15 9v18l-15 9-15-9z"/></g></svg>Фото оновлюється</span>`+
+    (image ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(img)}" alt="${name}" class="prod-photo" onerror="this.hidden=true" />` : '');
+  const discount = Number.isFinite(v.old) && Number.isFinite(v.price) && v.old > v.price && v.price>0;
+  const promo = discount ? Math.floor(100*(v.old-v.price)/v.old) : 0;
+  const badge = p.badge ? text(p.badge) : '';
+  const rating = Number(p.rating), reviews=Number(p.reviewsCount);
+  const hasRating=rating>0 && rating<=5 && Number.isSafeInteger(reviews) && reviews>0;
+  const excerpt = shared ? esc((publishedStock?.description || '').replace(/\s+/g,' ').slice(0,180)) : esc((p.sub || '').slice(0,180));
+  const hasVariants = p.variants.length>1, meaningfulUnit = !/^шт\.?$/iu.test(v.label || '') && v.label;
+  const source = "this.closest('[data-mini-id]').dataset.miniId";
+  const btn = (action,handler,body,classes,label,extra='') => `<button type="button" data-mini-action="${action}" onclick="${handler}" class="${classes}"${label?' aria-label="'+label+'"':''} ${extra}>${body}</button>`;
+  const fav = btn('favorite',`MedarMiniCard.favorite(${source},this)`,'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.9 4.8a5.4 5.4 0 0 0-7.6 0L12 6.1l-1.3-1.3a5.4 5.4 0 1 0-7.6 7.6L12 21.1l8.9-8.7a5.4 5.4 0 0 0 0-7.6Z"/></svg>','mc-favorite','Обране',`aria-pressed="${liked}"`);
+  const quick = btn('quick',`MedarMiniCard.quick(${source},${vi},this)`,'Швидкий перегляд','mc-quick',null,'aria-haspopup="dialog"');
+  const variants = hasVariants ? `<div class="medar-product-card__variants">${p.variants.map((vr,i)=>btn('variant',`MedarMiniCard.variant(${source},${i},this)`,text(vr.label),'mc-chip',null,`data-mini-variant="${i}" aria-pressed="${vi===i}" ${canRequest(p,i,1)?'':'data-out'}`)).join('')}</div>` : meaningfulUnit ? `<div class="medar-product-card__variants"><span class="mc-chip mc-unit">${text(v.label)}</span></div>` : '';
+  const action = (type,delta,label,content,style,disabled) => btn(type,`MedarMiniCard.cart(${source},${vi},${delta},this)`,content,style,label,disabled?'disabled':'');
+  const add=cartQty>0 ? `<div class="mc-stepper">${action('dec',-1,'Зменшити кількість','−','mc-step',false)}<span aria-live="polite">${cartQty} у кошику</span>${action('inc',1,'Збільшити кількість','+','mc-step',!canRequest(p,vi,cartQty+1))}</div>` : action('add',1,'Додати','<span aria-hidden="true">+</span> Додати','medar-mini-add mc-buy',!available);
+  return `<article class="bento-product medar-product-card" data-mini-id="${id}" data-mini-variant="${vi}" ${shared?'data-prom-card':''}>
+    <div class="mc-media"><a href="${selectedHref}" onclick="ui.prodDetailImgIdx=0;ui.prodQty=1;" aria-label="${name}" class="medar-product-card__photo">${media}</a>${badge?`<span class="mc-badge">${badge}</span>`:''}${fav}${quick}</div>
+    <div class="medar-product-card__body"><div class="mc-meta"><span class="medar-product-card__category">${text(p.catName)}</span>${hasRating?`<span class="mc-rating"><span aria-hidden="true">★</span> ${rating.toLocaleString('uk-UA')} (${reviews})</span>`:''}</div>
+    <a href="${selectedHref}" onclick="ui.prodDetailImgIdx=0;ui.prodQty=1;" class="medar-product-card__name">${name}</a>
+    ${excerpt?`<p class="mc-excerpt">${excerpt}</p>`:''}${variants}
+    <div class="medar-product-card__footer"><div class="mc-pricing"><div class="mc-prices"><strong>${money(v.price)}</strong>${discount?`<s>${money(v.old)}</s>`:''}</div>${promo>0?`<span class="mc-discount">−${promo}%</span>`:''}</div>
+    <span class="medar-product-card__stock" data-stock="${!available?'none':count!=null && count<5?'low':'yes'}">${esc(stock)}</span>${add}</div></div></article>`;
 };

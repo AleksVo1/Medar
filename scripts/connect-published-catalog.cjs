@@ -5,7 +5,8 @@ module.exports = function connectPublishedCatalog(swap, when) {
   swap('<script src="./shared-data.js"></script>', `<script src="./shared-data.js"></script>
   <script src="./assets/shared-stock.js"></script>
   <script src="./assets/prom-catalog.js?stock=2"></script>
-  <link rel="stylesheet" href="./assets/prom-catalog.css" />`);
+  <link rel="stylesheet" href="./assets/prom-catalog.css" />
+  <link rel="stylesheet" href="./assets/card-mini-dialog.css?v=1" />`);
   swap('    let store = MedarStore.load();', `    let store = MedarStore.load();
     let localProducts = store.products;
     let catalogPending = true;

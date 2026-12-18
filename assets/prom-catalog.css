@@ -1,29 +1,49 @@
-/* Shared bento card: keep the original photo-first balance, adapted to narrow rails. */
-.medar-product-card { display:flex; flex-direction:column; min-width:0; padding:12px; gap:8px; }
-.medar-product-card__meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:2px 6px; }
-.medar-product-card__category { min-width:0; flex:1 1 38px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#6E6E73; }
-.medar-product-card__stock { flex:none; max-width:100%; }
-.medar-product-card__photo { display:block; height:clamp(176px, 45vw, 192px); min-width:0; }
-.medar-product-card__photo > .prod-photo { display:block; width:100%; height:100%; object-fit:contain; }
-.medar-product-card:hover .prod-photo { transform:none; }
-.medar-product-card__name { line-height:1.3; overflow-wrap:anywhere; }
-.medar-product-card__variants { display:flex; gap:4px; flex-wrap:wrap; align-self:flex-start; }
-.medar-product-card__variants > button { min-height:32px; }
-.medar-product-card__footer { margin-top:auto; display:flex; justify-content:space-between; align-items:center; padding-top:6px; gap:6px; }
-.medar-product-card__footer { flex-wrap:wrap; }
+/* Shared catalogue, home rail and related cards. Keep the product data and checkout in their existing owners. */
+.medar-product-card.bento-product,.medar-card-rail > .bento-product.medar-product-card {--mc-ink:#1c1917;--mc-muted:#6e6760;--mc-border:#eae3d9;display:flex;flex-direction:column;min-width:0;padding:0;background:white;border:1px solid var(--mc-border);border-radius:22px;overflow:hidden;color:var(--mc-ink);box-shadow:0 2px 6px rgb(68 48 25 / 4%);font-family:Inter,system-ui,sans-serif}
+.medar-product-card.bento-product:hover {transform:none;border-color:#d5c5af;box-shadow:0 6px 22px rgb(68 48 25 / 9%)}
+.medar-product-card .mc-media {position:relative;isolation:isolate;background:#f4efe7;overflow:hidden}
+.medar-product-card a.medar-product-card__photo,.medar-card-rail > .bento-product.medar-product-card a.medar-product-card__photo {display:block;position:relative;width:100%;height:auto;aspect-ratio:4/5;overflow:hidden}
+#related-products-grid .medar-product-card a.medar-product-card__photo {aspect-ratio:1}
+.medar-product-card .medar-product-card__photo > img.prod-photo,.medar-card-rail > .bento-product.medar-product-card .medar-product-card__photo > img.prod-photo {position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;background:#f4efe7}
+.medar-product-card .medar-product-card__photo > img[hidden],.medar-card-rail > .bento-product.medar-product-card .medar-product-card__photo > img[hidden] {display:none}
+.medar-product-card .mc-placeholder {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#806844;font-size:12px;font-weight:550}
+.mc-placeholder svg {width:56px;height:50px;opacity:.72}
+.medar-product-card .mc-badge {position:absolute;pointer-events:none;top:12px;left:12px;max-width:calc(100% - 74px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:20px;background:#391e0c;color:white;padding:5px 11px;font-size:10px;font-weight:700}
+.medar-product-card .mc-favorite {position:absolute;top:12px;right:12px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;color:#342e26;border:1px solid #ede6dd;box-shadow:0 2px 7px #0001;cursor:pointer}
+.mc-favorite::after {content:"";position:absolute;inset:-4px;border-radius:50%}
+.mc-favorite svg {width:18px;height:18px;pointer-events:none}
+.mc-favorite[aria-pressed=true] svg {fill:#b45309;stroke:#b45309}
+.medar-product-card .mc-quick {position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:calc(100% - 18px);width:max-content;padding:6px 12px;min-height:36px;border:1px solid var(--mc-border);border-radius:999px;background:white;color:var(--mc-ink);font-size:12px;font-weight:650;cursor:pointer;box-shadow:0 2px 8px #0001}
+@media(hover:hover) and (pointer:fine){.mc-quick {opacity:0;pointer-events:none}.mc-media:hover .mc-quick,.mc-media:focus-within .mc-quick {opacity:1;pointer-events:auto}}
+.medar-product-card .medar-product-card__body {flex:1;display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;padding:16px}
+.medar-product-card .mc-meta {display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:var(--mc-muted)}
+.medar-product-card__category {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.medar-product-card .mc-rating {white-space:nowrap;color:#5d5042}.mc-rating>span {color:#a65e04}
+.medar-product-card .medar-product-card__name {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-height:2.75em;overflow:hidden;overflow-wrap:anywhere;color:var(--mc-ink);font-size:15px;font-weight:700;line-height:1.375;text-decoration:none}
+.medar-product-card__name:hover {text-decoration:underline}
+.medar-product-card .mc-excerpt {margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mc-muted);font-size:12px;line-height:1.5}
+.medar-product-card__variants {display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:3px 0}
+.medar-product-card .mc-chip {max-width:100%;overflow-wrap:anywhere;display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;min-height:28px;border:1px solid var(--mc-border);background:#faf7f2;color:#554d41;border-radius:8px;font-size:11px;font-weight:700;line-height:1.3}
+button.mc-chip {cursor:pointer}.mc-chip[data-out] {text-decoration:line-through}
+.medar-product-card .mc-chip[aria-pressed=true],.medar-product-card .mc-unit {background:var(--mc-ink);color:#fff;border-color:var(--mc-ink)}
+.medar-product-card .medar-product-card__footer {margin-top:auto;padding-top:10px;display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--mc-border)}
+.mc-pricing,.mc-prices {display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 6px}
+.mc-prices strong {color:var(--mc-ink);font-size:19px;line-height:1.25;font-weight:750;font-variant-numeric:tabular-nums}.mc-prices s {color:var(--mc-muted);font-size:11px}
+.mc-discount {border-radius:6px;padding:2px 5px;background:#fee9df;color:#963a1c;font-size:10px;font-weight:700}
+.medar-product-card__stock {font-size:11px;font-weight:600;color:#326749}
+.medar-product-card__stock[data-stock=low]{color:#955311}.medar-product-card__stock[data-stock=none]{color:#71665a}
 .medar-mini-add { display:inline-flex; align-items:center; justify-content:center; padding:0 12px; height:44px; min-width:max-content; flex:none; font-size:13px; line-height:1.2; font-weight:600; white-space:nowrap; }
-.medar-product-card__footer > .medar-mini-add { margin-inline-start:auto; }
-/* The compact rail has a legacy 44px square button rule in the base storefront. */
-.medar-card-rail > .bento-product.medar-product-card > .medar-product-card__footer > .medar-mini-add { width:auto; }
-.medar-product-card :is(a,button):focus-visible { outline:2px solid #92400E; outline-offset:2px; }
-.medar-card-rail > .bento-product.medar-product-card a.medar-product-card__photo { height:clamp(126px, 42vw, 156px); }
-@media (min-width: 640px) { .medar-product-card { padding:14px; } }
-/* Override the source page's old compact-rail image and footer caps. */
-.medar-card-rail > .bento-product.medar-product-card .medar-product-card__photo > img.prod-photo {
-  width:100%; height:100%; max-width:none; max-height:none;
-}
-.medar-card-rail > .bento-product.medar-product-card > div.medar-product-card__footer { padding-top:6px; gap:6px; }
-
+.medar-product-card .mc-buy,.medar-product-card .mc-stepper {display:flex;align-items:center;width:100%;min-height:44px;min-width:0;justify-content:center;gap:7px;margin-top:4px;padding:0 8px;border-radius:11px;background:var(--mc-ink);color:#fff;font-weight:700;font-size:13px}
+.medar-product-card .mc-buy:enabled,.mc-step:enabled {cursor:pointer}.medar-product-card .mc-buy:disabled {background:#eee9e2;color:#71665a;cursor:not-allowed}
+.medar-product-card .mc-stepper {justify-content:space-between;padding:0 2px}
+.mc-stepper span {white-space:nowrap}.mc-step {flex:none;min-width:44px;min-height:44px;background:transparent;color:inherit;border:none;font-size:19px;line-height:1}.mc-step:disabled {opacity:.45}
+.medar-product-card :is(a,button):focus-visible {outline:2px solid #92400e;outline-offset:-2px}
+@media(min-width:1024px){#catalog-grid:has(.medar-product-card){grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}}
+#home-bestsellers-grid.medar-desktop-rail {gap:20px}
+#related-products-grid.medar-desktop-rail {gap:16px}
+#home-bestsellers-grid.medar-desktop-rail > .medar-product-card {flex:0 0 clamp(176px,66vw,231.25px);min-width:0}
+#related-products-grid.medar-desktop-rail > .medar-product-card {flex:0 0 clamp(170px,62vw,223.75px);min-width:0}
+@media(prefers-reduced-motion:reduce){.medar-product-card,.medar-product-card .prod-photo {transition:none!important;transform:none!important}}
 /* Keep the existing card layout, including the compact rails, but reserve
    space for long category names and wide packaging labels. */
 .prom-loading { min-height: 12rem; border-radius: 28px; background: #f5f5f7; }

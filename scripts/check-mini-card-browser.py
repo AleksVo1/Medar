@@ -39,10 +39,10 @@ def check(browser, width):
         assert p.locator('a[href="#/catalog"]:visible').count() >= 1
         expect(p.get_by_role('button', name='Наступні товари').first).to_be_visible()
         for root in (home,):
-            assert root.locator('[data-prom-card] button').all_text_contents() == ['Додати'] * 4
+            assert root.get_by_role('button', name='Додати', exact=True).count() == 4
         available = home.locator('article:has(a[href="#/product/prom-1"])').get_by_role('button', name='Додати', exact=True)
         assert available.evaluate('(b)=>b.clientWidth>=b.scrollWidth && b.offsetHeight>=44 && b.getBoundingClientRect().right<=b.closest("article").getBoundingClientRect().right+1')
-        expect(home.locator('article:has(a[href="#/product/prom-3"]) button')).to_be_disabled()
+        expect(home.locator('article:has(a[href="#/product/prom-3"])').get_by_role('button', name='Додати', exact=True)).to_be_disabled()
         available.focus()
         available.press('Enter')
         expect(p.locator('#nav-cart-count')).to_have_text('1')
@@ -55,7 +55,7 @@ def check(browser, width):
         grid.locator('a[href="#/product/prom-2"]').first.click()
         rec = p.locator('#related-products-grid')
         expect(rec.get_by_role('button', name='Додати', exact=True).first).to_be_visible()
-        assert all(text == 'Додати' for text in rec.locator('.medar-mini-add').all_text_contents())
+        assert rec.get_by_role('button', name='Додати', exact=True).count() == rec.locator('.medar-mini-add').count()
         p.evaluate("location.hash = '#/cart'")
         upsell = p.locator('#cart-upsell-rail')
         add = upsell.get_by_role('button', name='Додати', exact=True).first

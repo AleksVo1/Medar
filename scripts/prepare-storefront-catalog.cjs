@@ -104,7 +104,7 @@ const cardNext='    function getHomeBestsellers() {';
 const a=html.indexOf(cardStart), b=html.indexOf(cardNext,a+cardStart.length);
 if(a<0 || b<0 || html.indexOf(cardStart,a+1)!==-1)
   throw Error('Storefront product card changed');
-swap(html.slice(a,b), require('./storefront-product-card.cjs').toString()
+swap(html.slice(a,b), '    ('+require('./card-mini-interactions.cjs').toString()+')();\n'+require('./storefront-product-card.cjs').toString()
   .split('\n').map(line=>'    '+line).join('\n') + '\n\n');
 // Remove only the redundant count link beside the home bestseller arrows.
 const countLink=html.match(/<a href="#\/catalog"[^>]*>\s*<span>Увесь каталог \(<span data-catalog-count>[^<]*<\/span>\)<\/span>\s*<svg[^>]*>[^<]*<path[^>]*\/><\/svg>\s*<\/a>/g);

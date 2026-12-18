@@ -1,0 +1,21 @@
+/* Only the supplemental quick view; storefront card geometry lives separately. */
+.medar-mini-dialog { position:fixed; inset:0; width:min(600px, calc(100% - 32px)); max-width:none; max-height:calc(100% - 32px); margin:auto; padding:0; overflow:auto; overscroll-behavior:contain; border:1px solid #eae3d9; border-radius:22px; background:#fff; color:#1c1917; box-shadow:0 16px 56px #21191135; }
+.medar-mini-dialog::backdrop { background:#1c191768; }
+.medar-mini-dialog__surface { padding:16px; }
+.medar-mini-dialog__head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+.medar-mini-dialog__kicker { font-size:13px; color:#57534e; font-weight:650; }
+.medar-mini-dialog__close { flex:none; display:grid; place-items:center; inline-size:44px; block-size:44px; border:1px solid #eae3d9; border-radius:50%; background:#fff; font-size:24px; color:#1c1917; cursor:pointer; }
+.medar-mini-dialog__body { display:grid; grid-template-columns:minmax(0, 38%) minmax(0,1fr); align-items:start; gap:16px; }
+.medar-mini-dialog__photo { width:100%; max-height:190px; aspect-ratio:1; object-fit:contain; border-radius:16px; background:#f8f4ee; }
+.medar-mini-dialog__photo[hidden] { display:none; }
+.medar-mini-dialog__body:has(> .medar-mini-dialog__photo[hidden]) { grid-template-columns:minmax(0,1fr); }
+.medar-mini-dialog__content { display:grid; justify-items:start; gap:8px; min-width:0; overflow-wrap:anywhere; }
+.medar-mini-dialog__title { margin:0; font-size:clamp(18px,4vw,25px); font-weight:750; line-height:1.15; }
+.medar-mini-dialog__price { margin:0; font-size:17px; font-weight:750; }
+.medar-mini-dialog__stock { margin:0; color:#57534e; font-size:13px; }
+.medar-mini-dialog__link { display:inline-flex; align-items:center; min-height:44px; color:inherit; text-decoration:underline; text-decoration-color:#a16207; text-underline-offset:4px; }
+.medar-mini-dialog :is(button,a):focus-visible { outline:2px solid #92400e; outline-offset:2px; }
+@media (max-width:420px) {
+  .medar-mini-dialog__body { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .medar-mini-dialog__photo { max-height:128px; }
+}
