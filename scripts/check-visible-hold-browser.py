@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1]/'.medar-output'
 BASE='https://medar.test'
 PRODUCT='prom-123456'; TOKEN='i'*43
-PAYURL='https://pay.hutko.org/checkout?token='+'a'*40
+PAYURL='https://secure.wayforpay.com/invoice/localtest1234'
 def run(browser,width):
  ctx=browser.new_context(viewport={'width':width,'height':840})
  p=ctx.new_page();p.set_default_timeout(4500)
@@ -51,7 +51,7 @@ def run(browser,width):
   assert len(ctx.pages)==1 and p.url.startswith(BASE+'/#/order-success?payment=')
   rect=badge.bounding_box();assert 0<=rect['x'] and rect['x']+rect['width']<=width and rect['height']>=40
   with ctx.expect_page() as popup:link.click()
-  popup.value.wait_for_load_state();assert pages==['pay.hutko.org'];popup.value.close()
+  popup.value.wait_for_load_state();assert pages==['secure.wayforpay.com'];popup.value.close()
   p.clock.fast_forward(15000);expect(badge).to_have_text('00:37')
   receipt=p.url
   p.get_by_role('link', name='До кошика').click()

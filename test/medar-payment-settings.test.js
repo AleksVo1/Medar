@@ -7,7 +7,7 @@ const origin = 'https://shop.example.org';
 const env = {
   MEDAR_ORIGINS:origin, MEDAR_CHECKOUT_ORIGIN:origin, SUPABASE_URL:'https://demo.supabase.co',
   SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture', MEDAR_DB_SECRET_KEY:'sb_secret_fixture',
-  MEDAR_HUTKO_TEST_SECRET:'offline-fixture-only', MEDAR_OWNER_IDS:'11111111-1111-4111-8111-111111111111'
+  MEDAR_WFP_TEST_SECRET:'ignored-environment-fixture', MEDAR_OWNER_IDS:'11111111-1111-4111-8111-111111111111'
 };
 const owner = {id:env.MEDAR_OWNER_IDS,email_confirmed_at:'2026-12-17'};
 const headers = {origin,'content-type':'application/json',cookie:'__Host-medar-session=a.b.c'};
@@ -32,7 +32,7 @@ async function send({method='GET',opts={},config=env,identity=owner,respond,vaul
       return Response.json(provider?[credentials[provider]]:Object.values(credentials));
     }
     if (respond) return respond(u,o);
-    if (u.pathname === '/rest/v1/rpc/medar_card_catalog_ready_v1') return Response.json(true);
+    if (['/rest/v1/rpc/medar_card_catalog_ready_v1','/rest/v1/rpc/medar_card_catalog_ready_v2'].includes(u.pathname)) return Response.json(true);
     if (o.method === 'PATCH') return Response.json([JSON.parse(o.body)]);
     return Response.json([{mode:'sandbox',revision:1}]);
   })(req,res);
@@ -40,15 +40,23 @@ async function send({method='GET',opts={},config=env,identity=owner,respond,vaul
 }
 const change = (mode,revision=1) => ({method:'PATCH',opts:{body:{mode,revision}}});
 
-test('owner sees only selected mode and safe readiness fields, not credentials or provider account',async()=>{
+async function configuredRows(){
+  const records=initialCredentials();
+  const result=await send({...providerChange('wayforpay','set',1,'offline-fixture-only'),credentials:records});
+  assert.equal(result.status,200);
+  return records;
+}
+
+test('owner sees only WayForPay status; an unused vault and environment key cannot activate payments',async()=>{
   const res=await send();
   assert.equal(res.status,200);
-  assert.deepEqual(res.data,{mode:'sandbox',revision:1,readiness:{sandbox:'ready',live:'disabled',missing:[]},
-    credentials:{hutko:{configured:true,source:'environment',revision:1},wayforpay:{configured:false,source:'none',revision:1}}});
+  assert.deepEqual(res.data,{mode:'sandbox',revision:1,readiness:{sandbox:'not_configured',live:'disabled',missing:['test_key']},
+    credentials:{wayforpay:{configured:false,source:'none',revision:1}}});
   assert.equal(res.headers['Cache-Control'],'no-store');
-  assert.equal(res.calls.length,4);
+  assert.equal(res.calls.length,3);
   assert.ok(res.calls.every(c=>c.u.hostname==='demo.supabase.co'));
-  for(const secret of [env.MEDAR_DB_SECRET_KEY,env.MEDAR_HUTKO_TEST_SECRET,env.SUPABASE_PUBLISHABLE_KEY,owner.id])
+  assert.equal(res.calls.find(c=>c.u.pathname.endsWith('medar_payment_credentials')).u.searchParams.get('provider'),'eq.wayforpay');
+  for(const secret of [env.MEDAR_DB_SECRET_KEY,env.MEDAR_WFP_TEST_SECRET,env.SUPABASE_PUBLISHABLE_KEY,owner.id])
     assert.ok(!JSON.stringify(res.data).includes(secret));
 });
 test('GET/PATCH reject unauthenticated, seller, unconfirmed and dual-role accounts',async()=>{
@@ -65,7 +73,7 @@ test('GET/PATCH reject unauthenticated, seller, unconfirmed and dual-role accoun
 });
 test('owner may disable or enable sandbox through revision-checked PATCH',async()=>{
   for(const mode of ['off','sandbox']){
-    const res=await send(change(mode,6));
+    const res=await send({...change(mode,6),credentials:await configuredRows()});
     assert.equal(res.status,200);assert.equal(res.data.mode,mode);assert.equal(res.data.revision,7);
     const patch=res.calls.find(c=>c.o.method==='PATCH');
     assert.equal(patch.u.pathname,'/rest/v1/medar_payment_settings');assert.equal(patch.u.searchParams.get('id'),'eq.1');
@@ -91,15 +99,15 @@ test('safe status differentiates environment, missing schema, shared catalog and
   assert.deepEqual(off.data.readiness,{sandbox:'not_configured',live:'disabled',missing:['checkout_mode']});
   for (const [mock,sandbox,missing] of [[new Response('unexpected secret',{status:404}),'not_configured',['schema']],
       [Response.json(false),'not_configured',['catalog']],[new Response('outage',{status:503}),'unavailable',[]]]) {
-    const res=await send({respond:u=>u.pathname.includes('/rpc/')?mock:Response.json([{mode:'sandbox',revision:3}])});
+    const res=await send({credentials:await configuredRows(),respond:u=>u.pathname.includes('/rpc/')?mock:Response.json([{mode:'sandbox',revision:3}])});
     assert.deepEqual(res.data.readiness,{sandbox,missing,live:'disabled'});
   }
 });
 test('enable requires readiness, disable still works if card readiness is down, stale revision is rejected',async()=>{
   const mock = (u,o) => u.pathname.includes('/rpc/') ? new Response('outage',{status:503}) : Response.json([JSON.parse(o.body)]);
-  const refused=await send({...change('sandbox'),respond:mock});
+  const refused=await send({...change('sandbox'),credentials:await configuredRows(),respond:mock});
   assert.equal(refused.status,409);assert.equal(refused.data.error,'not_ready');assert.equal(refused.calls.filter(c=>c.o.method==='PATCH').length,0);
-  const disabled=await send({...change('off'),respond:mock});
+  const disabled=await send({...change('off'),credentials:await configuredRows(),respond:mock});
   assert.equal(disabled.status,200);assert.equal(disabled.data.mode,'off');assert.equal(disabled.data.readiness.sandbox,'unavailable');
   const conflict=await send({...change('off'),respond:u=>Response.json(u.pathname.includes('/rpc/')?true:[])});
   assert.equal(conflict.status,409);assert.equal(conflict.data.error,'conflict');
@@ -124,84 +132,88 @@ const providerChange=(provider,operation,revision,secret) => ({method:'PATCH',op
   provider,operation,revision,...(secret!==undefined?{secret}:{})
 }}});
 
-test('owner saves encrypted sandbox credentials independently; no plaintext or encrypted field is returned',async()=>{
+test('owner stores only a write-only WayForPay key, encrypted with a new nonce and optimistic locking',async()=>{
   const records=initialCredentials();
-  const value='not-an-actual-secret-for-hutko';
-  const a=await send({...providerChange('hutko','set',1,value),credentials:records});
+  const value='not-an-actual-secret-for-wayforpay';
+  const a=await send({...providerChange('wayforpay','set',1,value),credentials:records});
   assert.equal(a.status,200);
-  assert.deepEqual(a.data.credentials,{
-    hutko:{configured:true,source:'admin',revision:2},wayforpay:{configured:false,source:'none',revision:1}});
+  assert.deepEqual(a.data.credentials,{wayforpay:{configured:true,source:'admin',revision:2}});
   const db=a.calls.find(c=>c.o.method==='PATCH');
   assert.equal(db.u.pathname,'/rest/v1/medar_payment_credentials');
-  assert.equal(db.u.searchParams.get('provider'),'eq.hutko');
+  assert.equal(db.u.searchParams.get('provider'),'eq.wayforpay');
   assert.equal(db.u.searchParams.get('revision'),'eq.1');
   const body=JSON.parse(db.o.body);
   assert.match(body.envelope,/^v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{22}$/);
   assert.doesNotMatch(JSON.stringify(a.data),/envelope|not-an-actual|offline-fixture/);
   assert.ok(!JSON.stringify(a.calls).includes(value));
-  assert.equal((await send({...providerChange('hutko','set',1,value),credentials:records})).status,409);
-  const b=await send({...providerChange('hutko','set',2,value),credentials:records});
+  assert.equal((await send({...providerChange('wayforpay','set',1,value),credentials:records})).status,409);
+  const b=await send({...providerChange('wayforpay','set',2,value),credentials:records});
   assert.equal(b.status,200);
-  assert.notEqual(records.hutko.envelope.split('.')[1],body.envelope.split('.')[1]);
-  const c=await send({...providerChange('wayforpay','set',1,'synthetic-wayforpay-fixture'),credentials:records});
-  assert.equal(c.status,200);
-  assert.deepEqual(c.data.credentials,{
-    hutko:{configured:true,source:'admin',revision:3},wayforpay:{configured:true,source:'admin',revision:2}});
+  assert.notEqual(records.wayforpay.envelope.split('.')[1],body.envelope.split('.')[1]);
+  // Legacy rows are neither selected, mutated nor returned.
+  assert.deepEqual(records.hutko,initialCredentials().hutko);
 });
 
-test('explicit clear tombstones an environment fallback rather than reactivating it',async()=>{
-  const credentials=initialCredentials();
-  const cleared=await send({...providerChange('hutko','clear',1),credentials});
+test('clear removes the saved key, prevents enabling, and never falls back to an environment secret',async()=>{
+  const credentials=await configuredRows();
+  const cleared=await send({...providerChange('wayforpay','clear',2),credentials});
   assert.equal(cleared.status,200);
-  assert.deepEqual(cleared.data.credentials.hutko,{configured:false,source:'none',revision:2});
-  assert.equal(credentials.hutko.envelope,null);
-  assert.deepEqual(cleared.data.readiness.missing,['hutko_key']);
+  assert.deepEqual(cleared.data.credentials.wayforpay,{configured:false,source:'none',revision:3});
+  assert.equal(credentials.wayforpay.envelope,null);
+  assert.deepEqual(cleared.data.readiness.missing,['test_key']);
   const blocked=await send({...change('sandbox'),credentials});
   assert.equal(blocked.status,409);
   assert.equal(blocked.calls.filter(c=>c.o.method==='PATCH').length,0);
-  const restored=await send({...providerChange('hutko','set',2,'offline-restored'),credentials});
+  const restored=await send({...providerChange('wayforpay','set',3,'offline-restored-value'),credentials});
   assert.equal(restored.status,200);
   assert.equal(restored.data.readiness.sandbox,'ready');
 });
 
-test('vault ciphertext binds deployment, provider and revision; damaged/old secrets never fall back',async()=>{
+test('vault encryption binds deployment, provider and revision; damaged/old secrets never fall back',async()=>{
   const {readSecret}=require('../server/medar-payment-credentials');
-  const credentials=initialCredentials();
-  const hold='offline-fixture-owner-value';
-  assert.equal((await send({...providerChange('hutko','set',1,hold),credentials})).status,200);
-  const original={...credentials.hutko};
+  const credentials=await configuredRows();
+  const hold='offline-fixture-only';
+  const original={...credentials.wayforpay};
   const lookup=(raw,o)=>Response.json([credentials[new URL(raw).searchParams.get('provider').slice(3)]]);
-  assert.equal(await readSecret(env,lookup,'hutko'),hold);
-  assert.equal(await readSecret({...env,MEDAR_DB_SECRET_KEY:'sb_secret_rotated_fixture'},lookup,'hutko'),null);
-  assert.equal(await readSecret({...env,SUPABASE_URL:'https://alternate.supabase.co'},lookup,'hutko'),null);
-  credentials.wayforpay={...original,provider:'wayforpay'};
+  assert.equal(await readSecret(env,lookup,'wayforpay'),hold);
+  assert.equal(await readSecret({...env,MEDAR_DB_SECRET_KEY:'sb_secret_rotated_fixture'},lookup,'wayforpay'),null);
+  assert.equal(await readSecret({...env,SUPABASE_URL:'https://alternate.supabase.co'},lookup,'wayforpay'),null);
+  assert.equal(await readSecret(env,()=>assert.fail('unsupported provider must not access vault'),'hutko'),null);
+  credentials.wayforpay={...original,provider:'hutko'};
   assert.equal(await readSecret(env,lookup,'wayforpay'),null);
-  credentials.hutko={...original,revision:3};
-  assert.equal(await readSecret(env,lookup,'hutko'),null);
-  credentials.hutko={...original,envelope:original.envelope.replace(/(^v1\.)(.)/,(_,p,v)=>p+(v==='a'?'b':'a'))};
-  assert.equal(await readSecret(env,lookup,'hutko'),null);
-  assert.equal(await readSecret(env,()=>new Response('',{status:503}),'hutko'),null);
+  credentials.wayforpay={...original,revision:3};
+  assert.equal(await readSecret(env,lookup,'wayforpay'),null);
+  credentials.wayforpay={...original,envelope:original.envelope.replace(/(^v1\.)(.)/,(_,p,v)=>p+(v==='a'?'b':'a'))};
+  assert.equal(await readSecret(env,lookup,'wayforpay'),null);
+  assert.equal(await readSecret(env,()=>new Response('',{status:503}),'wayforpay'),null);
   const corrupted=await send({credentials});
-  assert.deepEqual(corrupted.data.credentials.hutko,{configured:false,source:'admin',revision:2});
-  const recovered=await send({...providerChange('hutko','set',2,'offline-recovery-fixture'),credentials});
+  assert.deepEqual(corrupted.data.credentials.wayforpay,{configured:false,source:'admin',revision:2});
+  const recovered=await send({...providerChange('wayforpay','set',2,'offline-recovery-fixture'),credentials});
   assert.equal(recovered.status,200);
-  assert.equal(await readSecret(env,lookup,'hutko'),'offline-recovery-fixture');
+  assert.equal(await readSecret(env,lookup,'wayforpay'),'offline-recovery-fixture');
 });
 
-test('rejects provider validation, missing secret, leaked payload shape, cross-origin and seller before write',async()=>{
-  for (const request of [providerChange('other','set',1,'some-value'),providerChange('wayforpay','set',1,'short'),
-    providerChange('hutko','set',1,'value with space'),providerChange('hutko','set',1),
-    providerChange('hutko','clear',1,'do-not-store'),providerChange('hutko','set',0,'fixture-value'),
-    {method:'PATCH',opts:{body:{mode:'sandbox',provider:'hutko',secret:'fixture-value',revision:1}}}]) {
+test('rejects unsupported providers, invalid credentials and unauthorized edits',async()=>{
+  for (const request of [providerChange('other','set',1,'synthetic-fixture-string'),providerChange('wayforpay','set',1,'short'),
+    providerChange('hutko','set',1,'synthetic-fixture-string'),providerChange('hutko','clear',1),
+    providerChange('wayforpay','set',1,'value with spaces or newlines'),providerChange('wayforpay','set',1),
+    providerChange('wayforpay','clear',1,'do-not-store'),providerChange('wayforpay','set',0,'synthetic-fixture-string'),
+    {method:'PATCH',opts:{body:{mode:'sandbox',provider:'wayforpay',secret:'synthetic-fixture-string',revision:1}}}]) {
     const result=await send(request);
     assert.equal(result.status,400);
     assert.equal(result.calls.filter(c=>c.o.method==='PATCH').length,0);
   }
-  const action=providerChange('hutko','set',1,'fixture-value');
+  const action=providerChange('wayforpay','set',1,'synthetic-fixture-string');
   const seller=await send({...action,identity:{...owner,id:'22222222-2222-4222-8222-222222222222'}});
   assert.equal(seller.status,403); assert.equal(seller.calls.filter(c=>c.o.method==='PATCH').length,0);
   const cross=await send({...action,opts:{...action.opts,headers:{...headers,origin:'https://elsewhere.invalid'}}});
   assert.equal(cross.status,403); assert.equal(cross.calls.length,0);
+});
+
+test('readiness uses the same CRM-versioned RPC as catalog checkout',async()=>{
+  const result=await send({config:{...env,MEDAR_CRM_PICKUP_ENABLED:'true'},credentials:await configuredRows()});
+  assert.equal(result.data.readiness.sandbox,'ready');
+  assert.ok(result.calls.some(c=>c.u.pathname.endsWith('/medar_card_catalog_ready_v2')));
 });
 
 test('owner can read and disable sandbox even when credential storage is unavailable', async()=>{

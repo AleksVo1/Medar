@@ -6,7 +6,7 @@ from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]/'.medar-output'
 BASE='https://medar.test'; PRODUCT='prom-123456'
-PAY='https://pay.hutko.org/checkout?token='+'a'*40
+PAY='https://secure.wayforpay.com/invoice/localtest1234'
 END=datetime(2026,12,18,22,tzinfo=timezone.utc)
 def run(browser,width,mode):
  ctx=browser.new_context(viewport={'width':width,'height':875});p=ctx.new_page();p.set_default_timeout(5500)

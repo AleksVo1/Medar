@@ -1,16 +1,15 @@
 (() => {
   'use strict';
   const paymentUrl = '/api/medar-checkout';
-  const supported = 'secure.wayforpay.com';
   const states = new Set(['pending','paid','failed','expired','reversed']);
   const tokenPattern = /^[A-Za-z0-9_-]{20,128}$/;
   function hosted(value) {
-    try {
-      const url=new URL(value);
-      if (/^https:\/\/pay\.hutko\.org\/(?:checkout|merchants\/a02323cc7b79504f1fcae9e680bf5cb546c2f155\/default\/index\.html)\?token=[a-fA-F0-9]{40}$/.test(value))return url.href;
-      return url.protocol==='https:' && url.hostname===supported && (url.pathname==='/pay/invoice' || /^\/invoice\/[a-zA-Z0-9_-]+\/?$/.test(url.pathname)) &&
-        !url.username && !url.password && !url.port?url.href:'';
-    }catch{return '';}
+    if (typeof value !== 'string' || value.length>1024) return '';
+    if (/^https:\/\/secure\.wayforpay\.com\/invoice\/[A-Za-z0-9_-]{8,128}$/.test(value)) return value;
+    if (!/^https:\/\/secure\.wayforpay\.com\/pay\/invoice\?[A-Za-z0-9_=&-]+$/.test(value)) return '';
+    const q=new URL(value).searchParams;
+    return q.size===3 && q.get('acc')==='test_merch_n1' && /^[A-Za-z0-9_-]{8,128}$/.test(q.get('id')||'') &&
+      /^[a-fA-F0-9]{32}$/.test(q.get('sign')||'') ? value : '';
   }
   async function request(query, body, endpoint=paymentUrl) {
     const response=await fetch(endpoint+'?'+new URLSearchParams(query),{

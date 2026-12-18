@@ -1,6 +1,7 @@
 'use strict';
 const {originsFor} = require('./medar-access');
 const {readSecret} = require('./medar-payment-credentials');
+const {enabled:crmEnabled} = require('./medar-pickup-crm');
 
 const testStore = 'https://medarstore.vercel.app';
 const validMode = mode => mode === 'off' || mode === 'sandbox';
@@ -30,7 +31,7 @@ async function settingsRow(env, request, change) {
   if (!config) throw Error('missing database config');
   const search = new URLSearchParams({select:'mode,revision', id:'eq.1'});
   const headers = {apikey:config.dbSecret, Accept:'application/json'};
-  const options = {headers, redirect:'error', signal:AbortSignal.timeout(5000)};
+  const options = {headers, redirect:'error', cache:'no-store', signal:AbortSignal.timeout(5000)};
   if (change) {
     search.set('revision','eq.'+change.revision);
     headers['Content-Type'] = 'application/json';
@@ -59,9 +60,10 @@ async function inspectSandbox(env,request,knownStatus) {
   const live = 'disabled';
   if (!config) return {sandbox:'not_configured',live,missing};
   try {
-    if (!(knownStatus ? knownStatus.hutko?.configured : await readSecret(env,request,'hutko')))
-      return {sandbox:'not_configured',live,missing:['hutko_key']};
-    const response = await request(config.db+'/rest/v1/rpc/medar_card_catalog_ready_v1',{
+    if (!(knownStatus ? knownStatus.wayforpay?.configured : await readSecret(env,request,'wayforpay')))
+      return {sandbox:'not_configured',live,missing:['test_key']};
+    const version=crmEnabled(env)?'v2':'v1';
+    const response = await request(config.db+'/rest/v1/rpc/medar_card_catalog_ready_'+version,{
       method:'POST', headers:{apikey:config.dbSecret, Accept:'application/json', 'Content-Type':'application/json'},
       body:'{}', redirect:'error', signal:AbortSignal.timeout(5000)
     });

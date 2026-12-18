@@ -1,10 +1,9 @@
 'use strict';
 const {createCipheriv,createDecipheriv,hkdfSync,randomBytes} = require('node:crypto');
-const providers = Object.freeze(['hutko','wayforpay']);
+const sandboxProvider = 'wayforpay';
 const validRevision = v => Number.isSafeInteger(v) && v >= 1 && v <= 2147483647;
-const validSecret = (provider,value) => providers.includes(provider) && typeof value === 'string' &&
-  (provider==='hutko' ? /^[\x21-\x7e]{4,128}$/ : /^[\x21-\x7e]{16,128}$/).test(value);
-const environmentSecret = (provider,env) => provider==='hutko' ? env.MEDAR_HUTKO_TEST_SECRET : env.MEDAR_WFP_TEST_SECRET;
+const validSecret = (provider,value) => provider === sandboxProvider && typeof value === 'string' &&
+  /^[\x21-\x7e]{16,128}$/.test(value);
 
 function vault(env) {
   const db = env.SUPABASE_URL?.replace(/\/$/,'');
@@ -37,21 +36,19 @@ function open(config,{provider,revision,envelope}) {
   } catch { return null; }
 }
 
-function resolve(config,row,env) {
-  if (row.envelope!==null) return {secret:open(config,row),source:'admin'};
-  const fallback=row.revision===1 ? environmentSecret(row.provider,env) : null;
-  if (validSecret(row.provider,fallback)) return {secret:fallback,source:'environment'};
-  return {secret:null,source:'none'};
+// Only an explicit key saved by the owner can activate this payment gateway.
+// Revision 1 (including a historical deployment with provider env vars) stays empty.
+function resolve(config,row) {
+  return row.envelope===null ? {secret:null,source:'none'} : {secret:open(config,row),source:'admin'};
 }
-const validRow = row => row && providers.includes(row.provider) && validRevision(row.revision) &&
+const validRow = row => row && row.provider===sandboxProvider && validRevision(row.revision) &&
   (row.envelope===null || typeof row.envelope==='string') && (row.revision>1 || row.envelope===null);
-const status = (config,row,env) => {
-  const {secret,source}=resolve(config,row,env);
+const status = (config,row) => {
+  const {secret,source}=resolve(config,row);
   return {configured:secret!==null,source,revision:row.revision};
 };
-async function rows(config,request,provider,change) {
-  const search = new URLSearchParams({select:'provider,revision,envelope'});
-  if (provider) search.set('provider','eq.'+provider);
+async function rows(config,request,change) {
+  const search = new URLSearchParams({select:'provider,revision,envelope', provider:'eq.'+sandboxProvider});
   const headers = {apikey:config.dbSecret, Accept:'application/json'};
   const options = {headers,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)};
   if (change) {
@@ -60,15 +57,13 @@ async function rows(config,request,provider,change) {
     headers['Content-Type']='application/json';
     headers.Prefer='return=representation';
     options.method='PATCH';
-    options.body=JSON.stringify({revision,envelope:change.operation==='set'?seal(config,provider,revision,change.secret):null});
+    options.body=JSON.stringify({revision,envelope:change.operation==='set'?seal(config,sandboxProvider,revision,change.secret):null});
   }
   const response=await request(config.db+'/rest/v1/medar_payment_credentials?'+search,options);
   if (!response.ok) throw Error('credential vault unavailable');
   const data=await response.json();
   if (change && Array.isArray(data) && !data.length) return null;
-  if (!Array.isArray(data) || data.length!==(provider?1:providers.length) || !data.every(validRow) ||
-      new Set(data.map(row=>row.provider)).size!==data.length ||
-      (provider && data[0].provider!==provider) ||
+  if (!Array.isArray(data) || data.length!==1 || !validRow(data[0]) ||
       (change && (data[0].revision!==change.revision+1 ||
         (change.operation==='set' && open(config,data[0])!==change.secret) ||
         (change.operation==='clear' && data[0].envelope!==null))))
@@ -78,25 +73,25 @@ async function rows(config,request,provider,change) {
 
 async function credentialStatus(env,request) {
   const config=vault(env);
-  const data=await rows(config,request);
-  return Object.fromEntries(data.map(row=>[row.provider,status(config,row,env)]));
+  const [row]=await rows(config,request);
+  return {[sandboxProvider]:status(config,row)};
 }
 async function changeCredential(env,request,change) {
   if (!credentialChange(change)) throw Error('invalid credential change');
   const config=vault(env);
-  const saved=await rows(config,request,change.provider,change);
-  return saved ? status(config,saved[0],env) : null;
+  const saved=await rows(config,request,change);
+  return saved ? status(config,saved[0]) : null;
 }
 async function readSecret(env,request,provider) {
-  if (!providers.includes(provider)) return null;
+  if (provider!==sandboxProvider) return null;
   try {
     const config=vault(env);
-    const [row]=await rows(config,request,provider);
-    return resolve(config,row,env).secret;
+    const [row]=await rows(config,request);
+    return resolve(config,row).secret;
   } catch { return null; }
 }
 function credentialChange(data) {
-  if (!data || typeof data!=='object' || Array.isArray(data) || !providers.includes(data.provider) ||
+  if (!data || typeof data!=='object' || Array.isArray(data) || data.provider!==sandboxProvider ||
     !validRevision(data.revision) || data.revision===2147483647) return false;
   const keys=Object.keys(data);
   if (data.operation==='set') return keys.length===4 && validSecret(data.provider,data.secret) &&

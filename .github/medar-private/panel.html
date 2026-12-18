@@ -426,32 +426,15 @@
                 <summary>Налаштування еквайрингу</summary>
                 <ul class="sub payment-list">
                   <li>Для реальних платежів потрібні активований магазин у провайдера, спільний облік замовлень і перевірка фіскалізації та повернень.</li>
-                  <li>Тестовий режим не приймає реальні картки й не запускає відправлення.</li>
                 </ul>
               </details>
             </div>
             <div id="payment-provider-keys" class="settings-card" hidden>
-              <h2>Ключі платіжних провайдерів</h2>
-              <details id="payment-provider-hutko" class="payment-provider" open>
-                <summary>Hutko</summary>
-                <div class="row">
-                  <span class="sub">Оплата карткою для товарів каталогу.</span>
-                  <output id="payment-secret-status-hutko" class="badge" aria-live="polite">—</output>
-                </div>
-                <form id="payment-secret-form-hutko" method="post" action="/api/medar-settings?section=payment" autocomplete="off">
-                  <label for="payment-secret-input-hutko">Ключ для тестових платежів</label>
-                  <input id="payment-secret-input-hutko" type="password" name="secret" maxlength="512" autocomplete="new-password" autocapitalize="none" spellcheck="false" disabled required />
-                  <div class="row settings-actions">
-                    <button type="submit" id="payment-secret-save-hutko" class="primary" disabled>Зберегти ключ</button>
-                    <button type="button" id="payment-secret-clear-hutko" disabled>Вимкнути ключ</button>
-                  </div>
-                  <output id="payment-secret-notice-hutko" class="notice" aria-live="polite"></output>
-                </form>
-              </details>
-              <details id="payment-provider-wayforpay" class="payment-provider">
+              <h2>Налаштування еквайрингу</h2>
+              <details id="payment-provider-wayforpay" class="payment-provider" open>
                 <summary>WayForPay</summary>
                 <div class="row">
-                  <span class="sub">Окремий ключ для попередньої інтеграції.</span>
+                  <span class="sub">Оплата карткою для товарів каталогу.</span>
                   <output id="payment-secret-status-wayforpay" class="badge" aria-live="polite">—</output>
                 </div>
                 <form id="payment-secret-form-wayforpay" method="post" action="/api/medar-settings?section=payment" autocomplete="off">
@@ -1096,7 +1079,7 @@
       const low = (name || '').toLowerCase();
       let sub = `${catMap[cat] || 'Натуральний мед'} • Сезон 2026`;
       let composition = '100% натуральний продукт від перевірених пасічників України, без додавання цукру та консервантів.';
-      let origin = 'Одещина / Карпати • Перевірена пасіка-партнер';
+      let origin = 'Одещина / Карпати';
       let desc = `${name} (${vol || '350 мл'}) — відбірна свіжа партія 2026 року з багатим природним ароматом та збалансованим смаком. Ретельно фасований у скло без нагрівання, щоб зберегти всі природні ферменти та корисні властивості. Ідеально підходить для щоденного чаювання або як корисний подарунок.`;
 
       if (cat === 'cream' || low.includes('крем')) {
@@ -1397,7 +1380,7 @@
       return {
         id, sku, name, cat, catName: catMap[cat] || cat,
         img: pic, gallery: [pic], blend: true, bestseller: false,
-        origin: 'Перевірена пасіка-партнер', harvest: 'Сезон 2026', consistency: 'liquid', consistencyLabel: 'Натуральний',
+        origin: '', harvest: 'Сезон 2026', consistency: 'liquid', consistencyLabel: 'Натуральний',
         sub: sub || 'Нова партія 2026', badge: 'Новинка', rating: 5.0, reviewsCount: 1,
         taste: { sweet: 65, rich: 65, texture: 'Натуральний' }, pairings: ['До чаю'],
         composition: composition || '100% натуральний продукт.', storage: 'При +5..+20°C', desc: desc || 'Додано в адмін-панелі.', reviews: [],

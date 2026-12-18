@@ -33,14 +33,14 @@ module.exports = async function paymentSettings(req,res,send,env,request) {
         readiness:credentials?await inspectSandbox(env,request,credentials):unavailableReadiness});
     }
     if (credentialChange(change)) {
-      const [current,credentials] = await Promise.all([settingsRow(env,request),credentialStatus(env,request)]);
+      const current = await settingsRow(env,request);
       const saved = await changeCredential(env,request,change);
       if (!saved) return send(409,{error:'conflict'});
-      credentials[change.provider]=saved;
+      const credentials={[change.provider]:saved};
       return send(200,{...current,credentials,readiness:await inspectSandbox(env,request,credentials)});
     }
     // An unavailable vault never prevents emergency disable. Enabling requires
-    // a configured shared sandbox merchant and ready catalog.
+    // the owner-saved sandbox key and a ready catalog.
     let credentials, readiness;
     if (change.mode==='sandbox') {
       credentials=await credentialStatus(env,request);

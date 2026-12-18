@@ -10,7 +10,7 @@ async function check(body,up,over={},cfg=env){
  return {code:r.statusCode,body:r.body,args};
 }
 for(const kind of ['card','cod'])test(kind+' accepts only a receipt capability and strips private fields',async()=>{
- const line={...sku,unitPriceMinor:150,name:'Товар'},prefix='medar:'+kind+':sandbox:'+(kind==='card'?'hutko-v1:':'')+'guest-lookup:';
+ const line={...sku,unitPriceMinor:150,name:'Товар'},prefix='medar:'+kind+':sandbox:'+'guest-lookup:';
  const r=await check({kind,receipt:t},{lines:[{...line,phone:'redact',costMinor:80}]});
  assert.equal(r.code,200);assert.deepEqual(r.body,{lines:[line]});assert.deepEqual(r.args.data,{p_kind:kind,p_hash:crypto.createHmac('sha256',env.MEDAR_DB_SECRET_KEY).update(prefix+t).digest('hex'),p_items:null});
  assert.ok(!JSON.stringify(r.args).includes(t));assert.equal(r.args.url,'https://fixture.supabase.co/rest/v1/rpc/medar_repeat_quote_v1');

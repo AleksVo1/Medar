@@ -3,6 +3,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {createHmac} = require('node:crypto');
 const {handlerFactory} = require('../api/medar-checkout');
+const vaultRow = require('./fixtures/wayforpay-vault.cjs');
 const {validInvoiceUrl} = require('../server/medar-wayforpay');
 
 // All requests terminate in this process. The secret below is synthetic,
@@ -12,7 +13,7 @@ const env = {
   SUPABASE_URL:'https://fixture.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',
   MEDAR_DB_SECRET_KEY:'sb_secret_fixture',
   VERCEL_ENV:'production',MEDAR_CHECKOUT_ORIGIN:site,MEDAR_CHECKOUT_MODE:'sandbox',
-  MEDAR_WFP_TEST_SECRET:'synthetic-offline-key',MEDAR_SANDBOX_GATEWAY:'wayforpay'
+  MEDAR_WFP_TEST_SECRET:'synthetic-offline-key'
 };
 const requestId = '33333333-3333-4333-8333-333333333333';
 const item = {productId:'nuts-mix',variantIndex:0,quantity:2}, body = {requestId,items:[item],carrier:'pickup',fulfillment:{name:'Марія Коваль',phone:'0501234567',delivery:{}}};
@@ -35,8 +36,9 @@ function fixture(patch={}) {
     probe:{reference:ref,status:'pending',amountKop:96000,check:true}
   };
   const service = {create:{reasonCode:1100,invoiceUrl:invoice},check:signed()};
-  const handler = handlerFactory({...env,...patch},async (url,options)=>{
-    if(url.includes('/rest/v1/medar_payment_credentials'))return Response.json([{provider:'wayforpay',revision:1,envelope:null}]);
+  const {MEDAR_WFP_TEST_SECRET:synthetic,...config} = {...env,...patch};
+  const handler = handlerFactory(config,async (url,options)=>{
+    if(url.includes('/rest/v1/medar_payment_credentials'))return Response.json([vaultRow(config,synthetic)]);
     if(url.includes('/rest/v1/medar_payment_settings'))return Response.json([{mode:'sandbox',revision:1}]);
     const data = options.body ? JSON.parse(options.body) : null;
     calls.push({url,options,data});

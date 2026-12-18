@@ -40,13 +40,12 @@
     checkout_mode:'Для тесту MEDAR_CHECKOUT_MODE має бути sandbox.',
     checkout_origin:'Перевірте адресу магазину в MEDAR_CHECKOUT_ORIGIN і MEDAR_ORIGINS.',
     test_key:'Перевірте ключ для тестових платежів.',
-    hutko_key:'Додайте ключ Hutko для тестових платежів.',
     schema:'Застосуйте міграції платіжного модуля в Supabase.',
     catalog:'Перевірте тестовий каталог і наявність дозволеного способу доставки.'
   };
   let payment = null, paymentBusy = false, paymentStale = false;
   const providerKeys=byId('payment-provider-keys');
-  const providers=['hutko','wayforpay'];
+  const providers=['wayforpay'];
   const keyForms=Object.fromEntries(providers.map(provider=>{
     const form=byId('payment-secret-form-'+provider);
     return [provider,{form,input:form.elements.secret,save:byId('payment-secret-save-'+provider),

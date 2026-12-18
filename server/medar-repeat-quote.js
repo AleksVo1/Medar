@@ -37,7 +37,7 @@ module.exports=async function repeat({req,res,env,request,url,secret,send,fail,s
  }
  else if(kind==='cod'||kind==='card'){
    if(typeof b.receipt!=='string'||!token.test(b.receipt))return fail(404,'not_found');
-   const prefix=kind==='cod'?'medar:cod:sandbox:guest-lookup:':'medar:card:sandbox:hutko-v1:guest-lookup:';
+   const prefix=kind==='cod'?'medar:cod:sandbox:guest-lookup:':'medar:card:sandbox:guest-lookup:';
    h=createHmac('sha256',secret).update(prefix+b.receipt).digest('hex');
  }else return fail(400,'invalid');
  const r=await request(url+'/rest/v1/rpc/medar_repeat_quote_v1',{method:'POST',headers:{apikey:secret,'Content-Type':'application/json',Accept:'application/json'},

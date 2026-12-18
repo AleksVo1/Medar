@@ -62,6 +62,13 @@
     return JSON.parse(JSON.stringify(obj));
   }
 
+  // Migrate only the discontinued, standalone product-origin badge, never editorial text.
+  function cleanProductOrigin(product) {
+    if (typeof product?.origin !== 'string') return product;
+    const origin = product.origin.replace(/(?:^|\s*•\s*)Перевірена пасіка-партнер\s*$/u, '');
+    return origin === product.origin ? product : {...product, origin};
+  }
+
   function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -69,7 +76,7 @@
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.products)) return clone(DEFAULT_STATE);
       const isDemo = p=>p&&RETIRED_DEMO.has(p.id)&&RETIRED_DEMO.get(p.id)===p.sku;
-      parsed.products = parsed.products.filter(p=>p&&!isDemo(p));
+      parsed.products = parsed.products.filter(p=>p&&!isDemo(p)).map(cleanProductOrigin);
       const activeIds = new Set(parsed.products.map(p=>p.id));
       // A public catalog cart stores references only, never copies of server products.
       const publishedLine = item => /^(?:nuts-mix|prom-[0-9]+)$/.test(item.prodId) &&
@@ -101,7 +108,8 @@
       const apiSettings={...st.apiSettings};
       delete apiSettings.geminiApiKey;
       delete apiSettings.openaiApiKey;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({...st,apiSettings}));
+      const products = Array.isArray(st.products) ? st.products.map(cleanProductOrigin) : st.products;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({...st, products, apiSettings}));
     } catch (e) {}
   }
 
