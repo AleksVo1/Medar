@@ -114,7 +114,7 @@ module.exports = function installMedarMiniCard() {
   });
 
   let dialog, opener, sourceParent, sourceIndex, currentId, currentVariant, restore = true, observer;
-  let photo, price, stock, detail, close, lastProduct, lastStock;
+  let photo, price, stock, detail, close, quickAdd, lastProduct, lastStock;
   const knownEntities = {'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"};
   const decode = value => String(value ?? '').replace(/&amp;|&lt;|&gt;|&quot;|&#39;/g, match => knownEntities[match]);
   const currency = value => Number(value).toLocaleString('uk-UA',{maximumFractionDigits:2})+' ₴';
@@ -161,6 +161,15 @@ module.exports = function installMedarMiniCard() {
     detail = make('a',title,'medar-mini-dialog__link');
     price = make('p',content,'medar-mini-dialog__price');
     stock = make('p',content,'medar-mini-dialog__stock');
+    quickAdd = make('button',content,'medar-mini-dialog__buy');
+    quickAdd.type = 'button';
+    quickAdd.addEventListener('click', () => {
+      if (!currentId) return;
+      if (cart(currentId, currentVariant, 1, opener)) {
+        const latest = product(currentId);
+        if (latest) { lastProduct = null; updateQuick(latest, currentVariant); }
+      }
+    });
     detail.addEventListener('click',e => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       e.preventDefault();
@@ -177,8 +186,9 @@ module.exports = function installMedarMiniCard() {
     dialog.addEventListener('keydown', e => {
       if (e.key !== 'Tab') return;
       const active = document.activeElement;
-      if (e.shiftKey && active === close) { e.preventDefault(); detail.focus(); }
-      else if (!e.shiftKey && active === detail) { e.preventDefault(); close.focus(); }
+      const lastFocus = quickAdd && !quickAdd.disabled ? quickAdd : detail;
+      if (e.shiftKey && active === close) { e.preventDefault(); lastFocus.focus(); }
+      else if (!e.shiftKey && active === lastFocus) { e.preventDefault(); close.focus(); }
     });
     let backdrop = false;
     dialog.addEventListener('pointerdown',e => { backdrop = e.target === dialog; });
@@ -207,6 +217,12 @@ module.exports = function installMedarMiniCard() {
     price.textContent = currency(variant.price) + (/^шт\.?$/iu.test(variant.label || '') || !variant.label ? '' : ' / '+decode(variant.label));
     stock.textContent = label;
     detail.href = href(p.id,vi);
+    if (quickAdd) {
+      const avail = canRequest(p, vi, 1);
+      const inCart = store.cart.find(it => it.type === 'prod' && it.prodId === p.id && it.vIdx === vi)?.qty || 0;
+      quickAdd.disabled = !avail || !canRequest(p, vi, inCart + 1);
+      quickAdd.textContent = !avail ? 'Немає в наявності' : (inCart > 0 ? `У кошику (${inCart}) · +1` : '+ Додати у кошик');
+    }
     const src = shared ? p.gallery?.[0] : p.img;
     if (src && /^(?:https?:\/\/|\.\.?\/|assets\/)/i.test(src) && !/(?:^|\/)logo_medar\.(?:png|webp)(?:[?#]|$)/i.test(src)) {
       photo.alt = name;

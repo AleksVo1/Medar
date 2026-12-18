@@ -493,31 +493,55 @@
       return baseView().replace('placeholder="65069"','placeholder="Введіть індекс"')
         .replace('<!-- STEP 2: PAYMENT -->',`
 <!-- CONTACT DETAILS: ephemeral during sandbox checkout -->
-            <fieldset id="checkout-contact-step" ${c.step<2?'hidden disabled':''} class="bento-surface rounded-[32px] p-6 sm:p-7 space-y-3">
-              <div class="flex items-center gap-2.5">
-                <span aria-hidden="true" class="w-7 h-7 rounded-full bg-[#111113] text-white text-xs font-extrabold flex items-center justify-center">2</span>
-                <h2 class="text-lg font-extrabold text-[#111113]">Контактні дані</h2>
+            <fieldset id="checkout-contact-step" ${c.step<2?'hidden disabled':''} class="medar-co-card p-5 sm:p-6 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span aria-hidden="true" class="w-7 h-7 rounded-full bg-[#1C1917] text-white text-xs font-extrabold flex items-center justify-center shrink-0">2</span>
+                  <h2 class="text-base sm:text-lg font-extrabold text-[#1C1917]">Контактні дані</h2>
+                </div>
+                <span class="text-[11px] text-[#78716C]">Для ТТН та зв’язку</span>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label for="checkout-contact-name" class="block font-bold text-xs mb-1">ПІБ</label>
+                  <label for="checkout-contact-name" class="block font-bold text-xs text-[#1C1917] mb-1">ПІБ *</label>
                   <input id="checkout-contact-name" required minlength="2" maxlength="120" autocomplete="name"
-                    placeholder="Введіть прізвище, ім’я та по батькові"
+                    placeholder="Введіть прізвище та ім’я"
                     value="${escapeDeliveryText(c.contactName)}"
                     aria-describedby="contact-errors"
-                    style="background-color:#fff;color:#111113;color-scheme:light" class="w-full rounded-2xl bg-white border border-black/[0.06] px-3.5 py-2.5 text-sm" />
+                    style="background-color:#fff;color:#1C1917;color-scheme:light" class="w-full h-11 rounded-xl bg-white border border-[#DCD2C4] px-3.5 text-sm focus:outline-none focus:border-[#B86B14]" />
                 </div>
                 <div>
-                  <label for="checkout-contact-phone" class="block font-bold text-xs mb-1">Номер телефону</label>
+                  <label for="checkout-contact-phone" class="block font-bold text-xs text-[#1C1917] mb-1">Номер телефону *</label>
                   <input id="checkout-contact-phone" required maxlength="24" type="tel" inputmode="tel" autocomplete="tel"
                     placeholder="+380 XX XXX XX XX"
                     value="${escapeDeliveryText(c.contactPhone)}"
                     aria-describedby="contact-errors"
-                    style="background-color:#fff;color:#111113;color-scheme:light" class="w-full rounded-2xl bg-white border border-black/[0.06] px-3.5 py-2.5 text-sm" />
+                    style="background-color:#fff;color:#1C1917;color-scheme:light" class="w-full h-11 rounded-xl bg-white border border-[#DCD2C4] px-3.5 text-sm tabular focus:outline-none focus:border-[#B86B14]" />
                 </div>
               </div>
+              <div>
+                <label for="checkout-contact-email" class="block font-bold text-xs text-[#1C1917] mb-1">Email <span class="font-normal text-[#78716C]">(необов’язково — для чека)</span></label>
+                <input id="checkout-contact-email" type="email" autocomplete="email" placeholder="olena@example.com"
+                  value="${escapeDeliveryText(c.contactEmail || '')}" oninput="ui.checkout.contactEmail=this.value"
+                  class="w-full h-11 rounded-xl bg-[#FAF7F2]/60 focus:bg-white border border-[#DCD2C4] px-3.5 text-sm focus:outline-none focus:border-[#B86B14]" />
+              </div>
+              <div class="space-y-2 pt-1">
+                <label class="flex items-start gap-2.5 cursor-pointer text-xs text-[#44403C]">
+                  <input type="checkbox" ${c.noCall !== false ? 'checked' : ''} onchange="ui.checkout.noCall=this.checked" class="mt-0.5 w-4 h-4 accent-[#1C1917]" />
+                  <span><strong class="text-[#1C1917]">Не телефонувати для підтвердження</strong> — надіслати ТТН у Viber / Telegram</span>
+                </label>
+                <label class="flex items-start gap-2.5 cursor-pointer text-xs text-[#44403C]">
+                  <input type="checkbox" ${c.otherRecipient ? 'checked' : ''} onchange="ui.checkout.otherRecipient=this.checked;renderRoute()" class="mt-0.5 w-4 h-4 accent-[#1C1917]" />
+                  <span>Отримувач — інша людина (наприклад, на подарунок)</span>
+                </label>
+              </div>
+              ${c.otherRecipient ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#F2ECE3]">
+                <input type="text" placeholder="Ім’я отримувача" value="${escapeDeliveryText(c.recName || '')}" oninput="ui.checkout.recName=this.value" class="w-full h-10 rounded-xl bg-white border border-[#DCD2C4] px-3 text-xs focus:outline-none focus:border-[#B86B14]" />
+                <input type="tel" placeholder="Телефон отримувача" value="${escapeDeliveryText(c.recPhone || '')}" oninput="ui.checkout.recPhone=this.value" class="w-full h-10 rounded-xl bg-white border border-[#DCD2C4] px-3 text-xs tabular focus:outline-none focus:border-[#B86B14]" />
+              </div>` : ''}
               <p id="contact-errors" class="text-xs text-[#B42318]" role="alert"></p>
-              <button type="button" class="btn-glass rounded-full px-5 py-2 text-sm font-bold" id="checkout-next-contact" onclick="MedarCheckoutSteps.next('contact')">Далі</button>
+              <button type="button" class="h-10 px-6 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-xs font-bold cursor-pointer transition" id="checkout-next-contact" onclick="MedarCheckoutSteps.next('contact')">Далі</button>
             </fieldset>
         <!-- STEP 2: PAYMENT -->`)
         .replace(/(<!-- STEP 2: PAYMENT -->[\s\S]*?justify-center">)2(<\/span>)/,(_all,before,after)=>before+'3'+after);
