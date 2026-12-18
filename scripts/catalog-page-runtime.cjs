@@ -68,10 +68,13 @@ function changeCatalogPage(event) {
   grid.scrollIntoView({block:'start',behavior:'instant'});
 }
 function changeCatalogSize(value) {
+  const control=document.getElementById('catalog-page-size');
+  const interacting=document.activeElement===control;
   ui.catalogSize=catalogPageSize(value);
   ui.catalogPage=1;
   writeCatalogLocation('pushState');
   renderCatalogGridOnly();
+  if(interacting)control.scrollIntoView({block:'nearest',behavior:'instant'});
 }
 // Refreshes can replace the active control while catalog/stock requests settle.
 // Restore only the same control in the same container, never a different product.
