@@ -49,7 +49,7 @@ function fixture(patch={}, verifyFixture=value=>value===env.MEDAR_WFP_TEST_SECRE
     }
     const action = url.slice((env.SUPABASE_URL+'/rest/v1/rpc/medar_card_').length);
     if (action === 'move') { moves.push(data); return db.move ?? Response.json(data.p_state); }
-    if (Object.hasOwn(db,action)) return Response.json(db[action]);
+    if (Object.hasOwn(db,action)) return db[action] instanceof Response ? db[action] : Response.json(db[action]);
     throw new Error('unexpected outbound request');
   },()=>now*1000,verifyFixture ?? undefined);
   const hit = async (query,method='GET',payload,headers={})=>{
@@ -293,4 +293,122 @@ test('checkout DB and vault failures fail closed with phase tags before provider
  f.db.move=Response.json('creating');
  assert.equal((await f.start()).headers[header],'invoice_state_not_saved');
  assert.equal(f.provider().length,1);
+});
+
+
+test('a sparse provider 1151/1127 preserves an existing pending receipt and its original hold',async()=>{
+  const query='action=status&id='+'s'.repeat(43),deadline=new Date((now+300)*1000).toISOString();
+  for (const reply of [
+    {reasonCode:1151,reason:'Invoice Is Awaiting For Payment'},
+    {reasonCode:'1127',reason:'Order Not Found'},
+    {reasonCode:'1151',merchantSignature:null,merchantAccount:'test_merch_n1',orderReference:ref,amount:'960.00',currency:'UAH',
+      transactionStatus:'Pending',authCode:null,cardPan:null,paymentSystem:'card',refundAmount:0},
+    signed({transactionStatus:'Pending',reasonCode:'1151',authCode:null,cardPan:null})
+  ]) {
+    const f=fixture({MEDAR_CRM_PICKUP_ENABLED:'true'});
+    f.db.receipt_window_v1=deadline;f.service.check=reply;
+    const result=await f.hit(query);
+    assert.equal(result.statusCode,200);
+    assert.deepEqual(result.body,{status:'pending',mode:'sandbox',deadline,serverNow:new Date(now*1000).toISOString()});
+    assert.equal(result.headers['X-Medar-Checkout-Diagnostic'],undefined);
+    assert.deepEqual(f.moves,[]);
+    const [out]=f.provider();
+    assert.equal(out.transactionType,'CHECK_STATUS');
+    assert.equal(out.apiVersion,1);
+    assert.equal(out.merchantSignature,sign('test_merch_n1;'+ref));
+    assert.equal(f.calls.filter(({url})=>url.endsWith('receipt_window_v1')).length,1);
+  }
+});
+
+test('no-transaction codes cannot override signed payment data, attest a webhook, or regress settled receipts',async()=>{
+ const path='action=status&id='+'s'.repeat(43);
+ const header='X-Medar-Checkout-Diagnostic';
+ for(const data of [
+   {reasonCode:'1151',merchantAccount:'unexpected'},
+   {reasonCode:'1127',currency:'EUR'},
+   {reasonCode:1127,amount:'959.00'},
+   {reasonCode:1151,refundAmount:'1.00'},
+   {reasonCode:'1151',orderReference:'MD'+'b'.repeat(32)},
+   {reasonCode:'1151',transactionStatus:'Approved'},
+   {reasonCode:'1127',transactionStatus:'Declined'},
+   {reasonCode:1151,merchantSignature:'0'.repeat(32)},
+   {reasonCode:1151,authCode:777},
+   {reasonCode:1151,cardPan:'42****4242'},
+   {reasonCode:1151,paymentSystem:'other'},
+   signed({reasonCode:'1151'}),
+   signed({transactionStatus:'Declined',reasonCode:'1127'})
+ ]){
+   const f=fixture();f.service.check=data;
+   const result=await f.hit(path);
+   assert.equal(result.statusCode,503);
+   assert.deepEqual(result.body,{error:'unavailable'});
+   assert.equal(result.headers[header],'status_not_yet_available');
+   assert.equal(f.moves.length,0);
+ }
+ for(const state of ['paid','failed','expired','reversed']){
+   const f=fixture();f.db.probe.status=state;
+   f.service.check={reasonCode:1151};
+   const res=await f.hit(path);
+   assert.equal(res.statusCode,503);
+   assert.equal(res.headers[header],'status_not_yet_available');
+   assert.equal(f.moves.length,0);
+ }
+ const f=fixture();
+ await f.start();
+ f.service.check={reasonCode:1151};
+ const callback=new URL(f.provider()[0].serviceUrl).search.slice(1);
+ const res=await f.hit(callback,'POST',signed({transactionStatus:'Pending',reasonCode:1151}));
+ assert.equal(res.statusCode,503);
+ assert.equal(res.headers[header],undefined);
+ assert.equal(f.moves.length,1);
+});
+
+test('status errors disclose typed phases only; trust no HTTP error, unsigned approval, wrong totals or full PAN',async()=>{
+ const path='action=status&id='+'s'.repeat(43);
+ const header='X-Medar-Checkout-Diagnostic';
+ for(const [incoming,phase] of [
+   [null,'gateway_unreachable'],
+   [{reasonCode:'1117',reason:'secret-in-reason'},'gateway_operation_disallowed'],
+   [{reasonCode:'1118'},'gateway_operation_disallowed'],
+   [{reasonCode:1113},'gateway_credentials_rejected'],
+   [new Response('secret-in-html',{status:403}),'gateway_access_denied'],
+   [new Response(JSON.stringify({reasonCode:1151}),{status:400}),'gateway_request_rejected'],
+   [new Response('secret-not-json'),'gateway_response_invalid'],
+   [{...signed(),merchantSignature:undefined},'status_response_unverified'],
+   [signed({amount:'959.99'}),'status_order_mismatch'],
+   [signed({cardPan:4141414141414141}),'status_response_unverified'],
+   [signed({cardPan:'4141414141414141'}),'status_response_unverified']
+ ]){
+   const f=fixture(); f.service.check=incoming;
+   const res=await f.hit(path);
+   assert.equal(res.statusCode,503);
+   assert.deepEqual(res.body,{error:'unavailable'});
+   assert.equal(res.headers[header],phase);
+   assert.doesNotMatch(JSON.stringify(res),/secret-in-|secret-not-|4141414141|synthetic-offline-key/);
+   assert.equal(f.moves.length,0);
+ }
+ const dbError=fixture();dbError.db.probe=new Response('private db details',{status:503});
+ assert.equal((await dbError.hit(path)).headers[header],'status_lookup_unavailable');
+ assert.equal(dbError.provider().length,0);
+ const wrongRecord=fixture();wrongRecord.db.probe.amountKop=-1;
+ assert.equal((await wrongRecord.hit(path)).headers[header],'status_order_invalid');
+ assert.equal(wrongRecord.provider().length,0);
+ const writeError=fixture();writeError.db.move=Response.json(null);
+ assert.equal((await writeError.hit(path)).headers[header],'status_state_not_saved');
+ const ok=fixture();ok.service.check=signed({authCode:1234,cardPan:'444444********12'});
+ assert.deepEqual((await ok.hit(path)).body,{status:'paid',mode:'sandbox'});
+});
+
+
+test('exact processing alias preserves raw signature and optional deadline failure does not hide pending',async()=>{
+ const query='action=status&id='+'s'.repeat(43),f=fixture({MEDAR_CRM_PICKUP_ENABLED:'true'});
+ f.service.check=signed({transactionStatus:'inProcessing',reasonCode:1131,authCode:null,cardPan:null});
+ f.db.receipt_window_v1=new Response('missing migration or unavailable',{status:503});
+ const result=await f.hit(query);
+ assert.equal(result.statusCode,200);
+ assert.deepEqual(result.body,{status:'pending',mode:'sandbox'});
+ assert.equal(result.headers['X-Medar-Checkout-Diagnostic'],'status_deadline_unavailable');
+ assert.equal(f.moves.length,0);
+ f.service.check={...f.service.check,transactionStatus:'InProcessing'}; // do not canonicalize bytes used for signature
+ assert.equal((await f.hit(query)).statusCode,503);
 });

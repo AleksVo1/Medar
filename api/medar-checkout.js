@@ -89,7 +89,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now,verifyFixtu
       const start = action === 'start' || action === 'catalog-start';
       if (query.getAll('action').length !== 1 ||
           query.size !== (webhook || action === 'status' ? 2 : 1)) return fail(400,'invalid');
-      reportDiagnostic = start || availability;
+      reportDiagnostic = start || availability || action === 'status';
       const config = sandboxConfiguration(env);
       if (!config) return blocked('checkout_unconfigured');
       if (start && (req.headers.origin !== config.site ||
@@ -132,8 +132,8 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now,verifyFixtu
       // 029 includes the deadline on fresh reservations. 030 restores the exact
       // same deadline on an idempotent replay or receipt lookup (none for legacy).
       // This optional read must never interfere with settlement or create a new hold.
-      const windowFor = async hash => {
-        try {return await rpc('receipt_window_v1',{p_hash:hash});} catch {return null;}
+      const windowFor = async (hash,onError) => {
+        try {return await rpc('receipt_window_v1',{p_hash:hash});} catch {onError?.();return null;}
       };
       const windowFields = deadline => typeof deadline==='string' && Number.isFinite(Date.parse(deadline))
         ? {deadline:new Date(Date.parse(deadline)).toISOString(),serverNow:new Date(clock()).toISOString()} : {};
@@ -213,21 +213,31 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now,verifyFixtu
       } else {
         const id = query.get('id');
         if (!handle.test(id || '')) return fail(404,'not_found');
+        phase = 'status_lookup_unavailable';
         order = await rpc('probe',{p_hash:digest(id),p_reference:null,p_amount:null});
         if (!order) return fail(404,'not_found');
       }
 
       let status = order.status;
+      if (!statusList.has(status)) return blocked('status_record_invalid');
       if (webhook || order.check) {
+        phase = 'test_key_unavailable';
         provider ??= await gateway();
-        if (!provider) return fail(503,'unavailable');
-        const checked = await provider.check(order);
+        if (!provider) return blocked(phase);
+        phase = 'status_check_unavailable';
+        const checked = await provider.check(order,{allowLocalPending:!webhook});
         if (incoming && incoming.status !== checked && checked !== 'reversed') return fail(503,'unavailable');
-        if (checked !== status) status = await move(order,checked);
+        if (checked !== status) {
+          phase = 'status_state_not_saved';
+          status = await move(order,checked);
+          if (!statusList.has(status)) return blocked(phase);
+        }
       }
-      if (!statusList.has(status)) return fail(503,'unavailable');
       if (webhook) return send(200,provider.accept(order.reference,time()));
-      const deadline = status==='pending' && crmEnabled(env) ? await windowFor(digest(query.get('id'))) : null;
+      const deadline = status==='pending' && crmEnabled(env) ? await windowFor(digest(query.get('id')),()=>{
+        // Status remains usable when the optional window RPC is unavailable.
+        res.setHeader('X-Medar-Checkout-Diagnostic','status_deadline_unavailable');
+      }) : null;
       return send(200,{status,mode:'sandbox',...windowFields(deadline)});
     } catch (error) {
       return blocked(wayforpay.diagnostic(error) || phase);

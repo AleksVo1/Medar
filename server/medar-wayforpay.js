@@ -9,7 +9,7 @@ const referencePattern = /^MD[0-9a-f]{32}$/;
 const states = new Map([
   ['Approved','paid'], ['Declined','failed'], ['Expired','expired'],
   ['Refunded','reversed'], ['Voided','reversed'],
-  ['Pending','pending'], ['InProcessing','pending'], ['WaitingAuthComplete','pending'],
+  ['Pending','pending'], ['InProcessing','pending'], ['inProcessing','pending'], ['WaitingAuthComplete','pending'],
   ['RefundInProcessing','pending'], ['Waiting','pending'], ['Created','pending']
 ]);
 
@@ -18,7 +18,8 @@ const states = new Map([
 const gatewayFailures = new Set([
   'gateway_unreachable','gateway_access_denied','gateway_credentials_rejected',
   'gateway_operation_disallowed','gateway_duplicate_order','gateway_request_rejected','gateway_response_invalid',
-  'gateway_link_rejected','invoice_data_invalid'
+  'gateway_link_rejected','invoice_data_invalid','status_order_invalid','status_order_mismatch',
+  'status_response_unverified','status_not_yet_available'
 ]);
 class GatewayError extends Error {
   constructor(code) { super('payment gateway failed'); this.code=code; }
@@ -30,6 +31,13 @@ function reasonNumber(value) {
   return (typeof value==='string' || typeof value==='number') && /^\d{4}$/.test(String(value))
     ? String(value) : null;
 }
+function knownGatewayRejection(reason) {
+  if (reason==='1113' || reason==='1121') return 'gateway_credentials_rejected';
+  if (reason==='1112') return 'gateway_duplicate_order';
+  if (reason==='1117' || reason==='1118') return 'gateway_operation_disallowed';
+  return null;
+}
+
 function invoiceReason(result) {
   // The vendor's example interchanges reason & reasonCode on success.
   return reasonNumber(result.reasonCode) || (result.reasonCode==='Ok' && reasonNumber(result.reason));
@@ -101,12 +109,8 @@ function gateway(config, request) {
       amount,currency:'UAH',orderTimeout:order.ttlSeconds??3600,productName,productCount,productPrice,paymentSystems:'card'
     });
     const reason = invoiceReason(result);
-    if (reason!=='1100') {
-      if (reason==='1113' || reason==='1121') throw new GatewayError('gateway_credentials_rejected');
-      if (reason==='1112') throw new GatewayError('gateway_duplicate_order');
-      if (reason==='1117' || reason==='1118') throw new GatewayError('gateway_operation_disallowed');
-      throw new GatewayError(reason ? 'gateway_request_rejected' : 'gateway_response_invalid');
-    }
+    if (reason!=='1100') throw new GatewayError(
+      knownGatewayRejection(reason) || (reason ? 'gateway_request_rejected' : 'gateway_response_invalid'));
     if ((result.orderReference != null && result.orderReference !== reference) ||
         (result.merchantAccount != null && result.merchantAccount !== merchantAccount))
       throw new GatewayError('gateway_response_invalid');
@@ -133,15 +137,44 @@ function gateway(config, request) {
     return {reference:orderReference,amountKop,status};
   }
 
-  // A shared test credential alone cannot authenticate a callback. Always
-  // ask the fixed provider endpoint via TLS before recording ANY result.
+  // An invoice may be awaiting payment (1151), or not yet correspond to a
+  // transaction (1127). These documented outcomes, without a signed payment
+  // record, can only preserve the application's existing "pending" display.
+  // A malformed or contradictory signed response must not use this fallback.
+  // https://wiki.wayforpay.com/uk/view/852131
+  function sparseAwaiting(data,order) {
+    const empty = value => value == null || value === '';
+    return empty(data.merchantSignature) &&
+      (data.merchantAccount == null || data.merchantAccount === merchantAccount) &&
+      (data.orderReference == null || data.orderReference === order.reference) &&
+      (data.currency == null || data.currency === 'UAH') &&
+      (data.amount == null || kopiykas(data.amount) === order.amountKop) &&
+      (data.paymentSystem == null || data.paymentSystem === 'card') &&
+      (empty(data.transactionStatus) || states.get(data.transactionStatus)==='pending') &&
+      empty(data.authCode) && empty(data.cardPan) &&
+      (data.refundAmount == null || kopiykas(data.refundAmount) === 0);
+  }
+
+  // Shared test key signatures alone do not authenticate callbacks. Always
+  // use the fixed provider TLS endpoint before recording any transition.
   // https://wiki.wayforpay.com/uk/view/852117
-  async function check(order) {
+  async function check(order,{allowLocalPending=false}={}) {
+    if (typeof order.reference!=='string' || !referencePattern.test(order.reference) ||
+        !Number.isSafeInteger(order.amountKop) || order.amountKop<1 || order.amountKop>1000000)
+      throw new GatewayError('status_order_invalid');
     const data = await post({transactionType:'CHECK_STATUS',orderReference:order.reference,
                             merchantSignature:sign([merchantAccount,order.reference])});
+    const reason = reasonNumber(data.reasonCode);
+    const awaiting = reason==='1151' || reason==='1127';
     const checked = verify(data);
-    if (!checked || checked.reference !== order.reference || checked.amountKop !== order.amountKop)
-      throw new Error('unconfirmed payment');
+    if (checked && (checked.reference!==order.reference || checked.amountKop!==order.amountKop))
+      throw new GatewayError('status_order_mismatch');
+    if (awaiting) {
+      if (order.status==='pending' && checked?.status==='pending') return 'pending';
+      if (allowLocalPending && order.status==='pending' && !checked && sparseAwaiting(data,order)) return 'pending';
+      throw new GatewayError('status_not_yet_available');
+    }
+    if (!checked) throw new GatewayError(knownGatewayRejection(reason) || 'status_response_unverified');
     return checked.status;
   }
 
