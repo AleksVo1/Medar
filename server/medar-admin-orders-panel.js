@@ -15,6 +15,7 @@ module.exports = function connectPickupOrders(html, enabled) {
       <div class="crm-head"><h2 id="crm-title" class="font-extrabold">Замовлення</h2>
         <button id="crm-refresh" type="button">Оновити</button></div>
       <p id="crm-feedback" role="status" aria-live="polite"></p>
+      <p id="crm-card-feedback" class="crm-meta" role="status" aria-live="polite"></p>
       <div id="crm-orders-list"><div id="admin-ord-body"></div></div>
       <button id="crm-more" type="button" hidden>Далі</button>
     </section>
@@ -22,5 +23,5 @@ module.exports = function connectPickupOrders(html, enabled) {
   html = between(html, "document.getElementById('admin-ord-body').innerHTML = store.orders.map",
     "document.getElementById('admin-log-body').innerHTML", "window.dispatchEvent(new Event('medar:local-orders-render'));\n      ");
   return html.replace("store.orders.unshift({ id: num, date: 'Щойно'", "store.orders.unshift({ id: num, createdAt: new Date().toISOString(), date: 'Щойно'")
-    .replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-orders.css?v=unified1"><script defer src="/admin-preview/crm-orders.js?v=unified1"></script></head>');
+    .replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-orders.css?v=unified1"><script defer src="/admin-preview/crm-orders.js?v=card1"></script></head>');
 };

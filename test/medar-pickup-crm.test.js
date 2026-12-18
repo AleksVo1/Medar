@@ -111,3 +111,23 @@ test('rich stock projection is also available before enabling drafts; old schema
  assert.deepEqual((await old.hit('pickup-stock')).body,{adjustments:[{productId:'fixture',availableUnits:0}]});
  assert.equal((await old.hit('draft-reserve',reserve)).statusCode,503);
 });
+
+test('catalog card feed: staff roles see read-only snapshots, no provider or bearer fields',async()=>{
+ const o={id:'2'.repeat(32),mode:'sandbox',createdAt:'2026-12-18T17:30:00+00:00',carrier:'ukrposhta',state:'paid',reviewRequired:true,totalMinor:500,lines:[{name:'Мед',quantity:1,unitPriceMinor:500}]};
+ const raw={orders:[{...o,token_hash:'hidden',recipient:fulfillment,reference:'hidden',lines:[{...o.lines[0],cost:10}]}],nextBefore:null};
+ for(const uid of [owner,seller]) {
+  const f=fixture({},{card_orders_v1:raw,'auth/v1/user':{id:uid,email_confirmed_at:'2026-01-01'}});
+  const r=await f.hit('card-orders&before='+'a'.repeat(32),null,cookie);
+  assert.equal(r.statusCode,200);assert.deepEqual(r.body,{orders:[o],nextBefore:null});
+  assert.deepEqual(f.calls,[{key:'auth/v1/user',args:undefined},{key:'card_orders_v1',args:{p_before:'a'.repeat(32)}}]);
+ }
+ for(const [settings,headers,user,code] of [[{}, {}, seller,401],[{},cookie,reqid,403],[{MEDAR_CRM_PICKUP_ENABLED:'false'},cookie,owner,503],[{MEDAR_CHECKOUT_MODE:'live'},cookie,owner,503],[{},{...cookie,origin:'https://other.invalid'},owner,403]]) {
+  const f=fixture(settings,{'auth/v1/user':{id:user,email_confirmed_at:'yes'}});assert.equal((await f.hit('card-orders',null,headers)).statusCode,code);
+  assert.equal(f.calls.some(x=>x.key==='card_orders_v1'),false);
+ }
+ const f=fixture({}, {card_orders_v1:raw});assert.equal((await f.hit('card-orders',{},cookie)).statusCode,405);
+ for(const query of ['&before=oops','&extra=1','&before=0&before=0'])assert.equal((await f.hit('card-orders'+query,null,cookie)).statusCode,400);
+ for(const raw of [undefined,{orders:[],nextBefore:'a'.repeat(32)},{orders:[{...o,mode:'live'}],nextBefore:null},{orders:[{...o,reviewRequired:null}],nextBefore:null}]){
+  f.values.card_orders_v1=raw;assert.equal((await f.hit('card-orders',null,cookie)).statusCode,503);
+ }
+});

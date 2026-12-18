@@ -1,0 +1,90 @@
+"""Run after scripts/build-public.sh. Real protected-panel markup and UI; synthetic
+staff data, HTTP contract fixtures, no external traffic, no card or payment writes."""
+import mimetypes
+import os
+import runpy
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+from playwright.sync_api import expect, sync_playwright
+
+BASE = runpy.run_path(str(Path(__file__).with_name('check-unified-orders-browser.py')))
+PUBLIC, ORIGIN = BASE['PUBLIC'], BASE['ORIGIN']
+
+def card(i, state, review=False):
+    return dict(id=f'{i:032x}', mode='sandbox', carrier='pickup', state=state,
+                reviewRequired=review, totalMinor=12500+i, createdAt=f'2026-12-18T10:{10+i:02}:00.000Z',
+                lines=[dict(name='QA мед '+str(i), quantity=1, unitPriceMinor=12500+i)])
+
+def exercise(browser,width,role):
+    ctx = browser.new_context(viewport=dict(width=width,height=920), service_workers='block')
+    page=ctx.new_page();page.set_default_timeout(6000)
+    errors=[];writes=[];pages={'card-orders':[],'orders':[]}
+    status={'card-orders':200,'orders':200}
+    first=[card(1,'pending'),card(2,'paid'),card(3,'expired'),card(4,'paid',True)]
+    more=[card(5,'failed'),card(6,'reversed'),card(7,'creating')]
+    pickup=BASE['pickup'](BASE['UID'],'M-901','10')
+    def route(r):
+        u=urlsplit(r.request.url);query=parse_qs(u.query);action=query.get('action',[''])[0]
+        if u.netloc!='medar.test':return r.abort()
+        if u.path=='/admin.html':return r.fulfill(body=BASE['panel'](role),content_type='text/html')
+        if u.path.startswith('/api/'):
+            if r.request.method!='GET':writes.append((action,r.request.method))
+            if action in pages:
+                before=query.get('before',[None])[0];pages[action].append(before)
+                if status[action]!=200:return r.fulfill(status=status[action],json={'error':'unavailable'})
+                if action=='card-orders':
+                    return r.fulfill(json={'orders':more if before else first,'nextBefore':None if before else first[-1]['id']})
+                return r.fulfill(json={'orders':[pickup],'nextBefore':None})
+            return r.fulfill(json={})
+        f=(PUBLIC/u.path.lstrip('/')).resolve()
+        if not f.is_relative_to(PUBLIC) or not f.is_file():return r.fulfill(status=404,body='')
+        return r.fulfill(body=f.read_bytes(),content_type=mimetypes.guess_type(str(f))[0] or 'application/octet-stream')
+    ctx.route('**/*',route);page.on('pageerror',lambda e:errors.append(str(e)))
+    try:
+        page.goto(ORIGIN+'/admin.html')
+        page.evaluate("""() => {store.orders=[{id:'QA-1',date:'Щойно',ch:'Каса Одеса',total:80,paySt:'Оплачено в магазині',items:[]}];
+          store.logs=[];persist();renderAdmin()}""")
+        page.locator('#atab-ord').click()
+        panel=page.locator('#crm-pickups');cards=panel.locator('article[data-source=card]')
+        pickups=panel.locator('article[data-source=pickup]');local=panel.locator('article[data-source=local]')
+        row=lambda i: cards.locator(f'[data-key="card:{i:032x}"]')
+        expect(cards).to_have_count(4);expect(pickups).to_have_count(1);expect(local).to_have_count(1)
+        expect(page.locator('#kpi-rev')).to_have_text('80 ₴');expect(page.locator('#kpi-ord')).to_have_text('1 зам.')
+        state_lines=[row(i).locator('summary').inner_text() for i in [1,2,3,4]]
+        # Status terms are checked independently of number and total.
+        for i,terms in enumerate(EXPECTED_FIRST):
+            assert any(t in state_lines[i].casefold() for t in terms), (i+1,state_lines[i])
+        row(4).locator('summary').click()
+        expect(row(4)).to_contain_text('QA мед 4')
+        expect(cards.locator('button,a,input,form')).to_have_count(0)
+        before_state=page.evaluate("JSON.stringify([store.products,store.orders,store.logs])")
+        page.locator('#crm-more').click();expect(cards).to_have_count(7)
+        assert pages['card-orders']==[None,first[-1]['id']] and pages['orders']==[None],pages
+        expect(row(4)).to_have_attribute('open','')
+        for i,terms in zip([5,6,7],EXPECTED_MORE):
+            text=row(i).locator('summary').inner_text().casefold();assert any(t in text for t in terms),(i,text)
+        expect(cards.locator('button,a,input,form')).to_have_count(0)
+        # One source's temporary failure must not hide unrelated cards or claim no orders.
+        status['orders']=503;page.locator('#crm-refresh').click()
+        expect(page.locator('#crm-feedback')).to_contain_text('Не вдалося');expect(cards).to_have_count(4);expect(local).to_have_count(1)
+        status.update({'orders':200,'card-orders':503});page.locator('#crm-refresh').click()
+        expect(page.locator('#crm-card-feedback')).to_contain_text('Не вдалося');expect(pickups).to_have_count(1);expect(local).to_have_count(1)
+        status['card-orders']=200;page.locator('#crm-refresh').click();expect(cards).to_have_count(4)
+        assert page.evaluate("JSON.stringify([store.products,store.orders,store.logs])")==before_state
+        expect(page.locator('#kpi-rev')).to_have_text('80 ₴');expect(page.locator('#kpi-ord')).to_have_text('1 зам.')
+        metrics=panel.evaluate("(e)=>[e.clientWidth,e.scrollWidth,e.getBoundingClientRect().right,innerWidth]")
+        assert metrics[1]<=metrics[0]+1 and metrics[2]<=metrics[3]+1,metrics
+        status['card-orders']=403;status['orders']=200;page.locator('#crm-refresh').click()
+        expect(cards).to_have_count(0);expect(pickups).to_have_count(0)
+        assert not writes and not errors,(writes,errors)
+        print('PASS',width,role,'7 status/review examples, read-only rows, independent pagination, partial errors and retry, authorization change, unchanged KPIs, viewport')
+    finally:ctx.close()
+
+EXPECTED_FIRST=[('провайдер ще не підтвердив оплату',),('провайдер підтвердив оплату',),('термін дії рахунку минув',),('статус оплати: перевірити',)]
+EXPECTED_MORE=[('оплата не пройшла',),('оплату скасовано',),('провайдер ще не підтвердив оплату',)]
+if __name__=='__main__':
+    with sync_playwright() as p:
+        b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage'])
+        try:
+            for width,role in [(320,'owner'),(1440,'seller')]:exercise(b,width,role)
+        finally:b.close()
