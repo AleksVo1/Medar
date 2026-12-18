@@ -160,3 +160,25 @@ test('customer projections discard raw and unrelated data; unavailable is not an
   f.values.customers_v1={customers:[{...c,mode:'live'}],nextBefore:null};assert.equal((await f.hit('customers',null,cookie)).statusCode,503);
  }
 });
+
+test('31 confirms reserve only in a complete returned row; both v1/v2 may yield the same sparse empty reply',async()=>{
+ const exact={productId:'prom-7',availableUnits:0,reservedUnits:2,issuedUnits:0,internal:'not projected'};
+ const issued={productId:'prom-8',availableUnits:0,reservedUnits:0,issuedUnits:1};
+ const modern=fixture(draftEnabled,{...draftMocks,pickup_stock_v2:{adjustments:[exact,issued]}});
+ const reply=await modern.hit('pickup-stock');
+ assert.deepEqual(reply.body,{adjustments:[
+  {productId:'prom-7',availableUnits:0,reservedUnits:2,issuedUnits:0},issued]});
+ modern.values.pickup_stock_v2={adjustments:[]};
+ assert.deepEqual((await modern.hit('pickup-stock')).body,{adjustments:[]});
+ const legacy=fixture({}, {pickup_stock_v2:undefined,draft_ready_v1:true,pickup_stock_v1:{adjustments:[exact]}});
+ assert.deepEqual((await legacy.hit('pickup-stock')).body,{adjustments:[{productId:'prom-7',availableUnits:0}]});
+ legacy.values.pickup_stock_v1={adjustments:[]};
+ assert.deepEqual((await legacy.hit('pickup-stock')).body,{adjustments:[]});
+ modern.values.pickup_stock_v2={adjustments:[{productId:'prom-7',availableUnits:0,reservedUnits:1}]};
+ const malformed=await modern.hit('pickup-stock');
+ assert.equal(malformed.statusCode,503);assert.deepEqual(malformed.body,{error:'unavailable'});
+ modern.values.pickup_stock_v2=undefined;
+ const unavailable=await modern.hit('pickup-stock');
+ assert.equal(unavailable.statusCode,503);assert.deepEqual(unavailable.body,{error:'unavailable'});
+ assert.ok(!modern.calls.some(c=>c.key==='pickup_stock_v1'));
+});

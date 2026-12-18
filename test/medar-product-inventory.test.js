@@ -54,3 +54,9 @@ test('warehouse save uses versioned SQL and rejects one-sided or invalid quantit
  const r=await f.send('PATCH',{...patch,stockQuantityMilli:5000,costMinor:1020});
  assert.equal(r.statusCode,200);assert.equal(r.body.product.costMinor,1020);assert.equal(f.calls.length,1);
 });
+
+test('seller cannot read the private warehouse regardless of an overlapping allowlist',async()=>{
+ const f=setup(()=>{throw Error('seller must not reach inventory RPC')},{MEDAR_SELLER_IDS:id});
+ assert.equal((await f.send()).statusCode,403);
+ assert.equal(f.calls.length,0);
+});

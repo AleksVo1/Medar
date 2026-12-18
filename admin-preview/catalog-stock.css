@@ -1,0 +1,36 @@
+/* Candidate: responsive read-only stock breakdown. Local POS rows keep existing controls. */
+#medar-inventory-table [data-stock-cell],#ep-stock-breakdown{color:#292524;font-variant-numeric:tabular-nums}
+.med-stock-list{display:grid;gap:5px;margin:0}
+.med-stock-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(min-content,max-content);align-items:start;gap:4px 9px}
+.med-stock-name{margin:0;color:#57534e;font-size:11px;font-weight:550;line-height:1.35}
+.med-stock-value{margin:0;text-align:right;white-space:nowrap;font-size:12px;font-weight:650;line-height:1.25}
+.med-stock-unknown{color:#68635a;font-weight:550}
+.med-stock-note{margin:6px 0 0;color:#68635a;font-size:11px;line-height:1.35}
+[data-stock-cell] .med-stock-list{min-width:134px}
+[data-stock-cell] .med-stock-pair:last-child{padding-top:5px;border-top:1px solid #ece8e0}
+[data-stock-cell] .med-stock-pair:only-child{padding:0;border:0}
+#ep-stock-breakdown:not([hidden]){display:block;border:1px solid #e8e4dc;border-radius:12px;background:#faf9f6;padding:11px 14px}
+#ep-stock-breakdown .med-stock-list{gap:8px}
+#ep-stock-breakdown .med-stock-name,#ep-stock-breakdown .med-stock-value{font-size:13px}
+#ep-stock-breakdown .med-stock-pair:last-child{border-top:1px solid #e8e4dc;padding-top:8px}
+@media(max-width:700px){
+  #medar-inventory-table:has([data-published-id]) {display:block}
+  #medar-inventory-table:has([data-published-id]) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #medar-inventory-table:has([data-published-id]) tbody{display:block}
+  #medar-inventory-table:has([data-published-id]) tbody tr:not(:has(td[colspan])){
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:12px;gap:8px 10px;align-items:center
+  }
+  #medar-inventory-table:has([data-published-id]) tbody td{
+    min-width:0;padding:0;overflow-wrap:anywhere
+  }
+  #medar-inventory-table:has([data-published-id]) tbody td:first-child{grid-column:1/-1}
+  #medar-inventory-table:has([data-published-id]) tbody td:nth-child(3){
+    grid-column:1/-1;background:#faf9f6;border-radius:8px;padding:8px 10px;grid-row:3
+  }
+  #medar-inventory-table:has([data-published-id]) tbody [data-catalog-action]:not([data-catalog-action=name]){min-height:44px;min-width:44px}
+  #medar-inventory-table:has([data-published-id]) tbody [data-stock-cell] .med-stock-list{min-width:0}
+}
+
+@media(max-width:700px){
+  #medar-inventory-table:has([data-published-id]) tr[data-published-id] td:last-child:not(:has(button)){display:none}
+}

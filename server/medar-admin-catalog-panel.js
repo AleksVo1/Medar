@@ -29,8 +29,10 @@ module.exports = function connectInventoryCatalog(panel) {
   replace("      }).join('') || `<tr><td colspan=\"\${own ? 6 : 5}\" class=\"px-4 py-3 text-[#71717A]\">—</td></tr>`;", `      }).join('');
       catalog?.appendRows(inventoryBody, q, f, own);
       if (!inventoryBody.childElementCount) inventoryBody.innerHTML = \`<tr><td colspan="\${own ? 6 : 5}" class="px-4 py-3 text-[#71717A]">—</td></tr>\`;`);
-  replace('  <script src="/admin-preview/integrated.js" defer></script>', `  <script src="/assets/shared-stock.js" defer></script>
-  <script src="/admin-preview/catalog-admin.js" defer></script>
+  replace('<table class="w-full text-left border-collapse text-xs">', '<table id="medar-inventory-table" role="table" class="w-full text-left border-collapse text-xs">');
+  replace('<tbody id="admin-inv-body"', '<tbody id="admin-inv-body" role="rowgroup"');
+  replace('</head>', '  <link rel="stylesheet" href="/admin-preview/catalog-stock.css?v=1">\n</head>');
+  replace('  <script src="/admin-preview/integrated.js" defer></script>', `  <script src="/admin-preview/catalog-admin.js?v=stock1" defer></script>
   <script src="/admin-preview/integrated.js" defer></script>`);
   replace('    /* Scroll inside the dialog, not the page. */', `    #edit-product-modal[data-shared-product] [data-local-edit],
     #edit-product-modal:not([data-shared-product]) [data-shared-edit] { display:none !important; }
@@ -66,7 +68,7 @@ module.exports = function connectInventoryCatalog(panel) {
         </div>
         <div data-shared-edit data-catalog-inventory class="grid grid-cols-2 gap-2">
           <div class="min-w-0 space-y-1">
-            <label for="ep-published-stock" class="block font-semibold text-[#52525B]">Кількість у наявності<span id="ep-published-stock-unit"></span></label>
+            <label for="ep-published-stock" class="block font-semibold text-[#52525B]">На складі<span id="ep-published-stock-unit"></span></label>
             <input id="ep-published-stock" type="number" inputmode="decimal" min="0" max="1000000" step="0.001"
               class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5 tabular" />
           </div>
@@ -76,6 +78,7 @@ module.exports = function connectInventoryCatalog(panel) {
               class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5 tabular" />
           </div>
         </div>
+        <div id="ep-stock-breakdown" data-stock-review data-shared-edit hidden></div>
         <!-- Description & Composition -->`);
   replace('        <!-- Variants (Volumes, Prices, Cost, Stock) -->\n        <div class="space-y-2">', '        <!-- Variants (Volumes, Prices, Cost, Stock) -->\n        <div data-local-edit class="space-y-2">');
   replace('        <label class="flex items-center gap-2"><input id="ep-g"', `        <p id="ep-product-status" data-shared-edit role="status" class="text-[#71717A]" hidden></p>

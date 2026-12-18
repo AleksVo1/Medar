@@ -9,6 +9,7 @@ const form=modal.querySelector('form'),saveButton=form.querySelector('button[typ
 const deleteButton=form.querySelector('button[onclick^="deleteProduct"]'), editStatus=$('ep-product-status');
 const categoriesMenu=$('ep-cat-menu'),photos=$('ep-published-photos'),editPrice=$('ep-price');
 const stock=$('ep-published-stock'),cost=$('ep-published-cost'),inventoryBlock=stock.closest('[data-catalog-inventory]');
+const editBreakdown=$('ep-stock-breakdown');
 const supportsInventory=p=>Object.hasOwn(p,'stockQuantityMilli')&&Object.hasOwn(p,'costMinor');
 const nullableInteger=(n,max)=>n===null||(Number.isSafeInteger(n)&&n>=0&&n<=max);
 const units=new Map([['piece','шт.'],['kilogram','кг'],['100g','100 г']]);
@@ -25,7 +26,72 @@ const fallbackPhoto='/assets/logo_medar.webp';
 const staleRows=new Map();
 const manage=()=>serverRole==='owner'&&adminUi.role==='owner';
 const fail=()=>{throw Error('invalid catalog')};
-let catalog={categories:new Map(),items:new Map(),skus:new Set()},pending=null,editing=null,mutating=false;
+let catalog={categories:new Map(),items:new Map(),skus:new Set()},pending=null,editing=null,mutating=false,accessGeneration=0;
+
+const warehouse=new Map();
+const stockTTL=25000;
+let stockRows=new Map(),stockUntil=0,stockRequest=null,stockExpiry=0,lastStockAttempt=-Infinity;
+const clock=()=>performance.now();
+function changeStockSnapshot(rows,until=0){
+ stockRows=rows;stockUntil=until;
+ clearTimeout(stockExpiry);
+ if(until)stockExpiry=setTimeout(()=>{
+  stockRows=new Map();stockUntil=0;repaintStock();
+ },Math.max(0,until-clock()));
+ repaintStock();
+}
+function pickSnapshot(data,canReadReserve){
+ if(!Array.isArray(data?.adjustments))fail();
+ const rows=new Map(),validUnits=n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000;
+ for(const entry of data.adjustments){
+  if(!matches(productId,entry?.productId)||rows.has(entry.productId)||!validUnits(entry.availableUnits))fail();
+  const breakdown=Object.hasOwn(entry,'reservedUnits')||Object.hasOwn(entry,'issuedUnits');
+  if(breakdown&&(!validUnits(entry.reservedUnits)||!validUnits(entry.issuedUnits)))fail();
+  rows.set(entry.productId,{available:entry.availableUnits,reserved:breakdown&&canReadReserve?entry.reservedUnits:null});
+ }
+ return rows;
+}
+function stockReadings(p,owner){
+ const physical=owner?warehouse.get(p.id):null;
+ const current=p.published&&clock()<stockUntil?stockRows.get(p.id):null;
+ return {
+  physical:Number.isSafeInteger(physical)&&(p.salesUnit!=='piece'||physical%1000===0)?physical/1000:null,
+  reserved:owner?current?.reserved??null:null,
+  sellable:current?.available??null,
+  note:p.published?current?'':'Немає актуальних даних':'Приховано з сайту'
+ };
+}
+const stockValue=(p,quantity)=>quantity==null?'—':qtyFormat.format(quantity)+(p.salesUnit==='100g'?' × ':' ')+units.get(p.salesUnit);
+function drawStock(node,p,owner,reading=stockReadings(p,owner)){
+ const {physical,reserved,sellable,note}=reading;
+ const list=element('dl','med-stock-list');
+ function add(key,label,n){
+  const pair=element('div','med-stock-pair'),dd=element('dd','med-stock-value',stockValue(p,n));
+  dd.setAttribute('data-stock-'+key,'');dd.classList.toggle('med-stock-unknown',n==null);
+  pair.append(element('dt','med-stock-name',label),dd);list.append(pair);
+ }
+ if(owner){add('physical','На складі',physical);add('reserved','Зарезервовано',reserved);}
+ add('sellable','Доступно на сайті',sellable);
+ const caption=element('p','med-stock-note',note);caption.dataset.stockNote='';caption.hidden=!note;
+ node.replaceChildren(list,caption);
+}
+function drawStockCell(td,p,owner){
+ const reading=stockReadings(p,owner);
+ if(reading.sellable==null)delete td.dataset.sharedSellable;else td.dataset.sharedSellable=String(reading.sellable);
+ drawStock(td,p,owner,reading);
+}
+function drawEditorStock(){
+ const p=editing&&manage()&&catalog.owner?catalog.items.get(editing.item.id):null;
+ editBreakdown.hidden=!p;
+ if(p)drawStock(editBreakdown,p,true);else editBreakdown.replaceChildren();
+}
+function repaintStock(){
+ for(const tr of document.querySelectorAll('#admin-inv-body [data-published-id]')){
+  const p=catalog.items.get(tr.dataset.publishedId),td=tr.querySelector('[data-stock-cell]');
+  if(p&&td)drawStockCell(td,p,manage()&&catalog.owner);
+ }
+ drawEditorStock();
+}
 
 function readItem(row,categories,owner){
  if(!matches(productId,row?.id)||typeof row.name!=='string'||typeof row.sku!=='string'||
@@ -38,7 +104,6 @@ function readItem(row,categories,owner){
   categoryId:row.categoryId,imageUrls:row.imageUrls.slice(),salesUnit:row.salesUnit,
   published:owner?row.published:true,revision:owner?row.revision:null,
   ...(owner&&supportsInventory(row)?{stockQuantityMilli:row.stockQuantityMilli,costMinor:row.costMinor}:{}),
-  ...(!owner&&Number.isSafeInteger(row.availableUnits)&&row.availableUnits>=0?{availableUnits:row.availableUnits}:{}),
   search:(row.name+' '+row.sku).toLowerCase()
  };
 }
@@ -67,7 +132,7 @@ function readCatalog(data,owner){
   if(items.has(item.id))fail();
   items.set(item.id,item);if(item.sku)skus.add(item.sku);
  }
- return {categories:tree,items,skus};
+ return {categories:tree,items,skus,owner};
 }
 async function request(path,method,signal,body){
  const result=await fetch(path,{
@@ -94,21 +159,23 @@ async function refresh(){
    const data=await request(owner?'/api/medar-products-admin':'/api/medar-prom-catalog','GET',signal);
    projection=readCatalog(data,owner);
   }catch(err){
-   if(!owner||![403,404,503].includes(err.status))throw err;
+   if(!owner||![401,403,404,503].includes(err.status))throw err;
    fallback=true;
    if(pending!==controller)return;
    // Do not keep author-only rows visible after loss of authorization.
-   if(err.status===403){
-    catalog={categories:new Map(),items:new Map(),skus:new Set()};
-    renderAdmin();
-   }
+   warehouse.clear();
+   if(err.status===401||err.status===403)discardOwnerProjection();
    projection=readCatalog(await request('/api/medar-prom-catalog','GET',signal),false);
   }
   if(pending!==controller)return;
-  catalog=projection;staleRows.clear();renderAdmin();
+  catalog=projection;staleRows.clear();warehouse.clear();
+  if(owner&&!fallback)for(const item of projection.items.values())if(supportsInventory(item))warehouse.set(item.id,item.stockQuantityMilli);
+  renderAdmin();drawEditorStock();
   if(fallback)setStatus('Редагування каталогу недоступне.',true);else setStatus();
  }catch{
-  if(pending===controller)setStatus('Не вдалося завантажити каталог.',true);
+  if(pending===controller){
+   warehouse.clear();repaintStock();setStatus('Не вдалося завантажити каталог.',true);
+  }
  }finally{
   clearTimeout(timer);if(pending===controller)pending=null;
  }
@@ -130,8 +197,8 @@ function appendRows(container,query,filter,owner){
   if(!visible(p)||(query&&!p.search.includes(query))||
      (filter==='apitherapy'&&!catalog.categories.get(p.categoryId)?.apitherapy))continue;
   const canEdit=owner&&allowedRevision(p.revision);
-  const row=element('tr','hover:bg-[#FAF9F6]');row.dataset.publishedId=p.id;
-  const heading=row.insertCell();heading.className='py-3 px-4';
+  const row=element('tr','hover:bg-[#FAF9F6]');row.setAttribute('role','row');row.dataset.publishedId=p.id;
+  const heading=row.insertCell();heading.setAttribute('role','cell');heading.className='py-3 px-4';
   const line=element('div','flex items-center gap-3');
   const img=element('img','w-10 h-10 rounded-xl bg-[#F5F5F7] object-contain p-1 shrink-0');
   img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';
@@ -145,20 +212,11 @@ function appendRows(container,query,filter,owner){
   const sku=element('div','text-[#71717A] font-mono text-[11px]',[p.sku,units.get(p.salesUnit)].filter(Boolean).join(' • '));
   labels.append(name,sku);line.append(img,labels);heading.append(line);
   function cell(text='',css='text-[#71717A]'){
-   const td=row.insertCell();td.className='py-3 px-3 '+css;td.textContent=text;return td;
+   const td=row.insertCell();td.setAttribute('role','cell');td.className='py-3 px-3 '+css;td.textContent=text;return td;
   }
   cell(priceFormat.format(p.priceMinor/100)+' ₴','font-bold tabular');
-  const quantityCell=cell('','tabular'), balance=window.MedarSharedStock?.get(p.id);
-  const physical=owner&&p.stockQuantityMilli!=null?p.stockQuantityMilli/1000:null;
-  const quantity=n=>qtyFormat.format(n)+' '+units.get(p.salesUnit);
-  const untouched=physical!=null&&p.published&&window.MedarSharedStock?.verified()?Math.floor(physical):null;
-  const base=p.availableUnits??untouched;
-  if(balance || base!=null){
-   const display=base==null?balance.availableUnits:balance?Math.min(base,balance.availableUnits):base;
-   quantityCell.dataset.sharedSellable=String(display);
-   quantityCell.append(element('div','font-semibold','В наявності · '+quantity(display)));
-   if(physical!=null)quantityCell.append(element('div','text-[#71717A]','Залишок · '+quantity(physical)));
-  }else quantityCell.textContent=physical==null?'—':quantity(physical);
+  const quantityCell=cell('','tabular');quantityCell.dataset.stockCell='';
+  drawStockCell(quantityCell,p,owner&&manage()&&catalog.owner);
   if(owner)cell(p.costMinor==null||!p.priceMinor?'—':Math.round((p.priceMinor-p.costMinor)/p.priceMinor*100)+'%');
   const channel=cell(canEdit?'':p.published?'Сайт':'—'),actions=cell(canEdit?'':'—','text-right text-[#71717A]');
   if(canEdit){
@@ -220,19 +278,25 @@ function open(id){
  stock.value=p.stockQuantityMilli==null?'':String(p.stockQuantityMilli/1000);
  cost.value=p.costMinor==null?'':(p.costMinor/100).toFixed(2);
  showCategoryOptions(p);editMessage();saveButton.disabled=false;deleteButton.disabled=false;
- modal.classList.remove('hidden');modal.firstElementChild.scrollTop=0;
+ drawEditorStock();modal.classList.remove('hidden');modal.firstElementChild.scrollTop=0;
  $('ep-name').focus({preventScroll:true});
  return true;
 }
-function close(){
+function close(force=false){
  if(!editing)return;
- if(mutating)return false;
+ if(mutating&&!force)return false;
  const p=editing.item;
  editing=null;delete modal.dataset.sharedProduct;
  $('ep-sku').readOnly=false;editPrice.required=false;saveButton.disabled=false;deleteButton.disabled=false;
- stock.disabled=cost.disabled=true;inventoryBlock.hidden=true;stock.value='';cost.value='';
+ stock.disabled=cost.disabled=true;inventoryBlock.hidden=true;stock.value='';cost.value='';drawEditorStock();
  closeEditCatMenu();categoriesMenu.replaceChildren();populateAdminCatMenus();editMessage();
  focusRow(p);
+}
+function discardOwnerProjection(){
+ accessGeneration++;warehouse.clear();
+ catalog={categories:new Map(),items:new Map(),skus:new Set()};
+ if(editing){close(true);modal.classList.add('hidden');}
+ renderAdmin();drawEditorStock();
 }
 function changes(p,fields={}){
  return {id:p.id,revision:p.revision,name:p.name,description:p.description,
@@ -290,7 +354,7 @@ function remove(id,fromModal){
 }
 async function update(p,body,method,focus,fromModal=false){
  if(!enabled(p))return;
- mutating=true;
+ mutating=true;const accessAtStart=accessGeneration;
  pending?.abort();pending=null;setStatus();
  const restore=[];
  if(fromModal){
@@ -298,27 +362,31 @@ async function update(p,body,method,focus,fromModal=false){
   closeEditCatMenu();modal.setAttribute('aria-busy','true');editMessage();
  }
  renderAdmin();
- let success=false,reload=false;
+ let success=false,reload=false,lostAccess=false;
  try{
   const reply=await request('/api/medar-products-admin',method,AbortSignal.timeout(12000),body);
+  if(accessAtStart!==accessGeneration)return;
   if(method==='DELETE'){
    if(reply?.id!==p.id||reply.revision!==p.revision+1||reply.archived!==true)fail();
-   catalog.items.delete(p.id);catalog.skus.delete(p.sku);
+   catalog.items.delete(p.id);catalog.skus.delete(p.sku);warehouse.delete(p.id);
   }else{
    const updated=readItem(reply?.product,catalog.categories,true);
    if(updated.id!==p.id||updated.revision!==p.revision+1||updated.sku!==p.sku||updated.published!==body.published||
     (supportsInventory(p)&&(updated.stockQuantityMilli!==body.stockQuantityMilli||updated.costMinor!==body.costMinor)))fail();
    catalog.items.set(p.id,updated);
+   if(supportsInventory(updated))warehouse.set(p.id,updated.stockQuantityMilli);else warehouse.delete(p.id);
   }
   success=true;
   if(method==='DELETE')toast(`Товар «${p.name}» видалено з каталогу.`);
   else if(focus==='site')toast(body.published?'Товар показано на сайті.':'Товар приховано з сайту.');
   else toast(`Товар «${p.name}» збережено.`);
  }catch(error){
-  reload=[403,404,409].includes(error.status);
+  if(accessAtStart!==accessGeneration)return;
+  lostAccess=[401,403].includes(error.status);
+  reload=lostAccess||[404,409].includes(error.status);
   const text=error.status===409?'Товар уже змінився. Відкрийте його знову.':
    error.status===404?'Товар більше недоступний.':
-   error.status===403?'Редагування недоступне. Увійдіть ще раз.':
+   lostAccess?'Редагування недоступне. Увійдіть ще раз.':
    [400,422].includes(error.status)?'Перевірте назву, опис, ціну, категорію та фото. HTML не підходить.':
    'Не вдалося підтвердити зміни. Спробуйте ще раз.';
   if(reload)staleRows.set(p.id,p.revision);
@@ -328,11 +396,15 @@ async function update(p,body,method,focus,fromModal=false){
   restore.forEach(field=>field.disabled=false);
   modal.removeAttribute('aria-busy');
   if(fromModal&&editing?.stale)saveButton.disabled=deleteButton.disabled=true;
-  renderAdmin();
-  if(success&&fromModal)closeEditProductModal();
-  else if(!fromModal)focusRow(p,focus);
-  if(reload)void refresh();
-  if(success)void refreshSharedStock(true);
+  const currentAccess=accessAtStart===accessGeneration;
+  if(currentAccess&&lostAccess)discardOwnerProjection();
+  else renderAdmin();
+  if(currentAccess){
+   if(success&&fromModal)closeEditProductModal();
+   else if(!fromModal&&!lostAccess)focusRow(p,focus);
+   if(reload)void refresh();
+   if(success)void refreshSharedStock(true);
+  }
  }
 }
 $('ep-img-preview').addEventListener('error',e=>{
@@ -344,9 +416,22 @@ photos.oninput=()=>{
  $('ep-img-preview').src=allowedImage(first)?first:fallbackPhoto;
 };
 async function refreshSharedStock(force=false){
- if(!window.MedarSharedStock)return;
- const changed=await window.MedarSharedStock.load({force});
- if(changed)renderAdmin();
+ if(!force&&(stockRequest||clock()-lastStockAttempt<10000))return;
+ if(force)changeStockSnapshot(new Map());
+ stockRequest?.abort();
+ const controller=new AbortController();stockRequest=controller;lastStockAttempt=clock();
+ const timer=setTimeout(()=>controller.abort(),6500);
+ try{
+  const response=await fetch('/api/medar-cod?action=pickup-stock',{credentials:'omit',cache:'no-store',mode:'same-origin',redirect:'error',signal:controller.signal});
+  if(!response.ok)fail();
+  const snapshot=pickSnapshot(await response.json(),serverRole==='owner');
+  if(stockRequest===controller)changeStockSnapshot(snapshot,clock()+stockTTL);
+ }catch{
+  if(stockRequest===controller)changeStockSnapshot(new Map());
+ }finally{
+  clearTimeout(timer);
+  if(stockRequest===controller)stockRequest=null;
+ }
 }
 const refreshInventoryStock=()=>{
  if(document.visibilityState==='visible'&&!$('apanel-inv')?.classList.contains('hidden'))void refreshSharedStock();
@@ -354,6 +439,17 @@ const refreshInventoryStock=()=>{
 window.addEventListener('focus',refreshInventoryStock);
 document.addEventListener('visibilitychange',refreshInventoryStock);
 window.addEventListener('medar:orders-changed',()=>void refreshSharedStock(true));
+window.addEventListener('medar:staff-access-denied',()=>{
+ if(serverRole!=='owner')return;
+ pending?.abort();pending=null;
+ stockRequest?.abort();stockRequest=null;lastStockAttempt=-Infinity;
+ discardOwnerProjection();changeStockSnapshot(new Map());
+ setStatus('Редагування каталогу недоступне.',true);
+});
+window.addEventListener('pagehide',()=>{
+ stockRequest?.abort();stockRequest=null;lastStockAttempt=-Infinity;changeStockSnapshot(new Map());
+});
+window.addEventListener('pageshow',refreshInventoryStock);
 new MutationObserver(refreshInventoryStock).observe($('apanel-inv'),{attributes:true,attributeFilter:['class']});
 setInterval(refreshInventoryStock,15000);
 window.MedarAdminCatalog=Object.freeze({

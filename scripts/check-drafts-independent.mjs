@@ -82,6 +82,21 @@ export default async ({a,b,test,seed,reset,items,hash,run,get,move,name,phone})=
    assert.equal((await pickup(b,p,1,d)).error,'conflict');assert.equal((await held(b,p,1)).error,'insufficient_stock');
    assert.equal(await physical(p),1000);
  });
+ await test('read-only owner authority: a clamped sellable count cannot reconstruct the exact reserve or physical amount',async()=>{
+   const p=await begin(3);await held(a,p,2);
+   // A staff inventory correction made after the lease. No checkout changes here.
+   await a.query('update medar_prom_catalog_products set stock_quantity_milli=1700 where product_id=$1',[p]);
+   await buckets(p,2,0,0);assert.equal(await physical(p),1700);
+   await a.query('update medar_products set published=false where id=$1',[p]);
+   assert.equal(await stock(p),undefined);assert.equal(await physical(p),1700);
+ });
+ await test('issued-only published rows carry explicit zero reserved; untouched rows are absent, not assertions of zero',async()=>{
+   const p=await begin(1),d=key();await held(a,p,1,d);await pickup(a,p,1,d);
+   const [o]=(await get()).orders;await move(o.id,1,'ready');await move(o.id,2,'issue');
+   await buckets(p,0,0,1);assert.equal(await physical(p),1000);
+   const unreserved=await seed(2);assert.equal(await stock(unreserved),undefined);
+   assert.equal(await physical(unreserved),2000);
+ });
  await test('public stock projection contains inventory counters only',async()=>{
    const p=await begin();await held(a,p,3);
    const row=await stock(p);assert.deepEqual(Object.keys(row).sort(),['availableUnits','issuedUnits','productId','reservedUnits']);
