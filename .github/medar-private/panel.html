@@ -131,29 +131,34 @@
     .ms-admin { --ms-bg:#f8f7f4; --ms-panel:#fff; --ms-ink:#292524; --ms-muted:#68635a; --ms-line:#e8e4dc; --ms-accent:#92400e; --ms-active:#fcf0da; --ms-focus:#a45a0d; --ms-gutter:clamp(16px,2.5vw,36px); background:var(--ms-bg); }
     .ms-symbols { position:absolute; height:0; width:0; overflow:hidden; pointer-events:none; }
     .ms-layout { display:grid; grid-template-columns:226px minmax(0,1fr); min-height:100vh; }
-    .ms-rail-host { background:var(--ms-panel); border-inline-end:1px solid var(--ms-line); min-width:0; }
+    /* Scope the reference palette to the rail, including its native mobile dialog. */
+    .ms-rail-host,.ms-menu-dialog { --ms-rail-bg:#1c1917; --ms-ink:#e7e5e4; --ms-muted:#a8a29e; --ms-line:rgb(255 255 255 / .10); --ms-focus:#df9532; --ms-active:rgb(255 255 255 / .12); --ms-hover:rgb(255 255 255 / .05); }
+    .ms-rail-host { background:var(--ms-rail-bg); border-inline-end:1px solid var(--ms-line); min-width:0; }
     .ms-rail { width:100%; position:sticky; top:0; height:100vh; height:100dvh; display:flex; flex-direction:column; color:var(--ms-ink); min-height:0; }
     .ms-brand-row { display:flex; flex:0 0 auto; align-items:center; justify-content:space-between; min-height:90px; margin:0 17px; padding:0 3px; border-bottom:1px solid var(--ms-line); }
     .ms-brand { display:flex; align-items:center; gap:10px; min-width:0; }
-    .ms-logo { width:76px; height:47px; object-fit:contain; display:block; flex:none; }
+    .ms-logo { width:76px; height:47px; object-fit:contain; display:block; flex:none; box-sizing:border-box; padding:3px; border-radius:8px; background:#faf8f4; }
     .ms-brand-caption { border-inline-start:1px solid var(--ms-line); max-width:112px; padding:3px 0 3px 7px; font-size:11px; font-weight:550; line-height:1.45; color:var(--ms-muted); }
     .ms-brand-caption > span { display:block; white-space:nowrap; }
-    .ms-nav { padding:23px 12px 15px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; min-height:0; }
+    .ms-nav { padding:23px 12px 15px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#78716c transparent; min-height:0; }
     .ms-group + .ms-group { margin-top:21px; }
     .ms-group-heading { font-size:10.5px; line-height:1.35; font-weight:750; color:var(--ms-muted); letter-spacing:.115em; text-transform:uppercase; margin:0 0 7px 11px; }
     .ms-group-list { margin:0; padding:0; list-style:none; }
     .ms-group-list li + li { margin-top:1px; }
-    .ms-row { width:100%; display:flex; align-items:center; gap:10px; border:1px solid transparent; border-radius:8px; background:transparent; min-height:40px; padding:7px 10px; color:#5d5952; font-size:13px; font-weight:520; line-height:1.35; text-align:start; text-decoration:none; overflow-wrap:anywhere; cursor:pointer; }
+    .ms-row { width:100%; display:flex; align-items:center; gap:10px; border:1px solid transparent; border-radius:8px; background:transparent; min-height:40px; padding:7px 10px; color:var(--ms-muted); font-size:13px; font-weight:520; line-height:1.35; text-align:start; text-decoration:none; overflow-wrap:anywhere; cursor:pointer; }
     .ms-row[hidden], .ms-admin #admin-workspace-header[data-ms-orders] { display:none!important; }
     .ms-row:disabled { opacity:.65; cursor:not-allowed; }
-    .ms-row:not(:disabled):hover { background:#f7f4ee; }
-    .ms-row[aria-current] { font-weight:700; background:var(--ms-active); color:#803b13; border-color:#efdfc4; }
-    .ms-row[aria-current]:hover { background:#f9e7c8; }
+    .ms-row:not(:disabled):hover { background:var(--ms-hover); color:#fff; }
+    .ms-row[aria-current] { font-weight:700; background:var(--ms-active); color:#fff; border-color:var(--ms-line); }
+    .ms-row[aria-current]:hover { background:var(--ms-active); }
+    .ms-row > .ms-icon { color:#78716c; }
+    .ms-row:not(:disabled):hover > .ms-icon { color:inherit; }
+    .ms-row[aria-current] > .ms-icon, .ms-row[aria-current]:hover > .ms-icon { color:var(--ms-focus); }
     .ms-icon { flex-shrink:0; width:17px; height:17px; display:block; stroke:currentColor; fill:none; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
-    .ms-pos-badge { margin-inline-start:auto; line-height:1.25; padding:2px 4px; border:1px solid var(--ms-line); border-radius:4px; letter-spacing:.035em; font-size:9px; font-weight:700; color:#666157; }
-    .ms-rail-actions { display:grid; flex:none; gap:5px; margin:auto 17px 0; padding:12px 0 16px; border-top:1px solid var(--ms-line); }
-    .ms-rail-actions > :is(a,button) { display:flex; width:100%; align-items:center; gap:7px; min-height:44px; padding:6px 9px; border:1px solid var(--ms-line); border-radius:8px; background:#fff; color:var(--ms-muted); font-size:11.5px; font-weight:620; cursor:pointer; text-decoration:none; text-align:start; }
-    .ms-rail-actions > :is(a,button):hover { background:#f7f4ee; }
+    .ms-pos-badge { margin-inline-start:auto; line-height:1.25; padding:2px 4px; border:1px solid var(--ms-line); border-radius:4px; letter-spacing:.035em; font-size:9px; font-weight:700; color:var(--ms-muted); }
+    .ms-rail-actions { display:grid; flex:none; gap:5px; margin:auto 0 0; padding:12px 17px 16px; border-top:1px solid var(--ms-line); background:rgb(0 0 0 / .20); }
+    .ms-rail-actions > :is(a,button) { display:flex; width:100%; align-items:center; gap:7px; min-height:44px; padding:6px 9px; border:1px solid var(--ms-line); border-radius:8px; background:var(--ms-hover); color:var(--ms-ink); font-size:11.5px; font-weight:620; cursor:pointer; text-decoration:none; text-align:start; }
+    .ms-rail-actions > :is(a,button):hover { background:var(--ms-line); color:#fff; }
     .ms-rail-actions .ms-icon { width:14px; height:14px; }
     .ms-page { min-width:0; }
     .ms-top { background:var(--ms-panel); border-bottom:1px solid var(--ms-line); }
@@ -180,8 +185,10 @@
       .ms-mobile-logo { width:54px; height:34px; object-fit:contain; }
       .ms-top-in { height:55px; }
       .ms-workspace { padding-block-start:22px; }
-      .ms-menu-dialog[open] { display:block; position:fixed; inset:0 auto 0 0; margin:0 auto 0 0; width:min(292px,calc(100vw - 28px)); height:100vh; height:100dvh; max-height:100%; max-width:100%; padding:0; border:0; background:white; color:var(--ms-ink); box-shadow:5px 0 35px rgb(43 32 13 / .14); overflow:hidden; }
-      .ms-menu-dialog::backdrop { background:rgb(37 29 16 / .42); }
+      .ms-menu-dialog[open] { display:block; position:fixed; inset:0 auto 0 0; margin:0 auto 0 0; width:min(292px,calc(100vw - 28px)); height:100vh; height:100dvh; max-height:100%; max-width:100%; padding:0; border:0; background:var(--ms-rail-bg); color:var(--ms-ink); box-shadow:5px 0 35px rgb(43 32 13 / .14); overflow:hidden; }
+      .ms-menu-dialog::backdrop { background:rgb(28 25 23 / .50); backdrop-filter:blur(1px); }
+      .ms-menu-dialog .ms-close-menu { color:var(--ms-muted); }
+      .ms-menu-dialog .ms-close-menu:hover { background:var(--ms-line); color:#fff; }
       .ms-menu-dialog .ms-brand-row { min-height:74px; }
       .ms-menu-dialog .ms-rail { position:static; height:100%; }
       .ms-menu-dialog .ms-nav { flex:1; padding-block-start:16px; }
