@@ -15,3 +15,8 @@
 #crm-pickups li{margin:.2rem 0}
 #crm-pickups [data-action="cancel"]{background:transparent}
 #crm-feedback:not(:empty){margin:.5rem 0}
+
+/* Orders and the separate stock journal each get a full responsive row. */
+#crm-pickups + .admin-card{grid-column:1/-1;min-width:0}
+#crm-pickups summary{padding:.25rem 0;min-height:44px;box-sizing:border-box;align-content:center}
+#crm-pickups .crm-channel{display:block;color:#57534e;font-size:.8125rem;font-weight:500}

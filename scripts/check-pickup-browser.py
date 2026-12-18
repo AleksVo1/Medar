@@ -78,17 +78,17 @@ def run(b,w,scenario=None):
   check(details.locator('[data-action=issue]').count()==0,f'{w}: no direct issue of new pickup')
   # Exercise the authenticated server-injected panel with the deployed CSS bundle.
   dims=s.locator('#apanel-ord').evaluate('''pane=>{
-    const box=n=>n.getBoundingClientRect().toJSON(),[crm,legacy,stock]=pane.children;
-    return {pane:box(pane),crm:box(crm),legacy:box(legacy),stock:box(stock),
+    const box=n=>n.getBoundingClientRect().toJSON(),[crm,stock]=pane.children;
+    return {pane:box(pane),crm:box(crm),stock:box(stock),children:pane.children.length,
+      shared:crm.contains(document.querySelector('#admin-ord-body')),
       inner:crm.clientWidth,scroll:crm.scrollWidth,title:box(crm.querySelector('h2')),
       refresh:box(crm.querySelector('#crm-refresh')),viewport:innerWidth}
   }''')
-  panel,crm,legacy,stock=(dims[k] for k in ('pane','crm','legacy','stock'))
+  panel,crm,stock=(dims[k] for k in ('pane','crm','stock'))
   check(abs(panel['x']-crm['x'])<1 and abs(panel['right']-crm['right'])<1 and crm['width']>w*.65,
-        f'{w}: pickup panel spans full orders area ({crm["width"]:.0f} px)')
-  check(crm['bottom']<=legacy['top'] and crm['bottom']<=stock['top'] and
-        (abs(legacy['top']-stock['top'])<1 and legacy['right']<stock['x'] if w>=1024 else legacy['bottom']<=stock['top']),
-        f'{w}: legacy orders and stock are below; their responsive layout is intact')
+        f'{w}: unified orders spans full orders area ({crm["width"]:.0f} px)')
+  check(dims['shared'] and dims['children']==2 and crm['bottom']<=stock['top'],
+        f'{w}: same panel for server and local orders; stock journal remains separate')
   check(crm['right']<=w and dims['scroll']<=dims['inner']+1 and dims['refresh']['height']>=44 and
         dims['title']['right']<=crm['right'] and dims['refresh']['right']<=crm['right'],
         f'{w}: panel fits viewport with readable header and refresh target')
