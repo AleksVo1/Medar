@@ -72,7 +72,7 @@ swap('    function renderRoute() {', `    function renderRoute() {
       }`);
 require('./connect-published-catalog.cjs')(swap,when);
 // Keep the non-pickup checkout intact. Pickup needs the durable CRM contract, not just COD readiness.
-swap('src="./checkout/card-checkout.js"', 'src="./checkout/card-checkout.js?crm=2"');
+swap('src="./checkout/card-checkout.js"', 'src="./checkout/card-checkout.js?crm=3"');
 const pickupGuard = "sharedCartKind()==='shared' && checkoutPayment()==='cod' && ui.checkout.carrier==='pickup'";
 // Expand existing branches only. The public checkout's labels and messages remain untouched.
 swap('      const eligible=Boolean(supportedCheckoutItems());',

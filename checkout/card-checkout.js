@@ -138,21 +138,20 @@
     return 'unpaid';
   }
   let stopHoldClock=()=>{};
-  function showHoldClock(hold,link){
+  function showHoldClock(hold,link,badge=document.getElementById('checkout-hold'),onExpire){
     stopHoldClock();
-    const badge=document.getElementById('checkout-hold');
     if(!badge || !Number.isFinite(hold?.localEnd) || !Number.isFinite(hold.deadline))return;
     const time=badge.querySelector('time');
     let interval;
     const remaining=()=>Math.max(0,Math.min(900,Math.ceil((hold.localEnd-Date.now())/1000)));
     function disable(){if(link){link.hidden=true;link.removeAttribute('href');}}
-    const guard=event=>{if(remaining()===0){event.preventDefault();disable();}};
+    const guard=event=>{if(remaining()===0){event.preventDefault();disable();onExpire?.();}};
     const tick=()=>{
       if(!badge.isConnected){cleanup();return;}
       const seconds=remaining();
       time.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
       time.dateTime='PT'+seconds+'S';
-      if(!seconds){disable();clearInterval(interval);}
+      if(!seconds){disable();clearInterval(interval);onExpire?.();}
     };
     function cleanup(){
       if(stopHoldClock===cleanup)stopHoldClock=()=>{};
@@ -168,7 +167,90 @@
     link?.addEventListener('click',guard);stopHoldClock=cleanup;tick();
   }
 
-  window.MedarCardCheckout=Object.freeze({availability,start,status,details,showHoldClock,stopHoldClock:()=>stopHoldClock(),hosted,catalogCardAvailability,startCatalogCard,codAvailability,startCod,codStatus,catalogAvailability,startCatalog,pickupReady:()=>pickupReady,catalogFresh:()=>Date.now()-checkedAt<30000,pickupNumber,refreshPickupStock,pickupAdvice,uncertainPickup});
+  // Only the exact cart that produced a verified timed receipt owns its badge.
+  // Keep this association separate from the receipt's hosted URL and any contact data.
+  const basketHoldKey='medar-basket-hold';
+  let savedBasketHold=null,stopBasketHold=()=>{};
+  function basketSnapshot(items){
+    if(!Array.isArray(items) || !items.length || items.length>20)return '';
+    const lines=[];
+    for(const item of items){
+      if(!item || typeof item!=='object')return '';
+      const fromCart=item.type==='prod';
+      if('type' in item && !fromCart)return '';
+      const id=fromCart?item.prodId:item.productId,variant=fromCart?item.vIdx:item.variantIndex,qty=fromCart?item.qty:item.quantity;
+      if(typeof id!=='string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(id) ||
+        !Number.isInteger(variant) || variant<0 || variant>99 || !Number.isInteger(qty) || qty<1 || qty>99)return '';
+      lines.push([id,variant,qty]);
+    }
+    return JSON.stringify(lines.sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:x[1]-y[1]));
+  }
+  function writeBasketHold(value){
+    savedBasketHold=value;
+    try{if(value)sessionStorage.setItem(basketHoldKey,JSON.stringify(value));else sessionStorage.removeItem(basketHoldKey);}catch{}
+  }
+  function readBasketHold(){
+    try{return savedBasketHold ?? JSON.parse(sessionStorage.getItem(basketHoldKey));}
+    catch{return savedBasketHold;}
+  }
+  function forgetBasketHold(id){
+    if(readBasketHold()?.id===id)writeBasketHold(null);
+  }
+  function currentBasketHold(items){
+    const row=readBasketHold(), snapshot=basketSnapshot(items);
+    if(!row)return null;
+    const remaining=row.localEnd-Date.now();
+    if(!tokenPattern.test(row.id||'') || !Number.isFinite(row.deadline) || !Number.isFinite(row.localEnd) ||
+       remaining<=0 || remaining>900000 || !snapshot || row.snapshot!==snapshot) {
+      writeBasketHold(null);return null;
+    }
+    return row;
+  }
+  function rememberBasketHold(items,cart,id,hold){
+    const snapshot=basketSnapshot(items);
+    if(!snapshot || snapshot!==basketSnapshot(cart) || !tokenPattern.test(id||'') ||
+       !Number.isFinite(hold?.deadline) || !Number.isFinite(hold.localEnd) || hold.localEnd<=Date.now())return;
+    writeBasketHold({snapshot,id,deadline:hold.deadline,localEnd:hold.localEnd});
+  }
+  function mountBasketHold(container,getCart){
+    stopBasketHold();
+    const active=currentBasketHold(getCart()),badge=container?.querySelector('[role="timer"]'),link=container?.querySelector('a');
+    if(!active || !badge || !link)return;
+    let stopped=false,checking=false,lastCheck=-Infinity,interval;
+    const reconcile=async()=>{
+      if(stopped || checking || document.hidden || Date.now()-lastCheck<10000)return;
+      if(currentBasketHold(getCart())?.id!==active.id){close();return;}
+      lastCheck=Date.now();checking=true;
+      try{
+        const detail=await details(active.id);
+        if(stopped || !container.isConnected)return;
+        const current=currentBasketHold(getCart());
+        if(current?.id!==active.id || detail.status!=='pending'){forgetBasketHold(active.id);close();return;}
+        // A status read may recalibrate against server time but can never
+        // substitute an invoice with a later deadline.
+        const hold=detail.hold?.deadline===current.deadline && detail.hold.localEnd<current.localEnd?detail.hold:current;
+        if(hold.localEnd<=Date.now()){forgetBasketHold(active.id);close();return;}
+        if(hold===detail.hold)writeBasketHold({...current,localEnd:hold.localEnd});
+        link.href='#/order-success?payment='+encodeURIComponent(active.id);
+        link.hidden=false;container.hidden=false;
+        showHoldClock(hold,link,badge,()=>{forgetBasketHold(active.id);close();});
+      }catch{}finally{checking=false;}
+    };
+    function close(){
+      stopped=true;clearInterval(interval);
+      window.removeEventListener('focus',reconcile);window.removeEventListener('pageshow',reconcile);
+      document.removeEventListener('visibilitychange',reconcile);
+      stopHoldClock();
+      container.hidden=true;link.hidden=true;link.removeAttribute('href');
+      if(stopBasketHold===close)stopBasketHold=()=>{};
+    }
+    stopBasketHold=close;
+    interval=setInterval(reconcile,30000);
+    window.addEventListener('focus',reconcile);window.addEventListener('pageshow',reconcile);
+    document.addEventListener('visibilitychange',reconcile);
+    void reconcile();
+  }
+  window.MedarCardCheckout=Object.freeze({availability,start,status,details,showHoldClock,stopHoldClock:()=>stopHoldClock(),mountBasketHold,stopBasketHold:()=>stopBasketHold(),rememberBasketHold,currentBasketHold,forgetBasketHold,hosted,catalogCardAvailability,startCatalogCard,codAvailability,startCod,codStatus,catalogAvailability,startCatalog,pickupReady:()=>pickupReady,catalogFresh:()=>Date.now()-checkedAt<30000,pickupNumber,refreshPickupStock,pickupAdvice,uncertainPickup});
 })();
 
 // Delivery and contact inputs are confined to the sandbox storefront.
