@@ -36,8 +36,8 @@ module.exports = function productCardHtml(p) {
         ${v.old ? `<span class="text-xs line-through text-[#8E8E93] mr-1.5 tabular">${v.old} ₴</span>` : ''}
         <span class="text-lg font-extrabold text-[#111113] tabular">${v.price} ₴</span>${unit ? `<span class="text-[11px] text-[#6E6E73]"> / ${unit}</span>` : ''}
       </div>
-      <button ${!canRequest(p,vi,1) ? 'disabled' : ''} onclick="addProductToCart('${p.id}', ${vi})"
-        class="btn-ink w-10 h-10 rounded-full flex items-center justify-center text-lg font-medium cursor-pointer" title="Додати у кошик">+</button>
+      <button type="button" ${!canRequest(p,vi,1) ? 'disabled' : ''} onclick="addProductToCart('${p.id}', ${vi})"
+        class="btn-ink medar-mini-add rounded-full cursor-pointer" title="Додати у кошик">Додати</button>
     </div>
   </article>`;
 };

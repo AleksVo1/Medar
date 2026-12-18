@@ -71,6 +71,7 @@ swap('    function renderRoute() {', `    function renderRoute() {
         history.replaceState(history.state, '', '#/catalog?cat=apitherapy');
       }`);
 require('./connect-published-catalog.cjs')(swap,when);
+require('./connect-catalog-pages.cjs')(swap);
 // Keep the non-pickup checkout intact. Pickup needs the durable CRM contract, not just COD readiness.
 swap('src="./checkout/card-checkout.js"', 'src="./checkout/card-checkout.js?crm=4"');
 swap('  <script src="./checkout/card-checkout.js?crm=4"></script>',
@@ -105,5 +106,16 @@ if(a<0 || b<0 || html.indexOf(cardStart,a+1)!==-1)
   throw Error('Storefront product card changed');
 swap(html.slice(a,b), require('./storefront-product-card.cjs').toString()
   .split('\n').map(line=>'    '+line).join('\n') + '\n\n');
+// Remove only the redundant count link beside the home bestseller arrows.
+const countLink=html.match(/<a href="#\/catalog"[^>]*>\s*<span>Увесь каталог \(<span data-catalog-count>[^<]*<\/span>\)<\/span>\s*<svg[^>]*>[^<]*<path[^>]*\/><\/svg>\s*<\/a>/g);
+if (countLink?.length !== 1) throw Error('Expected one home bestseller count link');
+swap(countLink[0], '');
+swap("      const total=section.querySelector('[data-catalog-count]');\n      if(total)total.textContent=store.products.filter(p=>p.ch.site).length;\n", '');
+// The featured and basket suggestion tiles have their own renderer. Keep their
+// handlers; quantity controls still use plus/minus.
+swap('<button onclick="addHeroSpotToCart()" class="btn-ink w-10 h-10 rounded-full flex items-center justify-center text-lg font-medium cursor-pointer" title="Додати у кошик">+</button>',
+     '<button type="button" onclick="addHeroSpotToCart()" class="btn-ink medar-mini-add rounded-full cursor-pointer" title="Додати у кошик">Додати</button>');
+swap('class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer" title="Додати">+</button>',
+     'class="btn-ink medar-mini-add rounded-full cursor-pointer" title="Додати">Додати</button>');
 require('./connect-repeat-order.cjs')(swap);
 fs.writeFileSync(target,html);
