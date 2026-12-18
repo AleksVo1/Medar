@@ -78,6 +78,16 @@ try{
   await a.query("update medar_catalog_card_holds set expires_at=clock_timestamp()-interval '1 second' where product_id=$1",[p]);
   assert.equal(await available(p),1);assert.equal((await create(b,p,1)).created,true);
  });
+ await test('030 returns only the owned original pending deadline, no legacy, no grant to browsers',async()=>{
+  await reset();const p=await seed(2), h=hash('clock'), other=hash('different'), q=await card(a,p,1,h);
+  const receipt=key=>run(a,'select medar_card_receipt_window_v1($1)',[key]);
+  assert.equal(await receipt(h),null);assert.equal(await receipt(other),null);
+  assert.equal(await run(a,"select medar_card_move_v2($1,$2,'pending','https://example.invalid/test')",[q.reference,q.amountKop]),'pending');
+  assert.equal((await receipt(h)).toISOString(),new Date(q.deadline).toISOString());
+  await card(b,p,1,h);assert.equal((await receipt(h)).toISOString(),new Date(q.deadline).toISOString());
+  for(const role of ['anon','authenticated','service_role'])assert.equal(await run(a,"select has_function_privilege($1,'medar_card_receipt_window_v1(text)','execute')",[role]),role==='service_role');
+  assert.equal(await run(a,"select medar_card_move_v2($1,$2,'paid',null)",[q.reference,q.amountKop]),'paid');assert.equal(await receipt(h),null);
+ });
  await test('expired checkout stays closed, late verified payment creates one review, no fulfillment',async()=>{await reset();const p=await seed(1),h=hash('late-card');const q=await card(a,p,1,h);assert.ok(q.reference);
   const amount=await run(a,'select amount_kop from medar_card_tests where reference=$1',[q.reference]);
   await a.query("update medar_crm_card_windows set deadline=clock_timestamp()-interval '1 second' where reference=$1",[q.reference]);

@@ -29,18 +29,27 @@
     const data=await request({action:'availability'});
     return data?.available===true && data.mode==='sandbox';
   }
+  // The DB sets the cutoff. Anchor it to the server sample rather than assuming
+  // the device clock is correct, and persist the anchor, never a new duration.
+  function holdWindow(data) {
+    if(typeof data?.deadline!=='string'||typeof data.serverNow!=='string')return null;
+    const deadline=Date.parse(data.deadline),server=Date.parse(data.serverNow);
+    if(!Number.isFinite(deadline)||!Number.isFinite(server)||deadline-server>900000)return null;
+    return {deadline,localEnd:Date.now()+Math.max(0,deadline-server)};
+  }
   async function start(requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor,action='start') {
     const data=await request({action},{requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor});
     const url=hosted(data?.url);
     if(!url || !tokenPattern.test(data?.id||'') || data.mode!=='sandbox' || data.status!=='pending')throw Error('payment link unavailable');
-    return {url,id:data.id};
+    return {url,id:data.id,hold:holdWindow(data)};
   }
-  async function status(id) {
+  async function details(id) {
     if(!tokenPattern.test(id||''))throw Error('invalid payment reference');
     const data=await request({action:'status',id});
     if(data?.mode!=='sandbox'||!states.has(data.status))throw Error('invalid payment status');
-    return data.status;
+    return {status:data.status,hold:data.status==='pending'?holdWindow(data):null};
   }
+  const status=async id=>(await details(id)).status;
   const codUrl='/api/medar-cod';
   const startCatalogCard=(...args)=>start(args[0],args[1],args[2],args[3],args[4],args[5],'catalog-start');
   async function catalogCardAvailability(){ const data=await request({action:'catalog-availability'}); return data?.available===true && data.mode==='sandbox'; }
@@ -128,7 +137,38 @@
     if(data?.mode!=='sandbox'||data.status!=='unpaid')throw Error('invalid order status');
     return 'unpaid';
   }
-  window.MedarCardCheckout=Object.freeze({availability,start,status,hosted,catalogCardAvailability,startCatalogCard,codAvailability,startCod,codStatus,catalogAvailability,startCatalog,pickupReady:()=>pickupReady,catalogFresh:()=>Date.now()-checkedAt<30000,pickupNumber,refreshPickupStock,pickupAdvice,uncertainPickup});
+  let stopHoldClock=()=>{};
+  function showHoldClock(hold,link){
+    stopHoldClock();
+    const badge=document.getElementById('checkout-hold');
+    if(!badge || !Number.isFinite(hold?.localEnd) || !Number.isFinite(hold.deadline))return;
+    const time=badge.querySelector('time');
+    let interval;
+    const remaining=()=>Math.max(0,Math.min(900,Math.ceil((hold.localEnd-Date.now())/1000)));
+    function disable(){if(link){link.hidden=true;link.removeAttribute('href');}}
+    const guard=event=>{if(remaining()===0){event.preventDefault();disable();}};
+    const tick=()=>{
+      if(!badge.isConnected){cleanup();return;}
+      const seconds=remaining();
+      time.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+      time.dateTime='PT'+seconds+'S';
+      if(!seconds){disable();clearInterval(interval);}
+    };
+    function cleanup(){
+      if(stopHoldClock===cleanup)stopHoldClock=()=>{};
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange',tick);
+      window.removeEventListener('pageshow',tick);
+      link?.removeEventListener('click',guard);
+      badge.hidden=true;
+    }
+    badge.hidden=false;
+    interval=setInterval(tick,250);
+    document.addEventListener('visibilitychange',tick);window.addEventListener('pageshow',tick);
+    link?.addEventListener('click',guard);stopHoldClock=cleanup;tick();
+  }
+
+  window.MedarCardCheckout=Object.freeze({availability,start,status,details,showHoldClock,stopHoldClock:()=>stopHoldClock(),hosted,catalogCardAvailability,startCatalogCard,codAvailability,startCod,codStatus,catalogAvailability,startCatalog,pickupReady:()=>pickupReady,catalogFresh:()=>Date.now()-checkedAt<30000,pickupNumber,refreshPickupStock,pickupAdvice,uncertainPickup});
 })();
 
 // Delivery and contact inputs are confined to the sandbox storefront.

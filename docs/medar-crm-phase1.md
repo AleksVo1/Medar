@@ -51,3 +51,13 @@ unapproved disclosure, or a real charge/dispatch. Disable the new route for new
 checkouts or restore the previous application version without reverting or
 deleting accepted records. Reconcile open holds before re-enabling. A successful
 build or deployment is not proof that the migration or two-device flow passed.
+
+## Visible card reservation
+
+For newly created timed sandbox card attempts, Medar shows the database deadline
+on its payment status page before opening the hosted form. Browsing or editing the
+cart and already-placed pickup orders have no payment countdown. Expiry hides
+the pay link but does not replace provider reconciliation or mark an order paid.
+Migration 030 is an additive, read-only receipt-window function for restoring the
+same deadline after resume/retry when no local timer snapshot remains; it does
+not change the deadline, inventory, orders, or payment settings.

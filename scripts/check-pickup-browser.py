@@ -38,7 +38,7 @@ def check(v,msg):
  assert v,msg
  print('PASS browser:',msg,flush=True);checks+=1
 def run(b,w,scenario=None):
- buyer=b.new_context(viewport={'width':w,'height':820}); seller=b.new_context(viewport={'width':390 if w==320 else 1440,'height':860})
+ buyer=b.new_context(viewport={'width':w,'height':820}); seller=b.new_context(viewport={'width':w,'height':860})
  p=buyer.new_page();s=seller.new_page();t=[];u=[];fixture(buyer,t,scenario=='retry');fixture(seller,u);p.set_default_timeout(4500);s.set_default_timeout(4500)
  seller.add_cookies([{'name':'__Host-medar-session','value':'qa.fixture.seller','url':base,'secure':True,'httpOnly':True}]);errors=[]
  for pg in [p,s]:pg.on('pageerror',lambda e:errors.append(str(e)))
@@ -60,6 +60,22 @@ def run(b,w,scenario=None):
   s.goto(base+'/admin.html');s.locator('#atab-ord').click();details=s.locator('#crm-orders-list details').filter(has_text=num).first
   details.locator('summary').click();expect(details).to_contain_text('Локальний Покупець');expect(details).to_contain_text('480');expect(details).to_contain_text('Не оплачено');check(True,f'{w}: seller in separate browser context sees exact receipt, contact, immutable price and unpaid')
   check(details.locator('[data-action=issue]').count()==0,f'{w}: no direct issue of new pickup')
+  # Exercise the authenticated server-injected panel with the deployed CSS bundle.
+  dims=s.locator('#apanel-ord').evaluate('''pane=>{
+    const box=n=>n.getBoundingClientRect().toJSON(),[crm,legacy,stock]=pane.children;
+    return {pane:box(pane),crm:box(crm),legacy:box(legacy),stock:box(stock),
+      inner:crm.clientWidth,scroll:crm.scrollWidth,title:box(crm.querySelector('h2')),
+      refresh:box(crm.querySelector('#crm-refresh')),viewport:innerWidth}
+  }''')
+  panel,crm,legacy,stock=(dims[k] for k in ('pane','crm','legacy','stock'))
+  check(abs(panel['x']-crm['x'])<1 and abs(panel['right']-crm['right'])<1 and crm['width']>w*.65,
+        f'{w}: pickup panel spans full orders area ({crm["width"]:.0f} px)')
+  check(crm['bottom']<=legacy['top'] and crm['bottom']<=stock['top'] and
+        (abs(legacy['top']-stock['top'])<1 and legacy['right']<stock['x'] if w>=1024 else legacy['bottom']<=stock['top']),
+        f'{w}: legacy orders and stock are below; their responsive layout is intact')
+  check(crm['right']<=w and dims['scroll']<=dims['inner']+1 and dims['refresh']['height']>=44 and
+        dims['title']['right']<=crm['right'] and dims['refresh']['right']<=crm['right'],
+        f'{w}: panel fits viewport with readable header and refresh target')
   details.locator('[data-action=ready]').click();expect(details.locator('summary')).to_contain_text('Готово до видачі')
   s.on('dialog',lambda dlg:dlg.accept())
   target='issue' if w in (320,390) else 'cancel';label='Видано' if target=='issue' else 'Скасовано'

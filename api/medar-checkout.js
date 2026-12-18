@@ -121,6 +121,14 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
       const digest = (id,name) => mac(macScope(name,'guest-lookup'),id,'hex');
       const notifyToken = (reference,name) => mac(macScope(name,'notify'),reference);
       const move = (order,state,url=null) => rpc(crmEnabled(env)?'move_v2':'move',{p_reference:order.reference,p_amount:order.amountKop,p_state:state,p_url:url});
+      // 029 includes the deadline on fresh reservations. 030 restores the exact
+      // same deadline on an idempotent replay or receipt lookup (none for legacy).
+      // This optional read must never interfere with settlement or create a new hold.
+      const windowFor = async hash => {
+        try {return await rpc('receipt_window_v1',{p_hash:hash});} catch {return null;}
+      };
+      const windowFields = deadline => typeof deadline==='string' && Number.isFinite(Date.parse(deadline))
+        ? {deadline:new Date(Date.parse(deadline)).toISOString(),serverNow:new Date(clock()).toISOString()} : {};
       let data;
       if (req.method === 'POST') {
         try { data = await readJson(req,webhook); } catch { return fail(400,'invalid'); }
@@ -153,8 +161,14 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
           if (!errors.has(order.error)) return fail(503,'unavailable');
           return fail(errors.get(order.error),order.error);
         }
-        const result = url => ({id,url,status:'pending',mode:'sandbox'});
-        if (order.url) return adapter(providerName).validInvoiceUrl(order.url) ? send(200,result(order.url)) : fail(503,'unavailable');
+        const timed = catalog && crmEnabled(env);
+        const result = (url,deadline) => ({id,url,status:'pending',mode:'sandbox',...(timed?windowFields(deadline):{})});
+        if (order.url) {
+          if (!adapter(providerName).validInvoiceUrl(order.url)) return fail(503,'unavailable');
+          const deadline = timed ? (order.deadline || await windowFor(digest(id,providerName))) : null;
+          if (deadline && Date.parse(deadline)<=clock()) return fail(409,'conflict');
+          return send(200,result(order.url,deadline));
+        }
         const callbackAction = providerName==='hutko'?'hutko_hook':'webhook';
         const serviceUrl = config.site+'/api/medar-checkout?action='+callbackAction+'&k='+notifyToken(order.reference,providerName);
         // No retry of CREATE_INVOICE, including on timeout: the durable
@@ -167,7 +181,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
         const url = await provider.create(order,serviceUrl,time());
         if (await move(order,'pending',url) !== 'pending') return fail(503,'unavailable');
         if(order.deadline&&Date.parse(order.deadline)<=clock())return fail(409,'conflict');
-        return send(201,result(url));
+        return send(201,result(url,order.deadline));
       }
 
       let incoming,order,provider;
@@ -200,7 +214,8 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now) {
       }
       if (!statusList.has(status)) return fail(503,'unavailable');
       if (webhook) return send(200,provider.accept(order.reference,time()));
-      return send(200,{status,mode:'sandbox'});
+      const deadline = status==='pending' && crmEnabled(env) ? await windowFor(digest(query.get('id'),providerName)) : null;
+      return send(200,{status,mode:'sandbox',...windowFields(deadline)});
     } catch {
       return (action === 'availability' || action === 'catalog-availability') ? send(200,off) : fail(503,'unavailable');
     }

@@ -11,7 +11,8 @@ const offlineSecret='offline-fixture-only';
 function sign(fields) {
   return createHash('sha1').update([offlineSecret,...Object.keys(fields).sort().filter(k=>k!=='signature').map(k=>String(fields[k]))].join('|')).digest('hex');
 }
-function fixture(env={},remaining=420) {
+function fixture(env={},remaining=420,missingWindow=false) {
+  let deadline;
   let mode='sandbox',paid=false,stored=null,url='',orderStatus='processing';
   const calls=[];
   const config=Object.defineProperties({VERCEL_ENV:'production',SUPABASE_URL:db,MEDAR_DB_SECRET_KEY:'sb_secret_fixture',MEDAR_HUTKO_TEST_SECRET:offlineSecret},
@@ -24,10 +25,12 @@ function fixture(env={},remaining=420) {
     if(u.pathname.endsWith('ready_v2')||u.pathname.endsWith('catalog_ready_v1'))return Response.json(true);
     if(u.pathname.endsWith('legacy_reserve_v3')||u.pathname.endsWith('catalog_reserve_v1')||u.pathname.endsWith('catalog_reserve_v2')) {
       if(stored)return Response.json({url});
-      stored=raw; return Response.json({reference,amountKop:76500,...(u.pathname.endsWith('catalog_reserve_v2')?{deadline:new Date(Date.now()+remaining*1000).toISOString()}:{}),lines:[
+      deadline=u.pathname.endsWith('catalog_reserve_v2')?new Date(Date.now()+remaining*1000).toISOString():null;
+      stored=raw; return Response.json({reference,amountKop:76500,...(u.pathname.endsWith('catalog_reserve_v2')?{deadline:deadline}:{}),lines:[
         {name:'Мед з горіхами',quantity:2,priceKop:29500},{name:'Свічка',quantity:1,priceKop:13000},
         {name:'Укрпошта',quantity:1,priceKop:4500}]});
     }
+    if(u.pathname.endsWith('receipt_window_v1'))return missingWindow ? Response.json({code:'PGRST202'},{status:404}):Response.json(stored && raw.p_hash===stored.p_hash ? deadline : null);
     if(u.pathname.endsWith('probe'))return Response.json(stored && (raw.p_hash===stored.p_hash||raw.p_reference===reference)?
       {reference,status:paid?'paid':'pending',amountKop:76500,check:true}:null);
     if(u.pathname.endsWith('move')||u.pathname.endsWith('move_v2')){if(raw.p_state==='paid')paid=true; return Response.json(raw.p_state);}
@@ -123,4 +126,29 @@ test('CRM catalog sends Hutko only the remaining server window; expired attempts
   const stale=fixture({MEDAR_CRM_PICKUP_ENABLED:'true'},-1);
   assert.equal((await stale.call('action=catalog-start',payload)).statusCode,409);
   assert.equal(stale.calls.filter(c=>c.target.includes('pay.hutko.org')).length,0);
+});
+
+test('timed receipt: first response, replay and pending status share one original DB expiry; no extras for terminal or legacy',async()=>{
+  const payload={...basket,items:[{productId:'shared-1',variantIndex:0,quantity:1}]};
+  const f=fixture({MEDAR_CRM_PICKUP_ENABLED:'true'});
+  const created=(await f.call('action=catalog-start',payload)).body;
+  assert.ok(Date.parse(created.deadline)>Date.parse(created.serverNow));
+  const resumed=(await f.call('action=catalog-start',payload)).body;
+  const pending=(await f.call('action=status&id='+created.id)).body;
+  assert.equal(resumed.deadline,created.deadline);assert.equal(pending.deadline,created.deadline);
+  assert.deepEqual(Object.keys(pending).sort(),['deadline','mode','serverNow','status']);
+  assert.equal((await f.call('action=status&id='+'x'.repeat(43))).statusCode,404);
+  assert.equal(f.calls.filter(c=>c.target.endsWith('/checkout/url/')).length,1);
+  f.markApproved();assert.deepEqual((await f.call('action=status&id='+created.id)).body,{status:'paid',mode:'sandbox'});
+  const legacy=fixture({MEDAR_CRM_PICKUP_ENABLED:'false'});
+  const old=(await legacy.call('action=catalog-start',payload)).body;assert.equal(old.deadline,undefined);
+  assert.equal((await legacy.call('action=status&id='+old.id)).body.deadline,undefined);
+});
+test('029 without optional recovery RPC still gives first hold and preserves subsequent payment status and retry',async()=>{
+  const payload={...basket,items:[{productId:'shared-1',variantIndex:0,quantity:1}]};
+  const f=fixture({MEDAR_CRM_PICKUP_ENABLED:'true'},120,true);
+  const created=(await f.call('action=catalog-start',payload)).body;assert.ok(created.deadline);
+  assert.deepEqual((await f.call('action=status&id='+created.id)).body,{status:'pending',mode:'sandbox'});
+  assert.equal((await f.call('action=catalog-start',payload)).statusCode,200);
+  assert.equal(f.calls.filter(c=>c.target.endsWith('/checkout/url/')).length,1);
 });

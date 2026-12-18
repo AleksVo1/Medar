@@ -9,6 +9,7 @@ function swap(before,after){
   if(html.split(before).length!==2)throw Error('Storefront template changed: '+before.slice(0,90));
   html=html.replace(before,()=>after);
 }
+require('./connect-visible-hold.cjs')(swap);
 const unavailable = '<section class="max-w-[760px] mx-auto px-4 sm:px-6 py-16 text-center"><div class="bento-surface rounded-[32px] p-8 space-y-4"><h1 class="section-title text-3xl font-extrabold">Товар недоступний</h1><a href="#/catalog" class="btn-ink inline-block px-6 py-3 rounded-full text-sm font-bold">До каталогу</a></div></section>';
 swap('const prod = foundProduct || store.products[0];','const prod = foundProduct?.ch?.site ? foundProduct : null;');
 swap("if (foundProduct && /^[0-9]{1,3}$/.test(variant||'') && prod.variants[Number(variant)]) {",
@@ -71,7 +72,7 @@ swap('    function renderRoute() {', `    function renderRoute() {
       }`);
 require('./connect-published-catalog.cjs')(swap,when);
 // Keep the non-pickup checkout intact. Pickup needs the durable CRM contract, not just COD readiness.
-swap('src="./checkout/card-checkout.js"', 'src="./checkout/card-checkout.js?crm=1"');
+swap('src="./checkout/card-checkout.js"', 'src="./checkout/card-checkout.js?crm=2"');
 const pickupGuard = "sharedCartKind()==='shared' && checkoutPayment()==='cod' && ui.checkout.carrier==='pickup'";
 // Expand existing branches only. The public checkout's labels and messages remain untouched.
 swap('      const eligible=Boolean(supportedCheckoutItems());',
