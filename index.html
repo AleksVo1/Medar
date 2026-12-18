@@ -1790,6 +1790,83 @@
       }, { passive: true });
     }
 
+    function openPdpLightbox(src, alt) {
+      let lb = document.getElementById('medar-pdp-lightbox');
+      if (!lb) {
+        lb = document.createElement('div');
+        lb.id = 'medar-pdp-lightbox';
+        lb.className = 'fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#1C1917]/85 backdrop-blur-sm';
+        lb.innerHTML = `<button type="button" id="medar-lb-close" aria-label="Закрити" class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-lg flex items-center justify-center cursor-pointer">✕</button><img id="medar-lb-img" src="" alt="" referrerpolicy="no-referrer" class="max-h-[88vh] max-w-full rounded-2xl shadow-2xl object-contain" />`;
+        lb.addEventListener('click', e => { if (e.target === lb || e.target.id === 'medar-lb-close') { lb.classList.add('hidden'); lb.classList.remove('flex'); } });
+        document.body.appendChild(lb);
+      }
+      const img = document.getElementById('medar-lb-img');
+      img.src = src; img.alt = alt || '';
+      lb.classList.remove('hidden'); lb.classList.add('flex');
+    }
+
+    function openPdpOneClick(prodId, vIdx) {
+      const p = getP(prodId);
+      if (!p) return;
+      const v = p.variants[vIdx] || p.variants[0];
+      const qty = Math.max(1, Number(ui.prodQty) || 1);
+      const sum = +(v.price * qty).toFixed(2);
+      let m = document.getElementById('medar-oneclick-modal');
+      if (!m) {
+        m = document.createElement('div');
+        m.id = 'medar-oneclick-modal';
+        m.className = 'fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#1C1917]/50 backdrop-blur-sm';
+        m.innerHTML = `<div class="bg-white rounded-3xl border border-[#EAE3D9] max-w-md w-full p-6 shadow-2xl space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div><span class="text-[11px] font-bold uppercase tracking-wider text-[#B86B14]">Швидке замовлення</span><h3 class="text-lg font-bold text-[#1C1917] mt-0.5">Купити в 1 клік</h3></div>
+            <button type="button" id="medar-oc-close" aria-label="Закрити" class="w-8 h-8 rounded-full bg-[#F4EFE7] hover:bg-[#EAE3D9] flex items-center justify-center cursor-pointer">✕</button>
+          </div>
+          <p id="medar-oc-summary" class="text-xs text-[#6B625B] bg-[#FAF7F2] rounded-xl p-3 border border-[#EAE3D9]"></p>
+          <form id="medar-oc-form" class="space-y-3">
+            <div><label for="medar-oc-phone" class="block text-xs font-semibold text-[#1C1917] mb-1">Номер телефону</label>
+            <input id="medar-oc-phone" type="tel" required placeholder="+380 99 123 45 67" class="w-full h-11 px-3.5 rounded-xl border border-[#DCD2C4] bg-[#FAF7F2] text-sm focus:outline-none focus:border-[#B86B14]" /></div>
+            <button type="submit" class="w-full h-11 rounded-xl bg-[#B86B14] hover:bg-[#9A570E] text-white text-xs font-bold cursor-pointer transition">Підтвердити дзвінок</button>
+          </form>
+        </div>`;
+        m.addEventListener('click', e => { if (e.target === m || e.target.id === 'medar-oc-close') { m.classList.add('hidden'); m.classList.remove('flex'); } });
+        m.querySelector('#medar-oc-form').addEventListener('submit', async e => {
+          e.preventDefault();
+          const phone = document.getElementById('medar-oc-phone').value.trim();
+          const summary = document.getElementById('medar-oc-summary').textContent;
+          try {
+            await fetch('/api/medar-contact', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Швидке замовлення', contact: phone, topic: 'Купити в 1 клік', message: summary }) });
+          } catch {}
+          document.getElementById('medar-oc-phone').value = '';
+          m.classList.add('hidden'); m.classList.remove('flex');
+          if (typeof showToast === 'function') showToast('Запит прийнято! Менеджер зателефонує протягом 15 хв.');
+        });
+        document.body.appendChild(m);
+      }
+      document.getElementById('medar-oc-summary').textContent = `${p.name} (${v.label}) × ${qty} шт. — ${sum} ₴`;
+      m.classList.remove('hidden'); m.classList.add('flex');
+      setTimeout(() => document.getElementById('medar-oc-phone')?.focus(), 50);
+    }
+
+    async function submitPdpWaitlist(e, prodId) {
+      e.preventDefault();
+      const input = document.getElementById('pdp-waitlist-contact');
+      const contact = input?.value?.trim() || '';
+      if (!contact) return;
+      const p = getP(prodId);
+      try {
+        await fetch('/api/medar-contact', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Лист очікування', contact, topic: 'Повідомити про появу', message: `Товар: ${p?.name || prodId} (${prodId})` }) });
+      } catch {}
+      ui.pdpWaitlist = ui.pdpWaitlist || {};
+      ui.pdpWaitlist[prodId] = true;
+      renderRoute();
+      if (typeof showToast === 'function') showToast('Ви у листі очікування!');
+    }
+
+    function togglePdpActives() {
+      ui.pdpActivesOpen = !ui.pdpActivesOpen;
+      renderRoute();
+    }
+
     function viewProduct(p) {
       const vi = ui.selVar[p.id] ?? 0;
       const v = p.variants[vi] || p.variants[0];
@@ -1800,36 +1877,55 @@
       const relatedBase = getRelatedProducts(p);
       const relatedLoop = [...relatedBase, ...relatedBase, ...relatedBase];
       if (ui.prodDetailTab === 'comp') ui.prodDetailTab = 'desc';
+      const canBuy = canRequest(p, vi, 1);
+      const liked = window.MedarMiniCard?.likes?.(p.id) === true;
+      const waitlistDone = Boolean(ui.pdpWaitlist?.[p.id]);
+      const activesOpen = Boolean(ui.pdpActivesOpen);
+      const discountPct = Number.isFinite(v.old) && v.old > v.price && v.price > 0 ? Math.floor(100 * (v.old - v.price) / v.old) : 0;
 
       const productHeaderMeta = `
         <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span class="font-bold text-[#B45309] uppercase tracking-wider">${p.catName}</span>
+          <span class="font-bold text-[#B86B14] uppercase tracking-wider">${p.catName}</span>
           <span class="opacity-30">•</span>
           <span class="font-bold text-[#111113]">★ ${p.rating} (${p.reviewsCount} відгуків)</span>
           <span class="opacity-30">•</span>
           <span class="font-semibold ${qtyAvail > 0 ? 'text-[#047857]' : 'text-[#DC2626]'}">${qtyAvail > 0 ? `В наявності (${qtyAvail} шт.)` : 'Немає в наявності'}</span>
+          ${p.sku ? `<span class="ml-auto text-[11px] font-mono text-[#A8A29E]">SKU: ${p.sku}</span>` : ''}
         </div>`;
 
+      const pairingsList = Array.isArray(p.pairings) ? p.pairings : [];
       let tabBody = '';
       if (ui.prodDetailTab === 'desc') {
-        tabBody = `<div class="space-y-4 text-sm text-[#3F3F46] leading-relaxed">
+        tabBody = `<div class="space-y-4 text-sm text-[#44403C] leading-relaxed">
           <p>${p.desc}</p>
-          <div class="flex flex-wrap gap-2 pt-1">
-            ${(p.pairings || []).map(tag => `<span class="px-3 py-1.5 rounded-full bg-white border border-black/[0.07] text-xs font-semibold text-[#111113]">${tag}</span>`).join('')}
-          </div>
+          ${pairingsList.length ? `
+          <div class="rounded-2xl border border-[#EAE3D9] bg-[#FAF7F2]/70 overflow-hidden">
+            <button type="button" onclick="togglePdpActives()" aria-expanded="${activesOpen}"
+              class="medar-acc-btn w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[#F4EFE7]/70 transition">
+              <span class="text-sm font-bold text-[#1C1917]">Ключові активні компоненти та характеристики</span>
+              <svg class="medar-acc-chevron w-4 h-4 text-[#57534E] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="${activesOpen ? 'block' : 'hidden'} px-4 pb-4 pt-1">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${pairingsList.map(tag => `<div class="p-3 rounded-xl bg-white border border-[#EAE3D9] text-xs font-medium text-[#44403C]">${tag}</div>`).join('')}
+              </div>
+            </div>
+          </div>` : ''}
         </div>`;
       } else if (ui.prodDetailTab === 'delivery') {
-        tabBody = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[#3F3F46]">
-          <div class="p-4 rounded-2xl bg-white border border-black/[0.06] space-y-1.5">
-            <div class="font-bold text-[#111113] text-sm">Доставка по Україні</div>
+        tabBody = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[#57534E]">
+          <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D9] space-y-1.5">
+            <div class="font-bold text-[#1C1917] text-sm">Доставка по Україні</div>
             <div>• <strong>Нова Пошта:</strong> відділення, поштомат, кур’єр (1–2 дні, від 70 ₴)</div>
             <div>• <strong>Укрпошта:</strong> Експрес або Стандарт (2–4 дні, від 45 ₴)</div>
             <div>• <strong>Самовивіз Одеса:</strong> 0 ₴ (просп. Кн. Володимира Великого, 137г)</div>
             <div class="text-[#047857] font-bold pt-1">Безкоштовна доставка від 1 100 ₴!</div>
           </div>
-          <div class="p-4 rounded-2xl bg-white border border-black/[0.06] space-y-1.5">
-            <div class="font-bold text-[#111113] text-sm">Способи оплати</div>
-            <div>• <strong>Оплата карткою онлайн:</strong> Visa / Mastercard</div>
+          <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D9] space-y-1.5">
+            <div class="font-bold text-[#1C1917] text-sm">Крамничка в Одесі та оплата</div>
+            <div>• <strong>Графік:</strong> Пн–Сб: 09:00–18:00 · Нд: 09:00–17:00</div>
+            <div>• <strong>Оплата:</strong> карткою онлайн (Visa / Mastercard) або при отриманні</div>
+            <div>• <strong>Телефони:</strong> +380 (99) 623-52-83 · +380 (97) 429-29-29</div>
           </div>
         </div>`;
       } else {
@@ -1842,110 +1938,176 @@
       <section class="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-8 lg:space-y-12">
         <!-- Breadcrumbs -->
         <div class="text-xs text-[#6E6E73] flex flex-wrap items-center gap-1.5">
-          <a href="#/" class="hover:text-[#111113]">Головна</a><span>/</span>
-          <a href="#/catalog" class="hover:text-[#111113]">Каталог</a><span>/</span>
-          <a href="#/catalog?cat=${p.cat}" class="hover:text-[#111113]">${p.catName}</a><span>/</span>
-          <span class="text-[#111113] font-semibold">${p.name}</span>
+          <a href="#/" class="hover:text-[#1C1917]">Головна</a><span>/</span>
+          <a href="#/catalog" class="hover:text-[#1C1917]">Каталог</a><span>/</span>
+          <a href="#/catalog?cat=${p.cat}" class="hover:text-[#1C1917]">${p.catName}</a><span>/</span>
+          <span class="text-[#1C1917] font-semibold">${p.name}</span>
         </div>
 
         <!-- Mobile Top Title (shown above photo on < lg) -->
         <div class="lg:hidden space-y-2">
           ${productHeaderMeta}
-          <h1 class="display-title text-3xl sm:text-4xl font-extrabold text-[#111113]">${p.name}</h1>
+          <h1 class="display-title text-2xl sm:text-3xl font-extrabold text-[#1C1917] leading-tight">${p.name}</h1>
         </div>
 
         <!-- Product Hero 2-Col -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-9 items-start">
           <!-- Left Studio Gallery -->
-          <div class="lg:col-span-6 space-y-3">
-            <div class="bento-surface rounded-[32px] sm:rounded-[36px] min-h-[290px] sm:min-h-[430px] flex items-center justify-center overflow-hidden p-5 sm:p-6 relative">
-              ${p.badge ? `<span class="absolute top-4 left-4 sm:top-5 sm:left-5 px-3 py-1 rounded-full bg-white text-xs font-bold shadow-sm">${p.badge}</span>` : ''}
-              <img src="${activeImg}" alt="${p.name}" class="${isMainCutout ? 'h-[230px] sm:h-[340px] w-auto object-contain blend-multiply' : 'w-full h-[300px] sm:h-[400px] object-cover rounded-[26px]'}" />
-            </div>
+          <div class="lg:col-span-6 flex flex-col-reverse sm:flex-row gap-3">
             ${imgs.length > 1 ? `
               <div class="flex gap-2.5">
                 ${imgs.map((im, idx) => `
-                  <button onclick="ui.prodDetailImgIdx=${idx};renderRoute()" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden bento-surface p-1.5 flex items-center justify-center cursor-pointer ${idx === ui.prodDetailImgIdx ? 'ring-2 ring-[#111113]' : 'opacity-70 hover:opacity-100'}">
+                  <button type="button" onclick="ui.prodDetailImgIdx=${idx};renderRoute()" class="w-16 h-20 sm:w-20 sm:h-24 rounded-2xl overflow-hidden bg-[#F4EFE7] border border-[#EAE3D9] p-1 flex items-center justify-center cursor-pointer transition ${idx === ui.prodDetailImgIdx ? 'ring-2 ring-[#1C1917]' : 'opacity-75 hover:opacity-100'}">
                     <img src="${im}" alt="" class="${idx === 0 && p.blend ? 'max-h-14 sm:max-h-16 object-contain blend-multiply' : 'w-full h-full object-cover rounded-xl'}" />
                   </button>`).join('')}
               </div>` : ''}
+            <div class="flex-1 rounded-[26px] border border-[#EAE3D9] bg-[#F4EFE7] aspect-[4/5] max-h-[540px] flex items-center justify-center overflow-hidden p-4 sm:p-5 relative group">
+              ${p.badge ? `<span class="absolute top-4 left-4 z-10 px-3 py-1 rounded-full bg-[#391E0C] text-white text-xs font-bold shadow-xs">${p.badge}</span>` : (!canBuy ? `<span class="absolute top-4 left-4 z-10 px-3 py-1 rounded-full bg-white/95 text-[#78716C] border border-[#EAE3D9] text-xs font-semibold">Тимчасово немає</span>` : '')}
+              <div class="absolute top-4 right-4 z-10 flex flex-col gap-2">
+                <button type="button" aria-label="Додати в обране" aria-pressed="${liked}" onclick="window.MedarMiniCard?.favorite('${p.id}');renderRoute()"
+                  class="w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-[#EAE3D9] flex items-center justify-center shadow-xs cursor-pointer transition">
+                  <svg class="w-4 h-4 ${liked ? 'text-[#B86B14] fill-[#B86B14]' : 'text-[#57534E]'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </button>
+                <button type="button" aria-label="Збільшити фото" onclick="openPdpLightbox('${activeImg}', '${p.name.replace(/'/g, '')}')"
+                  class="w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-[#EAE3D9] flex items-center justify-center shadow-xs cursor-pointer transition text-[#57534E]">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg>
+                </button>
+              </div>
+              <img src="${activeImg}" alt="${p.name}" onclick="openPdpLightbox('${activeImg}', '${p.name.replace(/'/g, '')}')" class="cursor-zoom-in transition duration-500 group-hover:scale-[1.02] ${isMainCutout ? 'max-h-[360px] w-auto object-contain blend-multiply' : 'w-full h-full object-cover rounded-[20px]'}" />
+            </div>
           </div>
 
           <!-- Right Buy & Taste Info -->
-          <div class="lg:col-span-6 space-y-5 sm:space-y-6">
-            <div class="hidden lg:block space-y-2">
+          <div class="lg:col-span-6 space-y-5">
+            <div class="hidden lg:block space-y-2.5">
               ${productHeaderMeta}
-              <h1 class="display-title text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-[#111113]">${p.name}</h1>
+              <h1 class="display-title text-3xl lg:text-[36px] font-extrabold text-[#1C1917] leading-tight">${p.name}</h1>
             </div>
 
             <!-- Variant / Volume Selector (compact on mobile) -->
             <div class="space-y-2">
-              <div class="text-xs font-bold text-[#111113]">Оберіть фасування:</div>
+              <div class="text-xs font-bold text-[#1C1917]">Оберіть фасування:</div>
               <div class="grid grid-cols-3 gap-2 sm:gap-2.5">
                 ${p.variants.map((vr, i) => `
-                  <button onclick="selectCardVariant('${p.id}', ${i})" class="choice-card rounded-xl sm:rounded-2xl px-2.5 py-2 sm:p-3 text-left cursor-pointer ${i === vi ? 'choice-card-active' : ''}">
-                    <div class="text-[11px] sm:text-xs font-bold text-[#111113] truncate">${vr.label}</div>
-                    <div class="text-sm sm:text-base font-extrabold text-[#111113] tabular mt-0.5">${vr.price} ₴</div>
+                  <button type="button" onclick="selectCardVariant('${p.id}', ${i})" class="choice-card rounded-xl sm:rounded-2xl px-2.5 py-2 sm:p-3 text-left cursor-pointer ${i === vi ? 'choice-card-active' : ''}">
+                    <div class="text-[11px] sm:text-xs font-bold text-[#1C1917] truncate">${vr.label}</div>
+                    <div class="text-sm sm:text-base font-extrabold text-[#1C1917] tabular mt-0.5">${vr.price} ₴</div>
                   </button>`).join('')}
               </div>
             </div>
 
             <!-- Price + Qty + Buy Actions -->
-            <div class="bento-surface rounded-[28px] p-5 space-y-4">
+            <div id="pdp-buy-box" class="medar-pdp-surface p-5 sm:p-6 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  ${v.old ? `<span class="text-sm line-through text-[#8E8E93] mr-2 tabular">${v.old} ₴</span>` : ''}
-                  <span class="text-3xl font-extrabold text-[#111113] tabular">${v.price * ui.prodQty} ₴</span>
+                <div class="flex items-baseline gap-2.5">
+                  <span class="text-3xl font-extrabold text-[#1C1917] tabular">${v.price * ui.prodQty} ₴</span>
+                  ${v.old ? `<span class="text-sm line-through text-[#A8A29E] tabular">${v.old} ₴</span>` : ''}
+                  ${discountPct > 0 ? `<span class="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#9A3412] text-[11px] font-bold">−${discountPct}%</span>` : ''}
                 </div>
-                <div class="inline-flex items-center gap-3 bg-white rounded-full px-3 py-1.5 border border-black/[0.07]">
-                  <button onclick="ui.prodQty=Math.max(1,ui.prodQty-1);renderRoute()" class="w-6 h-6 font-bold text-base cursor-pointer">−</button>
-                  <span class="font-extrabold text-sm tabular w-5 text-center">${ui.prodQty}</span>
-                  <button ${!canRequest(p,vi,ui.prodQty+1) ? 'disabled' : ''} onclick="ui.prodQty++;renderRoute()" class="w-6 h-6 font-bold text-base cursor-pointer">+</button>
-                </div>
+                ${canBuy ? `
+                <div class="inline-flex items-center gap-2 bg-[#FAF7F2] rounded-xl px-2 py-1 border border-[#DCD2C4]">
+                  <button type="button" onclick="ui.prodQty=Math.max(1,ui.prodQty-1);renderRoute()" class="w-8 h-8 rounded-lg hover:bg-white font-bold text-base cursor-pointer">−</button>
+                  <span class="font-extrabold text-sm tabular w-6 text-center">${ui.prodQty}</span>
+                  <button type="button" ${!canRequest(p,vi,ui.prodQty+1) ? 'disabled' : ''} onclick="ui.prodQty++;renderRoute()" class="w-8 h-8 rounded-lg hover:bg-white font-bold text-base cursor-pointer disabled:opacity-35">+</button>
+                </div>` : `<span class="px-2.5 py-1 rounded-full bg-[#F4EFE7] text-[#57534E] text-xs font-semibold">Очікуємо партію</span>`}
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button ${!canRequest(p,vi,ui.prodQty) ? 'disabled' : ''} onclick="addProductToCart('${p.id}', ${vi}, ui.prodQty)" class="btn-ink py-3.5 rounded-full text-xs sm:text-sm font-bold cursor-pointer">Додати у кошик</button>
-                <button ${!canRequest(p,vi,ui.prodQty) ? 'disabled' : ''} onclick="buyNowProduct('${p.id}', ${vi}, ui.prodQty)" class="btn-glass py-3.5 rounded-full text-xs sm:text-sm font-bold cursor-pointer">Купити зараз →</button>
+
+              ${canBuy ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button type="button" ${!canRequest(p,vi,ui.prodQty) ? 'disabled' : ''} onclick="addProductToCart('${p.id}', ${vi}, ui.prodQty)" class="h-12 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-xs sm:text-sm font-bold cursor-pointer transition disabled:opacity-40">Додати у кошик</button>
+                  <button type="button" ${!canRequest(p,vi,ui.prodQty) ? 'disabled' : ''} onclick="buyNowProduct('${p.id}', ${vi}, ui.prodQty)" class="h-12 rounded-xl border border-[#DCD2C4] hover:border-[#1C1917] bg-white text-[#1C1917] text-xs sm:text-sm font-bold cursor-pointer transition disabled:opacity-40">Купити зараз →</button>
+                </div>
+                <button type="button" onclick="openPdpOneClick('${p.id}', ${vi})" class="w-full h-10 rounded-xl bg-[#FAF7F2] hover:bg-[#F4EFE7] border border-[#EAE3D9] text-xs font-semibold text-[#44403C] cursor-pointer transition">
+                  Купити в 1 клік без заповнення форми →
+                </button>
+              ` : `
+                ${waitlistDone
+                  ? `<div class="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#D1FAE5] text-xs text-[#047857] font-semibold">✓ Записали вас у лист очікування. Повідомимо першими, щойно з’явиться свіжа партія!</div>`
+                  : `<p class="text-xs text-[#57534E] leading-relaxed">Ми виготовляємо продукцію невеликими свіжими партіями. Залиште телефон або email — повідомимо одразу після появи.</p>
+                     <form onsubmit="submitPdpWaitlist(event, '${p.id}')" class="flex flex-col sm:flex-row gap-2">
+                       <input id="pdp-waitlist-contact" type="text" required placeholder="+380 99 123 45 67 або email" class="flex-1 h-11 px-3.5 rounded-xl border border-[#DCD2C4] bg-[#FAF7F2] text-sm focus:outline-none focus:border-[#B86B14]" />
+                       <button type="submit" class="h-11 px-5 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-xs font-bold cursor-pointer transition shrink-0">Повідомити про появу</button>
+                     </form>`}
+                <a href="#related-products-title" class="inline-flex items-center gap-1 text-xs font-semibold text-[#B86B14] hover:underline">Дивитись доступні товари нижче ↓</a>
+              `}
+            </div>
+
+            <!-- Delivery & Trust Grid (Zero Dead Space) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div class="bg-white/90 border border-[#EAE3D9] rounded-2xl p-3.5 flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9] flex items-center justify-center shrink-0 text-[#B86B14]">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                </div>
+                <div><div class="font-bold text-[#1C1917]">Нова Пошта · Укрпошта</div><div class="text-[#6B625B] mt-0.5">Відправка щодня, ударостійке пакування. Безкоштовно від 1 100 ₴.</div></div>
+              </div>
+              <div class="bg-white/90 border border-[#EAE3D9] rounded-2xl p-3.5 flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9] flex items-center justify-center shrink-0 text-[#B86B14]">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                </div>
+                <div><div class="font-bold text-[#1C1917]">Самовивіз · Одеса</div><div class="text-[#6B625B] mt-0.5">Крамничка на просп. Кн. Володимира Великого, 137г.</div></div>
+              </div>
+              <div class="bg-white/90 border border-[#EAE3D9] rounded-2xl p-3.5 flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9] flex items-center justify-center shrink-0 text-[#B86B14]">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <div><div class="font-bold text-[#1C1917]">Безпечна оплата</div><div class="text-[#6B625B] mt-0.5">Карткою онлайн (Visa / Mastercard) або при отриманні.</div></div>
+              </div>
+              <div class="bg-white/90 border border-[#EAE3D9] rounded-2xl p-3.5 flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9] flex items-center justify-center shrink-0 text-[#B86B14]">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
+                </div>
+                <div><div class="font-bold text-[#1C1917]">Свіжа партія</div><div class="text-[#6B625B] mt-0.5">Власна сімейна пасіка та натуральні складові з 2018 року.</div></div>
               </div>
             </div>
 
             <!-- Taste Profile Bars -->
             <div class="space-y-3 text-xs pt-1">
-              <div class="font-bold text-[#111113] uppercase tracking-wider text-[11px]">Смаковий профіль</div>
-              ${p.taste.sweet > 0 ? `<div class="space-y-1"><div class="flex justify-between text-[#6E6E73]"><span>Солодкість</span><span class="font-bold text-[#111113] tabular">${p.taste.sweet}%</span></div><div class="h-1.5 rounded-full bg-[#EFEFF2] overflow-hidden"><div class="h-full rounded-full bg-[#D97706]" style="width:${p.taste.sweet}%"></div></div></div>` : ''}
-              <div class="space-y-1"><div class="flex justify-between text-[#6E6E73]"><span>Насиченість аромату</span><span class="font-bold text-[#111113] tabular">${p.taste.rich}%</span></div><div class="h-1.5 rounded-full bg-[#EFEFF2] overflow-hidden"><div class="h-full rounded-full bg-[#111113]" style="width:${p.taste.rich}%"></div></div></div>
-              <div class="flex justify-between text-[#6E6E73]"><span>Текстура:</span><strong class="text-[#111113]">${p.taste.texture}</strong></div>
+              <div class="font-bold text-[#1C1917] uppercase tracking-wider text-[11px]">Смаковий профіль</div>
+              ${p.taste?.sweet > 0 ? `<div class="space-y-1"><div class="flex justify-between text-[#6B625B]"><span>Солодкість</span><span class="font-bold text-[#1C1917] tabular">${p.taste.sweet}%</span></div><div class="h-1.5 rounded-full bg-[#EFEAE2] overflow-hidden"><div class="h-full rounded-full bg-[#B86B14]" style="width:${p.taste.sweet}%"></div></div></div>` : ''}
+              ${p.taste?.rich ? `<div class="space-y-1"><div class="flex justify-between text-[#6B625B]"><span>Насиченість аромату</span><span class="font-bold text-[#1C1917] tabular">${p.taste.rich}%</span></div><div class="h-1.5 rounded-full bg-[#EFEAE2] overflow-hidden"><div class="h-full rounded-full bg-[#1C1917]" style="width:${p.taste.rich}%"></div></div></div>` : ''}
+              ${p.taste?.texture ? `<div class="flex justify-between text-[#6B625B]"><span>Текстура:</span><strong class="text-[#1C1917]">${p.taste.texture}</strong></div>` : ''}
             </div>
           </div>
         </div>
 
         <!-- Product Tabs -->
-        <div class="bento-surface rounded-[32px] p-5 sm:p-8 space-y-6">
-          <div class="flex flex-wrap gap-2 border-b border-black/[0.06] pb-4 text-xs font-bold">
-            ${[['desc','Опис і походження'],['delivery','Доставка і оплата'],['reviews','Відгуки']].map(([k, lbl]) => `
-              <button type="button" aria-pressed="${ui.prodDetailTab === k}" id="medar-product-tab-${k}" onclick="ui.prodDetailTab='${k}';renderRoute();document.getElementById('medar-product-tab-${k}')?.focus({preventScroll:true})" class="px-4 py-2 rounded-full transition cursor-pointer ${ui.prodDetailTab === k ? 'bg-[#111113] text-white' : 'bg-white text-[#52525B] hover:text-[#111113]'}">${lbl}${k === 'reviews' ? ` <span id="medar-review-count">(${(p.reviews?.length || 0) + Number(productComments?.dataset.approvedCount || 0)}${productComments?.dataset.approvedCount === '100' ? '+' : ''})</span>` : ''}</button>
+        <div class="medar-pdp-surface p-5 sm:p-8 space-y-6">
+          <div class="flex flex-wrap gap-2 border-b border-[#EAE3D9] pb-4 text-xs font-bold">
+            ${[['desc','Опис'],['delivery','Доставка та оплата'],['reviews','Відгуки']].map(([k, lbl]) => `
+              <button type="button" aria-pressed="${ui.prodDetailTab === k}" id="medar-product-tab-${k}" onclick="ui.prodDetailTab='${k}';renderRoute();document.getElementById('medar-product-tab-${k}')?.focus({preventScroll:true})" class="px-4 py-2 rounded-full transition cursor-pointer ${ui.prodDetailTab === k ? 'bg-[#1C1917] text-white' : 'bg-[#F4EFE7] text-[#57534E] hover:text-[#1C1917]'}">${lbl}${k === 'reviews' ? ` <span id="medar-review-count">(${(p.reviews?.length || 0) + Number(productComments?.dataset.approvedCount || 0)}${productComments?.dataset.approvedCount === '100' ? '+' : ''})</span>` : ''}</button>
             `).join('')}
           </div>
           <div>${tabBody}</div>
         </div>
 
-        <!-- Related Products (Infinite Scroll Carousel) -->
-        <div class="space-y-5">
-          <div class="flex flex-wrap items-end justify-between gap-3">
+        <!-- Related Products (Horizontal Scroll Carousel) -->
+        <div class="space-y-4">
+          <div class="flex items-end justify-between gap-3">
             <div>
-              <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Ідеально пасують до цього товару</span>
-              <h2 id="related-products-title" class="section-title text-2xl sm:text-3xl font-extrabold text-[#111113] mt-1">Із цим часто купують</h2>
+              <span class="text-xs font-bold uppercase tracking-wider text-[#B86B14]">Ідеально пасують до цього товару</span>
+              <h2 id="related-products-title" class="section-title text-xl sm:text-2xl font-extrabold text-[#1C1917] mt-1">Із цим часто купують</h2>
             </div>
-            <div class="inline-flex items-center gap-1.5">
-              <button type="button" onclick="scrollRailBy('related-products-grid', -320)" aria-label="Попередні товари"
-                class="w-9 h-9 rounded-full bg-white border border-black/[0.08] hover:border-[#111113] flex items-center justify-center text-sm font-bold text-[#111113] cursor-pointer transition">←</button>
-              <button type="button" onclick="scrollRailBy('related-products-grid', 320)" aria-label="Наступні товари"
-                class="w-9 h-9 rounded-full bg-white border border-black/[0.08] hover:border-[#111113] flex items-center justify-center text-sm font-bold text-[#111113] cursor-pointer transition">→</button>
+            <div class="inline-flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="scrollRailBy('related-products-grid', -300)" aria-label="Попередні товари"
+                class="w-9 h-9 rounded-full bg-white border border-[#EAE3D9] hover:border-[#1C1917] flex items-center justify-center text-sm font-bold text-[#1C1917] cursor-pointer transition">←</button>
+              <button type="button" onclick="scrollRailBy('related-products-grid', 300)" aria-label="Наступні товари"
+                class="w-9 h-9 rounded-full bg-white border border-[#EAE3D9] hover:border-[#1C1917] flex items-center justify-center text-sm font-bold text-[#1C1917] cursor-pointer transition">→</button>
             </div>
           </div>
           <div id="related-products-grid" class="medar-desktop-rail" role="region" aria-labelledby="related-products-title" tabindex="0">
             ${relatedLoop.map(productCardHtml).join('')}
           </div>
+        </div>
+
+        <!-- Mobile Sticky Bottom Buy Bar -->
+        <div class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#EAE3D9] px-4 py-3 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-base font-extrabold text-[#1C1917] tabular">${v.price} ₴</div>
+            <div class="text-[11px] font-semibold ${canBuy ? 'text-[#047857]' : 'text-[#78716C]'}">${canBuy ? 'В наявності' : 'Очікуємо партію'}</div>
+          </div>
+          ${canBuy
+            ? `<button type="button" onclick="addProductToCart('${p.id}', ${vi}, ui.prodQty)" class="flex-1 max-w-[220px] h-11 rounded-xl bg-[#1C1917] text-white text-xs font-bold cursor-pointer">У кошик · ${+(v.price * ui.prodQty).toFixed(2)} ₴</button>`
+            : `<a href="#pdp-buy-box" class="px-4 h-10 rounded-xl bg-[#1C1917] text-white text-xs font-bold inline-flex items-center">Повідомити</a>`}
         </div>
       </section>`;
     }
@@ -2579,13 +2741,25 @@
       refreshCheckoutDd('up-branch', renderUpBranchDropdownHtml());
     }
 
+    function adjustCheckoutItem(prodId, vIdx, delta) {
+      const idx = store.cart.findIndex(it => it.type === 'prod' && it.prodId === prodId && it.vIdx === vIdx);
+      if (idx < 0) return;
+      changeCartQty(idx, delta);
+    }
+
+    function removeCheckoutItem(prodId, vIdx) {
+      const idx = store.cart.findIndex(it => it.type === 'prod' && it.prodId === prodId && it.vIdx === vIdx);
+      if (idx < 0) return;
+      removeCartItem(idx);
+    }
+
     function viewCheckout() {
       if (!store.cart.length) {
         return `<section class="max-w-[760px] mx-auto px-4 sm:px-6 py-16 text-center">
-          <div class="bento-surface rounded-[36px] p-12 space-y-4">
-            <h1 class="section-title text-3xl font-extrabold">Кошик порожній</h1>
-            <p class="text-sm text-[#52525B]">Додайте хоча б один товар перед оформленням замовлення.</p>
-            <a href="#/catalog" class="btn-ink inline-block px-6 py-3.5 rounded-full text-sm font-bold">До каталогу</a>
+          <div class="medar-co-card p-10 sm:p-12 space-y-4">
+            <h1 class="section-title text-3xl font-extrabold text-[#1C1917]">Кошик порожній</h1>
+            <p class="text-sm text-[#6B625B]">Додайте хоча б один товар перед оформленням замовлення.</p>
+            <a href="#/catalog" class="inline-block px-6 py-3.5 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-sm font-bold transition">До каталогу</a>
           </div>
         </section>`;
       }
@@ -2594,15 +2768,47 @@
       const { subtotal, discount, afterDiscount } = cartTotals();
       const deliveryFee = getDeliveryFee(afterDiscount);
       const grandTotal = afterDiscount + deliveryFee;
+      const totalItemsCount = store.cart.reduce((s, it) => s + (Number(it.qty) || 1), 0);
+      const freeShipLeft = Math.max(0, MedarStore.FREE_SHIPPING - afterDiscount);
+      const freeShipPct = c.carrier === 'pickup' ? 100 : Math.min(100, Math.round((afterDiscount / MedarStore.FREE_SHIPPING) * 100));
+      const pickupSlot = c.pickupSlot || 'Сьогодні після 14:00';
+      const pickupSlots = ['Сьогодні після 14:00', 'Завтра 09:00–13:00', 'Завтра 13:00–18:00'];
+      const cartIds = new Set(store.cart.filter(it => it.type === 'prod').map(it => it.prodId));
+      const upsellItems = store.products.filter(p => p.ch?.site && p.variants?.length && !cartIds.has(p.id) && canRequest(p, 0, 1)).slice(0, 4);
 
       return `
-      <section class="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <section class="max-w-[1240px] mx-auto px-4 sm:px-6 space-y-5 pb-20 lg:pb-6">
+        <!-- Mobile Collapsible Order Summary Bar -->
+        <div class="lg:hidden medar-co-card overflow-hidden">
+          <button type="button" id="co-mobile-summary-toggle" aria-expanded="${Boolean(ui.coMobileSummary)}"
+            onclick="ui.coMobileSummary=!ui.coMobileSummary;renderRoute()"
+            class="medar-acc-btn w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer">
+            <div class="flex items-center gap-2 text-xs font-semibold text-[#1C1917]">
+              <span>Ваше замовлення (${totalItemsCount})</span>
+              <svg class="medar-acc-chevron w-3.5 h-3.5 text-[#6B625B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            </div>
+            <strong class="text-sm font-extrabold text-[#1C1917] tabular">${grandTotal} ₴</strong>
+          </button>
+          <div class="${ui.coMobileSummary ? 'block' : 'hidden'} px-4 pb-4 pt-2 border-t border-[#F2ECE3] space-y-2 text-xs">
+            <div class="flex justify-between text-[#57534E]"><span>Товари</span><span class="font-bold text-[#1C1917] tabular">${subtotal} ₴</span></div>
+            ${discount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка</span><span class="font-bold tabular">−${discount} ₴</span></div>` : ''}
+            <div class="flex justify-between text-[#57534E]"><span>Доставка</span><span class="font-bold tabular">${deliveryFee === 0 ? 'Безкоштовно' : `~${deliveryFee} ₴`}</span></div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div class="text-xs text-[#6E6E73] mb-1"><a href="#/" class="hover:text-[#111113]">Головна</a> / <a href="#/cart" class="hover:text-[#111113]">Кошик</a> / <span class="text-[#111113] font-semibold">Оформлення</span></div>
+            <div class="text-xs text-[#78716C] mb-1"><a href="#/" class="hover:text-[#1C1917]">Головна</a> / <a href="#/cart" class="hover:text-[#1C1917]">Кошик</a> / <span class="text-[#1C1917] font-semibold">Оформлення</span></div>
             <h1 class="display-title text-3xl sm:text-4xl font-extrabold text-[#111113]">Оформлення замовлення</h1>
           </div>
-          <a href="#/cart" class="text-xs font-bold text-[#52525B] hover:text-[#111113]">← Повернутись у кошик</a>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="inline-flex items-center gap-1.5 text-[#047857] bg-[#ECFDF5] border border-[#D1FAE5] px-3 py-1.5 rounded-full font-semibold">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>WayForPay · SSL</span>
+            </span>
+            <a href="tel:+380996235283" class="font-semibold text-[#1C1917] hover:text-[#B86B14]">+380 (99) 623-52-83</a>
+            <a href="#/cart" class="font-bold text-[#6B625B] hover:text-[#1C1917]">← До кошика</a>
+          </div>
         </div>
 
         <form id="checkout-form" novalidate onsubmit="submitCheckout(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -2610,157 +2816,282 @@
           <div class="lg:col-span-7 space-y-5">
 
             <!-- STEP 1: DELIVERY -->
-            <div class="bento-surface rounded-[32px] p-6 sm:p-7 space-y-4">
+            <div class="medar-co-card p-5 sm:p-6 space-y-4">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
-                  <span class="w-7 h-7 rounded-full bg-[#111113] text-white text-xs font-extrabold flex items-center justify-center">1</span>
-                  <h2 class="text-lg font-extrabold text-[#111113]">Спосіб доставки</h2>
+                  <span class="w-7 h-7 rounded-full bg-[#1C1917] text-white text-xs font-extrabold flex items-center justify-center shrink-0">1</span>
+                  <h2 class="text-base sm:text-lg font-extrabold text-[#1C1917]">Спосіб доставки</h2>
                 </div>
+                <span class="text-[11px] font-semibold text-[#047857]">Безкоштовно від ${MedarStore.FREE_SHIPPING} ₴</span>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <button type="button" ${deliverySettings.novaposhta?'':'hidden'} onclick="setCarrier('novaposhta')" class="choice-card rounded-2xl p-4 text-left cursor-pointer ${c.carrier === 'novaposhta' ? 'choice-card-active' : ''}">
-                  <div class="flex items-center justify-between">
-                    <span class="text-sm font-extrabold text-[#111113]">Нова Пошта</span>
-                    <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'novaposhta' ? 'bg-[#E11D48]' : 'bg-black/15'}"></span>
+                <button type="button" ${deliverySettings.novaposhta?'':'hidden'} onclick="setCarrier('novaposhta')" class="choice-card medar-co-radio p-3.5 text-left cursor-pointer ${c.carrier === 'novaposhta' ? 'choice-card-active' : ''}">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-extrabold text-[#1C1917]">Нова Пошта</span>
+                    <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'novaposhta' ? 'bg-[#1C1917]' : 'bg-black/15'}"></span>
                   </div>
-                  <div class="text-xs text-[#6E6E73] mt-1">1–2 дні • ${afterDiscount >= MedarStore.FREE_SHIPPING ? 'Безкоштовно' : 'від 70 ₴'}</div>
+                  <div class="text-[11px] text-[#6B625B] mt-1">1–2 дні · термозахист</div>
+                  <div class="text-[11px] font-semibold mt-1 ${afterDiscount >= MedarStore.FREE_SHIPPING ? 'text-[#047857]' : 'text-[#B86B14]'}">${afterDiscount >= MedarStore.FREE_SHIPPING ? 'Безкоштовно' : 'від 70 ₴'}</div>
                 </button>
 
-                <button type="button" ${deliverySettings.ukrposhta?'':'hidden'} onclick="setCarrier('ukrposhta')" class="choice-card rounded-2xl p-4 text-left cursor-pointer ${c.carrier === 'ukrposhta' ? 'choice-card-active' : ''}">
-                  <div class="flex items-center justify-between">
-                    <span class="text-sm font-extrabold text-[#111113]">Укрпошта</span>
-                    <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'ukrposhta' ? 'bg-[#F59E0B]' : 'bg-black/15'}"></span>
+                <button type="button" ${deliverySettings.ukrposhta?'':'hidden'} onclick="setCarrier('ukrposhta')" class="choice-card medar-co-radio p-3.5 text-left cursor-pointer ${c.carrier === 'ukrposhta' ? 'choice-card-active' : ''}">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-extrabold text-[#1C1917]">Укрпошта</span>
+                    <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'ukrposhta' ? 'bg-[#1C1917]' : 'bg-black/15'}"></span>
                   </div>
-                  <div class="text-xs text-[#6E6E73] mt-1">2–4 дні • ${afterDiscount >= MedarStore.FREE_SHIPPING ? 'Безкоштовно' : 'від 45 ₴'}</div>
+                  <div class="text-[11px] text-[#6B625B] mt-1">2–4 дні · по Україні</div>
+                  <div class="text-[11px] font-semibold mt-1 ${afterDiscount >= MedarStore.FREE_SHIPPING ? 'text-[#047857]' : 'text-[#B86B14]'}">${afterDiscount >= MedarStore.FREE_SHIPPING ? 'Безкоштовно' : 'від 45 ₴'}</div>
                 </button>
 
-                <button type="button" ${deliverySettings.pickup?'':'hidden'} onclick="setCarrier('pickup')" class="choice-card rounded-2xl p-4 text-left cursor-pointer ${c.carrier === 'pickup' ? 'choice-card-active' : ''}">
-                  <div class="flex items-center justify-between">
-                    <span class="text-sm font-extrabold text-[#111113]">Самовивіз</span>
+                <button type="button" ${deliverySettings.pickup?'':'hidden'} onclick="setCarrier('pickup')" class="choice-card medar-co-radio p-3.5 text-left cursor-pointer ${c.carrier === 'pickup' ? 'choice-card-active' : ''}">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-extrabold text-[#1C1917]">Самовивіз · Одеса</span>
                     <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'pickup' ? 'bg-[#047857]' : 'bg-black/15'}"></span>
                   </div>
-                  <div class="text-xs text-[#6E6E73] mt-1">Крамничка Одеса • 0 ₴</div>
+                  <div class="text-[11px] text-[#6B625B] mt-1">Крамничка Одеса</div>
+                  <div class="text-[11px] font-semibold text-[#047857] mt-1">Безкоштовно</div>
                 </button>
               </div>
 
               <!-- Dynamic Carrier Details -->
               ${c.carrier === 'novaposhta' ? `
-                <div class="bg-white rounded-2xl p-4 border border-black/[0.06] space-y-3 text-xs">
+                <div class="bg-[#FAF7F2]/70 rounded-2xl p-4 border border-[#EAE3D9] space-y-3 text-xs">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap gap-1.5">
                       ${[['branch','У відділення'],['postomat','У поштомат'],['courier','Кур’єром за адресою']].map(([k, l]) => `
-                        <button type="button" onclick="switchNpType('${k}')" class="px-3 py-1.5 rounded-full font-bold cursor-pointer ${c.npType === k ? 'bg-[#111113] text-white' : 'bg-[#F5F5F7] text-[#52525B]'}">${l}</button>
+                        <button type="button" onclick="switchNpType('${k}')" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer transition ${c.npType === k ? 'bg-[#1C1917] text-white' : 'bg-white border border-[#EAE3D9] text-[#57534E]'}">${l}</button>
                       `).join('')}
                     </div>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label class="block font-bold mb-1">Місто *</label>
+                      <label class="block font-bold text-[#1C1917] mb-1">Місто *</label>
                       ${renderNpCityDropdownHtml()}
                     </div>
                     <div>
-                      <label class="block font-bold mb-1">${c.npType === 'postomat' ? 'Поштомат Нової Пошти *' : c.npType === 'courier' ? 'Вулиця доставки *' : 'Відділення Нової Пошти *'}</label>
+                      <label class="block font-bold text-[#1C1917] mb-1">${c.npType === 'postomat' ? 'Поштомат Нової Пошти *' : c.npType === 'courier' ? 'Вулиця доставки *' : 'Відділення Нової Пошти *'}</label>
                       ${renderNpPointDropdownHtml()}
                     </div>
                   </div>
                 </div>` : ''}
 
               ${c.carrier === 'novaposhta' && c.npType === 'courier' ? `
-                <label class="block text-xs font-bold">Будинок *
-                  <input id="checkout-building" required maxlength="20" value="${escapeDeliveryText(c.building)}" class="block w-full mt-1 bg-white rounded-2xl border px-3 py-2" />
+                <label class="block text-xs font-bold text-[#1C1917]">Будинок *
+                  <input id="checkout-building" required maxlength="20" value="${escapeDeliveryText(c.building)}" class="block w-full mt-1 bg-white rounded-xl border border-[#DCD2C4] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#B86B14]" />
                 </label>` : ''}
               ${c.carrier === 'ukrposhta' ? `
-                <div class="bg-white rounded-2xl p-4 border border-black/[0.06] space-y-3 text-xs">
+                <div class="bg-[#FAF7F2]/70 rounded-2xl p-4 border border-[#EAE3D9] space-y-3 text-xs">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap gap-1.5">
                       ${[['express','Укрпошта Експрес (2–3 дні)'],['standard','Укрпошта Стандарт (3–5 днів)']].map(([k, l]) => `
-                        <button type="button" onclick="ui.checkout.upTariff='${k}';renderRoute()" class="px-3 py-1.5 rounded-full font-bold cursor-pointer ${c.upTariff === k ? 'bg-[#111113] text-white' : 'bg-[#F5F5F7] text-[#52525B]'}">${l}</button>
+                        <button type="button" onclick="ui.checkout.upTariff='${k}';renderRoute()" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer transition ${c.upTariff === k ? 'bg-[#1C1917] text-white' : 'bg-white border border-[#EAE3D9] text-[#57534E]'}">${l}</button>
                       `).join('')}
                     </div>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
                     <div class="sm:col-span-4">
-                      <label class="block font-bold mb-1">Населений пункт *</label>
+                      <label class="block font-bold text-[#1C1917] mb-1">Населений пункт *</label>
                       ${renderUpCityDropdownHtml()}
                     </div>
                     <div class="sm:col-span-5">
-                      <label class="block font-bold mb-1">Відділення Укрпошти *</label>
+                      <label class="block font-bold text-[#1C1917] mb-1">Відділення Укрпошти *</label>
                       ${renderUpBranchDropdownHtml()}
                     </div>
                     <div class="sm:col-span-3">
-                      <label class="block font-bold mb-1">Індекс *</label>
+                      <label class="block font-bold text-[#1C1917] mb-1">Індекс *</label>
                       <input id="up-index-input" required inputmode="numeric" pattern="[0-9]{5}" maxlength="5" value="${escapeDeliveryText(c.upIndex)}" oninput="onUpIndexInput(this)" placeholder="65069"
-                        class="w-full rounded-2xl bg-[#F5F5F7] border border-black/[0.06] px-3.5 py-2.5 text-sm font-mono font-semibold" />
+                        class="w-full rounded-xl bg-white border border-[#DCD2C4] px-3.5 py-2.5 text-sm font-mono font-semibold focus:outline-none focus:border-[#B86B14]" />
                     </div>
                   </div>
                 </div>` : ''}
 
               ${c.carrier === 'pickup' ? `
-                <div class="bg-white rounded-2xl p-4 border border-black/[0.06] text-xs space-y-1">
-                  <div class="font-bold text-[#111113]">Крамничка «Медар» — Одеса</div>
-                  <div class="text-[#52525B]">просп. Князя Володимира Великого, 137г (колишн. Добровольського) • Пн–Сб: 09:00 – 18:00, Нд: 09:00 – 17:00</div>
-                  <div class="text-[#047857] font-semibold">Самовивіз без оплати за доставку.</div>
+                <div class="bg-[#FAF7F2] rounded-2xl p-4 border border-[#EAE3D9] text-xs space-y-2.5">
+                  <div>
+                    <div class="font-bold text-[#1C1917]">Крамничка «Медар» — Одеса</div>
+                    <div class="text-[#57534E] mt-0.5">просп. Князя Володимира Великого, 137г (колишн. Добровольського) · Пн–Сб: 09:00–18:00, Нд: 09:00–17:00</div>
+                    <div class="text-[#047857] font-semibold mt-0.5">Самовивіз без оплати за доставку.</div>
+                  </div>
+                  <div class="pt-1">
+                    <div class="text-[11px] font-semibold text-[#6B625B] mb-1.5">Коли зручно забрати?</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${pickupSlots.map(slot => `
+                        <button type="button" onclick="ui.checkout.pickupSlot='${slot}';renderRoute()"
+                          class="px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition ${pickupSlot === slot ? 'bg-[#1C1917] text-white' : 'bg-white border border-[#EAE3D9] text-[#57534E] hover:border-[#1C1917]'}">
+                          ${slot}
+                        </button>`).join('')}
+                    </div>
+                  </div>
                 </div>` : ''}
               <p id="delivery-errors" class="text-xs text-[#B42318]" role="alert"></p>
-              <button type="button" id="checkout-next-delivery" class="btn-glass rounded-full px-5 py-2 text-sm font-bold" onclick="MedarCheckoutSteps.next('delivery')">Далі</button>
+              <button type="button" id="checkout-next-delivery" class="h-10 px-6 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-xs font-bold cursor-pointer transition" onclick="MedarCheckoutSteps.next('delivery')">Далі</button>
             </div>
 
             <!-- STEP 2: PAYMENT -->
-            <div id="checkout-payment-step" ${c.step<3?'hidden':''} class="bento-surface rounded-[32px] p-6 sm:p-7 space-y-3">
+            <div id="checkout-payment-step" ${c.step<3?'hidden':''} class="medar-co-card p-5 sm:p-6 space-y-4">
               <div class="flex items-center gap-2.5">
-                <span class="w-7 h-7 rounded-full bg-[#111113] text-white text-xs font-extrabold flex items-center justify-center">2</span>
-                <h2 class="text-lg font-extrabold text-[#111113]">Спосіб оплати</h2>
+                <span class="w-7 h-7 rounded-full bg-[#1C1917] text-white text-xs font-extrabold flex items-center justify-center">2</span>
+                <h2 class="text-base sm:text-lg font-extrabold text-[#1C1917]">Спосіб оплати</h2>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <label class="choice-card rounded-2xl p-4 cursor-pointer ${c.payment==='card'?'choice-card-active':''}">
-                  <input type="radio" name="payment" value="card" onchange="chooseCheckoutPayment('card')" ${c.payment==='card'?'checked':''}>
-                  <span class="text-sm font-bold">Карткою онлайн</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="choice-card medar-co-radio p-4 cursor-pointer flex flex-col gap-1.5 ${c.payment==='card'?'choice-card-active':''}">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#1C1917]">
+                      <input type="radio" name="payment" value="card" onchange="chooseCheckoutPayment('card')" ${c.payment==='card'?'checked':''} class="accent-[#1C1917]">
+                      <span>Карткою онлайн</span>
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] text-[10px] font-bold">Без комісії</span>
+                  </div>
+                  <span class="text-[11px] text-[#6B625B]">Visa, Mastercard, Apple Pay / Google Pay через WayForPay</span>
                 </label>
-                <label class="choice-card rounded-2xl p-4 cursor-pointer ${c.payment==='cod'?'choice-card-active':''}">
-                  <input type="radio" name="payment" value="cod" onchange="chooseCheckoutPayment('cod')" ${c.payment==='cod'?'checked':''}>
-                  <span class="text-sm font-bold">${c.carrier==='pickup'?'Оплата при самовивозі':'Післяплата'}</span>
+                <label class="choice-card medar-co-radio p-4 cursor-pointer flex flex-col gap-1.5 ${c.payment==='cod'?'choice-card-active':''}">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#1C1917]">
+                      <input type="radio" name="payment" value="cod" onchange="chooseCheckoutPayment('cod')" ${c.payment==='cod'?'checked':''} class="accent-[#1C1917]">
+                      <span>${c.carrier==='pickup'?'Оплата при самовивозі':'Післяплата'}</span>
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full bg-[#FDF3E3] text-[#9A570E] text-[10px] font-bold">${c.carrier==='pickup'?'Готівка / картка':'При отриманні'}</span>
+                  </div>
+                  <span class="text-[11px] text-[#6B625B]">${c.carrier==='pickup'?'Оплата на касі крамнички в Одесі':'Огляд та оплата у відділенні перевізника'}</span>
                 </label>
               </div>
-              <p id="card-checkout-note" class="text-sm text-[#52525B]" role="status"></p>
+              <p id="card-checkout-note" class="text-xs text-[#6B625B]" role="status"></p>
+
+              <!-- Collapsible Gift / Comment -->
+              <div class="pt-2 border-t border-[#F2ECE3]">
+                <button type="button" onclick="ui.coCommentOpen=!ui.coCommentOpen;renderRoute()" aria-expanded="${Boolean(ui.coCommentOpen)}"
+                  class="medar-acc-btn w-full py-1.5 flex items-center justify-between gap-2 text-left cursor-pointer text-xs font-semibold text-[#44403C] hover:text-[#1C1917]">
+                  <span>Додати коментар або подарункове пакування</span>
+                  <svg class="medar-acc-chevron w-4 h-4 text-[#6B625B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div class="${ui.coCommentOpen ? 'block' : 'hidden'} pt-2.5 space-y-2.5">
+                  <label class="flex items-center gap-2.5 p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9] cursor-pointer text-xs">
+                    <input type="checkbox" ${c.giftWrap ? 'checked' : ''} onchange="ui.checkout.giftWrap=this.checked" class="w-4 h-4 accent-[#B86B14]" />
+                    <span><strong>Подарунковий крафт-пакет + листівка</strong> <span class="text-[#047857] font-semibold">· Безкоштовно</span></span>
+                  </label>
+                  <textarea rows="2" oninput="ui.checkout.comment=this.value" placeholder="Побажання щодо доставки або текст листівки..." class="w-full p-3 rounded-xl border border-[#DCD2C4] bg-[#FAF7F2]/60 focus:bg-white text-xs focus:outline-none focus:border-[#B86B14]">${escapeDeliveryText(c.comment || '')}</textarea>
+                </div>
+              </div>
             </div>
           </div>
 
           <!-- Right Sticky Order Summary -->
-          <aside class="lg:col-span-5 bento-surface rounded-[32px] p-6 sm:p-7 space-y-5 sticky top-24">
-            <h2 class="text-lg font-extrabold text-[#111113]">Ваше замовлення</h2>
-            <div class="space-y-3 max-h-[260px] overflow-y-auto pr-1">
+          <aside class="lg:col-span-5 medar-co-card p-5 sm:p-6 space-y-5 lg:sticky lg:top-24">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base sm:text-lg font-extrabold text-[#1C1917]">Ваше замовлення</h2>
+              <span class="text-xs font-semibold text-[#6B625B]">${totalItemsCount} шт.</span>
+            </div>
+
+            <!-- Free Shipping Progress -->
+            <div class="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D9] space-y-2">
+              <div class="text-xs font-medium text-[#1C1917]">
+                ${c.carrier === 'pickup'
+                  ? 'Самовивіз із крамнички в Одесі — безкоштовно'
+                  : (freeShipLeft === 0
+                      ? 'Безкоштовна доставка по Україні активована!'
+                      : `Додайте ще на ${freeShipLeft.toLocaleString('uk-UA')} ₴ для безкоштовної доставки`)}
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-[#EAE3D9] overflow-hidden">
+                <div class="h-full bg-[#B86B14] rounded-full transition-all duration-300" style="width:${freeShipPct}%"></div>
+              </div>
+            </div>
+
+            <div class="space-y-3 max-h-[280px] overflow-y-auto pr-1">
               ${store.cart.map(it => {
                 const p = it.type === 'prod' ? getP(it.prodId) : null;
                 const title = p ? p.name : it.title;
                 const sub = p ? p.variants[it.vIdx].label : it.sub;
                 const price = Math.round((p ? p.variants[it.vIdx].price : it.price)*100)*it.qty/100;
                 const img = p ? p.img : './assets/prod_giftbox.webp';
-                return `<div class="flex items-center gap-3 text-xs">
-                  <img src="${img}" alt="" class="w-12 h-12 rounded-xl bg-white object-contain p-1 shrink-0" />
-                  <div class="min-w-0 flex-1"><div class="font-bold text-[#111113] truncate">${title}</div><div class="text-[#6E6E73] truncate">${sub} × ${it.qty}</div></div>
-                  <div class="font-extrabold tabular shrink-0">${price} ₴</div>
+                const canInc = p ? canRequest(p, it.vIdx, it.qty + 1) : true;
+                return `<div class="flex items-center gap-3 p-2.5 rounded-2xl bg-[#FAF7F2]/80 border border-[#EAE3D9] text-xs">
+                  <img src="${img}" alt="" referrerpolicy="no-referrer" class="w-12 h-12 rounded-xl bg-white object-cover shrink-0" />
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="font-bold text-[#1C1917] truncate">${title}</div>
+                      ${p ? `<button type="button" onclick="removeCheckoutItem('${it.prodId}', ${it.vIdx})" aria-label="Видалити" class="text-[#A8A29E] hover:text-[#B91C1C] cursor-pointer px-1">✕</button>` : ''}
+                    </div>
+                    <div class="text-[11px] text-[#6B625B] truncate">${sub}</div>
+                    <div class="flex items-center justify-between mt-1.5">
+                      ${p ? `<div class="inline-flex items-center gap-1.5 bg-white border border-[#EAE3D9] rounded-lg px-1 py-0.5">
+                        <button type="button" onclick="adjustCheckoutItem('${it.prodId}', ${it.vIdx}, -1)" class="w-5 h-5 font-bold cursor-pointer">−</button>
+                        <span class="font-bold tabular px-1">${it.qty}</span>
+                        <button type="button" ${canInc ? '' : 'disabled'} onclick="adjustCheckoutItem('${it.prodId}', ${it.vIdx}, 1)" class="w-5 h-5 font-bold cursor-pointer disabled:opacity-35">+</button>
+                      </div>` : `<span class="text-[#6B625B]">× ${it.qty}</span>`}
+                      <div class="font-extrabold text-[#1C1917] tabular shrink-0">${price} ₴</div>
+                    </div>
+                  </div>
                 </div>`;
               }).join('')}
             </div>
 
-            <div class="space-y-2 pt-4 border-t border-black/[0.07] text-xs sm:text-sm">
-              <div class="flex justify-between text-[#52525B]"><span>Товари</span><span class="font-bold text-[#111113] tabular">${subtotal} ₴</span></div>
-              ${discount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка</span><span class="font-bold tabular">−${discount} ₴</span></div>` : ''}
-              <div class="flex justify-between text-[#52525B]">
+            ${upsellItems.length ? `
+              <div class="pt-3 border-t border-[#F2ECE3] space-y-2">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-[#B86B14]">Додати до замовлення</div>
+                <div class="medar-upsell-strip pb-1">
+                  ${upsellItems.map(up => `
+                    <div class="shrink-0 w-[220px] flex items-center gap-2.5 p-2 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9]">
+                      <img src="${up.img}" alt="" referrerpolicy="no-referrer" class="w-10 h-10 rounded-lg object-cover shrink-0 bg-white" />
+                      <div class="flex-1 min-w-0">
+                        <div class="text-[11px] font-bold text-[#1C1917] truncate">${up.name}</div>
+                        <div class="flex items-center justify-between mt-1">
+                          <span class="text-xs font-bold text-[#1C1917] tabular">${up.variants[0].price} ₴</span>
+                          <button type="button" onclick="addProductToCart('${up.id}', 0, 1);renderRoute()" class="px-2 py-0.5 rounded-lg bg-[#1C1917] hover:bg-[#B86B14] text-white text-[11px] font-semibold cursor-pointer transition">+ Додати</button>
+                        </div>
+                      </div>
+                    </div>`).join('')}
+                </div>
+              </div>` : ''}
+
+            <!-- Promo Code Accordion -->
+            <div class="pt-3 border-t border-[#F2ECE3]">
+              ${ui.promoApplied ? `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#ECFDF5] border border-[#D1FAE5] text-xs">
+                  <span class="font-semibold text-[#047857]">✓ Промокод ${escapeDeliveryText(ui.promoCode)} застосовано</span>
+                  <button type="button" onclick="ui.promoApplied=false;ui.promoCode='';renderRoute()" class="text-[11px] font-bold text-[#047857] hover:underline cursor-pointer">Прибрати</button>
+                </div>` : `
+                <button type="button" onclick="ui.coPromoOpen=!ui.coPromoOpen;renderRoute()" aria-expanded="${Boolean(ui.coPromoOpen)}"
+                  class="medar-acc-btn w-full flex items-center justify-between text-xs font-semibold text-[#44403C] hover:text-[#1C1917] cursor-pointer py-1">
+                  <span>Є промокод?</span>
+                  <svg class="medar-acc-chevron w-4 h-4 text-[#6B625B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div class="${ui.coPromoOpen ? 'flex' : 'hidden'} mt-2 gap-2">
+                  <input id="promo-input" type="text" value="${escapeDeliveryText(ui.promoCode || '')}" placeholder="Введіть промокод"
+                    class="flex-1 h-10 px-3 rounded-xl border border-[#DCD2C4] bg-[#FAF7F2] text-xs uppercase font-semibold tracking-wider focus:outline-none focus:border-[#B86B14]" />
+                  <button type="button" onclick="applyPromo()" class="h-10 px-4 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-xs font-bold cursor-pointer transition shrink-0">Застосувати</button>
+                </div>`}
+            </div>
+
+            <div class="space-y-2 pt-3 border-t border-[#EAE3D9] text-xs sm:text-sm">
+              <div class="flex justify-between text-[#57534E]"><span>Товари</span><span class="font-bold text-[#1C1917] tabular">${subtotal} ₴</span></div>
+              ${discount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за промокодом</span><span class="font-bold tabular">−${discount} ₴</span></div>` : ''}
+              <div class="flex justify-between text-[#57534E]">
                 <span>Доставка (${c.carrier === 'novaposhta' ? 'Нова Пошта' : c.carrier === 'ukrposhta' ? 'Укрпошта' : 'Самовивіз'})</span>
-                <span class="font-bold ${deliveryFee === 0 ? 'text-[#047857]' : 'text-[#111113]'} tabular">${deliveryFee === 0 ? 'Безкоштовно' : `~${deliveryFee} ₴`}</span>
+                <span class="font-bold ${deliveryFee === 0 ? 'text-[#047857]' : 'text-[#1C1917]'} tabular">${deliveryFee === 0 ? 'Безкоштовно' : `~${deliveryFee} ₴`}</span>
               </div>
-              <div class="flex justify-between text-xl font-extrabold text-[#111113] pt-3 border-t border-black/[0.07] tabular">
+              <div class="flex justify-between items-baseline text-lg sm:text-xl font-extrabold text-[#1C1917] pt-3 border-t border-[#F2ECE3] tabular">
                 <span>Разом до сплати</span><span>${grandTotal} ₴</span>
               </div>
             </div>
 
-            <button type="submit" id="card-checkout-submit" disabled class="btn-ink w-full py-4 rounded-full text-sm font-bold cursor-pointer disabled:opacity-50">
+            <button type="submit" id="card-checkout-submit" disabled class="w-full h-12 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-sm font-bold cursor-pointer transition disabled:opacity-45">
               Оплатити карткою
             </button>
+            <p class="text-[11px] text-[#78716C] text-center leading-relaxed">Скло пакуємо в ударостійкий термозахист — гарантія цілісності 100%.</p>
           </aside>
         </form>
+
+        <!-- Mobile Sticky Bottom Checkout CTA -->
+        <div class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#EAE3D9] px-4 py-3 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] text-[#6B625B]">До сплати</div>
+            <div class="text-base font-extrabold text-[#1C1917] tabular">${grandTotal} ₴</div>
+          </div>
+          <button type="button" onclick="document.getElementById('card-checkout-submit')?.click()" class="flex-1 max-w-[230px] h-11 rounded-xl bg-[#1C1917] text-white text-xs font-bold cursor-pointer">
+            Підтвердити замовлення
+          </button>
+        </div>
       </section>`;
     }
 

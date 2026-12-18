@@ -22,7 +22,7 @@
       margin: 0;
       padding: 0;
       font-family: 'SF Pro Display', 'Inter', 'Segoe UI Variable', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
-      background: #F7F6F3;
+      background: #FAF7F2;
       color: #18181B;
     }
     #atab-blog:focus-visible { outline:2px solid #C87A14; outline-offset:-2px; }
@@ -294,15 +294,15 @@
           <div class="moverview-panels">
             <section class="moverview-panel" aria-labelledby="overview-channels">
               <h2 id="overview-channels">Продажі за каналами</h2>
-              <p class="moverview-empty">Немає даних</p>
+              <div id="overview-channels-body"><p class="moverview-empty">Немає даних</p></div>
             </section>
             <section class="moverview-panel" aria-labelledby="overview-attention">
               <h2 id="overview-attention">Потребують уваги</h2>
-              <p class="moverview-empty">Немає даних</p>
+              <div id="overview-attention-body"><p class="moverview-empty">Немає даних</p></div>
             </section>
             <section class="moverview-panel moverview-wide" aria-labelledby="overview-popular">
               <h2 id="overview-popular">Популярні товари</h2>
-              <p class="moverview-empty">Немає даних</p>
+              <div id="overview-popular-body"><p class="moverview-empty">Немає даних</p></div>
             </section>
           </div>
         </section>
@@ -436,7 +436,10 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h3 class="text-sm font-extrabold text-[#18181B]">Швидка каса — Одеса</h3>
-                <div class="text-xs text-[#52525B] font-semibold mt-0.5">Картка (Термінал)</div>
+                <div class="inline-flex items-center gap-1 mt-1.5 bg-[#F4EFE7] p-0.5 rounded-lg text-[11px] font-semibold">
+                  <button type="button" data-pos-pay="card" onclick="setPosPayMethod('card')" class="pos-pay-btn px-2.5 py-1 rounded-md bg-[#1C1917] text-white cursor-pointer transition">Картка</button>
+                  <button type="button" data-pos-pay="cash" onclick="setPosPayMethod('cash')" class="pos-pay-btn px-2.5 py-1 rounded-md text-[#57534E] cursor-pointer transition">Готівка</button>
+                </div>
               </div>
               <button onclick="adminUi.posCart=[];renderAdmin()" class="text-xs text-[#B45309] hover:underline font-semibold cursor-pointer">Очистити</button>
             </div>
@@ -466,7 +469,10 @@
           </div>
           <div class="lg:col-span-4 admin-card rounded-2xl p-5 space-y-4 h-fit">
             <div class="flex justify-between items-center"><h3 class="text-sm font-extrabold">Поточний чек</h3><button onclick="adminUi.posCart=[];renderAdmin()" class="text-xs text-[#B45309] underline cursor-pointer">Очистити</button></div>
-            <div class="text-xs text-[#52525B] font-semibold">Картка (Термінал)</div>
+            <div class="inline-flex items-center gap-1 bg-[#F4EFE7] p-0.5 rounded-lg text-xs font-semibold">
+              <button type="button" data-pos-pay="card" onclick="setPosPayMethod('card')" class="pos-pay-btn px-3 py-1.5 rounded-md bg-[#1C1917] text-white cursor-pointer transition">Картка (Термінал)</button>
+              <button type="button" data-pos-pay="cash" onclick="setPosPayMethod('cash')" class="pos-pay-btn px-3 py-1.5 rounded-md text-[#57534E] cursor-pointer transition">Готівка</button>
+            </div>
             <div id="pos-full-list" class="space-y-2 text-xs min-h-[70px]"></div>
             <div class="flex justify-between text-lg font-extrabold pt-2 border-t border-[#F0ECE6] tabular"><span>Разом:</span><span id="pos-full-sum">0 ₴</span></div>
             <button onclick="submitPos()" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-40" disabled>Провести та списати</button>
@@ -1144,6 +1150,15 @@
     });
 
     // =========================================================================
+    function setPosPayMethod(method) {
+      if (typeof adminUi === 'object' && adminUi) adminUi.posPayMethod = method === 'cash' ? 'cash' : 'card';
+      document.querySelectorAll('.pos-pay-btn').forEach(btn => {
+        const active = btn.dataset.posPay === (method === 'cash' ? 'cash' : 'card');
+        btn.classList.toggle('bg-[#1C1917]', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-[#57534E]', !active);
+      });
+    }
     async function lockAdmin() {
       window.dispatchEvent(new Event('medar:staff-logout'));
       const response = await fetch('/api/medar-admin', {method:'POST', body:new URLSearchParams({action:'logout'})}).catch(() => null);

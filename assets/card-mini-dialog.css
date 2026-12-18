@@ -19,3 +19,7 @@
   .medar-mini-dialog__body { grid-template-columns:minmax(0,1fr); gap:10px; }
   .medar-mini-dialog__photo { max-height:128px; }
 }
+
+.medar-mini-dialog__buy { margin-top:4px; min-height:42px; padding:0 18px; border:none; border-radius:12px; background:#1c1917; color:#fff; font-size:13px; font-weight:700; cursor:pointer; transition:background-color .18s ease; }
+.medar-mini-dialog__buy:enabled:hover { background:#b86b14; }
+.medar-mini-dialog__buy:disabled { background:#eee9e2; color:#71665a; cursor:not-allowed; }

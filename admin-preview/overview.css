@@ -32,3 +32,18 @@
 }
 
 #apanel-overview .moverview-metric[hidden] + .moverview-metric { grid-column:1/-1; }
+
+.moverview-bars { display:grid; gap:12px; margin-top:14px; }
+.moverview-bar-row { display:grid; gap:6px; font-size:12px; }
+.moverview-bar-meta { display:flex; justify-content:space-between; gap:8px; color:#57534e; }
+.moverview-bar-meta strong { color:#1c1917; font-variant-numeric:tabular-nums; }
+.moverview-track { height:8px; border-radius:999px; background:#f4efe7; overflow:hidden; }
+.moverview-fill { height:100%; border-radius:999px; background:#b86b14; transition:width .3s ease; }
+.moverview-fill--dark { background:#1c1917; }
+.moverview-fill--green { background:#047857; }
+.moverview-list { list-style:none; margin:14px 0 0; padding:0; display:grid; gap:8px; }
+.moverview-list li { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:12px; background:#faf7f2; border:1px solid #eae3d9; font-size:12px; }
+.moverview-pill-low { padding:2px 8px; border-radius:999px; background:#fee2e2; color:#b91c1c; font-weight:700; font-size:11px; white-space:nowrap; }
+.moverview-pill-ok { padding:2px 8px; border-radius:999px; background:#ecfdf5; color:#047857; font-weight:700; font-size:11px; white-space:nowrap; }
+.moverview-link-btn { margin-top:10px; align-self:flex-start; padding:6px 12px; border-radius:10px; border:1px solid #eae3d9; background:#faf7f2; color:#1c1917; font-size:12px; font-weight:600; cursor:pointer; }
+.moverview-link-btn:hover { border-color:#b86b14; color:#b86b14; }
