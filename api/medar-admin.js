@@ -19,12 +19,6 @@ const tokenPattern = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function handlerFactory(env = process.env, request = fetch) {
-  const warned = new Set();
-  function warnOnce(reason) {
-    if (warned.has(reason)) return;
-    warned.add(reason);
-    try { console.warn('[medar-admin]', reason); } catch { /* Logging cannot affect access. */ }
-  }
   return async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -44,7 +38,6 @@ function handlerFactory(env = process.env, request = fetch) {
     const login = (status = 200) => send(status, 'login.html', x => x.replace('__AUTH_ERROR__', status === 200 ? 'hidden' : ''));
     const cookie = (val, maxAge) => res.setHeader('Set-Cookie', `${SESSION}=${val}; Max-Age=${maxAge}; Path=/; Secure; HttpOnly; SameSite=Strict`);
     const redirect = () => { res.statusCode = 303; res.setHeader('Location', '/admin.html'); res.end(); };
-    let stage = 'configuration';
     try {
       const origins = originsFor(env);
       const owner = (env.MEDAR_OWNER_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -53,16 +46,7 @@ function handlerFactory(env = process.env, request = fetch) {
       const url = (env.SUPABASE_URL || '').replace(/\/$/, '');
       const key = env.SUPABASE_PUBLISHABLE_KEY;
       if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) || !key?.startsWith('sb_publishable_') ||
-          !owner.length || [...owner, ...sellers].some(x => !uuid.test(x)) || owner.some(x => sellers.includes(x))) {
-        if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)) warnOnce('configuration: SUPABASE_URL invalid_or_missing');
-        if (typeof key !== 'string' || !key.startsWith('sb_publishable_')) warnOnce('configuration: SUPABASE_PUBLISHABLE_KEY invalid_or_missing');
-        if (!owner.length) warnOnce('configuration: MEDAR_OWNER_IDS missing');
-        if (owner.some(x => !uuid.test(x))) warnOnce('configuration: MEDAR_OWNER_IDS invalid_uuid');
-        if (sellers.some(x => !uuid.test(x))) warnOnce('configuration: MEDAR_SELLER_IDS invalid_uuid');
-        if (owner.some(x => sellers.includes(x))) warnOnce('configuration: MEDAR_OWNER_IDS/MEDAR_SELLER_IDS overlap');
-        return login(503);
-      }
-      stage = 'session';
+          !owner.length || [...owner, ...sellers].some(x => !uuid.test(x)) || owner.some(x => sellers.includes(x))) return login(503);
       const auth = (path, token, body) => request(url + '/auth/v1/' + path, {
         method: body ? 'POST' : 'GET',
         headers: {apikey:key, ...(token ? {Authorization:'Bearer ' + token} : {}), ...(body ? {'content-type':'application/json'} : {})},
@@ -79,14 +63,12 @@ function handlerFactory(env = process.env, request = fetch) {
         const pickup = env.MEDAR_CRM_PICKUP_ENABLED === 'true';
         const contact = env.MEDAR_CONTACT_ENABLED === 'true';
         const pos = env.MEDAR_CHECKOUT_MODE === 'sandbox' && env.MEDAR_CRM_POS_ENABLED === 'true' && env.MEDAR_CRM_POS_DISABLED !== 'true';
-        stage = 'render-panel';
         return send(200, 'panel.html', x => connectContactInbox(
           connectPickupOrders(connectInventoryCatalog(connectMedarAi(connectMetrics(x, pickup))), pickup, pos), contact
         ).replace('__MEDAR_SERVER_ROLE__', role).replace('__MEDAR_COMMENTS_ENABLED__', String(Boolean(env.MEDAR_DB_SECRET_KEY?.startsWith('sb_secret_')))));
       }
       if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(405); }
       if (!origins.has(req.headers.origin) || !/^application\/x-www-form-urlencoded(?:;|$)/i.test(req.headers['content-type'] || '')) return send(403);
-      stage = 'sign-in';
       // Vercel may preparse form bodies. Support its object, raw string, or a normal Node request.
       let payload = req.body;
       if (payload == null) {
@@ -114,7 +96,6 @@ function handlerFactory(env = process.env, request = fetch) {
       cookie(token, Math.min(expiry, 900));
       return redirect();
     } catch {
-      warnOnce('unexpected: ' + stage);
       return login(503);
     }
   };
