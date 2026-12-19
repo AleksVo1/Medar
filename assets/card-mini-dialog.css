@@ -1,25 +1,43 @@
-/* Only the supplemental quick view; storefront card geometry lives separately. */
-.medar-mini-dialog { position:fixed; inset:0; width:min(600px, calc(100% - 32px)); max-width:none; max-height:calc(100% - 32px); margin:auto; padding:0; overflow:auto; overscroll-behavior:contain; border:1px solid #eae3d9; border-radius:22px; background:#fff; color:#1c1917; box-shadow:0 16px 56px #21191135; }
-.medar-mini-dialog::backdrop { background:#1c191768; }
-.medar-mini-dialog__surface { padding:16px; }
-.medar-mini-dialog__head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
-.medar-mini-dialog__kicker { font-size:13px; color:#57534e; font-weight:650; }
-.medar-mini-dialog__close { flex:none; display:grid; place-items:center; inline-size:44px; block-size:44px; border:1px solid #eae3d9; border-radius:50%; background:#fff; font-size:24px; color:#1c1917; cursor:pointer; }
-.medar-mini-dialog__body { display:grid; grid-template-columns:minmax(0, 38%) minmax(0,1fr); align-items:start; gap:16px; }
-.medar-mini-dialog__photo { width:100%; max-height:190px; aspect-ratio:1; object-fit:contain; border-radius:16px; background:#f8f4ee; }
+/* Quick view dialog — Medar 2026 design. */
+.medar-mini-dialog { position:fixed; inset:0; width:min(860px, calc(100% - 32px)); max-width:none; max-height:calc(100% - 32px); margin:auto; padding:0; overflow:hidden; border:0; border-radius:32px; background:#fff; color:#111113; box-shadow:0 30px 90px #11111355; font-family:Inter,-apple-system,"SF Pro Text",system-ui,sans-serif; }
+.medar-mini-dialog::backdrop { background:#11111366; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+.medar-mini-dialog__surface { display:contents; }
+.medar-mini-dialog__body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); max-height:calc(100dvh - 32px); }
+.medar-mini-dialog__photo { width:100%; height:100%; min-height:420px; object-fit:cover; background:#F5F5F7; }
 .medar-mini-dialog__photo[hidden] { display:none; }
-.medar-mini-dialog__body:has(> .medar-mini-dialog__photo[hidden]) { grid-template-columns:minmax(0,1fr); }
-.medar-mini-dialog__content { display:grid; justify-items:start; gap:8px; min-width:0; overflow-wrap:anywhere; }
-.medar-mini-dialog__title { margin:0; font-size:clamp(18px,4vw,25px); font-weight:750; line-height:1.15; }
-.medar-mini-dialog__price { margin:0; font-size:17px; font-weight:750; }
-.medar-mini-dialog__stock { margin:0; color:#57534e; font-size:13px; }
-.medar-mini-dialog__link { display:inline-flex; align-items:center; min-height:44px; color:inherit; text-decoration:underline; text-decoration-color:#a16207; text-underline-offset:4px; }
-.medar-mini-dialog :is(button,a):focus-visible { outline:2px solid #92400e; outline-offset:2px; }
-@media (max-width:420px) {
-  .medar-mini-dialog__body { grid-template-columns:minmax(0,1fr); gap:10px; }
-  .medar-mini-dialog__photo { max-height:128px; }
+.medar-mini-dialog__body:has(>.medar-mini-dialog__photo[hidden]) { grid-template-columns:minmax(0,1fr); }
+.medar-mini-dialog__content { display:flex; flex-direction:column; align-items:stretch; gap:12px; padding:28px; min-width:0; overflow-y:auto; overflow-wrap:anywhere; }
+.medar-mini-dialog__head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.medar-mini-dialog__kicker { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#B45309; font-weight:700; padding-top:6px; }
+.medar-mini-dialog__close { flex:none; display:grid; place-items:center; inline-size:40px; block-size:40px; border:0; border-radius:50%; background:#F5F5F7; font-size:22px; color:#111113; cursor:pointer; }
+.medar-mini-dialog__close:hover { background:#e8e8ed; }
+.medar-mini-dialog__title { margin:4px 0 0; font-size:clamp(20px,3vw,26px); font-weight:700; line-height:1.2; letter-spacing:-.01em; }
+.medar-mini-dialog__link { color:inherit; text-decoration:none; }
+.medar-mini-dialog__link:hover { text-decoration:underline; text-underline-offset:4px; }
+.medar-mini-dialog__meta { margin:0; font-size:12px; color:#52525B; }
+.medar-mini-dialog__meta:empty { display:none; }
+.medar-mini-dialog__meta b { color:#B45309; }
+.medar-mini-dialog__desc { margin:0; font-size:14px; line-height:1.6; color:#3f3f46; }
+.medar-mini-dialog__label { font-size:12px; font-weight:600; color:#52525B; margin-top:4px; }
+.medar-mini-dialog__variants { display:flex; flex-wrap:wrap; gap:8px; }
+.medar-mini-dialog__variants button { min-height:36px; padding:0 14px; border:1px solid #e4e4e7; border-radius:999px; background:#fff; color:#111113; font-size:13px; font-weight:600; cursor:pointer; }
+.medar-mini-dialog__variants button[aria-pressed="true"] { background:#111113; border-color:#111113; color:#fff; }
+.medar-mini-dialog [hidden] { display:none !important; }
+.medar-mini-dialog__tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.medar-mini-dialog__tiles div { display:flex; flex-direction:column; gap:2px; padding:10px 12px; border:1px solid #ececef; border-radius:16px; background:#fafafa; font-size:11px; color:#52525B; }
+.medar-mini-dialog__tiles b { font-size:12px; color:#111113; }
+.medar-mini-dialog__foot { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:auto; padding-top:14px; border-top:1px solid #ececef; }
+.medar-mini-dialog__pricebox { min-width:0; }
+.medar-mini-dialog__price { margin:0; font-size:24px; font-weight:800; letter-spacing:-.02em; }
+.medar-mini-dialog__stock { margin:2px 0 0; color:#52525B; font-size:12px; }
+.medar-mini-dialog__buy { flex:none; min-height:48px; padding:0 24px; border:0; border-radius:999px; background:#111113; color:#fff; font-size:14px; font-weight:700; cursor:pointer; transition:background-color .18s; }
+.medar-mini-dialog__buy:enabled:hover { background:#B45309; }
+.medar-mini-dialog__buy:disabled { background:#e4e4e7; color:#71717a; cursor:not-allowed; }
+.medar-mini-dialog :is(button,a):focus-visible { outline:2px solid #B45309; outline-offset:2px; }
+@media (max-width:640px) {
+  .medar-mini-dialog { width:100%; max-height:92dvh; margin:auto 0 0; border-radius:28px 28px 0 0; }
+  .medar-mini-dialog__body { grid-template-columns:1fr; max-height:92dvh; overflow-y:auto; }
+  .medar-mini-dialog__photo { min-height:0; height:220px; }
+  .medar-mini-dialog__content { padding:20px; overflow:visible; }
+  .medar-mini-dialog__foot { position:sticky; bottom:0; background:#fff; padding-bottom:4px; }
 }
-
-.medar-mini-dialog__buy { margin-top:4px; min-height:42px; padding:0 18px; border:none; border-radius:12px; background:#1c1917; color:#fff; font-size:13px; font-weight:700; cursor:pointer; transition:background-color .18s ease; }
-.medar-mini-dialog__buy:enabled:hover { background:#b86b14; }
-.medar-mini-dialog__buy:disabled { background:#eee9e2; color:#71665a; cursor:not-allowed; }

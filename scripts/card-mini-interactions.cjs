@@ -114,7 +114,7 @@ module.exports = function installMedarMiniCard() {
   });
 
   let dialog, opener, sourceParent, sourceIndex, currentId, currentVariant, restore = true, observer;
-  let photo, price, stock, detail, close, quickAdd, lastProduct, lastStock;
+  let kicker, meta, desc, variantsLabel, variantsBox, photo, price, stock, detail, close, quickAdd, lastProduct, lastStock;
   const knownEntities = {'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"};
   const decode = value => String(value ?? '').replace(/&amp;|&lt;|&gt;|&quot;|&#39;/g, match => knownEntities[match]);
   const currency = value => Number(value).toLocaleString('uk-UA',{maximumFractionDigits:2})+' ₴';
@@ -142,26 +142,43 @@ module.exports = function installMedarMiniCard() {
       return part;
     };
     const surface = make('div',dialog,'medar-mini-dialog__surface');
-    const head = make('div',surface,'medar-mini-dialog__head');
-    make('span',head,'medar-mini-dialog__kicker').textContent = 'Швидкий перегляд';
-    close = make('button',head,'medar-mini-dialog__close');
-    close.type = 'button';
-    close.textContent = '×';
-    close.setAttribute('aria-label','Закрити');
-    close.setAttribute('autofocus','');
-    close.addEventListener('click',()=>dialog.close());
     const body = make('div',surface,'medar-mini-dialog__body');
     photo = make('img',body,'medar-mini-dialog__photo');
     photo.referrerPolicy = 'no-referrer';
     photo.decoding = 'async';
     photo.addEventListener('error',()=>{ photo.hidden = true; });
     const content = make('div',body,'medar-mini-dialog__content');
+    const head = make('div',content,'medar-mini-dialog__head');
+    kicker = make('span',head,'medar-mini-dialog__kicker');
+    close = make('button',head,'medar-mini-dialog__close');
+    close.type = 'button';
+    close.textContent = '×';
+    close.setAttribute('aria-label','Закрити');
+    close.setAttribute('autofocus','');
+    close.addEventListener('click',()=>dialog.close());
     const title = make('h2',content,'medar-mini-dialog__title');
     title.id = 'medar-mini-dialog-title';
     detail = make('a',title,'medar-mini-dialog__link');
-    price = make('p',content,'medar-mini-dialog__price');
-    stock = make('p',content,'medar-mini-dialog__stock');
-    quickAdd = make('button',content,'medar-mini-dialog__buy');
+    meta = make('p',content,'medar-mini-dialog__meta');
+    desc = make('p',content,'medar-mini-dialog__desc');
+    variantsLabel = make('span',content,'medar-mini-dialog__label');
+    variantsLabel.textContent = 'Оберіть фасування';
+    variantsBox = make('div',content,'medar-mini-dialog__variants');
+    const tiles = make('div',content,'medar-mini-dialog__tiles');
+    tiles.innerHTML = '<div><b>Нова Пошта · Укрпошта</b><span>Відправка щодня</span></div><div><b>Самовивіз · Одеса</b><span>Крамничка на просп. Великого</span></div>';
+    const foot = make('div',content,'medar-mini-dialog__foot');
+    const priceBox = make('div',foot,'medar-mini-dialog__pricebox');
+    price = make('p',priceBox,'medar-mini-dialog__price');
+    stock = make('p',priceBox,'medar-mini-dialog__stock');
+    quickAdd = make('button',foot,'medar-mini-dialog__buy');
+    variantsBox.addEventListener('click',e => {
+      const b = e.target.closest('[data-qv]');
+      if (!b || !currentId) return;
+      currentVariant = Number(b.dataset.qv);
+      lastProduct = null;
+      const latest = product(currentId);
+      if (latest) updateQuick(latest,currentVariant);
+    });
     quickAdd.type = 'button';
     quickAdd.addEventListener('click', () => {
       if (!currentId) return;
@@ -214,7 +231,18 @@ module.exports = function installMedarMiniCard() {
     const metadata = shared ? published.meta(p) : null;
     const name = shared ? (metadata?.name || decode(p.name)) : p.name;
     detail.textContent = name;
-    price.textContent = currency(variant.price) + (/^шт\.?$/iu.test(variant.label || '') || !variant.label ? '' : ' / '+decode(variant.label));
+    kicker.textContent = decode(String(p.catName || 'Медар'));
+    const rt = Number(p.rating), rv = Number(p.reviewsCount);
+    meta.innerHTML = '';
+    if (rt > 0 && rv > 0) { const r = document.createElement('b'); r.textContent = '★ ' + rt.toLocaleString('uk-UA') + ' '; meta.appendChild(r); meta.append(rv + ' відгуків · '); }
+    const dsc = shared ? (metadata?.description || '') : (p.sub || '');
+    desc.textContent = String(dsc).replace(/\s+/g,' ').slice(0,260);
+    desc.hidden = !desc.textContent;
+    variantsLabel.hidden = variantsBox.hidden = p.variants.length < 2;
+    variantsBox.innerHTML = '';
+    p.variants.forEach((vr,i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.qv = i; b.setAttribute('aria-pressed', String(i === vi)); b.textContent = decode(String(vr.label || '')) + ' · ' + currency(vr.price); variantsBox.appendChild(b); });
+    if (Number.isFinite(variant.old) && variant.old > variant.price) { /* old price shown inline */ }
+    price.textContent = currency(variant.price) + (Number.isFinite(variant.old) && variant.old > variant.price ? '  ' + currency(variant.old) : '') + (p.variants.length > 1 ? '' : /^шт\.?$/iu.test(variant.label || '') || !variant.label ? '' : ' / '+decode(variant.label));
     stock.textContent = label;
     detail.href = href(p.id,vi);
     if (quickAdd) {
