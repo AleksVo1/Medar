@@ -8,7 +8,7 @@ function between(html, start, end, replacement) {
 }
 module.exports = function connectPickupOrders(html, enabled, posEnabled=false) {
   if (!enabled && !posEnabled) return html;
-  if (enabled) html = html.replace('</head>', '<link rel="stylesheet" href="/admin-preview/crm-customers.css?v=1"><script defer src="/checkout/repeat-order.js?v=1"></script><script defer src="/admin-preview/crm-customers.js?v=1"></script></head>');
+  if (enabled) html = html.replace('</head>', '<link rel="stylesheet" href="/admin-preview/crm-customers.css?v=1"><script defer src="/checkout/repeat-order.js?v=1"></script><script defer src="/admin-preview/crm-customers.js?v=order-label-1"></script></head>');
   if (enabled) html = html.replace('<!-- customer-directory-mount -->', `      <details id="crm-customers">
         <summary class="font-extrabold">Контактні дані</summary>
         <p class="crm-meta">Самовивіз · Тестовий режим</p>
@@ -82,5 +82,5 @@ module.exports = function connectPickupOrders(html, enabled, posEnabled=false) {
   html = between(html, "document.getElementById('admin-ord-body').innerHTML =",
     "document.getElementById('admin-log-body').innerHTML", "window.dispatchEvent(new Event('medar:local-orders-render'));\n      ");
   return html.replace("store.orders.unshift({ id: num, date: 'Щойно'", "store.orders.unshift({ id: num, createdAt: new Date().toISOString(), date: 'Щойно'")
-    .replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-orders.css?v=split-orders-1"><script defer src="/admin-preview/crm-orders.js?v=split-orders-1"></script></head>');
+    .replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-orders.css?v=split-orders-1"><script defer src="/admin-preview/crm-orders.js?v=order-label-1"></script></head>');
 };

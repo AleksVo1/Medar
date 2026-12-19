@@ -20,6 +20,7 @@ fixture = ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="
            '<link rel="stylesheet" href="/admin-preview/crm-orders.css">'
            '<link rel="stylesheet" href="/admin-preview/crm-customers.css">'
            '<div id="apanel-customers">' + section + '</div><script>window.MedarStaffReorder={mount:(el,o)=>window.payload=o}</script>'
+           '<script src="/admin-preview/order-labels.js"></script>'
            '<script src="/admin-preview/crm-customers.js"></script>')
 
 with sync_playwright() as p:

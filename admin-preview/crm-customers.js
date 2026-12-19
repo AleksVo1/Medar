@@ -53,7 +53,7 @@
   }
   function drawOrder(o){
     const a=el('article');a.dataset.orderId=o.id;
-    a.append(el('strong','№ '+o.number+' · '+states[o.state]),el('p',dt.format(Date.parse(o.createdAt))+' · '+money.format(o.totalMinor/100),'crm-meta'));
+    a.append(el('strong',MedarOrderLabels.display(o,'pickup')+' · '+states[o.state]),el('p',dt.format(Date.parse(o.createdAt))+' · '+money.format(o.totalMinor/100),'crm-meta'));
     const lines=el('ul');for(const l of o.lines)lines.append(el('li',l.name+' · '+l.quantity+' '+(units[l.salesUnit]||'')));
     a.append(lines); history.append(a);
     // Historical names and prices are for reading only. Requote only fully identified pickup lines.

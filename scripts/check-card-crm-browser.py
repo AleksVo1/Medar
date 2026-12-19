@@ -45,26 +45,32 @@ def exercise(browser,width,role):
         page.goto(ORIGIN+'/admin.html')
         page.evaluate("""() => {store.orders=[{id:'QA-1',date:'Щойно',ch:'Каса Одеса',total:80,paySt:'Оплачено в магазині',items:[]}];
           store.logs=[];persist();renderAdmin()}""")
+        if page.locator('#ms-open').is_visible():page.locator('#ms-open').click()
         page.locator('#atab-ord').click()
         panel=page.locator('#crm-pickups');cards=panel.locator('article[data-source=card]')
         pickups=panel.locator('article[data-source=pickup]');local=panel.locator('article[data-source=local]')
-        row=lambda i: cards.locator(f'[data-key="card:{i:032x}"]')
+        row=lambda i: panel.locator(f'article[data-source="card"][data-order-id="{i:032x}"]')
+        detail=page.locator('#crm-order-dialog')
         expect(cards).to_have_count(4);expect(pickups).to_have_count(1);expect(local).to_have_count(1)
         expect(page.locator('#kpi-rev')).to_have_text('—');expect(page.locator('#kpi-ord')).to_have_text('12 зам.')
-        state_lines=[row(i).locator('summary').inner_text() for i in [1,2,3,4]]
-        # Status terms are checked independently of number and total.
-        for i,terms in enumerate(EXPECTED_FIRST):
-            assert any(t in state_lines[i].casefold() for t in terms), (i+1,state_lines[i])
-        row(4).locator('summary').click()
-        expect(row(4)).to_contain_text('QA мед 4')
-        expect(cards.locator('button,a,input,form')).to_have_count(0)
+        def inspect(i,terms,close=True):
+            entry=row(i); ref=f'#MDR-C-{i:015d}'
+            expect(entry.locator('strong').first).to_have_text(ref)
+            expect(entry).not_to_contain_text(f'{i:032x}')
+            entry.locator('[data-order-open]').click()
+            expect(detail.locator('#crm-order-dialog-title')).to_have_text(ref)
+            expect(detail).to_contain_text('QA мед '+str(i))
+            expect(detail).not_to_contain_text(f'{i:032x}')
+            expect(detail.locator('[data-action],[data-local-refund],a,input,form')).to_have_count(0)
+            assert any(t in detail.inner_text().casefold() for t in terms), (i,detail.inner_text())
+            if close: detail.locator('#crm-order-close').click()
+        for i,terms in enumerate(EXPECTED_FIRST,1): inspect(i,terms,close=i!=4)
         before_state=page.evaluate("JSON.stringify([store.products,store.orders,store.logs])")
         page.locator('#crm-more').click();expect(cards).to_have_count(7)
         assert pages['card-orders']==[None,first[-1]['id']] and pages['orders']==[None],pages
-        expect(row(4)).to_have_attribute('open','')
-        for i,terms in zip([5,6,7],EXPECTED_MORE):
-            text=row(i).locator('summary').inner_text().casefold();assert any(t in text for t in terms),(i,text)
-        expect(cards.locator('button,a,input,form')).to_have_count(0)
+        expect(row(4).locator('[data-order-open]')).to_have_attribute('aria-expanded','true')
+        detail.locator('#crm-order-close').click()
+        for i,terms in zip([5,6,7],EXPECTED_MORE): inspect(i,terms)
         # One source's temporary failure must not hide unrelated cards or claim no orders.
         status['orders']=503;page.locator('#crm-refresh').click()
         expect(page.locator('#crm-feedback')).to_contain_text('Не вдалося');expect(cards).to_have_count(4);expect(local).to_have_count(1)

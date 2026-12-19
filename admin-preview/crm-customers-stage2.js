@@ -121,7 +121,7 @@ async function historyLoad(append=false){
  if(r.code!==200||!Array.isArray(arr)||arr.length>25||!cursor(next,before,arr)||!arr.every(o=>o&&okId(o.id)&&o.mode==='sandbox'&&/^M-\d+$/.test(o.number)&&Object.hasOwn(orderStates,o.state)&&moment(o.createdAt)&&num(o.totalMinor)&&Array.isArray(o.lines)&&o.lines.every(l=>txt(l?.name,1,500)&&num(l.quantity,1)))){
   const er=e('p','Немає актуальних даних');er.setAttribute('role','status');target.append(er);return;
  }
- for(const o of arr){if(seenHist.has(o.id))continue;seenHist.add(o.id);const a=e('article');a.append(e('strong',o.number+' · '+orderStates[o.state]),e('small',dates.format(Date.parse(o.createdAt))+' · '+(o.totalMinor/100).toLocaleString('uk-UA')+' ₴'));
+ for(const o of arr){if(seenHist.has(o.id))continue;seenHist.add(o.id);const a=e('article');a.append(e('strong',MedarOrderLabels.display(o,'pickup')+' · '+orderStates[o.state]),e('small',dates.format(Date.parse(o.createdAt))+' · '+(o.totalMinor/100).toLocaleString('uk-UA')+' ₴'));
  for(const l of o.lines)a.append(e('p',l.name+' × '+l.quantity));
  if(o.lines.length&&o.lines.every(l=>typeof l.productId==='string'&&num(l.variantIndex)&&['piece','kilogram','100g'].includes(l.salesUnit))){const slot=e('div');a.append(slot);window.MedarStaffReorder?.mount(slot,{items:o.lines.map(({productId,variantIndex,quantity,salesUnit})=>({productId,variantIndex,quantity,salesUnit}))});}target.append(a);}
  if(!seenHist.size&&!next)target.textContent='Замовлень поки немає';

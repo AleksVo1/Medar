@@ -78,7 +78,8 @@ def check(browser, width, role, crm):
             expect(page.locator('#admin-ord-body')).to_be_empty()
             page.evaluate("switchAdminTab('ord')")
             expect(page.locator('#admin-ord-body')).to_contain_text(ORDER_NAME)
-            expect(page.locator('#admin-ord-body')).to_contain_text('ORD<1>')
+            expect(page.locator('#admin-ord-body')).not_to_contain_text('ORD<1>')
+            expect(page.locator('#admin-ord-body td strong').first).to_have_text('—')
         else:
             assert page.locator('#crm-order-tools').count() == 1
         page.locator('#np-img-url').evaluate("(e)=>{e.value='Немає фото';e.dispatchEvent(new Event('input'))}")

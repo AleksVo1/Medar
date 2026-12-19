@@ -97,18 +97,19 @@
     if(entry.source==='local')return entry.o.ch==='Каса Одеса'?' · Чек із цієї каси':'';
     return ' · Тестовий режим';
   }
+  const orderLabel=entry=>MedarOrderLabels.display(entry.o,entry.source);
   function summarize(entry){
-    const {o,source,id}=entry;
-    if(source==='shared-pos')return {number:o.number,channel:'pos',delivery:'Видача на касі',status:'—',pay:'',fulfil:'',method:o.paymentMethod==='cash'?'Готівка':'Картка на касі',amount:uah.format(o.totalMinor/100)};
+    const {o,source}=entry,number=orderLabel(entry);
+    if(source==='shared-pos')return {number,channel:'pos',delivery:'Видача на касі',status:'—',pay:'',fulfil:'',method:o.paymentMethod==='cash'?'Готівка':'Картка на касі',amount:uah.format(o.totalMinor/100)};
     if(source==='card'){
       const pay=o.reviewRequired?'review':cardPay[o.state];
-      return {number:id.slice(0,12),channel:'site',delivery:carriers[o.carrier],status:'—',pay,fulfil:'',method:'Картка онлайн',amount:uah.format(o.totalMinor/100)};
+      return {number,channel:'site',delivery:carriers[o.carrier],status:'—',pay,fulfil:'',method:'Картка онлайн',amount:uah.format(o.totalMinor/100)};
     }
-    if(source==='pickup')return {number:o.number,channel:'site',delivery:carriers.pickup,status:orderStates[o.state],pay:'unpaid',fulfil:o.state,method:'—',amount:uah.format(o.totalMinor/100)};
+    if(source==='pickup')return {number,channel:'site',delivery:carriers.pickup,status:orderStates[o.state],pay:'unpaid',fulfil:o.state,method:'—',amount:uah.format(o.totalMinor/100)};
     const channel=o.ch==='Каса Одеса'?'pos':o.ch==='Сайт'?'site':'';
     const pay=o.paySt==='Повернено'?'refunded':channel==='pos'&&o.paySt==='Оплачено в магазині'?'paid':'';
     const method=typeof o.pay==='string'&&!/liqpay/i.test(o.pay)?o.pay:'—';
-    return {number:id||'—',channel,delivery:typeof o.delivery==='string'&&o.delivery==='Бутік Одеса'?'Видача на касі':'—',
+    return {number,channel,delivery:typeof o.delivery==='string'&&o.delivery==='Бутік Одеса'?'Видача на касі':'—',
       status:'—',pay,fulfil:'',method:method==='Картка (Термінал)'?'Картка на касі':'—',amount:typeof o.total==='number'&&Number.isFinite(o.total)?uah.format(o.total):'—'};
   }
   function keyOf(e){return e.source+':'+e.id;}
@@ -132,11 +133,16 @@
     open.append(element('span','›','mo-arrow'),title,element('b',s.amount,'mo-card-price'));card.append(open);return card;
   }
   let shown=[],current=null,opener=null,accessDenied=false;
-  const fold=v=>v.toLocaleLowerCase('uk-UA').trim().replace(/^№\s*/,'').replace(/[‐‑–—]/g,'-');
+  const fold=v=>v.toLocaleLowerCase('uk-UA').trim().replace(/^[№#]\s*/,'').replace(/[‐‑–—]/g,'-');
   function matchesPhone(value,query){
     if(typeof value!=='string'||!/^\+?[\d\s().-]+$/.test(query))return false;
     const digits=raw=>raw.replace(/\D/g,''), q=digits(query), phone=digits(value);
     return q.length>0&&phone.length>0&&(phone.includes(q)||(phone.length===10&&phone[0]==='0'&&('38'+phone).includes(q)));
+  }
+  function matchesOrderLabel(entry,number,query){
+    if(number!==MedarOrderLabels.unavailable&&fold(number).includes(query))return true;
+    // Keep lookups of former card aliases working; never render these search keys.
+    return entry.source==='card'&&/^(?:[a-f0-9]{12}|[a-f0-9]{32})$/.test(query)&&entry.id.startsWith(query);
   }
   function findCurrent(all,wanted){return all.find(e=>keyOf(e)===keyOf(wanted)&&e.o===wanted.o)??(wanted.unique===false?undefined:all.find(e=>keyOf(e)===keyOf(wanted)&&e.unique!==false));}
   function findRowButton(entry){const i=shown.findIndex(e=>e===entry||e.o===entry.o&&keyOf(e)===keyOf(entry));return i<0?null:list.querySelector('[data-order-open="'+i+'"]');}
@@ -164,7 +170,7 @@
     const query=fold(search.value), chan=channelFilter.value, pay=paymentFilter.value, ful=fulfilFilter.value;
     const picked=[chan,pay,ful].filter(Boolean).length;
     filterCount.textContent=picked?' ('+picked+')':'';
-    const matches=all.map(e=>[e,summarize(e)]).filter(([e,s])=>(!query||fold(s.number).includes(query)||e.source==='card'&&fold(e.id).includes(query)||[e.source==='pickup'?e.o.recipient?.name:e.source==='local'?e.o.cust:''].some(v=>typeof v==='string'&&fold(v).includes(query))||e.source==='pickup'&&matchesPhone(e.o.recipient?.phone,query))&&(!chan||chan===s.channel)&&(!pay||pay===s.pay)&&(!ful||ful===s.fulfil)&&(quickGroup==='all'||groupOf(s)[quickGroup]));
+    const matches=all.map(e=>[e,summarize(e)]).filter(([e,s])=>(!query||matchesOrderLabel(e,s.number,query)||[e.source==='pickup'?e.o.recipient?.name:e.source==='local'?e.o.cust:''].some(v=>typeof v==='string'&&fold(v).includes(query))||e.source==='pickup'&&matchesPhone(e.o.recipient?.phone,query))&&(!chan||chan===s.channel)&&(!pay||pay===s.pay)&&(!ful||ful===s.fulfil)&&(quickGroup==='all'||groupOf(s)[quickGroup]));
     shown=matches.map(([entry])=>entry);
     if(shown.length){
       const layout=element('div',undefined,board?'mo-status-board':'mo-card-list');
@@ -219,7 +225,7 @@
       fact(facts,'Покупець',o.recipient.name);fact(facts,'Телефон',o.recipient.phone);
     }
     if(source==='local'&&typeof o.cust==='string'&&o.cust)fact(facts,'Покупець',o.cust);
-    if(source==='card'||source==='shared-pos')fact(facts,'№ замовлення',id);
+    fact(facts,'№ замовлення',s.number);
     fact(facts,'Стан замовлення',s.status);fact(facts,'Канал',known(channels,s.channel));
     fact(facts,'Отримання',source==='local'&&typeof o.delivery==='string'&&o.delivery||s.delivery);
     fact(facts,'Спосіб оплати',source==='local'&&typeof o.pay==='string'&&!/liqpay/i.test(o.pay)&&o.pay||s.method);
@@ -357,14 +363,14 @@
   async function transition(btn){
     const o=rows.get(btn.dataset.id),action=btn.dataset.action;
     if(accessDenied || busy || current?.source!=='pickup' || current.id!==o?.id || !o || !actions[o.state].includes(action))return;
-    if(action!=='ready' && !window.confirm(actionLabel[action]+' · № '+o.number+'?'))return;
+    if(action!=='ready' && !window.confirm(actionLabel[action]+' · '+MedarOrderLabels.display(o,'pickup')+'?'))return;
     const gen=epoch;lock(true);detailStatus.textContent='…';close.focus({preventScroll:true});let stale=false;
     try{
       const data=await api('order-transition',{body:{id:o.id,revision:o.revision,action}});
       if(gen!==epoch)return;
       if(!safeOrder(data.order)||data.order.id!==o.id)throw Error('invalid order');
       rows.set(o.id,data.order);render();window.dispatchEvent(new Event('medar:orders-changed'));
-      const message='№ '+o.number+' · '+stateLabel[data.order.state];(!dialog.hidden&&current?.id===o.id?detailStatus:feedback).textContent=message;
+      const message=MedarOrderLabels.display(data.order,'pickup')+' · '+stateLabel[data.order.state];(!dialog.hidden&&current?.id===o.id?detailStatus:feedback).textContent=message;
     }catch(err){
       if(gen!==epoch)return;stale=err.status===409;if(denied(err))signalDenied();
       (!dialog.hidden&&current?.id===o.id?detailStatus:feedback).textContent='Не вдалося зберегти замовлення. Спробуйте ще раз.';

@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/admin-preview/settings.css" />
   <link rel="stylesheet" href="/admin-preview/overview.css?v=1" />
   <script src="/admin-preview/feeds.js"></script>
+  <script src="/admin-preview/order-labels.js?v=1"></script>
   <link rel="stylesheet" href="/comments/comments.css" />
   <script src="/comments/comments.js" data-comments-enabled="__MEDAR_COMMENTS_ENABLED__" data-comments-local-auth="false"></script>
   <style>
@@ -1983,7 +1984,7 @@
 
       document.getElementById('admin-ord-body').innerHTML = adminUi.tab === 'ord' ? store.orders.map((o, i) => `
         <tr>
-          <td class="py-2.5 px-3"><strong>${adminText(o.id)}</strong><div class="text-[#71717A]">${adminText(o.ch)} • ${adminText(o.date)}</div></td>
+          <td class="py-2.5 px-3"><strong>${adminText(MedarOrderLabels.display(o, 'local'))}</strong><div class="text-[#71717A]">${adminText(o.ch)} • ${adminText(o.date)}</div></td>
           <td class="py-2.5 px-3"><div class="font-semibold">${adminText(o.cust)}</div><div class="text-[#71717A]">${adminText(o.delivery || '')}</div></td>
           <td class="py-2.5 px-3">${adminText(o.summary)}</td>
           <td class="py-2.5 px-3 tabular"><strong>${adminText(o.total)} ₴</strong><div class="text-[#71717A]">${adminText(/liqpay/i.test(o.pay || '') ? '' : o.pay)}</div><div class="text-[11px] font-semibold ${o.paySt==='Повернено'?'text-[#DC2626]':'text-[#047857]'}">${adminText(o.paySt)}</div></td>
@@ -1992,7 +1993,7 @@
 
       document.getElementById('admin-log-body').innerHTML = store.logs.map(l => `
         <div class="px-4 py-2.5 flex justify-between gap-2">
-          <div><strong>${adminText(l.sku)}</strong> <span class="font-mono ${String(l.d ?? '').startsWith('+') ? 'text-[#047857]' : 'text-[#DC2626]'}">${adminText(l.d)}</span><div class="text-[#71717A]">${adminText(String(l.r || '').replace(/\s*\(liqpay[^)]*\)/gi, '').replace(/liqpay(?:\s+qr)?/gi, ''))}</div></div>
+          <div><strong>${adminText(l.sku)}</strong> <span class="font-mono ${String(l.d ?? '').startsWith('+') ? 'text-[#047857]' : 'text-[#DC2626]'}">${adminText(l.d)}</span><div class="text-[#71717A]">${adminText(MedarOrderLabels.stockDescription(String(l.r || '')).replace(/\s*\(liqpay[^)]*\)/gi, '').replace(/liqpay(?:\s+qr)?/gi, ''))}</div></div>
           <div class="text-right text-[#A1A1AA]">${adminText(l.t)}<br/>${adminText(l.a)}</div>
         </div>`).join('');
 
@@ -2013,8 +2014,9 @@
       const o = store.orders[i];
       if (adminUi.role !== 'owner' || !canRestoreOrder(o)) return;
       o.paySt = 'Повернено';
+      const label = MedarOrderLabels.display(o, 'local');
       o.items.forEach(it => MedarStore.restore(store, it.prodId, it.vIdx ?? 0, it.qty, `Refund ${o.id}`, 'Власник'));
-      persist(); renderAdmin(); toast(`Повернення ${o.id}: залишки відновлено!`, 'ok');
+      persist(); renderAdmin(); toast(`Повернення ${label}: залишки відновлено!`, 'ok');
     }
 
     renderAdmin();

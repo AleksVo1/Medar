@@ -19,8 +19,8 @@ module.exports=function stage2Customers(html,enabled,messages=approved){
     <button type="button" data-new hidden>Новий клієнт</button><button type="button" data-refresh>Оновити</button></div>
     <div class="s2-columns"><div><p role="status" data-list-status></p><div data-list></div><button type="button" data-more hidden>Далі</button></div>
     <section data-card hidden></section></div></section>`;
- if(html.includes('<script defer src="/admin-preview/crm-customers.js?v=1"></script>')){
-  html=html.replace('<script defer src="/admin-preview/crm-customers.js?v=1"></script>','');
+ if(html.includes('<script defer src="/admin-preview/crm-customers.js?v=order-label-1"></script>')){
+  html=html.replace('<script defer src="/admin-preview/crm-customers.js?v=order-label-1"></script>','');
  }
  const anchor=html.indexOf(begin);
  if(anchor>=0){
@@ -32,5 +32,5 @@ module.exports=function stage2Customers(html,enabled,messages=approved){
   if(!html.includes(by))throw Error('customer mount changed');
   html=html.replace(by,'<details id="crm-customers" class="mci-standalone"><summary>Клієнти</summary>'+dir+'</details>');
  }
- return html.replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-customers-stage2.css"><script defer src="/admin-preview/crm-customers-stage2.js"></script></head>');
+ return html.replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-customers-stage2.css"><script defer src="/admin-preview/crm-customers-stage2.js?v=order-label-1"></script></head>');
 };

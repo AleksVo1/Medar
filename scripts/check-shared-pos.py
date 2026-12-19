@@ -88,7 +88,7 @@ def test(browser,width,role):
         expect(common).to_contain_text('Тестовий режим');expect(common).not_to_contain_text('Оплачено');expect(historic).not_to_contain_text('Тестовий режим');no+=1
         expect(common).to_contain_text('Серверний чек');expect(common).to_contain_text('Оплату записано вручну');expect(common).not_to_contain_text('Чек із цієї каси')
         expect(historic).to_contain_text('Чек із цієї каси');expect(historic).not_to_contain_text('Оплату записано вручну');no+=1
-        common.locator('button').click();detail=p.locator('#crm-order-detail');expect(detail).to_contain_text('123,45');expect(detail).to_contain_text('ab32b987-de06-4898-818d-abcda6012ac1')
+        common.locator('button').click();detail=p.locator('#crm-order-detail');expect(detail).to_contain_text('123,45');expect(p.locator('#crm-order-dialog-title')).to_have_text('#POS-19');expect(detail).to_contain_text('#POS-19');expect(detail).not_to_contain_text('ab32b987-de06-4898-818d-abcda6012ac1')
         expect(detail).to_contain_text('Оплату записано вручну');expect(detail).not_to_contain_text('Телефон');expect(detail.locator('[data-action],[data-local-refund]')).to_have_count(0);p.locator('#crm-order-close').click();no+=1
         p.locator('#crm-more').click();expect(common).to_have_count(2);expect(common.last).to_contain_text('POS-18');no+=1
         p.locator('#crm-refresh').click();expect(common).to_have_count(1);expect(historic).to_have_count(1);no+=1
