@@ -43,3 +43,36 @@ html:has(#crm-order-dialog:modal){overflow:hidden}
 #crm-pickups #crm-customers .crm-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 @container mo (max-width:820px){#crm-pickups .mo-feedback:not(:empty){padding-inline:16px}}
 @container mo (max-width:400px){#crm-pickups .mo-page-head{align-items:center}#crm-pickups .mo-feedback:not(:empty){padding-inline:12px}#crm-pickups .mo-more{padding-inline:12px}#crm-pickups #crm-refresh{padding-inline:9px}}
+
+/* The Orders workspace is a set of disclosures, not a customer directory or a table. */
+#crm-pickups{--mo-line:#e5e0d8;--mo-gold:#be7418;--mo-ink:#211f1e}
+#crm-pickups .mo-board{border:0;background:transparent;border-radius:0;box-shadow:none;overflow:visible}
+#crm-pickups .mo-board-title{padding:0;position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+.mo-navigation,.mo-navigation>div,.mo-quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mo-navigation{justify-content:space-between;margin-bottom:16px}
+#crm-pickups .mo-navigation button,#crm-pickups .mo-quick button{background:white;border:1px solid var(--mo-line);border-radius:11px;padding:9px 14px;min-height:42px;font-size:.875rem;font-weight:650}
+#crm-pickups .mo-views [aria-pressed=true]{background:#211f1e;color:white;border-color:#211f1e}
+.mo-modes{padding:4px;border-radius:12px;background:#edeae3}
+#crm-pickups .mo-modes button{min-height:34px;padding:5px 10px;border:0;background:none;color:#655f57}
+#crm-pickups .mo-modes [aria-pressed=true]{background:white;color:#24201c}
+#crm-pickups .mo-tools{padding:0;margin:0 0 16px;align-items:end;flex-wrap:wrap}
+#crm-pickups .mo-quick{gap:6px;align-self:end}
+#crm-pickups .mo-quick button{min-height:40px;border-radius:999px;color:#635a50;padding:6px 11px}
+#crm-pickups .mo-quick [aria-pressed=true]{color:white;background:#a55e0c;border-color:#a55e0c}
+#crm-pickups .mo-card-list,.mo-lane{display:grid;gap:10px}
+#crm-pickups .mo-order-card{min-width:0;background:#fff;border:1px solid var(--mo-line);border-radius:16px;box-shadow:0 2px 3px #35261a06}
+#crm-pickups .mo-order-card:has(.mo-order-open[aria-expanded=true]){border-color:#d8ad73}
+#crm-pickups .mo-order-open{width:100%;min-height:78px;padding:14px 20px;display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:12px;text-align:start;align-items:center;color:var(--mo-ink)!important;text-decoration:none;border-radius:16px}
+#crm-pickups .mo-order-open:hover{background:#fbfaf7}.mo-arrow{color:#81786e;font-size:20px}.mo-order-open[aria-expanded=true] .mo-arrow{transform:rotate(90deg)}
+.mo-card-info{display:grid;min-width:0;gap:4px}.mo-card-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mo-card-title strong{font-size:1rem}.mo-card-info small{font-weight:450}
+.mo-card-price{white-space:nowrap;color:var(--mo-ink);font-size:1rem;font-variant-numeric:tabular-nums}
+.mo-inline{min-width:0;border-top:1px solid var(--mo-line);padding:16px 20px;background:#fcfaf7;border-radius:0 0 16px 16px;overflow-wrap:anywhere}.mo-inline .mo-dialog-head{justify-content:flex-end}.mo-inline .mo-dialog-head>div{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.mo-inline .mo-icon{width:38px;height:38px;min-height:38px}
+#crm-pickups .mo-inline #crm-order-detail{display:grid;gap:14px;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+#crm-pickups .mo-inline #crm-order-detail h3{font-size:.73rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mo-muted);margin:0 0 8px;font-weight:700}
+.mo-inline .mo-facts dt,.mo-inline .mo-facts dd{font-size:.8rem}.mo-inline .mo-facts dd{min-width:0;overflow-wrap:anywhere}.mo-inline .mo-lines li{padding:10px 0}.mo-inline .mo-facts,.mo-inline .mo-lines{min-width:0}.mo-inline .crm-actions{grid-column:1/-1;margin:0}
+.mo-status-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px;align-items:start}.mo-lane{min-width:0;padding:10px;background:#eeeae3;border-radius:14px;align-content:start}.mo-lane h3{font-size:.875rem;font-weight:650}.mo-lane .mo-order-open{grid-template-columns:10px 1fr;padding:12px;gap:6px}.mo-lane .mo-card-price{grid-column:2}
+@container mo (max-width:720px){.mo-navigation{align-items:flex-start;gap:8px}.mo-quick{width:100%}#crm-pickups .mo-order-open{padding:12px;gap:8px}#crm-pickups .mo-inline #crm-order-detail{grid-template-columns:1fr}.mo-inline{padding:12px}}
+@container mo (max-width:450px){#crm-pickups .mo-quick button,#crm-pickups .mo-navigation button{font-size:.8rem;padding:6px 9px}.mo-card-title{gap:4px}.mo-card-title strong,.mo-card-price{font-size:.92rem}#crm-pickups .mo-order-open{grid-template-columns:10px minmax(0,1fr) auto}}
+
+#apanel-ord [hidden]{display:none!important}
+#crm-pickups .mo-page-head{flex-wrap:wrap}#crm-pickups .mo-page-head>div{min-width:0;overflow-wrap:anywhere}

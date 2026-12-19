@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const root=document.getElementById('s2-directory'),section=document.getElementById('crm-customers'),pane=document.getElementById('apanel-ord');
+const root=document.getElementById('s2-directory'),section=document.getElementById('crm-customers'),pane=document.getElementById('apanel-customers');
 if(!root||!section||!pane||!['seller','owner'].includes(typeof serverRole==='string'&&serverRole))return;
 const $=x=>root.querySelector('[data-'+x+']'),list=$('list'),card=$('card'),status=$('list-status'),query=$('search').querySelector('input'),copy=root.dataset;
 const okId=id=>typeof id==='string'&&/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
@@ -12,12 +12,21 @@ const open=()=>section.open&&!pane.classList.contains('hidden')&&!document.hidde
 let source='pickup',rows=new Map(),selected=null,dirNext=null,noteNext=null,histNext=null,revision=0,canWrite=false,scope=null,gen=0,cardGen=0,currentQuery='',busy=new Set(),ctls=new Map(),detailData=null,seenNotes=new Set(),seenHist=new Set(),lockWrite=false;
 const e=(tag,s)=>{const n=document.createElement(tag);if(s!==undefined)n.textContent=s;return n;};
 const btn=(title,fn)=>{const n=e('button',title);n.type='button';n.onclick=fn;return n;};
+const cardHome=card.parentElement;
+function summaryButton(b,c){
+ const avatar=e('span',c.name.trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join('').toLocaleUpperCase('uk'));
+ avatar.className='mc-avatar';avatar.setAttribute('aria-hidden','true');
+ const person=e('span');person.className='mc-person';person.append(e('strong',c.name),e('small','••• '+c.phoneLast4+(c.lastOrderAt?' · '+dates.format(Date.parse(c.lastOrderAt)):'')));
+ const count=e('span');count.className='mc-metric';count.append(e('small','Замовлень'),e('strong',String(c.orderCount)));b.append(avatar,person,count);
+ b.classList.add('mc-entry');b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','s2-person-card');
+}
+card.id='s2-person-card';
 function destroyRequest(k){ctls.get(k)?.abort();ctls.delete(k);busy.delete(k);}
 function hideCard(){
  for(const k of ['detail','history','write'])destroyRequest(k);
  ++cardGen;selected=null;revision=0;detailData=null;seenHist.clear();seenNotes.clear();noteNext=histNext=null;lockWrite=false;
- card.hidden=true;card.replaceChildren();card.parentElement.dataset.focused='false';
- for(const n of list.querySelectorAll('[aria-pressed=true]'))n.setAttribute('aria-pressed','false');
+ card.hidden=true;card.replaceChildren();cardHome.append(card);
+ for(const n of list.querySelectorAll('[aria-pressed=true]')){n.setAttribute('aria-pressed','false');n.setAttribute('aria-expanded','false');}
 }
 function wipe(hard=false){++gen;for(const k of [...ctls.keys()])destroyRequest(k);hideCard();rows.clear();dirNext=null;currentQuery='';query.value='';list.replaceChildren();status.textContent='';canWrite=false;scope=null;$('new').hidden=true;$('more').hidden=true;if(hard)section.open=false;}
 function denied(){wipe(true);}
@@ -40,7 +49,7 @@ function summary(r,full=false){
  &&(full?/^\+380\d{9}$/.test(r.phone):typeof r.phoneLast4==='string'&&/^\d{4}$/.test(r.phoneLast4)&&!Object.hasOwn(r,'phone'));
 }
 const cursor=(x,before,rows)=>x===null||(num(x,1)&&rows.length>0&&(before===null||x<before));
-function opts(){for(const n of root.querySelectorAll('[data-source]'))n.setAttribute('aria-pressed',String(n.dataset.source===source));$('new').hidden=!canWrite||source!=='manual';}
+function opts(){for(const n of root.querySelectorAll('[data-source]'))n.setAttribute('aria-pressed',String(n.dataset.source===source));$('new').hidden=!canWrite;}
 function refreshRows(){
  if(!scope)return;hideCard();void directory();
 }
@@ -63,14 +72,14 @@ async function directory(append=false){
   status.textContent='Немає актуальних даних';return;
  }
  for(const row of arr){const {id,name,source,phoneLast4,orderCount,lastOrderAt,revision}=row,c={id,name,source,phoneLast4,orderCount,lastOrderAt,revision};if(rows.has(c.id))continue;rows.set(c.id,c);
-  const b=btn('',()=>void select(c.id));b.dataset.id=c.id;b.setAttribute('aria-pressed','false');
-  b.append(e('strong',c.name),e('small','••• '+c.phoneLast4+(source==='pickup'?' · Замовлення: '+c.orderCount:'')));list.append(b);}
+  const b=btn('',()=>selected===c.id?closeDetail():void select(c.id));b.dataset.id=c.id;b.setAttribute('aria-pressed','false');
+  summaryButton(b,c);list.append(b);}
  dirNext=next;$('more').hidden=next===null;status.textContent=rows.size?'':'—';
 }
 const relabel=(el,label)=>{const a=e('label',label);a.append(el);return a;};
 function closeDetail(){const prev=selected;hideCard();(list.querySelector('[data-id="'+(prev||'')+'"]')||$('refresh')).focus();}
 function frame(title){
- card.replaceChildren();card.hidden=false;card.parentElement.dataset.focused='true';const h=e('h3',title);h.tabIndex=-1;
+ card.replaceChildren();card.hidden=false;const trigger=selected&&list.querySelector('[data-id="'+selected+'"]');if(trigger){trigger.after(card);trigger.setAttribute('aria-expanded','true');trigger.setAttribute('aria-pressed','true');}else{cardHome.prepend(card);}const h=e('h3',title);h.tabIndex=-1;
  const bar=e('div');bar.dataset.cardTools='';bar.append(h,btn('Закрити',closeDetail));card.append(bar);h.focus({preventScroll:true});return bar;
 }
 async function select(id){
@@ -92,15 +101,16 @@ async function detail(append=false){
   detailData=c;revision=c.revision;const actions=frame(c.name);const tel=e('p',c.phone);card.append(tel);
   if(canWrite&&source==='manual')actions.append(btn('Редагувати',()=>form('update')));
   if(canWrite)actions.append(btn(copy.labelNote,()=>form('note')));
-  const notesEl=e('div');notesEl.dataset.notes='';card.append(e('h4',copy.labelNotes),notesEl);
-  const err=e('p');err.dataset.notesError='';err.setAttribute('role','status');card.append(err);
-  const n=btn('Далі',()=>void detail(true));n.dataset.notesMore='';card.append(n);
+  const groups=e('div');groups.className='mc-detail-groups';card.append(groups);const notesGroup=e('section');groups.append(notesGroup);const notesEl=e('div');notesEl.dataset.notes='';notesGroup.append(e('h4',copy.labelNotes),notesEl);
+  const err=e('p');err.dataset.notesError='';err.setAttribute('role','status');notesGroup.append(err);
+  const n=btn('Далі',()=>void detail(true));n.dataset.notesMore='';notesGroup.append(n);
   if(source==='pickup'){
    const h=e('div');h.dataset.history='';const hm=btn('Далі',()=>void historyLoad(true));hm.hidden=true;hm.dataset.historyMore='';
-   card.append(e('h4','Замовлення'),h,hm);void historyLoad();
+   const purchase=e('section');groups.append(purchase);purchase.append(e('h4','Останні замовлення'),h,hm);void historyLoad();
   }
  }
  for(const n of notes){if(seenNotes.has(n.id))continue;seenNotes.add(n.id);const a=e('article');a.append(e('p',n.body),e('small',dates.format(Date.parse(n.createdAt))));card.querySelector('[data-notes]').append(a);}
+ if(!seenNotes.size&&!next)card.querySelector('[data-notes]').textContent='Нотаток поки немає';
  noteNext=next;card.querySelector('[data-notes-more]').hidden=next===null;
 }
 async function historyLoad(append=false){
@@ -114,6 +124,7 @@ async function historyLoad(append=false){
  for(const o of arr){if(seenHist.has(o.id))continue;seenHist.add(o.id);const a=e('article');a.append(e('strong',o.number+' · '+orderStates[o.state]),e('small',dates.format(Date.parse(o.createdAt))+' · '+(o.totalMinor/100).toLocaleString('uk-UA')+' ₴'));
  for(const l of o.lines)a.append(e('p',l.name+' × '+l.quantity));
  if(o.lines.length&&o.lines.every(l=>typeof l.productId==='string'&&num(l.variantIndex)&&['piece','kilogram','100g'].includes(l.salesUnit))){const slot=e('div');a.append(slot);window.MedarStaffReorder?.mount(slot,{items:o.lines.map(({productId,variantIndex,quantity,salesUnit})=>({productId,variantIndex,quantity,salesUnit}))});}target.append(a);}
+ if(!seenHist.size&&!next)target.textContent='Замовлень поки немає';
  histNext=next;card.querySelector('[data-history-more]').hidden=next===null;
 }
 function normPhone(v){const x=v.trim().replace(/[\s()-]/g,'');return /^0\d{9}$/.test(x)?'+38'+x:/^380\d{9}$/.test(x)?'+'+x:x;}
@@ -145,7 +156,11 @@ function form(kind){
 }
 $('search').onsubmit=ev=>{ev.preventDefault();if(!scope)return;const raw=query.value.trim();if(raw.length===1){destroyRequest('list');hideCard();rows.clear();list.replaceChildren();dirNext=null;$('more').hidden=true;status.textContent='Немає актуальних даних';return;}const norm=normPhone(raw);currentQuery=/^\+380\d{9}$/.test(norm)?norm:raw;refreshRows();};
 for(const b of root.querySelectorAll('[data-source]'))b.onclick=()=>{if(!scope||source===b.dataset.source)return;source=b.dataset.source;query.value=currentQuery='';opts();refreshRows();};
-$('refresh').onclick=()=>void init();$('new').onclick=()=>form('create');$('more').onclick=()=>void directory(true);
+$('refresh').onclick=()=>void init();$('new').onclick=()=>{
+ if(!canWrite||serverRole!=='owner'||!open())return;
+ hideCard();if(source!=='manual'){source='manual';query.value=currentQuery='';opts();void directory();}
+ form('create');
+};$('more').onclick=()=>void directory(true);
 section.addEventListener('toggle',()=>{if(open())void init();else wipe();});
 new MutationObserver(()=>{if(pane.classList.contains('hidden'))wipe(true);}).observe(pane,{attributes:true,attributeFilter:['class']});
 for(const ev of ['medar:staff-logout','medar:staff-access-denied','pagehide'])window.addEventListener(ev,()=>wipe(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)wipe(true);});

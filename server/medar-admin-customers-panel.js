@@ -1,5 +1,5 @@
 'use strict';
-const by='<div id="apanel-ord" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">';
+const by='<!-- customer-directory-mount -->';
 const begin='<details id="crm-customers"';
 const bounded=s=>typeof s==='string'&&s.trim()&&s.length<=140;
 const copyKeys=['manual','notes','addNote','conflict'];
@@ -15,8 +15,8 @@ module.exports=function stage2Customers(html,enabled,messages=approved){
  const esc=x=>x.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const dir=`<section id="s2-directory" data-label-manual="${esc(messages.manual)}" data-label-notes="${esc(messages.notes)}" data-label-note="${esc(messages.addNote)}" data-label-conflict="${esc(messages.conflict)}" aria-label="Клієнти">
     <div class="s2-tools"><div role="group" aria-label="Клієнти"><button type="button" data-source="pickup" aria-pressed="true">Самовивіз</button> <button type="button" data-source="manual" aria-pressed="false">${esc(messages.manual)}</button></div>
-    <form data-search><label>Пошук <input type="search" maxlength="120" autocomplete="off"></label><button>Пошук</button></form>
-    <button type="button" data-new hidden>Додати</button><button type="button" data-refresh>Оновити</button></div>
+    <form data-search><label class="mc-search"><span class="mc-sr">Пошук</span><input type="search" placeholder="Пошук" maxlength="120" autocomplete="off"></label><button>Пошук</button></form>
+    <button type="button" data-new hidden>Новий клієнт</button><button type="button" data-refresh>Оновити</button></div>
     <div class="s2-columns"><div><p role="status" data-list-status></p><div data-list></div><button type="button" data-more hidden>Далі</button></div>
     <section data-card hidden></section></div></section>`;
  if(html.includes('<script defer src="/admin-preview/crm-customers.js?v=1"></script>')){
@@ -30,7 +30,7 @@ module.exports=function stage2Customers(html,enabled,messages=approved){
   html=html.slice(0,from)+'\n'+dir+'\n'+html.slice(finish);
  }else{
   if(!html.includes(by))throw Error('customer mount changed');
-  html=html.replace(by,by+'<details id="crm-customers" class="mci-standalone"><summary>Клієнти</summary>'+dir+'</details>');
+  html=html.replace(by,'<details id="crm-customers" class="mci-standalone"><summary>Клієнти</summary>'+dir+'</details>');
  }
  return html.replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-customers-stage2.css"><script defer src="/admin-preview/crm-customers-stage2.js"></script></head>');
 };

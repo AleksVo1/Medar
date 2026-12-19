@@ -83,7 +83,7 @@ def test(browser,width,role):
         # A historical local receipt can legitimately have the same displayed number.
         # Enter through one existing page and refresh repeatedly; source IDs must remain isolated.
         p.evaluate("""()=>{store.orders=[{id:'POS-19',date:'2026-12-19',ch:'Каса Одеса',paySt:'Оплачено в магазині',cust:'',delivery:'Бутік Одеса',summary:'Local',total:12}];switchAdminTab('ord')}""")
-        common=p.locator('#admin-ord-body tr[data-source="shared-pos"]');historic=p.locator('#admin-ord-body tr[data-source=local]')
+        common=p.locator('#admin-ord-body [data-source="shared-pos"]');historic=p.locator('#admin-ord-body [data-source=local]')
         expect(common).to_have_count(1);expect(historic).to_have_count(1);expect(common).to_contain_text('POS-19');no+=1
         expect(common).to_contain_text('Тестовий режим');expect(common).not_to_contain_text('Оплачено');expect(historic).not_to_contain_text('Тестовий режим');no+=1
         expect(common).to_contain_text('Серверний чек');expect(common).to_contain_text('Оплату записано вручну');expect(common).not_to_contain_text('Чек із цієї каси')

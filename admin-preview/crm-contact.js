@@ -1,9 +1,8 @@
 (() => {
   'use strict';
   const byId = id => document.getElementById(id);
-  const pane = byId('apanel-ord'), customers = byId('crm-customers'), root = byId('crm-contact-inbox');
+  const pane = byId('apanel-customers'), customers = byId('crm-customers'), root = byId('crm-contact-inbox');
   if (!pane || !customers || !root) return;
-  const nav = document.querySelector('.ms-nav');
   const summary = root.querySelector('summary');
   const list = byId('crm-contact-list'), refresh = byId('crm-contact-refresh'), more = byId('crm-contact-more');
   const status = byId('crm-contact-status'), card = byId('crm-contact-card'), fields = byId('crm-contact-fields');
@@ -188,9 +187,6 @@
   });
   new MutationObserver(() => {if (pane.classList.contains('hidden')) hide();})
     .observe(pane,{attributes:true,attributeFilter:['class']});
-  if (nav) new MutationObserver(records => {
-    if (records.some(record => record.oldValue === 'true') && nav.dataset.customerActive !== 'true') hide();
-  }).observe(nav,{attributes:true,attributeFilter:['data-customer-active'],attributeOldValue:true});
   window.addEventListener('medar:staff-access-denied',revoke);
   window.addEventListener('medar:staff-logout',hide);
   window.addEventListener('pagehide',hide);

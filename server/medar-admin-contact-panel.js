@@ -1,7 +1,7 @@
 'use strict';
 
-const directoryEnd = '\n      </details>\n    </section>';
-const ordersPane = '<div id="apanel-ord" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">';
+const directoryEnd = '\n      </details>';
+const customerMount = '<!-- customer-directory-mount -->';
 const section = `
         <details id="crm-contact-inbox">
           <summary class="font-extrabold">Звернення з сайту</summary>
@@ -33,8 +33,8 @@ module.exports = function connectContactInbox(html, enabled) {
     if (end < 0) throw Error('Admin customer directory boundary missing');
     html = html.slice(0, end) + '\n' + section + html.slice(end);
   } else {
-    if (!html.includes(ordersPane)) throw Error('Admin orders pane missing');
-    html = html.replace(ordersPane, ordersPane + `
+    if (!html.includes(customerMount)) throw Error('Admin customers pane missing');
+    html = html.replace(customerMount, `
       <details id="crm-customers" class="mci-standalone">
         <summary class="font-extrabold">Клієнти</summary>` + section + '\n      </details>');
   }

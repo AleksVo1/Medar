@@ -1,13 +1,1 @@
-#s2-directory { color:inherit; min-width:0; padding-block:.6rem; }
-#s2-directory .s2-tools,#s2-directory [data-search],#s2-directory [data-card-tools] { display:flex; flex-wrap:wrap; align-items:end; gap:.5rem; }
-#s2-directory .s2-columns {display:grid; gap:1rem;margin-block:.75rem;}
-#s2-directory [data-list],#s2-directory [data-card] { min-width:0; overflow-wrap:anywhere; }
-#s2-directory [data-list] button { display:grid; gap:.1rem; width:100%;margin-block:.2rem;text-align:start; }
-#s2-directory [aria-pressed="true"] { background:#fff7eb;border-color:#a45a0d; }
-#s2-directory button,#s2-directory input,#s2-directory textarea { border:1px solid #d9d0c6;border-radius:.6rem;background:white;color:inherit;min-height:40px;padding:.35rem .65rem;max-width:100%;font:inherit; }
-#s2-directory button:focus-visible,#s2-directory input:focus-visible,#s2-directory textarea:focus-visible{outline:2px solid #895012;outline-offset:2px;}
-#s2-directory form label,#s2-directory [data-card] form {display:grid;gap:.35rem;}
-#s2-directory [data-card]:not([hidden]) {border:1px solid #e8e4dc;border-radius:.8rem;padding:.8rem;}
-#s2-directory [hidden]{display:none!important;}
-@media(min-width:48rem){#s2-directory .s2-columns:has([data-card]:not([hidden])){grid-template-columns:minmax(12rem,1fr) minmax(15rem,1.6fr);}}
-@media(max-width:47.999rem){#s2-directory [data-focused="true"]>div:first-child{display:none;}#s2-directory input,#s2-directory textarea {font-size:16px;}}
+@import url("./crm-customer-cards.css?v=1");

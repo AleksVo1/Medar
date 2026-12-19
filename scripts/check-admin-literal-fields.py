@@ -75,6 +75,8 @@ def check(browser, width, role, crm):
         expect(page.locator('#pos-full-grid button')).to_have_count(0)
         expect(page.locator('#admin-log-body')).to_contain_text('Надходження <Скло>')
         if crm=='off':
+            expect(page.locator('#admin-ord-body')).to_be_empty()
+            page.evaluate("switchAdminTab('ord')")
             expect(page.locator('#admin-ord-body')).to_contain_text(ORDER_NAME)
             expect(page.locator('#admin-ord-body')).to_contain_text('ORD<1>')
         else:

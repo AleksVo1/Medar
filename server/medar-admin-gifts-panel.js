@@ -28,7 +28,7 @@ module.exports=function renderGifts(html,enabled,shared=common){
   }
   const tab='id="atab-bom" type="button" class="ms-row" aria-controls="apanel-inv"';
   patch(tab,tab.replace('apanel-inv','apanel-gifts'));
-  const toolbar='const hideToolbar = showOverview || showBlog || showComments || showSettings || showCrmOrders;';
+  const toolbar='const hideToolbar = showCustomers || showOverview || showBlog || showComments || showSettings || showCrmOrders;';
   patch(toolbar,toolbar.slice(0,-1)+" || adminUi.tab === 'bom';");
   const inv="const showInv = adminUi.tab === 'inv' || adminUi.tab === 'bom';";
   patch(inv,"const showInv = adminUi.tab === 'inv';\n      document.getElementById('apanel-gifts').hidden = adminUi.tab !== 'bom';");

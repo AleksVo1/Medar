@@ -1,0 +1,51 @@
+/* The private Customers screen: single-column directory, selected detail inline. */
+#apanel-customers{--mc-line:#e6dfd2;--mc-muted:#6c655b;--mc-gold:#bd710f;--mc-cream:#faf8f4;--mc-ink:#211f1b}
+#apanel-customers #crm-customers{box-sizing:border-box;background:transparent;border:0;border-radius:0;margin:0;padding:0;color:var(--mc-ink);min-width:0}
+#apanel-customers #crm-customers>summary{cursor:pointer;width:max-content;font-size:.82rem;color:var(--mc-muted);font-weight:600}
+#apanel-customers #crm-customers[open]>summary{margin-bottom:.5rem}
+#apanel-customers .mc-sr{position:absolute;height:1px;width:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+#apanel-customers .mc-search{display:block;position:relative;flex:1;min-width:0}
+#apanel-customers .mc-search:before{content:"";position:absolute;width:12px;height:12px;border:1.7px solid #81776a;border-radius:50%;left:13px;top:calc(50% - 8px);pointer-events:none}
+#apanel-customers .mc-search:after{content:"";position:absolute;background:#81776a;width:6px;height:1.7px;transform:rotate(48deg);left:23px;top:calc(50% + 4px);pointer-events:none}
+#apanel-customers #crm-customers .mc-search input{width:100%;box-sizing:border-box;border:1px solid var(--mc-line);border-radius:11px;padding:.55rem .8rem .55rem 2.25rem;min-height:42px;color:inherit;background:white;font-size:1rem}
+#apanel-customers .mc-toolbar,#s2-directory .s2-tools,#s2-directory .s2-tools form,#s2-directory [data-card-tools]{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;min-width:0}
+#apanel-customers .mc-toolbar .mc-search{max-width:28rem}
+#s2-directory .s2-tools{margin-bottom:1rem}
+#s2-directory .s2-tools form{flex:1 1 16rem;max-width:32rem}
+#s2-directory [role=group]{display:flex;padding:.2rem;border-radius:10px;background:#eae6de}
+#s2-directory [data-source]{border:0;background:transparent}
+#s2-directory [data-source][aria-pressed=true]{background:#fff;color:#211f1b;box-shadow:0 1px 4px #36250212}
+#apanel-customers #crm-customers button:not(.mc-entry),#s2-directory input,#s2-directory textarea{font:inherit;color:inherit;border:1px solid var(--mc-line);background:#fff;border-radius:9px;padding:.45rem .75rem;min-height:40px;max-width:100%;box-sizing:border-box}
+#apanel-customers #s2-directory [data-new]{background:#a5610b;color:#fff;border-color:#a5610b;font-weight:650}
+#apanel-customers #crm-customers :is(button,input,textarea,summary):focus-visible{outline:2px solid #945811;outline-offset:3px}
+#apanel-customers .s2-columns,#apanel-customers .crm-customer-columns{display:block;min-width:0;margin-top:12px}
+#apanel-customers #s2-directory [data-list],#apanel-customers #crm-customer-list{display:grid;gap:9px;min-width:0;margin-block:.5rem}
+#apanel-customers #crm-customers button.mc-entry{box-sizing:border-box;min-width:0;width:100%;margin:0;text-align:start;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px clamp(12px,2vw,22px);border:1px solid var(--mc-line);border-radius:15px;background:#fff;color:var(--mc-ink);font:inherit;box-shadow:0 1px 2px #382f1a08;cursor:pointer}
+#apanel-customers #crm-customers button.mc-entry:hover{border-color:#cdbb9d}
+#apanel-customers #crm-customers button.mc-entry[aria-expanded=true]{border-color:#d7b277;border-radius:15px 15px 0 0}
+#apanel-customers .mc-avatar{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:#faebcc;color:#854903;font-weight:750;line-height:1}
+#apanel-customers .mc-person,#apanel-customers .mc-metric{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+#apanel-customers .mc-person small,#apanel-customers .mc-metric small{color:var(--mc-muted);font-size:.8rem;line-height:1.35}
+#apanel-customers .mc-person strong{font-size:1rem;font-weight:700}
+#apanel-customers .mc-metric{text-align:end;font-variant-numeric:tabular-nums}
+#apanel-customers .mc-metric small,#apanel-customers #crm-customers h4{text-transform:uppercase;letter-spacing:.04em;font-size:.7rem;font-weight:700;color:var(--mc-muted)}
+#apanel-customers #crm-customer-card:not([hidden]),#apanel-customers #s2-directory [data-card]:not([hidden]){box-sizing:border-box;min-width:0;max-width:100%;padding:clamp(14px,2vw,20px);border:1px solid var(--mc-line);border-radius:15px;background:#fff;overflow-wrap:anywhere}
+#apanel-customers .mc-entry+[data-card]:not([hidden]),#apanel-customers .mc-entry+#crm-customer-card:not([hidden]){margin-top:-10px!important;border-color:#d7b277!important;border-top-color:var(--mc-line)!important;border-radius:0 0 15px 15px!important;background:#fcfbf8!important}
+#apanel-customers .mc-detail-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:16px;margin-top:14px}
+#apanel-customers #crm-customer-card .crm-head,#s2-directory [data-card-tools]{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+#apanel-customers #crm-customer-card h3,#s2-directory [data-card-tools] h3{margin-inline-end:auto;font-weight:700}
+#apanel-customers #crm-customer-card h4,#apanel-customers #s2-directory h4{margin:0 0 .5rem}
+#apanel-customers #crm-customer-phone,#apanel-customers #s2-directory [data-card]>p{color:var(--mc-muted);font-size:.875rem}
+#apanel-customers #crm-customer-history article,#apanel-customers [data-notes] article,#apanel-customers [data-history] article{padding:.7rem;border:1px solid var(--mc-line);border-radius:9px;background:white;margin-top:.4rem;overflow-wrap:anywhere}
+#apanel-customers [data-card] article small{display:block;color:var(--mc-muted)}
+#s2-directory form label:not(.mc-search),#s2-directory [data-card] form{display:grid;gap:.4rem}
+#apanel-customers [role=status]:empty{display:none}
+#apanel-customers #crm-customers [hidden]{display:none!important}
+#apanel-customers #crm-contact-inbox{margin-top:20px}
+@media(max-width:40rem){
+ #apanel-customers #crm-customers button.mc-entry{grid-template-columns:32px minmax(0,1fr) auto;gap:8px;padding:12px 9px}
+ #apanel-customers .mc-avatar{width:32px;height:32px;font-size:.8rem}
+ #apanel-customers .mc-person strong{font-size:.9rem}
+ #apanel-customers #s2-directory .s2-tools form{flex-basis:100%;order:-1;max-width:none}
+ #apanel-customers .mc-detail-groups{grid-template-columns:minmax(0,1fr)}
+}

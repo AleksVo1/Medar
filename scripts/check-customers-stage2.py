@@ -34,8 +34,8 @@ def rollout_checks():
                 assert render(role,pickup,'untrusted-enable-string',contact)==old
                 assert render(role,pickup,'untrusted-disable-string',contact)==replacement
                 assert replacement.count('id="s2-directory"')==1 and 'id="s2-directory"' not in old
-                assert ('/admin-preview/crm-customers.js?v=1' in old)==(pickup=='true')
-                assert '/admin-preview/crm-customers.js?v=1' not in replacement
+                assert ('/admin-preview/crm-customers.js?' in old)==(pickup=='true')
+                assert '/admin-preview/crm-customers.js?' not in replacement
                 assert '/admin-preview/crm-customers-stage2.js' not in old
                 assert replacement.count('id="crm-contact-inbox"')==(1 if contact=='true' else 0)
                 if contact=='true':
@@ -88,7 +88,23 @@ def run(b,w,role):
         return route.fulfill(body=f.read_bytes(),content_type=mimetypes.guess_type(str(f))[0] or 'application/octet-stream') if f.is_relative_to(ROOT) and f.is_file() else route.fulfill(status=404)
     ctx.route('**/*',mock);p.on('pageerror',lambda e:errors.append(str(e)));p.goto(H+'/admin.html')
     try:
-        p.evaluate("""()=>{switchAdminTab('ord');document.querySelector('#crm-customers').open=true;}""")
+        def navigate(label):
+            if p.locator('#ms-open').is_visible():
+                p.locator('#ms-open').click()
+            p.get_by_role('button',name=label,exact=True).click()
+        navigate('Замовлення')
+        expect(p.locator('#apanel-ord')).to_be_visible()
+        expect(p.locator('#crm-customers')).to_be_hidden()
+        expect(p.locator('#crm-contact-inbox')).to_be_hidden()
+        assert not events, "opening Orders must not fetch customer data"
+        orders_url=p.url
+        navigate('Клієнти')
+        expect(p.locator('#apanel-ord')).to_be_hidden()
+        expect(p.locator('#crm-customers')).to_be_visible()
+        expect(p.locator('#ms-crumb-tab')).to_have_text('Клієнти')
+        customer_url=p.url
+        assert orders_url!=customer_url
+        n+=1
         d=p.locator('#s2-directory');lst=d.locator('[data-list]');card=d.locator('[data-card]');q=d.locator('[data-search] input')
         expect(lst.locator('button')).to_have_count(1);expect(lst).not_to_contain_text(SECRET);assert not any(a in ['customers','customer-history'] for a,*_ in events);n+=1
         assert p.locator('#crm-contact-inbox').count()==1 and p.locator('#crm-contact-inbox').get_attribute('open') is None;n+=1
@@ -110,13 +126,21 @@ def run(b,w,role):
             expect(d.locator('[data-new]')).to_be_hidden();assert not card.get_by_text('Редагувати').count() and not card.get_by_text(ADD_NOTE).count();n+=1
         p.evaluate("window.dispatchEvent(new Event('medar:staff-access-denied'))");expect(card).to_be_hidden();expect(lst).to_be_empty();expect(q).to_have_value('');n+=1
         state['available']=False;before=len(events)
-        p.locator('#crm-customers summary').first.click();expect(d.locator('[data-list-status]')).to_have_text('Немає актуальних даних')
+        navigate('Замовлення');navigate('Клієнти');expect(d.locator('[data-list-status]')).to_have_text('Немає актуальних даних')
         assert [a for a,*_ in events[before:]]==['crm-customers-status'];expect(lst).to_be_empty();n+=1
         state['available']=True;state['writable']=False
         d.locator('[data-refresh]').click();expect(lst.locator('button')).to_have_count(1)
         expect(d.locator('[data-new]')).to_be_hidden();lst.locator('button').click();expect(card).to_contain_text(SECRET)
         assert not card.get_by_role('button',name=ADD_NOTE).count() and not card.get_by_role('button',name='Редагувати').count();n+=1
         assert not any(a=='crm-customer-history' and args.get('id')==[M] or a in ['customers','customer-history'] for a,_,_,args in events);n+=1
+        # Leave while private detail is open: even the inactive DOM must not retain it.
+        navigate('Замовлення');expect(lst).to_be_empty();expect(card).to_be_empty()
+        expect(p.locator('#ms-crumb-tab')).to_have_text('Замовлення')
+        p.go_back();expect(lst.locator('button')).to_have_count(1)
+        expect(p).to_have_url(customer_url);expect(p.locator('#apanel-ord')).to_be_hidden()
+        p.reload();expect(lst.locator('button')).to_have_count(1);expect(card).to_be_hidden()
+        p.go_forward();expect(p.locator('#apanel-ord')).to_be_visible();expect(lst).to_be_empty()
+        expect(p).to_have_url(orders_url)
         assert p.evaluate("!JSON.stringify([localStorage,sessionStorage]).includes('+380000000111')");assert not errors,errors;n+=1
     finally:ctx.close()
     return n

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const byId = id => document.getElementById(id);
-  const root = byId('crm-customers'), pane = byId('apanel-ord');
+  const root = byId('crm-customers'), pane = byId('apanel-customers');
   if (!root || !pane) return;
   const list = byId('crm-customer-list'), history = byId('crm-customer-history'), card = byId('crm-customer-card');
   const name = byId('crm-customer-name'), phone = byId('crm-customer-phone'), back = byId('crm-customer-back');
@@ -21,7 +21,7 @@
   const orderOK = o => o && uuid(o.id) && o.mode === 'sandbox' && /^M-\d+$/.test(o.number) && Object.hasOwn(states,o.state) &&
     ts(o.createdAt) && Number.isSafeInteger(o.totalMinor) && o.totalMinor >= 0 && Array.isArray(o.lines) &&
     o.lines.every(l => l && text(l.name) && typeof l.quantity === 'number' && Number.isFinite(l.quantity) && l.quantity > 0);
-  let selected = null;
+  let selected = null;const cardHome=card.parentElement,query=byId('crm-customer-query');
   const available = () => root.open && !pane.classList.contains('hidden') && !document.hidden;
   function stream(){return {next:null,controller:null,items:new Map()};}
   function clear(s){
@@ -35,16 +35,20 @@
     }
   }
   function closeCard(){
-    clear(hist);selected=null;name.textContent='';phone.textContent='';history.replaceChildren();histStatus.textContent='';card.hidden=true;
-    for(const b of list.children)b.setAttribute('aria-pressed','false');
+    clear(hist);selected=null;cardHome.append(card);name.textContent='';phone.textContent='';history.replaceChildren();histStatus.textContent='';card.hidden=true;
+    for(const b of list.children){b.setAttribute('aria-pressed','false');b.setAttribute('aria-expanded','false');}
     controls();
   }
   function reset(){
-    clear(dir);closeCard();list.replaceChildren();dirStatus.textContent='';controls();
+    clear(dir);if(query)query.value='';closeCard();list.replaceChildren();dirStatus.textContent='';controls();
   }
   function drawContact(c){
     const b=el('button');b.type='button';b.dataset.customerId=c.id;b.setAttribute('aria-pressed',String(selected===c.id));
-    b.setAttribute('aria-controls',card.id);b.append(el('strong',c.name),el('span','••• '+c.phone.slice(-4)+' · '+dt.format(Date.parse(c.lastOrderAt))+' · Замовлення: '+c.orderCount,'crm-meta'));
+    b.setAttribute('aria-controls',card.id);b.setAttribute('aria-expanded','false');b.className='mc-entry';
+    const avatar=el('span',c.name.trim().split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join('').toLocaleUpperCase('uk'),'mc-avatar');avatar.setAttribute('aria-hidden','true');
+    const person=el('span',undefined,'mc-person'),metric=el('span',undefined,'mc-metric');
+    person.append(el('strong',c.name),el('small','••• '+c.phone.slice(-4)+' · '+dt.format(Date.parse(c.lastOrderAt))));
+    metric.append(el('small','Замовлень'),el('strong',String(c.orderCount)));b.append(avatar,person,metric);
     list.append(b);
   }
   function drawOrder(o){
@@ -79,7 +83,7 @@
         if(s.items.has(row.id))continue;
         s.items.set(row.id,row);if(isDir)drawContact(row);else drawOrder(row);
       }
-      s.next=next;feedback.textContent=s.items.size?'':'Нічого не знайдено';
+      s.next=next;feedback.textContent=s.items.size?'':'Нічого не знайдено';if(isDir&&query?.value.trim())filter();
     }catch(e){
       if(s.controller!==ctl||!available())return;
       if(e.status===401||e.status===403){window.dispatchEvent(new Event('medar:staff-access-denied'));dirStatus.textContent='Не вдалося завантажити замовлення.';}
@@ -87,12 +91,21 @@
     }finally{clearTimeout(timer);if(s.controller===ctl){s.controller=null;controls();}}
   }
   function reload(){reset();void load(dir);}
+  function filter(){
+    const q=(query?.value||'').trim().toLocaleLowerCase('uk'),digits=q.replace(/[\s()+-]/g,'');
+    let found=false;for(const b of list.querySelectorAll('button[data-customer-id]')){
+      const c=dir.items.get(b.dataset.customerId),match=!q||c.name.toLocaleLowerCase('uk').includes(q)||(/^\d+$/.test(digits)&&c.phone.replace(/\D/g,'').includes(digits));
+      b.hidden=!match;found||=match;
+    }
+    dirStatus.textContent=!found&&dir.next===null?'Нічого не знайдено':'';
+  }
+  query?.addEventListener('input',()=>{closeCard();filter();});
   refresh.addEventListener('click',reload);
   dirMore.addEventListener('click',()=>void load(dir,true));histMore.addEventListener('click',()=>void load(hist,true));
   list.addEventListener('click',e=>{
     const b=e.target.closest('button[data-customer-id]');if(!b || !list.contains(b))return;
     const c=dir.items.get(b.dataset.customerId);if(!c)return;
-    closeCard();selected=c.id;name.textContent=c.name;phone.textContent=c.phone;b.setAttribute('aria-pressed','true');card.hidden=false;
+    if(selected===c.id){closeCard();b.focus();return;}closeCard();selected=c.id;b.after(card);name.textContent=c.name;phone.textContent=c.phone;b.setAttribute('aria-pressed','true');b.setAttribute('aria-expanded','true');card.hidden=false;
     name.focus();void load(hist);
   });
   back.addEventListener('click',()=>{const prev=selected;closeCard();const b=[...list.children].find(x=>x.dataset.customerId===prev);(b||refresh).focus();});

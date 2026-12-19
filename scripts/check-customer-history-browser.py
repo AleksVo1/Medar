@@ -15,11 +15,11 @@ ORDER = {"id": O, "state": "issued", "number": "M-101", "mode": "sandbox", "tota
          "salesUnit": "piece", "name": "Synthetic honey"}]}
 render = """process.stdout.write(require('./server/medar-admin-orders-panel')(require('fs').readFileSync('.github/medar-private/panel.html','utf8'),true))"""
 source = subprocess.check_output(["node", "-e", render], cwd=ROOT).decode()
-section = source[source.index('<section id="crm-pickups"'):source.index('</details>', source.index('id="crm-customer-history"'))+10] + "</section>"
+section = source[source.index('<details id="crm-customers">'):source.index('</details>', source.index('id="crm-customer-history"'))+10]
 fixture = ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>.hidden{display:none}</style>'
            '<link rel="stylesheet" href="/admin-preview/crm-orders.css">'
            '<link rel="stylesheet" href="/admin-preview/crm-customers.css">'
-           '<div id="apanel-ord">' + section + '</div><script>window.MedarStaffReorder={mount:(el,o)=>window.payload=o}</script>'
+           '<div id="apanel-customers">' + section + '</div><script>window.MedarStaffReorder={mount:(el,o)=>window.payload=o}</script>'
            '<script src="/admin-preview/crm-customers.js"></script>')
 
 with sync_playwright() as p:
@@ -63,7 +63,8 @@ with sync_playwright() as p:
         expect(page.locator("#crm-customers")).to_contain_text("Самовивіз · Тестовий режим")
         assert page.evaluate("window.payload")=={"items":[{"productId":"test-sku","variantIndex":0,"quantity":2,"salesUnit":"piece"}]}
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        if width==320: expect(page.locator("#crm-customer-directory")).to_be_hidden()
+        assert card.evaluate("(el) => el.previousElementSibling?.getAttribute('aria-expanded') === 'true'")
+        expect(page.locator("#crm-customer-directory")).to_be_visible()
         page.locator("#crm-customer-back").click()
         expect(btn).to_be_focused()
         page.locator("#crm-customer-list button").nth(1).click()
@@ -83,7 +84,7 @@ with sync_playwright() as p:
         state["deny"]=False
         page.locator("#crm-customer-refresh").click()
         expect(btn).to_be_visible()
-        page.evaluate("document.getElementById('apanel-ord').classList.add('hidden')")
+        page.evaluate("document.getElementById('apanel-customers').classList.add('hidden')")
         expect(page.locator("#crm-customer-list")).to_be_empty()
         assert page.evaluate("!localStorage.length&&!sessionStorage.length")
         assert not errors, errors

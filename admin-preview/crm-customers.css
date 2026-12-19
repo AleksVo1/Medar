@@ -1,15 +1,1 @@
-#crm-customers{margin-top:1rem;border-top:1px solid #e8e4dc;padding-top:.5rem;min-width:0}
-#crm-customers .crm-customer-columns{display:grid;gap:1rem;margin-top:.65rem}
-#crm-customers .crm-customer-columns>section{min-width:0;overflow-wrap:anywhere}
-#crm-customer-list{display:grid;gap:.35rem;margin:.5rem 0}
-#crm-customers #crm-customer-list button{width:100%;text-align:left;display:grid;gap:.125rem}
-#crm-customers button[aria-pressed=true]{border-color:#a45a0d;background:#fff7eb}
-#crm-customer-card{border:1px solid #e8e4dc;border-radius:.8rem;padding:clamp(.7rem,2vw,1rem);align-self:start}
-#crm-customer-name{font-weight:700}
-#crm-customer-phone{font-variant-numeric:tabular-nums;margin-bottom:.7rem}
-#crm-customer-back{font-size:1.1rem;min-width:44px}
-#crm-customer-history article{margin-top:.45rem;padding-top:.45rem;border-top:1px solid #ece8e1}
-#crm-customer-history ul{margin:.3rem 0}
-#crm-history-status:empty,#crm-customer-status:empty{display:none}
-@media(min-width:48rem){#crm-customers:has(#crm-customer-card:not([hidden])) .crm-customer-columns{grid-template-columns:minmax(13rem,1fr) minmax(16rem,2fr)}}
-@media(max-width:47.999rem){#crm-customers:has(#crm-customer-card:not([hidden])) #crm-customer-directory{display:none}}
+@import url("./crm-customer-cards.css?v=1");

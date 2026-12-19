@@ -174,6 +174,14 @@
     .ms-skip:focus { transform:translateY(0); }
     .ms-admin :where(.ms-row,.ms-icon-button,.ms-rail-actions > *):focus-visible { outline:2px solid var(--ms-focus); outline-offset:2px; }
     .ms-workspace :is(h1,h2,h3) { scroll-margin-top:80px; }
+    #apanel-customers { min-width:0; }
+    #apanel-customers.hidden { display:none!important; }
+    #customer-page-title { margin:0 0 22px; font-size:clamp(29px,3vw,39px); line-height:1.12; font-weight:650; letter-spacing:-.055em; }
+    #apanel-customers #crm-customers { background:var(--ms-panel,#fff); border:1px solid var(--ms-line,#e8e4dc); border-radius:14px; padding:12px clamp(12px,2vw,22px); overflow-wrap:anywhere; }
+    #apanel-customers summary { min-height:44px; align-content:center; cursor:pointer; }
+    #apanel-customers .crm-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    #apanel-customers .crm-customer-columns button { min-height:44px; padding:.45rem .875rem; border:1px solid var(--ms-line,#e8e4dc); border-radius:9px; background:white; }
+    #apanel-customers .crm-meta { color:var(--ms-muted,#68635a); font-size:13px; }
     .ms-workspace:focus:not(:focus-visible) { outline:none; }
     .ms-icon-button { background:transparent; color:var(--ms-ink); border:1px solid var(--ms-line); border-radius:8px; min-height:44px; min-width:44px; display:grid; place-items:center; cursor:pointer; padding:0; flex-shrink:0; }
     .ms-icon-button:hover { background:#f7f4ee; }
@@ -226,7 +234,7 @@
               <ul class="ms-group-list" aria-labelledby="ms-nav-0">
                 <li><button id="atab-overview" type="button" class="ms-row" aria-controls="apanel-overview"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-dash"></use></svg><span>Огляд</span></button></li>
                 <li><button id="atab-ord" type="button" class="ms-row" aria-controls="apanel-ord"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-orders"></use></svg><span>Замовлення</span></button></li>
-                <li><button id="atab-customers" type="button" class="ms-row" disabled><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-customers"></use></svg><span>Клієнти</span></button></li>
+                <li><button id="atab-customers" type="button" class="ms-row" aria-controls="apanel-customers" disabled><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-customers"></use></svg><span>Клієнти</span></button></li>
                 <li><button id="atab-pos" type="button" class="ms-row" aria-controls="apanel-pos"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-pos"></use></svg><span>Каса · Одеса</span><small class="ms-pos-badge">POS</small></button></li>
               </ul>
             </div>
@@ -511,6 +519,11 @@
           </div>
         </div>
 
+        <section id="apanel-customers" class="hidden" aria-labelledby="customer-page-title">
+          <h1 id="customer-page-title" tabindex="-1">Клієнти</h1>
+          <!-- customer-directory-mount -->
+        </section>
+
         <!-- PANEL 5: OWNER SETTINGS -->
         <section id="apanel-pay" aria-labelledby="settings-title" hidden>
           <h1 id="settings-title">Налаштування</h1>
@@ -667,10 +680,9 @@
       const crmCustomers = document.getElementById('crm-customers');
       const customers = document.getElementById('atab-customers');
       customers.disabled = !crmCustomers;
-      if (crmCustomers) customers.setAttribute('aria-controls', crmCustomers.id);
-      const selected = adminUi.tab === 'ord' && nav.dataset.customerActive === 'true' && crmCustomers ? 'customers' : adminUi.tab;
+      const selected = adminUi.tab;
       nav.querySelectorAll('.ms-row').forEach(button => {
-        if (button.id === 'atab-' + selected) button.setAttribute('aria-current', selected === 'customers' ? 'location' : 'page');
+        if (button.id === 'atab-' + selected) button.setAttribute('aria-current', 'page');
         else button.removeAttribute('aria-current');
       });
       const active = document.getElementById('atab-' + selected);
@@ -716,14 +728,10 @@
         const button = event.target.closest('button.ms-row');
         if (!button || button.disabled || button.hidden) return;
         const key = button.id.slice(5);
-        nav.dataset.customerActive = String(key === 'customers');
         if (dialog.open) dismiss(workspace);
         if (key === 'customers') {
-          if (!document.getElementById('crm-customers')) return;
-          switchAdminTab('ord');
-          const details = document.getElementById('crm-customers');
-          details.open = true;
-          details.querySelector('summary')?.focus();
+          switchAdminTab(key);
+          document.getElementById('customer-page-title').focus({preventScroll:true});
         } else if (key === 'overview') {
           switchAdminTab('overview');
           document.getElementById('overview-title').focus();
@@ -1048,13 +1056,30 @@
       el.textContent = msg; c.appendChild(el); setTimeout(() => el.remove(), 3200);
     }
 
-    function switchAdminTab(t) {
+    // Fragments select staff views only: never place a customer identity or search in the URL.
+    const adminPages = {ord:'orders', customers:'customers', inv:'inventory', overview:'overview',pos:'pos',bom:'gifts',blog:'blog',comments:'comments',pay:'settings'};
+    function restoreAdminPage() {
+      const hash = location.hash.slice(1);
+      const aliases = {'crm-customers':'customers', 'apanel-customers':'customers', 'apanel-ord':'ord', ord:'ord'};
+      const t = Object.keys(adminPages).find(key=>adminPages[key]===hash) || (Object.hasOwn(aliases,hash) && aliases[hash]);
+      const button = t && document.getElementById('atab-'+t);
+      const allowed = button && !button.disabled && !button.hidden;
+      const target = allowed ? t : 'inv';
+      if (adminUi.tab !== target) switchAdminTab(target, false);
+    }
+    window.addEventListener('hashchange', restoreAdminPage);
+    window.addEventListener('DOMContentLoaded', restoreAdminPage);
+    function switchAdminTab(t, remember=true) {
+      if (!Object.hasOwn(adminPages,t) || (t==='customers' && !document.getElementById('crm-customers'))) return;
       if (['blog','pay'].includes(t) && adminUi.role !== 'owner') return;
       if (t === 'comments' && (adminUi.role !== 'owner' || !window.MedarComments?.enabled)) return;
+      const enteringCustomers = t === 'customers' && adminUi.tab !== t;
+      if (remember && location.hash !== '#'+adminPages[t]) history.pushState(null,'','#'+adminPages[t]);
       adminUi.tab = t;
       if (t === 'bom') adminUi.filter = 'bom';
       else if (t === 'inv' && adminUi.filter === 'bom') adminUi.filter = 'all';
       renderAdmin();
+      if (enteringCustomers) document.getElementById('crm-customers').open = true;
     }
     function setAdminFilter(f) { adminUi.filter = f; renderAdmin(); }
     function setAdminRole(r) {
@@ -1839,11 +1864,13 @@
       window.MedarComments?.setModerator(commentsPanel, showComments, own, id => getP(id)?.name);
       const showSettings = adminUi.tab === 'pay' && own;
       const showCrmOrders = adminUi.tab === 'ord' && Boolean(document.getElementById('crm-pickups'));
+      const showCustomers = adminUi.tab === 'customers';
+      document.getElementById('apanel-customers').classList.toggle('hidden', !showCustomers);
       const showOverview = adminUi.tab === 'overview';
       document.getElementById('apanel-overview').hidden = !showOverview;
       document.getElementById('overview-revenue').hidden = !own;
       document.getElementById('admin-workspace-header').toggleAttribute('data-ms-overview', showOverview);
-      const hideToolbar = showOverview || showBlog || showComments || showSettings || showCrmOrders;
+      const hideToolbar = showCustomers || showOverview || showBlog || showComments || showSettings || showCrmOrders;
       document.getElementById('admin-workspace-header').toggleAttribute('data-ms-orders', showCrmOrders);
       const blogTab = document.getElementById('atab-blog');
       blogTab.hidden = !own;
@@ -1954,14 +1981,14 @@
 
       window.MedarSharedPos?.draw();
 
-      document.getElementById('admin-ord-body').innerHTML = store.orders.map((o, i) => `
+      document.getElementById('admin-ord-body').innerHTML = adminUi.tab === 'ord' ? store.orders.map((o, i) => `
         <tr>
           <td class="py-2.5 px-3"><strong>${adminText(o.id)}</strong><div class="text-[#71717A]">${adminText(o.ch)} • ${adminText(o.date)}</div></td>
           <td class="py-2.5 px-3"><div class="font-semibold">${adminText(o.cust)}</div><div class="text-[#71717A]">${adminText(o.delivery || '')}</div></td>
           <td class="py-2.5 px-3">${adminText(o.summary)}</td>
           <td class="py-2.5 px-3 tabular"><strong>${adminText(o.total)} ₴</strong><div class="text-[#71717A]">${adminText(/liqpay/i.test(o.pay || '') ? '' : o.pay)}</div><div class="text-[11px] font-semibold ${o.paySt==='Повернено'?'text-[#DC2626]':'text-[#047857]'}">${adminText(o.paySt)}</div></td>
           <td class="py-2.5 px-3 text-right">${own && canRestoreOrder(o) ? `<button onclick="refundOrd(${i})" class="px-2 py-1 rounded bg-[#FEE2E2] text-[#B91C1C] font-bold cursor-pointer">Refund</button>` : '—'}</td>
-        </tr>`).join('');
+        </tr>`).join('') : '';
 
       document.getElementById('admin-log-body').innerHTML = store.logs.map(l => `
         <div class="px-4 py-2.5 flex justify-between gap-2">

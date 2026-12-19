@@ -14,6 +14,22 @@
   const count=get('order-count'), empty=get('order-empty'), reset=get('order-reset'), scope=get('scope-feedback'), moreWrap=get('order-more-wrap');
   const dialog=get('order-dialog'), close=get('order-close'), detail=get('order-detail'), detailTitle=get('order-dialog-title'), detailStatus=get('order-action-status');
 
+  const quick=get('order-quick'),surface=get('orders-surface'), ledger=document.getElementById('admin-log-body')?.parentElement;
+  const stockTab=get('stock-tab'), listTab=get('list-tab'), listMode=get('list-mode'), boardMode=get('board-mode');
+  let quickGroup='all', board=false;
+  function switchSection(stock){
+    if(stock&&!ledger)return;
+    if(stock)closeDetail(false);
+    surface.hidden=stock; refresh.hidden=stock; listMode.parentElement.hidden=stock;
+    listTab.setAttribute('aria-pressed',String(!stock));stockTab.setAttribute('aria-pressed',String(stock));
+    if(ledger)ledger.hidden=!stock;
+  }
+  stockTab.hidden=!ledger; if(ledger)ledger.hidden=true;
+  listTab.addEventListener('click',()=>switchSection(false));stockTab.addEventListener('click',()=>switchSection(true));
+  function switchMode(value){closeDetail(false);board=value;listMode.setAttribute('aria-pressed',String(!value));boardMode.setAttribute('aria-pressed',String(value));render();}
+  listMode.addEventListener('click',()=>switchMode(false));boardMode.addEventListener('click',()=>switchMode(true));
+  function setQuick(key){quickGroup=key;for(const b of quick.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.group===key));}
+  quick.addEventListener('click',e=>{const b=e.target.closest('button[data-group]');if(!b||!quick.contains(b))return;setQuick(b.dataset.group);render();});
   const cardLabels={creating:'Провайдер ще не підтвердив оплату.',pending:'Провайдер ще не підтвердив оплату.',
     paid:'Провайдер підтвердив оплату.',failed:'Оплата не пройшла.',expired:'Термін дії рахунку минув.',reversed:'Оплату скасовано.'};
   const carriers={pickup:'Самовивіз',novaposhta:'Нова пошта',ukrposhta:'Укрпошта'};
@@ -41,7 +57,7 @@
   function lock(on){busy=on;updateControls();
     for(const b of detail.querySelectorAll('[data-action]'))b.disabled=on;}
   function refreshScope(){
-    if(!accessDenied)drawEmpty(shown.length,Boolean(search.value.trim()||channelFilter.value||paymentFilter.value||fulfilFilter.value));
+    if(!accessDenied)drawEmpty(shown.length,Boolean(search.value.trim()||channelFilter.value||paymentFilter.value||fulfilFilter.value||quickGroup!=='all'));
   }
   // Legacy order dates may be human labels, not sortable timestamps. Keep their
   // source order at the end instead of inventing their position in the timeline.
@@ -101,25 +117,27 @@
     const el=element('span',label,'mo-badge mo-tone-'+(tone[key]||'neutral')+(plain?' mo-plain':''));
     return el;
   }
-  function column(tr,label,cls){
-    const td=element('td',undefined,cls);td.setAttribute('role','cell');
-    if(label){const name=element('span',label,'mo-mob-label');name.setAttribute('aria-hidden','true');td.append(name);}
-    tr.append(td);return td;
-  }
+  function groupOf(s){return {cancelled:s.fulfil==='cancelled',issued:s.fulfil==='issued',paid:s.pay==='paid',waiting:s.fulfil!=='cancelled'&&s.fulfil!=='issued'&&['pending','unpaid'].includes(s.pay)};}
   function row(entry,s,index){
-    const tr=element('tr');tr.setAttribute('role','row');tr.dataset.source=entry.source;tr.dataset.orderId=entry.id;
-    const number=column(tr,null,'mo-number'), open=element('button',s.number,'mo-order-open');
-    open.type='button';open.dataset.orderOpen=String(index);open.setAttribute('aria-label','Деталі замовлення '+s.number);
-    number.append(open,element('small',visibleDate(entry)));
-    column(tr,colLabels[1],'mo-channel').append(element('strong',known(channels,s.channel)),element('small',s.delivery+sourceText(entry)));
-    column(tr,colLabels[2],'mo-status').append(element('strong',s.status));
-    column(tr,colLabels[3],'mo-pay').append(entry.source==='shared-pos'?element('span','Оплату записано вручну'):badge(known(payFilters,s.pay),s.pay),element('small',s.method));
-    column(tr,colLabels[4],'mo-ful').append(badge(known(fulfilFilters,s.fulfil),s.fulfil,true));
-    column(tr,colLabels[5],'mo-sum').append(element('strong',s.amount));
-    return tr;
+    const card=element('article',undefined,'mo-order-card');card.dataset.source=entry.source;card.dataset.orderId=entry.id;
+    const open=element('button',undefined,'mo-order-open');
+    open.type='button';open.dataset.orderOpen=String(index);open.setAttribute('aria-label','Деталі замовлення '+s.number);open.setAttribute('aria-expanded','false');
+    const title=element('span',undefined,'mo-card-info'), topline=element('span',undefined,'mo-card-title');
+    topline.append(element('strong',s.number));
+    if(entry.source==='shared-pos')topline.append(element('span','Оплату записано вручну','mo-badge'));
+    else if(s.pay)topline.append(badge(known(payFilters,s.pay),s.pay));
+    if(s.fulfil)topline.append(badge(known(fulfilFilters,s.fulfil),s.fulfil));
+    const buyer=entry.source==='pickup'?entry.o.recipient?.name:entry.source==='local'?entry.o.cust:null;
+    title.append(topline,element('small',[typeof buyer==='string'?buyer:'',visibleDate(entry),known(channels,s.channel),s.delivery].filter(v=>v&&v!=='—').join(' · ')+sourceText(entry)));
+    open.append(element('span','›','mo-arrow'),title,element('b',s.amount,'mo-card-price'));card.append(open);return card;
   }
   let shown=[],current=null,opener=null,accessDenied=false;
   const fold=v=>v.toLocaleLowerCase('uk-UA').trim().replace(/^№\s*/,'').replace(/[‐‑–—]/g,'-');
+  function matchesPhone(value,query){
+    if(typeof value!=='string'||!/^\+?[\d\s().-]+$/.test(query))return false;
+    const digits=raw=>raw.replace(/\D/g,''), q=digits(query), phone=digits(value);
+    return q.length>0&&phone.length>0&&(phone.includes(q)||(phone.length===10&&phone[0]==='0'&&('38'+phone).includes(q)));
+  }
   function findCurrent(all,wanted){return all.find(e=>keyOf(e)===keyOf(wanted)&&e.o===wanted.o)??(wanted.unique===false?undefined:all.find(e=>keyOf(e)===keyOf(wanted)&&e.unique!==false));}
   function findRowButton(entry){const i=shown.findIndex(e=>e===entry||e.o===entry.o&&keyOf(e)===keyOf(entry));return i<0?null:list.querySelector('[data-order-open="'+i+'"]');}
   function drawEmpty(total,filtered){
@@ -139,31 +157,45 @@
     }
   }
   function render(){
-    if(accessDenied){shown=[];list.replaceChildren();count.hidden=empty.hidden=true;scope.textContent='';updateControls();return;}
+    if(accessDenied||!started||pane.classList.contains('hidden')){shown=[];list.replaceChildren();count.hidden=empty.hidden=true;count.textContent='';count.removeAttribute('aria-label');scope.textContent='';updateControls();return;}
     const all=entries(), oldFocus=document.activeElement, focusedEntry=list.contains(oldFocus)?shown[Number(oldFocus.dataset.orderOpen)]:null;
+    const hadDetailFocus=dialog.contains(oldFocus)&&!dialog.hidden;
+    const focusAction=hadDetailFocus?oldFocus.closest('button')?.dataset.action||oldFocus.closest('button')?.dataset.localRefund:null;
     const query=fold(search.value), chan=channelFilter.value, pay=paymentFilter.value, ful=fulfilFilter.value;
     const picked=[chan,pay,ful].filter(Boolean).length;
     filterCount.textContent=picked?' ('+picked+')':'';
-    const matches=all.map(e=>[e,summarize(e)]).filter(([e,s])=>(!query||fold(s.number).includes(query)||e.source==='card'&&fold(e.id).includes(query))&&(!chan||chan===s.channel)&&(!pay||pay===s.pay)&&(!ful||ful===s.fulfil));
+    const matches=all.map(e=>[e,summarize(e)]).filter(([e,s])=>(!query||fold(s.number).includes(query)||e.source==='card'&&fold(e.id).includes(query)||[e.source==='pickup'?e.o.recipient?.name:e.source==='local'?e.o.cust:''].some(v=>typeof v==='string'&&fold(v).includes(query))||e.source==='pickup'&&matchesPhone(e.o.recipient?.phone,query))&&(!chan||chan===s.channel)&&(!pay||pay===s.pay)&&(!ful||ful===s.fulfil)&&(quickGroup==='all'||groupOf(s)[quickGroup]));
     shown=matches.map(([entry])=>entry);
     if(shown.length){
-      const table=element('table',undefined,'mo-table');table.setAttribute('role','table');table.setAttribute('aria-label','Список замовлень');
-      const head=element('thead'), cols=element('tr'), body=element('tbody');
-      head.setAttribute('role','rowgroup');body.setAttribute('role','rowgroup');cols.setAttribute('role','row');head.append(cols);
-      for(const name of colLabels){const th=element('th',name);th.scope='col';th.setAttribute('role','columnheader');cols.append(th);}
-      matches.forEach(([entry,s],i)=>body.append(row(entry,s,i)));table.append(head,body);list.replaceChildren(table);
+      const layout=element('div',undefined,board?'mo-status-board':'mo-card-list');
+      if(board){
+        const groups=new Map();
+        matches.forEach(([entry,summary],i)=>{
+          const status=summary.fulfil?known(fulfilFilters,summary.fulfil):summary.pay?known(payFilters,summary.pay):entry.source==='shared-pos'?'Оплату записано вручну':'—';
+          if(!groups.has(status)){const col=element('section',undefined,'mo-lane');col.append(element('h3',status));groups.set(status,col);layout.append(col);}
+          groups.get(status).append(row(entry,summary,i));
+        });
+      }else matches.forEach(([entry,summary],i)=>layout.append(row(entry,summary,i)));
+      list.replaceChildren(layout);
     }else list.replaceChildren();
-    drawEmpty(shown.length,Boolean(query||picked));
+    drawEmpty(shown.length,Boolean(query||picked||quickGroup!=='all'));
     if(current){
-      const replacement=findCurrent(all,current);
+      const replacement=findCurrent(shown,current);
       if(!replacement)closeDetail();
       else if(replacement.o!==current.o||replacement.unique!==current.unique){
         const action=detail.contains(oldFocus)?oldFocus.dataset.action||oldFocus.dataset.localRefund:null;
         current=replacement;drawDetail(current);
-        if(action)([...detail.querySelectorAll('button')].find(b=>(b.dataset.action||b.dataset.localRefund)===action&&!b.disabled)||close).focus({preventScroll:true});
+
       }else current=replacement;
+      if(current){
+        mountDetail(current);
+        if(hadDetailFocus){
+          const target=focusAction?[...detail.querySelectorAll('button')].find(b=>(b.dataset.action||b.dataset.localRefund)===focusAction&&!b.disabled):null;
+          (target||(oldFocus.isConnected?oldFocus:close)).focus({preventScroll:true});
+        }
+      }
     }
-    if(focusedEntry&&!dialog.open)(findRowButton(findCurrent(all,focusedEntry)||focusedEntry)||search).focus({preventScroll:true});
+    if(focusedEntry&&dialog.hidden)(findRowButton(findCurrent(all,focusedEntry)||focusedEntry)||search).focus({preventScroll:true});
     updateControls();
   }
   function fact(list,label,value){const item=element('div'),dd=element('dd');dd.append(value);item.append(element('dt',label),dd);list.append(item);}
@@ -182,7 +214,7 @@
     const fragment=document.createDocumentFragment(), total=element('div',undefined,'mo-detail-total'), facts=element('dl',undefined,'mo-facts');
     detailTitle.textContent=s.number;
     total.append(element('span','Сума замовлення'),element('strong',s.amount));
-    fragment.append(element('p',visibleDate(entry)+sourceText(entry),'mo-detail-date'),total,element('h3','Деталі'));
+    const left=element('section'),right=element('section');left.append(element('h3','Товари в замовленні'));right.append(element('h3','Доставка та документи'));fragment.append(left,right);
     if(source==='pickup'){
       fact(facts,'Покупець',o.recipient.name);fact(facts,'Телефон',o.recipient.phone);
     }
@@ -194,18 +226,18 @@
     fact(facts,'Статус оплати',source==='shared-pos'?'Оплату записано вручну':badge(known(payFilters,s.pay),s.pay));fact(facts,'Виконання',badge(known(fulfilFilters,s.fulfil),s.fulfil,true));
     if(source==='card')fact(facts,'Оплата карткою',o.reviewRequired?'Статус оплати: Перевірити':cardLabels[o.state]);
     if(source==='pickup'&&Number.isSafeInteger(o.discountMinor)&&o.discountMinor>0)fact(facts,'Знижка',uah.format(o.discountMinor/100));
-    fragment.append(facts);
+    right.append(facts);
     if(source==='local'){
-      if(typeof o.summary==='string'&&o.summary)fragment.append(element('h3','Товари'),element('p',o.summary,'crm-meta'));
+      if(typeof o.summary==='string'&&o.summary)left.append(element('p',o.summary,'crm-meta'));else left.append(element('p','—','crm-meta'));
     }else{
       const lines=element('ul',undefined,'mo-lines');
       for(const line of o.lines)detailLine(lines,line);
-      if(lines.childElementCount)fragment.append(element('h3','Товари'),lines);
+      if(lines.childElementCount)left.append(lines);else left.append(element('p','—','crm-meta'));
     }
     if(source==='pickup'&&o.events.length){
       const li=element('ol',undefined,'mo-events');
       for(const e of o.events){const label=e&&(e.type==='created'?stateLabel.new:known(stateLabel,e.type));if(label&&label!=='—')li.append(element('li',label+' · '+timestamp(e.at)));}
-      if(li.childElementCount)fragment.append(element('h3','Події'),li);
+      if(li.childElementCount)right.append(element('h3','Події'),li);
     }
     const bar=element('div',undefined,'crm-actions');
     if(source==='pickup')for(const action of actions[o.state]){
@@ -214,39 +246,34 @@
     if(source==='local'&&id&&unique&&adminUi.role==='owner'&&Array.isArray(o.items)&&o.items.every(Boolean)&&canRestoreOrder(o)){
       const b=element('button','Refund');b.type='button';b.dataset.localRefund=id;bar.append(b);
     }
-    if(bar.childElementCount)fragment.append(bar);
+    if(bar.childElementCount)right.append(bar);
     detail.replaceChildren(fragment);
   }
-  function finishDetail(restore){
-    const entry=opener&&(findCurrent(shown,opener)||opener);
-    current=opener=null;detailTitle.textContent='';detail.replaceChildren();detailStatus.textContent='';
-    if(restore&&entry&&!pane.classList.contains('hidden')&&!accessDenied)(findRowButton(entry)||search).focus({preventScroll:true});
+  function mountDetail(entry){
+    const b=findRowButton(entry);if(!b)return;
+    b.setAttribute('aria-expanded','true');b.setAttribute('aria-controls',dialog.id);
+    b.parentElement.append(dialog);dialog.hidden=false;
   }
   function closeDetail(restore=true){
-    if(dialog.open)dialog.close();
-    finishDetail(restore);
+    const b=opener&&findRowButton(opener);
+    if(b){b.setAttribute('aria-expanded','false');b.removeAttribute('aria-controls');}
+    current=opener=null;dialog.hidden=true;root.append(dialog);detailTitle.textContent='';detail.replaceChildren();detailStatus.textContent='';
+    if(restore&&!pane.classList.contains('hidden')&&!accessDenied)(b||search).focus({preventScroll:true});
   }
   function openDetail(entry){
-    if(!entry||accessDenied||dialog.open)return;
-    current=opener=entry;detailStatus.textContent='';drawDetail(entry);
-    dialog.scrollTop=0;dialog.showModal();close.focus({preventScroll:true});
+    if(!entry||accessDenied)return;
+    if(current&&findRowButton(current)===findRowButton(entry)){closeDetail();return;}
+    if(current)closeDetail(false);
+    current=opener=entry;detailStatus.textContent='';drawDetail(entry);mountDetail(entry);
   }
   close.addEventListener('click',()=>closeDetail());
-  dialog.addEventListener('cancel',e=>{e.preventDefault();closeDetail();});
-  dialog.addEventListener('click',e=>{
-    const rect=dialog.getBoundingClientRect();
-    if(e.target===dialog&&(e.clientX<rect.left||e.clientX>=rect.right||e.clientY<rect.top||e.clientY>=rect.bottom))closeDetail();
-  });
-  dialog.addEventListener('close',()=>{
-    // Fallback for closing outside this module; never touch a newly opened drawer.
-    if(!dialog.open&&opener)finishDetail(true);
-  });
+  dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeDetail();}});
   list.addEventListener('click',e=>{
     const b=e.target.closest('[data-order-open]');if(b&&list.contains(b))openDetail(shown[Number(b.dataset.orderOpen)]);
   });
   filtersForm.addEventListener('submit',e=>e.preventDefault());search.addEventListener('input',render);
   [channelFilter,paymentFilter,fulfilFilter].forEach(el=>el.addEventListener('change',render));
-  reset.addEventListener('click',()=>{filtersForm.reset();render();search.focus({preventScroll:true});});
+  reset.addEventListener('click',()=>{filtersForm.reset();setQuick('all');render();search.focus({preventScroll:true});});
   filterToggle.addEventListener('click',()=>{
     const open=filterToggle.getAttribute('aria-expanded')==='false';filterToggle.setAttribute('aria-expanded',String(open));filterSet.classList.toggle('mo-show',open);
   });
@@ -337,10 +364,10 @@
       if(gen!==epoch)return;
       if(!safeOrder(data.order)||data.order.id!==o.id)throw Error('invalid order');
       rows.set(o.id,data.order);render();window.dispatchEvent(new Event('medar:orders-changed'));
-      const message='№ '+o.number+' · '+stateLabel[data.order.state];(dialog.open&&current?.id===o.id?detailStatus:feedback).textContent=message;
+      const message='№ '+o.number+' · '+stateLabel[data.order.state];(!dialog.hidden&&current?.id===o.id?detailStatus:feedback).textContent=message;
     }catch(err){
       if(gen!==epoch)return;stale=err.status===409;if(denied(err))signalDenied();
-      (dialog.open&&current?.id===o.id?detailStatus:feedback).textContent='Не вдалося зберегти замовлення. Спробуйте ще раз.';
+      (!dialog.hidden&&current?.id===o.id?detailStatus:feedback).textContent='Не вдалося зберегти замовлення. Спробуйте ще раз.';
     }finally{if(gen===epoch)lock(false);}
     if(stale){await load();}
   }
@@ -348,7 +375,7 @@
   window.addEventListener('medar:pos-created',()=>{if(!pane.classList.contains('hidden'))void loadPos();});
   refresh.addEventListener('click',()=>loadBoth());more.addEventListener('click',()=>loadBoth(true));
   detail.addEventListener('click',e=>{
-    const b=e.target.closest('button');if(accessDenied||!b||!detail.contains(b)||!current||!dialog.open)return;
+    const b=e.target.closest('button');if(accessDenied||!b||!detail.contains(b)||!current||dialog.hidden)return;
     if(current.source==='pickup'&&b.dataset.action&&current.id===b.dataset.id){void transition(b);return;}
     if(current.source!=='local'||adminUi.role!=='owner'||!b.dataset.localRefund||current.id!==b.dataset.localRefund)return;
     // Resolve against the current source array, not the displayed row index.
@@ -356,12 +383,20 @@
     if(matches.length===1&&Array.isArray(matches[0].items)&&matches[0].items.every(Boolean)&&canRestoreOrder(matches[0])){
       close.focus({preventScroll:true});refundOrd(store.orders.indexOf(matches[0]));
       // A local refund mutates the same object; refresh the details explicitly.
-      if(current?.source==='local'&&dialog.open)drawDetail(current);
+      if(current?.source==='local'&&!dialog.hidden)drawDetail(current);
     }
   });
   window.addEventListener('medar:local-orders-render',()=>{if(!pane.classList.contains('hidden'))render();});
-  function onTab(){const visible=!pane.classList.contains('hidden');if(visible&&!started){started=true;if(!accessDenied){loadBoth();render();}}if(!visible){started=false;closeDetail(false);}}
+  // Invalidate pending reads before rendering the next pane. Clear only the
+  // view’s transient cache/DOM, never the authoritative shared order store.
+  function leaveOrders(){
+    started=false;closeDetail(false);search.value='';resetRemote();
+  }
+  function onTab(){
+    if(pane.classList.contains('hidden')){if(started)leaveOrders();return;}
+    if(!started){started=true;if(!accessDenied){loadBoth();render();}}
+  }
   new MutationObserver(onTab).observe(pane,{attributes:true,attributeFilter:['class']});onTab();
-  window.addEventListener('pagehide',()=>{closeDetail(false);resetRemote();list.replaceChildren();feedback.textContent='';if(cardFeedback)cardFeedback.textContent='';started=false;});
+  window.addEventListener('pagehide',leaveOrders);
   window.addEventListener('pageshow',onTab);
 })();
