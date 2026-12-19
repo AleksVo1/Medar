@@ -8,7 +8,7 @@ function between(html, start, end, replacement) {
 }
 module.exports = function connectPickupOrders(html, enabled, posEnabled=false) {
   if (!enabled && !posEnabled) return html;
-  if (enabled) html = html.replace('</head>', '<link rel="stylesheet" href="/admin-preview/crm-customers.css?v=1"><script defer src="/checkout/repeat-order.js?v=1"></script><script defer src="/admin-preview/crm-customers.js?v=order-label-1"></script></head>');
+  if (enabled) html = html.replace('</head>', '<link rel="stylesheet" href="/admin-preview/crm-customers.css?v=customer-header-2"><script defer src="/checkout/repeat-order.js?v=1"></script><script defer src="/admin-preview/crm-customers.js?v=order-label-1"></script></head>');
   if (enabled) html = html.replace('<!-- customer-directory-mount -->', `      <details id="crm-customers">
         <summary class="font-extrabold">Контактні дані</summary>
         <p class="crm-meta">Самовивіз · Тестовий режим</p>
@@ -34,29 +34,38 @@ module.exports = function connectPickupOrders(html, enabled, posEnabled=false) {
   const warehouse = '<div class="lg:col-span-4 admin-card rounded-2xl overflow-hidden">';
   html = between(html, pane, warehouse, pane + `
     <section id="crm-pickups" data-pickup-source="${enabled?'true':'false'}" data-shared-pos-source="${posEnabled?'true':'false'}" aria-labelledby="crm-title">
-      <header class="mo-page-head"><div><div class="mo-overline"><i aria-hidden="true"></i> Операції</div>
-        <h1 id="crm-title">Замовлення</h1><p>Замовлення із сайту й каси в одному списку.</p></div>
-        <button id="crm-refresh" type="button">Оновити</button>
+      <header class="mo-page-head"><div>
+        <h1 id="crm-title" tabindex="-1">Замовлення</h1><p>Замовлення із сайту й каси в одному списку.</p></div>
+        ${posEnabled ? `<a id="crm-new-receipt" href="#pos" hidden><svg class="mo-icon-svg" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Новий чек</a>` : ''}
       </header>
       <nav class="mo-navigation" aria-label="Замовлення">
-        <div class="mo-views"><button type="button" id="crm-list-tab" aria-pressed="true">Замовлення</button><button type="button" id="crm-stock-tab" aria-pressed="false">Рух товарів</button></div>
+        <div class="mo-views">
+          <button type="button" id="crm-list-tab" aria-pressed="true"><svg class="mo-icon-svg" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 7l3-4h12l3 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm0 0h18m-6 4a3 3 0 0 1-6 0"/></svg>Замовлення</button>
+          <button type="button" id="crm-stock-tab" aria-pressed="false"><svg class="mo-icon-svg" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 7v5h5m4-5v5l3 2"/></svg>Рух товарів</button>
+        </div>
         <div class="mo-modes"><button type="button" id="crm-list-mode" aria-pressed="true">Список</button><button type="button" id="crm-board-mode" aria-pressed="false">Дошка статусів</button></div>
       </nav>
       <div class="mo-board" id="crm-orders-surface">
         <div class="mo-board-title"><h2>Усі замовлення</h2><span id="crm-order-count" class="mo-count" role="status" aria-atomic="true" hidden></span></div>
         <form class="mo-tools" id="crm-order-tools" role="search" aria-label="Пошук і фільтри замовлень">
-          <label class="mo-search"><span class="mo-sr">Номер, клієнт або телефон</span>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.7"/><path d="m16 16 4.5 4.5"/></svg>
-            <input id="crm-order-query" type="search" placeholder="Номер, клієнт або телефон…" autocomplete="off">
-          </label>
-          <button class="mo-filter-toggle" id="crm-filter-toggle" type="button" aria-expanded="false" aria-controls="crm-order-filters">
-            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2.1"/><circle cx="15" cy="17" r="2.1"/></svg>Фільтри<span id="crm-order-filter-count"></span>
-          </button>
-          <div id="crm-order-filters" class="mo-filters"><label>Канал<select id="crm-order-channel"></select></label>
-            <label>Оплата<select id="crm-order-payment"></select></label><label>Виконання<select id="crm-order-fulfil"></select></label>
+          <div class="mo-primary-filters">
+            <label class="mo-search"><span class="mo-sr">Номер, клієнт або телефон</span>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.7"/><path d="m16 16 4.5 4.5"/></svg>
+              <input id="crm-order-query" type="search" placeholder="Номер, клієнт або телефон…" autocomplete="off">
+            </label>
+            <label class="mo-channel-filter"><span class="mo-sr">Канал</span><select id="crm-order-channel"></select></label>
+            <div class="mo-quick" id="crm-order-quick" role="group" aria-label="Стан замовлення">
+              <button type="button" data-group="all" aria-pressed="true">Усі</button><button type="button" data-group="waiting" aria-pressed="false">Чекають оплати</button><button type="button" data-group="paid" aria-pressed="false">Оплачені</button><button type="button" data-group="issued" aria-pressed="false">Виконані</button><button type="button" data-group="cancelled" aria-pressed="false">Скасовані</button>
+            </div>
           </div>
-          <div class="mo-quick" id="crm-order-quick" aria-label="Стан замовлення">
-            <button type="button" data-group="all" aria-pressed="true">Усі</button><button type="button" data-group="waiting" aria-pressed="false">Чекають оплати</button><button type="button" data-group="paid" aria-pressed="false">Оплачені</button><button type="button" data-group="issued" aria-pressed="false">Виконані</button><button type="button" data-group="cancelled" aria-pressed="false">Скасовані</button>
+          <div class="mo-secondary-filters">
+            <button class="mo-filter-toggle" id="crm-filter-toggle" type="button" aria-expanded="false" aria-controls="crm-order-filters">
+              <svg class="mo-icon-svg" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2.1"/><circle cx="15" cy="17" r="2.1"/></svg>Фільтри<span id="crm-order-filter-count"></span>
+            </button>
+            <button id="crm-refresh" type="button">Оновити</button>
+          </div>
+          <div id="crm-order-filters" class="mo-filters" hidden>
+            <label>Оплата<select id="crm-order-payment"></select></label><label>Виконання<select id="crm-order-fulfil"></select></label>
           </div>
         </form>
         <p id="crm-feedback" class="crm-meta mo-feedback" role="status"></p>
@@ -69,7 +78,7 @@ module.exports = function connectPickupOrders(html, enabled, posEnabled=false) {
       </div>
       <section id="crm-order-dialog" class="mo-inline" aria-labelledby="crm-order-dialog-title" hidden>
         <div class="mo-dialog-head"><div><span class="mo-overline">Картка замовлення</span><h2 id="crm-order-dialog-title"></h2></div>
-          <button id="crm-order-close" class="mo-icon" type="button" aria-label="Закрити картку замовлення" autofocus>
+          <button id="crm-order-close" class="mo-icon" type="button" aria-label="Закрити картку замовлення">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
           </button>
         </div>
@@ -82,5 +91,5 @@ module.exports = function connectPickupOrders(html, enabled, posEnabled=false) {
   html = between(html, "document.getElementById('admin-ord-body').innerHTML =",
     "document.getElementById('admin-log-body').innerHTML", "window.dispatchEvent(new Event('medar:local-orders-render'));\n      ");
   return html.replace("store.orders.unshift({ id: num, date: 'Щойно'", "store.orders.unshift({ id: num, createdAt: new Date().toISOString(), date: 'Щойно'")
-    .replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-orders.css?v=split-orders-1"><script defer src="/admin-preview/crm-orders.js?v=order-label-1"></script></head>');
+    .replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-orders.css?v=orders-parity-1"><script defer src="/admin-preview/crm-orders.js?v=orders-parity-1"></script></head>');
 };

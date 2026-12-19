@@ -8,7 +8,9 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
 module.exports=function renderOverview(html,enabled){
   if(!enabled)return html;
   const marker='<section id="apanel-overview" aria-labelledby="overview-title" hidden>';
-  if(html.split(marker).length!==2||html.split('</head>').length!==2)throw Error('Overview template changed');
+  const title='<h1 id="overview-title" tabindex="-1">Огляд</h1>';
+  if(html.split(marker).length!==2||html.split(title).length!==2||html.split('</head>').length!==2)throw Error('Overview template changed');
   return html.replace(marker,()=>marker.slice(0,-1)+' data-overview-stage4="'+esc(JSON.stringify(approved))+'">')
-     .replace('</head>','<script defer src="/admin-preview/overview-model.js"></script><script defer src="/admin-preview/crm-overview-stage4.js"></script></head>');
+     .replace(title,title+'<div id="overview-period" class="moverview-period" role="group" aria-labelledby="overview-title"><button type="button" data-days="1" aria-pressed="true">Сьогодні</button><button type="button" data-days="7" aria-pressed="false">7 днів</button><button type="button" data-days="30" aria-pressed="false">30 днів</button></div>')
+     .replace('</head>','<script defer src="/admin-preview/overview-model.js?v=period-1"></script><script defer src="/admin-preview/crm-overview-stage4.js?v=period-1"></script></head>');
 };

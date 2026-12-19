@@ -6,7 +6,11 @@
   --moverview-line:#e8e4dc; --moverview-quiet:#68635a; color:#292524;
   min-inline-size:0; margin-block:0;
 }
-.moverview-heading {margin:0 0 18px}
+.moverview-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.moverview-period {display:inline-flex;gap:3px;min-width:0;padding:3px;border:1px solid var(--moverview-line);border-radius:12px;background:#fff}
+.moverview-period button {min-height:44px;padding:0 clamp(7px,1.7vw,14px);border-radius:9px;color:#625a50;font-size:12px;font-weight:650;white-space:nowrap;cursor:pointer}
+.moverview-period button[aria-pressed="true"] {background:#292524;color:#fff}
+.moverview-period button:focus-visible {outline:2px solid var(--ms-focus,#875610);outline-offset:2px}
 .moverview-heading h1 {margin:0; font-size:clamp(25px,2.4vw,32px); line-height:1.18; letter-spacing:-.025em; font-weight:750}
 .moverview-heading h1:focus-visible {outline:2px solid var(--ms-focus);outline-offset:4px;border-radius:3px}
 .moverview-metrics,.moverview-panels {display:grid;gap:clamp(10px,1.2vw,16px);margin:0;min-width:0}

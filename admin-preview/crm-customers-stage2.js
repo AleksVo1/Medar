@@ -2,6 +2,8 @@
 const root=document.getElementById('s2-directory'),section=document.getElementById('crm-customers'),pane=document.getElementById('apanel-customers');
 if(!root||!section||!pane||!['seller','owner'].includes(typeof serverRole==='string'&&serverRole))return;
 const $=x=>root.querySelector('[data-'+x+']'),list=$('list'),card=$('card'),status=$('list-status'),query=$('search').querySelector('input'),copy=root.dataset;
+const newCustomer=document.getElementById('customer-new')||$('new');
+if(!newCustomer)return;
 const okId=id=>typeof id==='string'&&/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
 const num=(x,a=0,b=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>=a&&x<=b;
 const txt=(v,a,b)=>typeof v==='string'&&v.trim().length>=a&&v.length<=b;
@@ -21,6 +23,28 @@ function summaryButton(b,c){
  b.classList.add('mc-entry');b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','s2-person-card');
 }
 card.id='s2-person-card';
+// Match the directory's NFC, whitespace and alphabet folding when reconciling
+// an already-visible row with the server's authorized, freshly saved detail.
+const foldName=v=>v.normalize('NFC').trim().replace(/\s+/gu,' ').replace(/[A-ZА-ЯЁҐЄІЇ]/gu,c=>c.toLowerCase());
+function syncSummary(c){
+ const trigger=list.querySelector('[data-id="'+c.id+'"]');
+ if(!trigger||!rows.has(c.id))return true;
+ const matches=!currentQuery||(/^\+380\d{9}$/.test(currentQuery)?c.phone===currentQuery:foldName(c.name).startsWith(foldName(currentQuery)));
+ if(!matches){
+  // The selected customer was renamed/re-numbered out of the active server filter.
+  // Retire just this row; other loaded pages and the cursor remain valid.
+  const next=trigger.nextElementSibling===card?card.nextElementSibling:trigger.nextElementSibling;
+  hideCard();rows.delete(c.id);trigger.remove();
+  if(!rows.size&&dirNext===null)status.textContent='—';
+  (next?.matches('button[data-id]')?next:query).focus({preventScroll:true});
+  return false;
+ }
+ const {id,name,source,orderCount,lastOrderAt,revision}=c;
+ const masked={id,name,source,orderCount,lastOrderAt,revision,phoneLast4:c.phone.slice(-4)};
+ rows.set(c.id,masked);trigger.replaceChildren();summaryButton(trigger,masked);
+ return true;
+}
+
 function destroyRequest(k){ctls.get(k)?.abort();ctls.delete(k);busy.delete(k);}
 function hideCard(){
  for(const k of ['detail','history','write'])destroyRequest(k);
@@ -28,7 +52,7 @@ function hideCard(){
  card.hidden=true;card.replaceChildren();cardHome.append(card);
  for(const n of list.querySelectorAll('[aria-pressed=true]')){n.setAttribute('aria-pressed','false');n.setAttribute('aria-expanded','false');}
 }
-function wipe(hard=false){++gen;for(const k of [...ctls.keys()])destroyRequest(k);hideCard();rows.clear();dirNext=null;currentQuery='';query.value='';list.replaceChildren();status.textContent='';canWrite=false;scope=null;$('new').hidden=true;$('more').hidden=true;if(hard)section.open=false;}
+function wipe(hard=false){++gen;for(const k of [...ctls.keys()])destroyRequest(k);hideCard();rows.clear();dirNext=null;currentQuery='';query.value='';list.replaceChildren();status.textContent='';canWrite=false;scope=null;newCustomer.hidden=true;$('more').hidden=true;if(hard)section.open=false;}
 function denied(){wipe(true);}
 async function call(k,action,{body,params={},cardScope=false}={}){
  destroyRequest(k);const c=new AbortController(),g=gen,h=cardGen;
@@ -49,7 +73,7 @@ function summary(r,full=false){
  &&(full?/^\+380\d{9}$/.test(r.phone):typeof r.phoneLast4==='string'&&/^\d{4}$/.test(r.phoneLast4)&&!Object.hasOwn(r,'phone'));
 }
 const cursor=(x,before,rows)=>x===null||(num(x,1)&&rows.length>0&&(before===null||x<before));
-function opts(){for(const n of root.querySelectorAll('[data-source]'))n.setAttribute('aria-pressed',String(n.dataset.source===source));$('new').hidden=!canWrite;}
+function opts(){for(const n of root.querySelectorAll('[data-source]'))n.setAttribute('aria-pressed',String(n.dataset.source===source));newCustomer.hidden=!canWrite;}
 function refreshRows(){
  if(!scope)return;hideCard();void directory();
 }
@@ -98,6 +122,7 @@ async function detail(append=false){
  }
  if(append&&c.revision!==revision){await select(id);return;}
  if(!append){
+  if(!syncSummary(c))return;
   detailData=c;revision=c.revision;const actions=frame(c.name);const tel=e('p',c.phone);card.append(tel);
   if(canWrite&&source==='manual')actions.append(btn('Редагувати',()=>form('update')));
   if(canWrite)actions.append(btn(copy.labelNote,()=>form('note')));
@@ -145,7 +170,10 @@ function form(kind){
   lockWrite=false;const j=r.j;
   if(r.code===403){denied();return;}
   if((r.code===201&&j?.created===true||r.code===200&&j?.created===false)&&okId(j.id)&&j.source===src&&num(j.revision,1,2147483647)&&(kind==='create'||j.id===id)&&(kind==='note'?okId(j.noteId):j.noteId===null)){
-   hideCard();currentQuery=query.value='';await directory();if(open()&&scope&&src===source)await select(j.id);return;
+   // Editing or noting an existing record must not discard the previously loaded
+   // cursors, search or inline placement. Refresh only its authorized detail.
+   if(kind==='create'){hideCard();currentQuery=query.value='';await directory();}
+   if(open()&&scope&&src===source)await select(j.id);return;
   }
   if(r.code===409&&j?.error==='staff_changed'){wipe();void init();return;}
   if(r.code===409&&j?.error==='duplicate'){feedback.textContent='Немає актуальних даних';f.append(btn('Пошук',()=>{query.value=currentQuery=n;refreshRows();}));return;}
@@ -156,10 +184,11 @@ function form(kind){
 }
 $('search').onsubmit=ev=>{ev.preventDefault();if(!scope)return;const raw=query.value.trim();if(raw.length===1){destroyRequest('list');hideCard();rows.clear();list.replaceChildren();dirNext=null;$('more').hidden=true;status.textContent='Немає актуальних даних';return;}const norm=normPhone(raw);currentQuery=/^\+380\d{9}$/.test(norm)?norm:raw;refreshRows();};
 for(const b of root.querySelectorAll('[data-source]'))b.onclick=()=>{if(!scope||source===b.dataset.source)return;source=b.dataset.source;query.value=currentQuery='';opts();refreshRows();};
-$('refresh').onclick=()=>void init();$('new').onclick=()=>{
+$('refresh').onclick=()=>void init();newCustomer.onclick=()=>{
  if(!canWrite||serverRole!=='owner'||!open())return;
  hideCard();if(source!=='manual'){source='manual';query.value=currentQuery='';opts();void directory();}
  form('create');
+ if(!card.hidden){card.scrollIntoView({block:'center'});card.querySelector('input')?.focus({preventScroll:true});}
 };$('more').onclick=()=>void directory(true);
 section.addEventListener('toggle',()=>{if(open())void init();else wipe();});
 new MutationObserver(()=>{if(pane.classList.contains('hidden'))wipe(true);}).observe(pane,{attributes:true,attributeFilter:['class']});

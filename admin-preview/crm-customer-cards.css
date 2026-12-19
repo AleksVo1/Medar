@@ -3,6 +3,8 @@
 #apanel-customers #crm-customers{box-sizing:border-box;background:transparent;border:0;border-radius:0;margin:0;padding:0;color:var(--mc-ink);min-width:0}
 #apanel-customers #crm-customers>summary{cursor:pointer;width:max-content;font-size:.82rem;color:var(--mc-muted);font-weight:600}
 #apanel-customers #crm-customers[open]>summary{margin-bottom:.5rem}
+/* Keep the summary as a reopen control after the privacy lifecycle closes the directory. */
+.ms-admin #apanel-customers #crm-customers[open]:has(:is(#s2-directory,#crm-customer-directory))>summary:not(:focus-visible){display:none}
 #apanel-customers .mc-sr{position:absolute;height:1px;width:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 #apanel-customers .mc-search{display:block;position:relative;flex:1;min-width:0}
 #apanel-customers .mc-search:before{content:"";position:absolute;width:12px;height:12px;border:1.7px solid #81776a;border-radius:50%;left:13px;top:calc(50% - 8px);pointer-events:none}
@@ -11,11 +13,11 @@
 #apanel-customers .mc-toolbar,#s2-directory .s2-tools,#s2-directory .s2-tools form,#s2-directory [data-card-tools]{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;min-width:0}
 #apanel-customers .mc-toolbar .mc-search{max-width:28rem}
 #s2-directory .s2-tools{margin-bottom:1rem}
-#s2-directory .s2-tools form{flex:1 1 16rem;max-width:32rem}
+#s2-directory .s2-tools form{flex:1 1 18rem;max-width:27rem;margin-inline-end:auto}
 #s2-directory [role=group]{display:flex;padding:.2rem;border-radius:10px;background:#eae6de}
-#s2-directory [data-source]{border:0;background:transparent}
-#s2-directory [data-source][aria-pressed=true]{background:#fff;color:#211f1b;box-shadow:0 1px 4px #36250212}
 #apanel-customers #crm-customers button:not(.mc-entry),#s2-directory input,#s2-directory textarea{font:inherit;color:inherit;border:1px solid var(--mc-line);background:#fff;border-radius:9px;padding:.45rem .75rem;min-height:40px;max-width:100%;box-sizing:border-box}
+#apanel-customers #crm-customers #s2-directory [data-source]{border-color:transparent;background:transparent;color:var(--mc-muted)}
+#apanel-customers #crm-customers #s2-directory [data-source][aria-pressed=true]{background:white;color:var(--mc-ink);box-shadow:0 1px 4px #36250222}
 #apanel-customers #s2-directory [data-new]{background:#a5610b;color:#fff;border-color:#a5610b;font-weight:650}
 #apanel-customers #crm-customers :is(button,input,textarea,summary):focus-visible{outline:2px solid #945811;outline-offset:3px}
 #apanel-customers .s2-columns,#apanel-customers .crm-customer-columns{display:block;min-width:0;margin-top:12px}
@@ -38,6 +40,8 @@
 #apanel-customers #crm-customer-phone,#apanel-customers #s2-directory [data-card]>p{color:var(--mc-muted);font-size:.875rem}
 #apanel-customers #crm-customer-history article,#apanel-customers [data-notes] article,#apanel-customers [data-history] article{padding:.7rem;border:1px solid var(--mc-line);border-radius:9px;background:white;margin-top:.4rem;overflow-wrap:anywhere}
 #apanel-customers [data-card] article small{display:block;color:var(--mc-muted)}
+#apanel-customers #s2-directory [data-notes]:not(:empty,:has(article)){padding:.75rem;border:1px solid var(--mc-line);border-radius:10px;background:white}
+#apanel-customers #s2-directory [data-card] :is(input,textarea){scroll-margin-block:90px 24px}
 #s2-directory form label:not(.mc-search),#s2-directory [data-card] form{display:grid;gap:.4rem}
 #apanel-customers [role=status]:empty{display:none}
 #apanel-customers #crm-customers [hidden]{display:none!important}
@@ -46,6 +50,8 @@
  #apanel-customers #crm-customers button.mc-entry{grid-template-columns:32px minmax(0,1fr) auto;gap:8px;padding:12px 9px}
  #apanel-customers .mc-avatar{width:32px;height:32px;font-size:.8rem}
  #apanel-customers .mc-person strong{font-size:.9rem}
- #apanel-customers #s2-directory .s2-tools form{flex-basis:100%;order:-1;max-width:none}
+ #apanel-customers #s2-directory .s2-tools form{flex-basis:100%;max-width:none}
+ #apanel-customers #crm-customers #s2-directory .s2-tools button{font-size:.85rem;padding-inline:.375rem;min-height:44px}
+ #apanel-customers #s2-directory [data-refresh]{margin-inline-start:auto}
  #apanel-customers .mc-detail-groups{grid-template-columns:minmax(0,1fr)}
 }

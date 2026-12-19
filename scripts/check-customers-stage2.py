@@ -5,7 +5,8 @@ from urllib.parse import urlsplit,parse_qs
 from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1];H='https://medar.invalid'
 U='15e7fd4b-bf4b-40fc-b54b-c128bb18007f';M='91666b99-91f2-4cb7-a88b-8eae9f85d4ce';N='80ed666e-cbbb-4824-9827-cb03d1a55a3b';O='35612c51-ae68-4a64-be03-f72ca03790e5'
-D='2026-12-10T09:00:00Z';SECRET='+380000000111'
+P2='9734db37-4333-4794-95e3-dc61943b8e9c'
+D='2026-12-10T09:00:00Z';SECRET='+380000000111';UPDATED='+380000000222'
 MANUAL='Додані вручну';NOTES='Внутрішні нотатки';ADD_NOTE='Додати нотатку';CONFLICT='Запис змінився. Оновіть картку.'
 RENDER="""const {handlerFactory}=require('./api/medar-admin');
 const o='35612c51-ae68-4a64-be03-f72ca03790e5',s='91666b99-91f2-4cb7-a88b-8eae9f85d4ce',mode=process.argv[3];
@@ -49,6 +50,7 @@ def rollout_checks():
 def run(b,w,role):
     html=render(role,'true' if role=='owner' else 'false')
     ctx=b.new_context(viewport={'width':w,'height':850},service_workers='block');p=ctx.new_page();events=[];errors=[];state={'scope':'m'*43,'available':True,'writable':True,'reply':'success','phone':SECRET,'name':'Зразок Мануальний','rev':1,'notes':[]};n=0
+    state['paging']=False
     def record(src,full=False):
         c={'id':M if src=='manual' else U,'source':src,'name':state['name'] if src=='manual' else 'Зразок Самовивіз','orderCount':0 if src=='manual' else 1,'lastOrderAt':None if src=='manual' else D,'revision':state['rev'] if src=='manual' else 1}
         c['phone' if full else 'phoneLast4']=state['phone'] if full else state['phone'][-4:]
@@ -64,7 +66,14 @@ def run(b,w,role):
             def satisfy(x,code=200):return route.fulfill(status=code,json=x)
             if a=='crm-customers-status':return satisfy({'enabled':True,'available':state['available'],'canWrite':role=='owner' and state['writable'],'scope':state['scope']})
             if a=='crm-customer-search':
-                assert req.method=='POST' and set(q)=={'action'};return satisfy({'customers':[record(j['source'])],'nextBefore':None})
+                assert req.method=='POST' and set(q)=={'action'}
+                if state['paging'] and j['source']=='manual' and j.get('query')=='Зразок':
+                    cursor=j.get('before')
+                    page={'customers':[record('manual')],'nextBefore':None} if cursor else {
+                        'customers':[dict(record('manual'),id=P2,name='Зразок Перший',phoneLast4='2222')],
+                        'nextBefore':10}
+                    return satisfy(page)
+                return satisfy({'customers':[record(j['source'])],'nextBefore':None})
             if a=='crm-customer-detail':
                 src=q['source'][0];assert q['id'][0]==(M if src=='manual' else U)
                 return satisfy({'customer':record(src,True),'notes':state['notes'] if src=='manual' else [],'nextBefore':None})
@@ -106,39 +115,68 @@ def run(b,w,role):
         assert orders_url!=customer_url
         n+=1
         d=p.locator('#s2-directory');lst=d.locator('[data-list]');card=d.locator('[data-card]');q=d.locator('[data-search] input')
-        expect(lst.locator('button')).to_have_count(1);expect(lst).not_to_contain_text(SECRET);assert not any(a in ['customers','customer-history'] for a,*_ in events);n+=1
+        expect(lst.locator('button[data-id]')).to_have_count(1);expect(lst).not_to_contain_text(SECRET);assert not any(a in ['customers','customer-history'] for a,*_ in events);n+=1
         assert p.locator('#crm-contact-inbox').count()==1 and p.locator('#crm-contact-inbox').get_attribute('open') is None;n+=1
         before=len(events);q.fill('З');d.locator('[data-search] button').click();assert len(events)==before;n+=1
-        q.fill(SECRET[3:]);d.locator('[data-search] button').click();expect(lst.locator('button')).to_have_count(1);assert any(a=='crm-customer-search' and j.get('query')==SECRET for a,_,j,_ in events);n+=1
-        lst.locator('button').click();expect(card).to_contain_text(SECRET);expect(card).to_contain_text('M-123');assert not card.get_by_text('Редагувати').count();n+=1
+        q.fill(SECRET[3:]);d.locator('[data-search] button').click();expect(lst.locator('button[data-id]')).to_have_count(1);assert any(a=='crm-customer-search' and j.get('query')==SECRET for a,_,j,_ in events);n+=1
+        lst.locator('button[data-id]').click();expect(card).to_contain_text(SECRET);expect(card).to_contain_text('M-123');assert not card.get_by_text('Редагувати').count();n+=1
         expect(d.locator('[data-source=manual]')).to_have_text(MANUAL)
         d.locator('[data-source=manual]').click();expect(lst).to_contain_text('Зразок Мануальний');expect(card).to_be_hidden();expect(q).to_have_value('');n+=1
-        lst.locator('button').click();expect(card).to_contain_text(SECRET);expect(card).not_to_contain_text('M-123');n+=1
+        lst.locator('button[data-id]').click();expect(card).to_contain_text(SECRET);expect(card).not_to_contain_text('M-123');n+=1
         if role=='owner':
-            card.get_by_role('button',name='Редагувати').click();card.get_by_label('Покупець').fill('Зразок Із Варіанта');card.get_by_label('Телефон').fill('0000000111')
+            state['paging']=True
+            q.fill('Зразок');d.locator('[data-search] button').click()
+            expect(lst.locator('button[data-id]')).to_have_count(1)
+            expect(lst.get_by_role('button',name='Зразок Перший',exact=False)).to_be_visible()
+            expect(d.locator('[data-more]')).to_be_visible()
+            d.locator('[data-more]').click()
+            selected=lst.locator('[data-id="'+M+'"]')
+            expect(lst.locator('button[data-id]')).to_have_count(2);selected.click()
+            expect(card).to_contain_text(SECRET)
+            searches=sum(a=='crm-customer-search' for a,*_ in events)
+            card.get_by_role('button',name='Редагувати').click();card.get_by_label('Покупець').fill('Зразок Із Варіанта');card.get_by_label('Телефон').fill('0000000222')
             state['reply']='timeout';card.get_by_role('button',name='Зберегти').click();expect(card).to_contain_text('Спробуйте ще раз.');first=[j for a,_,j,_ in events if a=='crm-customer-update'][-1];n+=1
             state['reply']='replay';card.get_by_role('button',name='Зберегти').click();expect(card.get_by_role('heading',name='Зразок Із Варіанта')).to_be_visible();assert first==[j for a,_,j,_ in events if a=='crm-customer-update'][-1];n+=1
+            expect(q).to_have_value('Зразок');expect(lst.locator('button[data-id]')).to_have_count(2)
+            expect(selected).to_contain_text('Зразок Із Варіанта');expect(selected).to_contain_text('••• 0222')
+            expect(selected).not_to_contain_text(UPDATED);expect(selected).not_to_contain_text(SECRET)
+            assert card.evaluate('(c,id)=>c.previousElementSibling?.dataset.id===id',M)
+            assert searches==sum(a=='crm-customer-search' for a,*_ in events);n+=1
             card.get_by_role('button',name=ADD_NOTE).click();card.get_by_label(NOTES).fill('Рядок <приклад>');state['reply']='success';card.get_by_role('button',name='Зберегти').click();expect(card).to_contain_text('Рядок <приклад>');n+=1
+            expect(q).to_have_value('Зразок');expect(lst.locator('button[data-id]')).to_have_count(2)
+            assert searches==sum(a=='crm-customer-search' for a,*_ in events)
+            assert card.evaluate('(c,id)=>c.previousElementSibling?.dataset.id===id',M);n+=1
             card.get_by_role('button',name=ADD_NOTE).click();card.get_by_label(NOTES).fill('Не зберігати');state['reply']='conflict';card.get_by_role('button',name='Зберегти').click();expect(card).to_contain_text(CONFLICT);expect(card.get_by_role('button',name='Зберегти')).to_be_disabled();n+=1
             card.get_by_role('button',name='Оновити').click();expect(card).not_to_contain_text('Не зберігати');n+=1
-            d.locator('[data-new]').click();card.get_by_label('Покупець').fill('Новий Контакт');card.get_by_label('Телефон').fill(SECRET);state['scope']='z'*43;state['reply']='success';card.get_by_role('button',name='Зберегти').click();expect(card).to_be_hidden();expect(lst.locator('button')).to_have_count(1);n+=1
+            card.get_by_role('button',name='Редагувати').click();card.get_by_label('Покупець').fill('Інший контакт')
+            state['reply']='success';card.get_by_role('button',name='Зберегти').click();expect(card).to_be_hidden()
+            expect(lst.locator('button[data-id]')).to_have_count(1);expect(q).to_have_value('Зразок')
+            expect(lst).to_contain_text('Зразок Перший');expect(lst).not_to_contain_text(SECRET)
+            assert searches==sum(a=='crm-customer-search' for a,*_ in events);n+=1
+            state['paging']=False
+            d.locator('[data-source=pickup]').click()
+            p.locator('#customer-new, #s2-directory [data-new]').click()
+            expect(d.locator('[data-source=manual]')).to_have_attribute('aria-pressed','true')
+            expect(card.get_by_label('Покупець')).to_be_focused();n+=1
+            card.get_by_label('Покупець').fill('Новий Контакт');card.get_by_label('Телефон').fill(SECRET);state['scope']='z'*43;state['reply']='success';card.get_by_role('button',name='Зберегти').click();expect(card).to_be_hidden();expect(lst.locator('button[data-id]')).to_have_count(1);n+=1
         else:
-            expect(d.locator('[data-new]')).to_be_hidden();assert not card.get_by_text('Редагувати').count() and not card.get_by_text(ADD_NOTE).count();n+=1
+            expect(p.locator('#customer-new, #s2-directory [data-new]')).to_be_hidden();assert not card.get_by_text('Редагувати').count() and not card.get_by_text(ADD_NOTE).count();n+=1
+        state['phone']=SECRET
         p.evaluate("window.dispatchEvent(new Event('medar:staff-access-denied'))");expect(card).to_be_hidden();expect(lst).to_be_empty();expect(q).to_have_value('');n+=1
         state['available']=False;before=len(events)
         navigate('Замовлення');navigate('Клієнти');expect(d.locator('[data-list-status]')).to_have_text('Немає актуальних даних')
         assert [a for a,*_ in events[before:]]==['crm-customers-status'];expect(lst).to_be_empty();n+=1
         state['available']=True;state['writable']=False
-        d.locator('[data-refresh]').click();expect(lst.locator('button')).to_have_count(1)
-        expect(d.locator('[data-new]')).to_be_hidden();lst.locator('button').click();expect(card).to_contain_text(SECRET)
+        d.locator('[data-refresh]').click();expect(lst.locator('button[data-id]')).to_have_count(1)
+        expect(p.locator('#customer-new, #s2-directory [data-new]')).to_be_hidden();lst.locator('button[data-id]').click();expect(card).to_contain_text(SECRET)
         assert not card.get_by_role('button',name=ADD_NOTE).count() and not card.get_by_role('button',name='Редагувати').count();n+=1
         assert not any(a=='crm-customer-history' and args.get('id')==[M] or a in ['customers','customer-history'] for a,_,_,args in events);n+=1
         # Leave while private detail is open: even the inactive DOM must not retain it.
         navigate('Замовлення');expect(lst).to_be_empty();expect(card).to_be_empty()
         expect(p.locator('#ms-crumb-tab')).to_have_text('Замовлення')
-        p.go_back();expect(lst.locator('button')).to_have_count(1)
+        p.go_back();expect(lst.locator('button[data-id]')).to_have_count(1)
         expect(p).to_have_url(customer_url);expect(p.locator('#apanel-ord')).to_be_hidden()
-        p.reload();expect(lst.locator('button')).to_have_count(1);expect(card).to_be_hidden()
+        p.reload();expect(lst.locator('button[data-id]')).to_have_count(1);expect(card).to_be_hidden()
         p.go_forward();expect(p.locator('#apanel-ord')).to_be_visible();expect(lst).to_be_empty()
         expect(p).to_have_url(orders_url)
         assert p.evaluate("!JSON.stringify([localStorage,sessionStorage]).includes('+380000000111')");assert not errors,errors;n+=1

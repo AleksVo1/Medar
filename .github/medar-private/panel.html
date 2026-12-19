@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/blog/blog-editor.css" />
   <script src="/shared-data.js"></script>
   <link rel="stylesheet" href="/admin-preview/settings.css" />
-  <link rel="stylesheet" href="/admin-preview/overview.css?v=1" />
+  <link rel="stylesheet" href="/admin-preview/overview.css?v=period-1" />
   <script src="/admin-preview/feeds.js"></script>
   <script src="/admin-preview/order-labels.js?v=1"></script>
   <link rel="stylesheet" href="/comments/comments.css" />
@@ -175,9 +175,21 @@
     .ms-skip:focus { transform:translateY(0); }
     .ms-admin :where(.ms-row,.ms-icon-button,.ms-rail-actions > *):focus-visible { outline:2px solid var(--ms-focus); outline-offset:2px; }
     .ms-workspace :is(h1,h2,h3) { scroll-margin-top:80px; }
-    #apanel-customers { min-width:0; }
+    #apanel-customers { min-width:0; margin-block-start:0; }
     #apanel-customers.hidden { display:none!important; }
-    #customer-page-title { margin:0 0 22px; font-size:clamp(29px,3vw,39px); line-height:1.12; font-weight:650; letter-spacing:-.055em; }
+    .ms-page:has(> .ms-top[data-ms-customers]) { min-height:100vh; min-height:100dvh; background:#f4f2ed; }
+    .ms-top[data-ms-customers] { background:#f7f4ee; }
+    .ms-top[data-ms-customers] :is(.ms-crumb,.ms-mode) { display:none; }
+    .ms-top #customer-page-title { flex:1; min-width:0; margin:0; color:var(--ms-ink); font-size:clamp(19px,2.15vw,26px); font-weight:750; line-height:1.15; letter-spacing:-.04em; overflow-wrap:anywhere; }
+    .ms-top #customer-new { display:inline-flex; align-items:center; justify-content:center; gap:8px; flex-shrink:0; min-height:44px; padding:7px clamp(9px,1.4vw,16px); border:1px solid transparent; border-radius:12px; background:#a45c09; color:white; font-weight:700; font-size:clamp(.8rem,1.5vw,.925rem); text-align:center; cursor:pointer; }
+    .ms-top #customer-new:hover { background:#8f4f08; }
+    .ms-top #customer-new:focus-visible { outline:2px solid var(--ms-focus); outline-offset:3px; }
+    .ms-top :is(#customer-page-title,#customer-new)[hidden],.ms-top:not([data-ms-customers]) #customer-new { display:none; }
+    @media (width < 25rem) {
+      .ms-top[data-ms-customers] .ms-top-in { gap:8px; }
+      .ms-top #customer-new { gap:5px; }
+      .ms-top #customer-new .ms-icon { width:14px; height:14px; }
+    }
     #apanel-customers #crm-customers { background:var(--ms-panel,#fff); border:1px solid var(--ms-line,#e8e4dc); border-radius:14px; padding:12px clamp(12px,2vw,22px); overflow-wrap:anywhere; }
     #apanel-customers summary { min-height:44px; align-content:center; cursor:pointer; }
     #apanel-customers .crm-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
@@ -267,7 +279,7 @@
       </aside>
     </div>
     <div class="ms-page">
-      <header class="ms-top">
+      <header class="ms-top" id="ms-top">
         <div class="ms-top-in">
           <div class="ms-mobile-brand">
             <button type="button" class="ms-icon-button" id="ms-open" aria-controls="ms-menu-dialog" aria-expanded="false" aria-haspopup="dialog" aria-label="Відкрити меню"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-menu"></use></svg></button>
@@ -275,6 +287,8 @@
           </div>
           <nav class="ms-crumb" aria-label="Розташування"><span id="ms-crumb-group"></span><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-chevron"></use></svg><span id="ms-crumb-tab" aria-current="page"></span></nav>
           <span class="ms-mode"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-lock"></use></svg><span>Закритий вхід</span></span>
+          <h1 id="customer-page-title" tabindex="-1" hidden>Клієнти</h1>
+          <!-- customer-header-action -->
         </div>
       </header>
       <header id="admin-workspace-header" class="bg-white border-b border-[#E8E4DC] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -477,7 +491,7 @@
         <!-- PANEL 3: FULLSCREEN POS -->
         <div id="apanel-pos" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-8 admin-card rounded-2xl p-5">
-            <h3 class="text-sm font-extrabold mb-3">Усі позиції для каси — Бутік Одеса</h3>
+            <h3 id="pos-full-title" tabindex="-1" class="text-sm font-extrabold mb-3">Усі позиції для каси — Бутік Одеса</h3>
             <span class="text-xs text-[#71717A]">Тестовий режим</span>
             <button type="button" data-shared-pos-refresh onclick="window.MedarSharedPos?.load()" class="text-xs underline mb-2">Оновити</button>
             <div id="pos-full-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
@@ -521,7 +535,6 @@
         </div>
 
         <section id="apanel-customers" class="hidden" aria-labelledby="customer-page-title">
-          <h1 id="customer-page-title" tabindex="-1">Клієнти</h1>
           <!-- customer-directory-mount -->
         </section>
 
@@ -682,6 +695,8 @@
       const customers = document.getElementById('atab-customers');
       customers.disabled = !crmCustomers;
       const selected = adminUi.tab;
+      document.getElementById('ms-top').toggleAttribute('data-ms-customers', selected === 'customers');
+      document.getElementById('customer-page-title').hidden = selected !== 'customers';
       nav.querySelectorAll('.ms-row').forEach(button => {
         if (button.id === 'atab-' + selected) button.setAttribute('aria-current', 'page');
         else button.removeAttribute('aria-current');
@@ -2023,7 +2038,7 @@
   </script>
   <script src="/admin-preview/settings.js"></script>
   <script src="/admin-preview/integrated.js" defer></script>
-  <script src="/admin-preview/shared-pos.js" defer></script>
+  <script src="/admin-preview/shared-pos.js?v=orders-receipt-1" defer></script>
   <script src="/blog/blog-editor.js" defer></script>
 </body>
 </html>

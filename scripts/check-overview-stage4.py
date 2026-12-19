@@ -2,7 +2,7 @@
 import copy,mimetypes,os,subprocess
 from pathlib import Path
 from urllib.parse import parse_qs,urlsplit
-from playwright.sync_api import sync_playwright,expect
+from playwright.sync_api import Error, sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1];HOST='https://medar.invalid'
 MODEL=dict(mode='sandbox',range=dict(days=1,startDay='2026-12-19',endDay='2026-12-19',startsAt='2026-12-18T22:00:00Z',endsBefore='2026-12-19T22:00:00Z',timeZone='Europe/Kyiv'),
     webCreated=dict(pickupCount=1,cardCount=2,deliveryCount=3,orderCount=6),channels=dict(issuedPickupCount=2,recordedPosCount=4),
@@ -33,7 +33,7 @@ def rollout():
 def run(browser,w,role,active=True):
     html=render('on' if active else 'off',role)
     ctx=browser.new_context(viewport={'width':w,'height':850},service_workers='block')
-    page=ctx.new_page();events=[];errors=[];mode='success';n=0
+    page=ctx.new_page();events=[];requests=[];delayed=[];errors=[];mode='success';n=0
     page.on('pageerror',lambda e:errors.append(str(e)))
     def route(r):
       u=urlsplit(r.request.url);q=parse_qs(u.query);action=q.get('action',[''])[0]
@@ -43,10 +43,18 @@ def run(browser,w,role,active=True):
         events.append(action)
         return r.fulfill(json=dict(mode='sandbox',day='2026-12-19',orderCount=12,pickupCount=5,cardCount=4,deliveryCount=3,realRevenueMinor=None))
       if action=='overview':
-        events.append(action);assert r.request.method=='GET' and q==dict(action=['overview'],days=['1'])
+        day=int(q.get('days',['0'])[0])
+        events.append(action);requests.append(day)
+        assert r.request.method=='GET' and day in (1,7,30) and q==dict(action=['overview'],days=[str(day)])
+        if mode=='delayed' and day==7:
+          delayed.append(r);return
         if mode=='unavailable':return r.fulfill(status=503,json={'error':'unavailable'})
         if mode=='denied':return r.fulfill(status=401,json={'error':'unauthorized'})
         f=copy.deepcopy(MODEL)
+        if day!=1 and mode!='wrong-period':
+          start,iso=({7:('2026-12-13','2026-12-12T22:00:00Z'),30:('2026-11-20','2026-11-19T22:00:00Z')})[day]
+          f['range'].update(days=day,startDay=start,startsAt=iso)
+          f['webCreated'].update(pickupCount=day,orderCount=day+5)
         if role=='seller':f['attention']['pendingReviewCount']=None
         if mode=='malformed':f['realRevenueMinor']=12345
         if mode=='zero':
@@ -78,6 +86,25 @@ def run(browser,w,role,active=True):
         else:expect(pane.locator('#overview-revenue')).to_be_hidden()
         n+=1
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');n+=1
+        period=pane.locator('#overview-period')
+        today=period.get_by_role('button',name='Сьогодні')
+        week=period.get_by_role('button',name='7 днів')
+        month=period.get_by_role('button',name='30 днів')
+        expect(today).to_have_attribute('aria-pressed','true')
+        week.click();expect(count).to_have_text('12');expect(week).to_have_attribute('aria-pressed','true')
+        expect(scope).to_have_text('Тестовий режим · 13.12.2026 – 19.12.2026')
+        month.focus();month.press('Enter');expect(count).to_have_text('35');expect(month).to_have_attribute('aria-pressed','true')
+        expect(scope).to_have_text('Тестовий режим · 20.11.2026 – 19.12.2026')
+        assert requests[-3:]==[1,7,30];n+=2
+        mode='wrong-period';week.click();expect(pane).not_to_have_attribute('aria-busy','true');expect(count).to_have_text('—');n+=1
+        mode='success';today.click();expect(count).to_have_text('6')
+        mode='delayed'
+        with page.expect_request(lambda r:'action=overview&days=7' in r.url):week.click()
+        month.click();expect(count).to_have_text('35');assert delayed
+        try:delayed.pop().fulfill(json=MODEL)
+        except Error:pass # Aborted by the new range; no stale response may paint.
+        expect(count).to_have_text('35');expect(month).to_have_attribute('aria-pressed','true');n+=1
+        mode='success';today.click();expect(count).to_have_text('6')
         for m in ('unavailable','malformed','denied'):
           hide();mode=m
           with page.expect_response(lambda r:'action=overview' in r.url) as observed:show()
@@ -87,6 +114,7 @@ def run(browser,w,role,active=True):
           expect(action).to_have_text('Немає даних');expect(popular).to_have_text('Немає даних');expect(channels).to_have_text('Немає даних');n+=1
         hide();mode='zero';show();expect(count).to_have_text('0');expect(channels.locator('strong')).to_have_text(['0','0']);expect(popular).to_have_text('Немає даних');n+=1
       else:
+        expect(pane.locator('#overview-period')).to_have_count(0)
         expect(count).to_have_text('12');expect(action).to_have_text('Немає даних');expect(popular).to_have_text('Немає даних')
         expect(channels).to_contain_text('Картка онлайн');assert 'overview' not in events;n+=1
       assert not errors,errors

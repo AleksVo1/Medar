@@ -128,6 +128,54 @@ function draw(){
   if(target)target.focus({preventScroll:true});
  }
 }
+// Orders may open the real register, but must never create a receipt, clear a
+// current cart, or replace a pending idempotent submission in order to do so.
+function connectReceiptShortcut(){
+ const link=$('crm-new-receipt'),orders=$('apanel-ord');
+ if(!link||!orders)return;
+ let generation=0,inOrders=false,probing=false,lockedOut=false;
+ function hide(){
+  ++generation;probing=false;link.hidden=true;link.removeAttribute('aria-busy');
+ }
+ function clean(scope){
+  if(pending||cart.size||writing||blocked)return false;
+  try{return sessionStorage.getItem(key+scope)===null;}catch{return false;}
+ }
+ async function verify(navigate=false){
+  if(!inOrders||document.hidden||probing||lockedOut)return;
+  const gen=++generation;probing=true;link.setAttribute('aria-busy','true');
+  try{
+   const r=await call('pos-status');if(gen!==generation||!inOrders)return;
+   const s=r.json;
+   const ready=r.code===200&&s?.enabled===true&&s.available===true&&typeof s.scope==='string'&&/^[-A-Za-z0-9_]{43}$/.test(s.scope)&&clean(s.scope);
+   link.hidden=!ready;
+   if(navigate){
+    if(!ready){$('crm-title')?.focus({preventScroll:true});return;}
+    // An already acknowledged receipt is only a display message; an
+    // empty newly opened editor should not present it as the current check.
+    receipt='';info='';switchAdminTab('pos');$('pos-full-title')?.focus({preventScroll:true});
+   }
+  }catch{if(gen===generation){link.hidden=true;if(navigate)$('crm-title')?.focus({preventScroll:true});}}
+  finally{if(gen===generation){probing=false;link.removeAttribute('aria-busy');}}
+ }
+ function view(){
+  const visible=!orders.classList.contains('hidden');
+  if(visible===inOrders)return;
+  inOrders=visible;if(!visible){hide();return;}
+  void verify();
+ }
+ link.addEventListener('click',e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();if(!link.hidden)void verify(true);
+ });
+ new MutationObserver(view).observe(orders,{attributes:true,attributeFilter:['class']});
+ for(const event of ['medar:staff-logout','medar:staff-access-denied'])window.addEventListener(event,()=>{lockedOut=true;hide();});
+ window.addEventListener('pagehide',hide);
+ window.addEventListener('pageshow',e=>{if(e.persisted)void verify();});
+ document.addEventListener('visibilitychange',()=>{if(inOrders&&!document.hidden)void verify();});
+ view();
+}
+connectReceiptShortcut();
 window.MedarSharedPos=Object.freeze({draw,active,add,clear,select,submit,load});
 window.addEventListener('medar:staff-logout',()=>reset());window.addEventListener('medar:staff-access-denied',()=>reset());
 window.addEventListener('pageshow',()=>void load());window.addEventListener('focus',()=>{if(stale())void load();});

@@ -37,7 +37,7 @@
     if(new Set(p.map(key)).size!==p.length||p.some((x,i)=>i>0&&(x.receiptCount>p[i-1].receiptCount||
       x.receiptCount===p[i-1].receiptCount&&(x.productId<p[i-1].productId||x.productId===p[i-1].productId&&x.salesUnit<=p[i-1].salesUnit))))return null;
     return {
-      range:{endDay:q.endDay,endsBefore:q.endsBefore},webOrderCount:w.orderCount,
+      range:{days:q.days,startDay:q.startDay,endDay:q.endDay,endsBefore:q.endsBefore},webOrderCount:w.orderCount,
       issuedPickupCount:c.issuedPickupCount,recordedPosCount:c.recordedPosCount,
       newPickupCount:a.newPickupCount,readyPickupCount:a.readyPickupCount,pendingReviewCount:a.pendingReviewCount,
       popular:p.map(({productId,name,salesUnit,receiptCount,quantity})=>({productId,name,salesUnit,receiptCount,quantity}))

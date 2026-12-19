@@ -53,7 +53,7 @@ def exercise(browser,width,role):
         detail=page.locator('#crm-order-dialog')
         expect(cards).to_have_count(4);expect(pickups).to_have_count(1);expect(local).to_have_count(1)
         expect(page.locator('#kpi-rev')).to_have_text('—');expect(page.locator('#kpi-ord')).to_have_text('12 зам.')
-        def inspect(i,terms,close=True):
+        def inspect(i,status,close=True):
             entry=row(i); ref=f'#MDR-C-{i:015d}'
             expect(entry.locator('strong').first).to_have_text(ref)
             expect(entry).not_to_contain_text(f'{i:032x}')
@@ -62,7 +62,9 @@ def exercise(browser,width,role):
             expect(detail).to_contain_text('QA мед '+str(i))
             expect(detail).not_to_contain_text(f'{i:032x}')
             expect(detail.locator('[data-action],[data-local-refund],a,input,form')).to_have_count(0)
-            assert any(t in detail.inner_text().casefold() for t in terms), (i,detail.inner_text())
+            label=detail.get_by_text('Статус оплати',exact=True)
+            expect(label).to_be_visible()
+            assert label.evaluate("(el)=>el.nextElementSibling?.textContent.trim()")==status, (i,detail.inner_text())
             if close: detail.locator('#crm-order-close').click()
         for i,terms in enumerate(EXPECTED_FIRST,1): inspect(i,terms,close=i!=4)
         before_state=page.evaluate("JSON.stringify([store.products,store.orders,store.logs])")
@@ -79,16 +81,25 @@ def exercise(browser,width,role):
         status['card-orders']=200;page.locator('#crm-refresh').click();expect(cards).to_have_count(4)
         assert page.evaluate("JSON.stringify([store.products,store.orders,store.logs])")==before_state
         expect(page.locator('#kpi-rev')).to_have_text('—');expect(page.locator('#kpi-ord')).to_have_text('12 зам.')
-        metrics=panel.evaluate("(e)=>[e.clientWidth,e.scrollWidth,e.getBoundingClientRect().right,innerWidth]")
-        assert metrics[1]<=metrics[0]+1 and metrics[2]<=metrics[3]+1,metrics
+        # The header intentionally bleeds into the canvas gutter; verify real
+        # viewport and card bounds rather than the header's parent scrollWidth.
+        metrics=panel.evaluate('''el=>{
+          const viewport=innerWidth;
+          return {viewport, document:document.documentElement.scrollWidth,
+            overflow:[...el.querySelectorAll('.mo-order-card,.mo-card-title,.mo-card-info,.mo-inline:not([hidden])')]
+              .filter(n=>n.getBoundingClientRect().width>0&&
+                (n.scrollWidth>n.clientWidth+1||n.getBoundingClientRect().right>viewport+1||n.getBoundingClientRect().left<0))
+              .map(n=>n.className)};
+        }''')
+        assert metrics['document']<=metrics['viewport']+1 and not metrics['overflow'],metrics
         status['card-orders']=403;status['orders']=200;page.locator('#crm-refresh').click()
         expect(cards).to_have_count(0);expect(pickups).to_have_count(0)
         assert not writes and not errors,(writes,errors)
         print('PASS',width,role,'7 status/review examples, read-only rows, independent pagination, partial errors and retry, authorization change, unchanged KPIs, viewport')
     finally:ctx.close()
 
-EXPECTED_FIRST=[('провайдер ще не підтвердив оплату',),('провайдер підтвердив оплату',),('термін дії рахунку минув',),('статус оплати: перевірити',)]
-EXPECTED_MORE=[('оплата не пройшла',),('оплату скасовано',),('провайдер ще не підтвердив оплату',)]
+EXPECTED_FIRST=['Очікує оплати','Оплачено','Термін дії рахунку минув','Перевірити']
+EXPECTED_MORE=['Оплата не пройшла','Оплату скасовано','Очікує оплати']
 if __name__=='__main__':
     with sync_playwright() as p:
         b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--disable-dev-shm-usage'])
