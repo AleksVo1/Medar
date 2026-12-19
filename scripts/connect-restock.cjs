@@ -30,7 +30,7 @@ ${old}`);
         }
         restock.link(host);
 ${route}`);
-  const rail="        initInfiniteRail('related-products-grid');";
+  const rail="        syncPdpRelatedRail();";
   swap(rail,`        restock?.pdp(main.querySelector('#medar-pdp-restock'),restockSkuFor(prod,prod?(ui.selVar[prod.id]??0):null),prior,priorFocus);
 ${rail}`);
 };

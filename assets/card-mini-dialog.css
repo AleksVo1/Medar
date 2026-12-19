@@ -41,3 +41,25 @@
   .medar-mini-dialog__content { padding:20px; overflow:visible; }
   .medar-mini-dialog__foot { position:sticky; bottom:0; background:#fff; padding-bottom:4px; }
 }
+
+/* Same warm, centered quick-view reference on wide and narrow screens. */
+.medar-mini-dialog{width:min(42rem,calc(100% - 32px));max-height:90dvh;margin:auto;border:1px solid #eae3d9;border-radius:24px}
+.medar-mini-dialog__body{max-height:90dvh}
+.medar-mini-dialog__photo{min-height:100%;height:100%;background:#f4efe7}
+.medar-mini-dialog__content{min-height:0;padding:24px;gap:12px}
+.medar-mini-dialog__close{width:44px;height:44px;background:#f4efe7}
+.medar-mini-dialog__title{font-size:20px}
+.medar-mini-dialog__tiles div{border-color:#eae3d9;background:#faf7f2;border-radius:12px}
+.medar-mini-dialog__foot{position:static;flex-wrap:wrap;border-top-color:#eae3d9}
+.medar-mini-dialog__price-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0}
+.medar-mini-dialog__price{font-size:20px}
+.medar-mini-dialog__old,.medar-mini-dialog__unit{color:#6b625b;font-size:11px}
+.medar-mini-dialog__actions{flex:1 1 138px;max-width:200px}
+.medar-mini-dialog__buy,.medar-mini-dialog__stepper{width:100%;min-height:44px;border-radius:12px;background:#1c1917;color:#fff;font-size:12px}
+.medar-mini-dialog__buy:disabled{background:#eee9e2;color:#71665a}
+.medar-mini-dialog__stepper{display:flex;align-items:center;justify-content:space-between}
+.medar-mini-dialog__step{width:44px;height:44px;border-radius:10px;background:transparent;color:inherit;font-weight:750;cursor:pointer}
+.medar-mini-dialog__step:disabled{opacity:.5;cursor:not-allowed}
+.medar-mini-dialog__qty{font-weight:700}
+@media(max-width:639px){.medar-mini-dialog__body{max-height:90dvh;overflow:auto}.medar-mini-dialog__photo{min-height:0;height:min(40vh,340px);object-fit:cover}.medar-mini-dialog__content{padding:18px}.medar-mini-dialog__foot{gap:8px}}
+@media(min-width:640px){.medar-mini-dialog__body{grid-template-columns:repeat(2,minmax(0,1fr));overflow:hidden}.medar-mini-dialog__photo{max-height:90dvh}.medar-mini-dialog__content{overflow:auto}}

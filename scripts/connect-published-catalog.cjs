@@ -91,7 +91,8 @@ module.exports = function connectPublishedCatalog(swap, when) {
   swap('store.cart.forEach(item => {', 'visibleCart().forEach(item => {');
   swap('${store.cart.map((it, i) => {', `\${store.cart.map((it, i) => {
                 if (!visibleItem(it)) return \`<div class="bento-surface rounded-[26px] p-4 flex justify-between"><span>Товар недоступний</span><button onclick="removeCartItem(\${i})" title="Видалити">✕</button></div>\`;`);
-  swap('${store.cart.map(it => {','${visibleCart().map(it => {');
+  swap('      return store.cart.map((it, i) => {', `      return store.cart.map((it, i) => {
+        if (!visibleItem(it)) return '';`);
   swap('store.boxSlots.forEach(sl => {\n        if (sl && getP(sl.prodId)) {',
        'store.boxSlots.forEach(sl => {\n        if (sl && !isCanonicalRef(sl) && getP(sl.prodId)) {');
   swap('slotsEl.innerHTML = store.boxSlots.map((sl, i) => {\n        if (sl && getP(sl.prodId)) {',
@@ -169,22 +170,14 @@ module.exports = function connectPublishedCatalog(swap, when) {
        '      `;\n      const queryLabel = body.querySelector("[data-search-no-results-query]");\n      if (queryLabel) queryLabel.textContent = inp.value;\n    }\n\n    // =========================================================================\n    // CUSTOM 2026 LIQUID GLASS DROPDOWNS & API PICKERS');
   swap("if (f.inStockOnly && !p.variants.some((v, i) => getStock(p, i) > 0)) return false;",
        "if (f.inStockOnly && !(published.has(p.id) ? published.meta(p)?.inStock : p.variants.some((v, i) => getStock(p, i) > 0))) return false;");
-  swap("<span class=\"font-semibold ${qtyAvail > 0 ? 'text-[#047857]' : 'text-[#DC2626]'}\">${qtyAvail > 0 ? `В наявності (${qtyAvail} шт.)` : 'Немає в наявності'}</span>",
-       "<span class=\"font-semibold ${(isPublished ? published.meta(p)?.inStock : qtyAvail > 0) ? 'text-[#047857]' : 'text-[#DC2626]'}\">${isPublished ? published.availabilityLabel(p) : qtyAvail > 0 ? `В наявності (${qtyAvail} шт.)` : 'Немає в наявності'}</span>");
   swap('const relatedBase = getRelatedProducts(p);','const relatedBase = getRelatedProducts(p).slice(0,8);');
   swap('const order = pairingPriority[p.cat] ||', 'const order = (published.has(p.id) ? [p.cat] : pairingPriority[p.cat]) ||');
   swap('const vi = ui.selVar[p.id] ?? 0;\n      const v = p.variants[vi] || p.variants[0];\n      const qtyAvail',
        'const vi = ui.selVar[p.id] ?? 0;\n      const isPublished = published.has(p.id);\n      const v = p.variants[vi] || p.variants[0];\n      const qtyAvail');
-  swap('<section class="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-8 lg:space-y-12">\n        <!-- Breadcrumbs -->',
-       '<section class="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-8 lg:space-y-12" ${isPublished ? \'data-prom-detail\' : \'\'}>\n        <!-- Breadcrumbs -->');
   swap('<p>${p.desc}</p>', '<p style="white-space:pre-line">${p.desc}</p>');
-  swap('<img src="${activeImg}" alt="${p.name}"', '<img referrerpolicy="no-referrer" src="${activeImg}" alt="${p.name}"');
   swap('<img src="${im}" alt=""', '<img loading="lazy" referrerpolicy="no-referrer" src="${im}" alt=""');
-  swap('<div class="flex gap-2.5">\n                ${imgs.map', '<div class="flex gap-2.5 prom-thumbs">\n                ${imgs.map');
-  swap('<span class="font-bold text-[#111113]">★ ${p.rating} (${p.reviewsCount} відгуків)</span>\n          <span class="opacity-30">•</span>',
-       '${isPublished ? \'\' : `<span class="font-bold text-[#111113]">★ ${p.rating} (${p.reviewsCount} відгуків)</span><span class="opacity-30">•</span>`}');
   when('            <!-- Taste Profile Bars -->','          </div>\n        </div>\n\n        <!-- Product Tabs -->','!isPublished');
   when('            <!-- Variant / Volume Selector (compact on mobile) -->','            <!-- Price + Qty + Buy Actions -->','!isPublished');
 
-  swap('${v.price * ui.prodQty} ₴', '${+(v.price * ui.prodQty).toFixed(2)} ₴${isPublished && ui.prodQty===1 ? " / " + v.label : ""}');
+
 };

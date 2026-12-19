@@ -29,7 +29,7 @@
     #atab-blog { flex-shrink:0; min-height:44px; }
     #apanel-blog { min-width:0; }
     #atab-blog[hidden], #apanel-blog[hidden], #admin-workspace-title[hidden], #stage-a-kpis[hidden], #admin-q[hidden] { display:none; }
-    @media (min-width:1024px) { #admin-workspace-header[data-blog-active] { display:none; } }
+    #admin-workspace-header[data-blog-active] { display:none; }
     .tabular { font-variant-numeric: tabular-nums; }
     .admin-card { background: #FFFFFF; border: 1px solid #E8E4DC; }
     .btn-amber { background: #C87A14; color: #FFFFFF; transition: background-color 0.2s ease, transform 0.14s ease; }
@@ -128,20 +128,20 @@
   </style>
   <style>
     /* Admin shell: sidebar, workspace header, and mobile modal navigation only. */
-    .ms-admin { --ms-bg:#f8f7f4; --ms-panel:#fff; --ms-ink:#292524; --ms-muted:#68635a; --ms-line:#e8e4dc; --ms-accent:#92400e; --ms-active:#fcf0da; --ms-focus:#a45a0d; --ms-gutter:clamp(16px,2.5vw,36px); background:var(--ms-bg); }
+    .ms-admin { --ms-bg:#f7f5f0; --ms-panel:#fff; --ms-ink:#1c1917; --ms-muted:#706a60; --ms-line:#e8e3d9; --ms-accent:#92400e; --ms-active:#fcf0da; --ms-focus:#a45a0d; --ms-gutter:32px; background:var(--ms-bg); }
     .ms-symbols { position:absolute; height:0; width:0; overflow:hidden; pointer-events:none; }
-    .ms-layout { display:grid; grid-template-columns:226px minmax(0,1fr); min-height:100vh; }
+    .ms-layout { display:grid; grid-template-columns:256px minmax(0,1fr); min-height:100vh; }
     /* Scope the reference palette to the rail, including its native mobile dialog. */
     .ms-rail-host,.ms-menu-dialog { --ms-rail-bg:#1c1917; --ms-ink:#e7e5e4; --ms-muted:#a8a29e; --ms-line:rgb(255 255 255 / .10); --ms-focus:#df9532; --ms-active:rgb(255 255 255 / .12); --ms-hover:rgb(255 255 255 / .05); }
     .ms-rail-host { background:var(--ms-rail-bg); border-inline-end:1px solid var(--ms-line); min-width:0; }
     .ms-rail { width:100%; position:sticky; top:0; height:100vh; height:100dvh; display:flex; flex-direction:column; color:var(--ms-ink); min-height:0; }
-    .ms-brand-row { display:flex; flex:0 0 auto; align-items:center; justify-content:space-between; min-height:90px; margin:0 17px; padding:0 3px; border-bottom:1px solid var(--ms-line); }
+    .ms-brand-row { display:flex; flex:0 0 auto; align-items:center; justify-content:space-between; min-height:64px; margin:0; padding:0 20px; border-bottom:1px solid var(--ms-line); }
     .ms-brand { display:flex; align-items:center; gap:10px; min-width:0; }
     .ms-logo { width:76px; height:47px; object-fit:contain; display:block; flex:none; box-sizing:border-box; padding:3px; border-radius:8px; background:#faf8f4; }
     .ms-brand-caption { border-inline-start:1px solid var(--ms-line); max-width:112px; padding:3px 0 3px 7px; font-size:11px; font-weight:550; line-height:1.45; color:var(--ms-muted); }
     .ms-brand-caption > span { display:block; white-space:nowrap; }
-    .ms-nav { padding:23px 12px 15px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#78716c transparent; min-height:0; }
-    .ms-group + .ms-group { margin-top:21px; }
+    .ms-nav { flex:1; padding:20px 12px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#78716c transparent; min-height:0; }
+    .ms-group + .ms-group { margin-top:24px; }
     .ms-group-heading { font-size:10.5px; line-height:1.35; font-weight:750; color:var(--ms-muted); letter-spacing:.115em; text-transform:uppercase; margin:0 0 7px 11px; }
     .ms-group-list { margin:0; padding:0; list-style:none; }
     .ms-group-list li + li { margin-top:1px; }
@@ -156,49 +156,51 @@
     .ms-row[aria-current] > .ms-icon, .ms-row[aria-current]:hover > .ms-icon { color:var(--ms-focus); }
     .ms-icon { flex-shrink:0; width:17px; height:17px; display:block; stroke:currentColor; fill:none; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
     .ms-pos-badge { margin-inline-start:auto; line-height:1.25; padding:2px 4px; border:1px solid var(--ms-line); border-radius:4px; letter-spacing:.035em; font-size:9px; font-weight:700; color:var(--ms-muted); }
-    .ms-rail-actions { display:grid; flex:none; gap:5px; margin:auto 0 0; padding:12px 17px 16px; border-top:1px solid var(--ms-line); background:rgb(0 0 0 / .20); }
+    .ms-rail-actions { display:grid; flex:none; gap:10px; margin:auto 0 0; padding:14px; border-top:1px solid var(--ms-line); background:rgb(0 0 0 / .20); }
     .ms-rail-actions > :is(a,button) { display:flex; width:100%; align-items:center; gap:7px; min-height:44px; padding:6px 9px; border:1px solid var(--ms-line); border-radius:8px; background:var(--ms-hover); color:var(--ms-ink); font-size:11.5px; font-weight:620; cursor:pointer; text-decoration:none; text-align:start; }
     .ms-rail-actions > :is(a,button):hover { background:var(--ms-line); color:#fff; }
     .ms-rail-actions .ms-icon { width:14px; height:14px; }
     .ms-page { min-width:0; }
-    .ms-top { background:var(--ms-panel); border-bottom:1px solid var(--ms-line); }
-    .ms-top-in { max-width:1416px; margin:0 auto; height:58px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding-inline:var(--ms-gutter); }
+    .ms-top { position:sticky; top:0; z-index:30; background:var(--ms-bg); border-bottom:1px solid var(--ms-line); }
+    @supports (backdrop-filter:blur(12px)) { .ms-top { background:rgb(247 245 240 / .9); backdrop-filter:blur(12px); } }
+    .ms-top-in { max-width:1440px; margin:0 auto; min-height:64px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding-inline:var(--ms-gutter); }
     .ms-crumb { display:flex; align-items:center; gap:8px; color:var(--ms-muted); font-size:12.5px; }
     .ms-crumb .ms-icon { width:10px; height:10px; color:#a59e92; stroke-width:2; }
-    .ms-crumb [aria-current] { font-weight:650; color:var(--ms-ink); }
+    .ms-crumb [aria-current] { color:var(--ms-ink); font-size:18px; font-weight:700; letter-spacing:-.015em; }
     .ms-mode { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:620; line-height:1.3; color:#6c5a3a; background:#fbf7ef; border:1px solid #e9dfcd; border-radius:99px; padding:4px 9px; }
     .ms-mode .ms-icon { width:13px; height:13px; }
-    .ms-workspace { max-width:1416px; padding:28px var(--ms-gutter) 40px; margin-inline:auto; min-width:0; }
+    .ms-workspace { max-width:1440px; padding:24px var(--ms-gutter) 80px; margin-inline:auto; min-width:0; scroll-margin-top:80px; }
     .ms-skip { position:fixed; z-index:100; left:8px; top:8px; transform:translateY(calc(-100% - 12px)); background:white; border:2px solid var(--ms-focus); color:var(--ms-accent); padding:.5rem .8rem; border-radius:.35rem; }
     .ms-skip:focus { transform:translateY(0); }
     .ms-admin :where(.ms-row,.ms-icon-button,.ms-rail-actions > *):focus-visible { outline:2px solid var(--ms-focus); outline-offset:2px; }
+    .ms-workspace :is(h1,h2,h3) { scroll-margin-top:80px; }
     .ms-workspace:focus:not(:focus-visible) { outline:none; }
     .ms-icon-button { background:transparent; color:var(--ms-ink); border:1px solid var(--ms-line); border-radius:8px; min-height:44px; min-width:44px; display:grid; place-items:center; cursor:pointer; padding:0; flex-shrink:0; }
     .ms-icon-button:hover { background:#f7f4ee; }
     .ms-icon-button .ms-icon { height:19px; width:19px; }
     .ms-close-menu,.ms-mobile-brand,.ms-menu-dialog { display:none; }
     html:has(.ms-menu-dialog[open]) { overflow:hidden; }
-    @media(max-width:959px) {
+    @media (width < 1024px) {
+      .ms-admin { --ms-gutter:16px; }
       .ms-layout { display:block; }
-      .ms-rail-host,.ms-crumb { display:none; }
+      .ms-rail-host { display:none; }
+      .ms-crumb { flex:1; min-width:0; }
+      .ms-crumb :is(#ms-crumb-group,.ms-icon) { display:none; }
+      .ms-crumb [aria-current] { min-width:0; font-size:16px; overflow-wrap:anywhere; text-align:start; }
       .ms-close-menu,.ms-mobile-brand { display:flex; align-items:center; justify-content:center; gap:12px; }
-      .ms-mobile-logo { width:54px; height:34px; object-fit:contain; }
-      .ms-top-in { height:55px; }
-      .ms-workspace { padding-block-start:22px; }
-      .ms-menu-dialog[open] { display:block; position:fixed; inset:0 auto 0 0; margin:0 auto 0 0; width:min(292px,calc(100vw - 28px)); height:100vh; height:100dvh; max-height:100%; max-width:100%; padding:0; border:0; background:var(--ms-rail-bg); color:var(--ms-ink); box-shadow:5px 0 35px rgb(43 32 13 / .14); overflow:hidden; }
+      .ms-mobile-logo { display:none; }
+      .ms-menu-dialog[open] { display:block; position:fixed; inset:0 auto 0 0; margin:0 auto 0 0; width:min(256px,calc(100vw - 28px)); height:100vh; height:100dvh; max-height:100%; max-width:100%; padding:0; border:0; background:var(--ms-rail-bg); color:var(--ms-ink); box-shadow:5px 0 35px rgb(43 32 13 / .14); overflow:hidden; }
       .ms-menu-dialog::backdrop { background:rgb(28 25 23 / .50); backdrop-filter:blur(1px); }
       .ms-menu-dialog .ms-close-menu { color:var(--ms-muted); }
       .ms-menu-dialog .ms-close-menu:hover { background:var(--ms-line); color:#fff; }
-      .ms-menu-dialog .ms-brand-row { min-height:74px; }
+      .ms-menu-dialog .ms-brand-row { padding-inline:14px; }
+      .ms-menu-dialog .ms-logo { width:60px; height:38px; }
       .ms-menu-dialog .ms-rail { position:static; height:100%; }
       .ms-menu-dialog .ms-nav { flex:1; padding-block-start:16px; }
       .ms-menu-dialog .ms-row { min-height:44px; }
       .ms-menu-dialog .ms-group + .ms-group { margin-top:14px; }
     }
-    @media(max-width:370px) {
-      .ms-admin { --ms-gutter:12px; }
-      .ms-workspace { padding-block-start:18px; }
-    }
+    @media (max-width:767px) { .ms-mode { display:none; } }
   </style>
 </head>
 <body class="ms-admin">
@@ -679,7 +681,7 @@
       const rail = document.getElementById('ms-rail'), host = document.getElementById('ms-rail-host');
       const dialog = document.getElementById('ms-menu-dialog'), open = document.getElementById('ms-open'), close = document.getElementById('ms-close');
       const workspace = document.getElementById('workspace'), nav = rail.querySelector('.ms-nav');
-      const mobile = matchMedia('(max-width:959px)');
+      const mobile = matchMedia('(width < 1024px)');
       let nextFocus = null;
       const restore = () => {
         if (rail.parentElement !== host) host.append(rail);

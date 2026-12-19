@@ -260,6 +260,27 @@
     @media (min-width: 1024px) {
       .medar-desktop-rail > article { flex: 0 0 302px; min-width: 302px; }
     }
+    #medar-store-nav[hidden], #medar-checkout-nav[hidden] { display:none; }
+    #medar-checkout-nav { position:fixed; top:0; inset-inline:0; z-index:40; }
+    #medar-checkout-submit-bar {
+      display:flex; position:fixed; inset:auto 0 0; z-index:30;
+      align-items:center; justify-content:space-between; gap:.75rem;
+      border-top:1px solid #EAE3D9; background:rgba(255,255,255,.96);
+      padding:.75rem 1rem calc(.75rem + env(safe-area-inset-bottom,0px));
+    }
+    #medar-checkout-submit-bar button { min-height:44px; min-width:0; }
+    @media(min-width:1024px) { #medar-checkout-submit-bar { display:none; } }
+    #medar-cart-toast {
+      position:fixed; z-index:60; top:calc(84px + env(safe-area-inset-top, 0px));
+      left:50%; transform:translateX(-50%); width:max-content;
+      max-width:min(28rem, calc(100vw - 24px)); pointer-events:none;
+      overflow-wrap:anywhere;
+    }
+    #medar-cart-toast:empty { padding:0; box-shadow:none; }
+    #checkout-form [aria-invalid="true"], [data-co-promo][aria-invalid="true"] {
+      outline:2px solid #B42318; outline-offset:2px;
+    }
+    #checkout-form [aria-invalid] { scroll-margin-top:95px; scroll-margin-bottom:76px; }
     .legal-doc h2 { font-size: 1.05rem; font-weight: 800; color: #111113; margin: 1.5rem 0 0.5rem; }
     .legal-doc h2:first-child { margin-top: 0; }
     .legal-doc p { font-size: 0.875rem; line-height: 1.7; color: #3F3F46; margin: 0 0 0.75rem; }
@@ -271,11 +292,12 @@
 
   <!-- TOAST -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+  <div id="medar-cart-toast" role="status" aria-live="polite" aria-atomic="true" class="px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold text-white bg-[#111113]"></div>
 
   <!-- ===================================================================== -->
   <!-- PURE CUSTOMER FLOATING LIQUID GLASS NAVBAR (ZERO ADMIN LINKS!)        -->
   <!-- ===================================================================== -->
-  <div class="fixed top-4 inset-x-0 z-40 px-3 sm:px-6 pointer-events-none">
+  <div id="medar-store-nav" class="fixed top-4 inset-x-0 z-40 px-3 sm:px-6 pointer-events-none">
     <nav class="liquid-glass-nav pointer-events-auto max-w-[1280px] mx-auto rounded-full px-3 sm:px-5 h-14 flex items-center justify-between gap-2 sm:gap-4">
       <!-- Brand -->
       <a href="#/" class="flex items-center gap-2 pl-1 shrink-0 group" title="Медова крамничка Медар™">
@@ -321,6 +343,16 @@
       <a href="#/checkout" onclick="closeMobileNav()" class="block px-4 py-2.5 rounded-2xl bg-[#111113] text-white text-center mt-2">Оформлення замовлення</a>
     </div>
   </div>
+
+  <header id="medar-checkout-nav" hidden class="fixed top-0 inset-x-0 z-40 bg-[#FAF7F2]/95 backdrop-blur-md border-b border-[#EAE3D9]">
+    <div class="max-w-[1240px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="#/" class="flex items-center gap-3 min-w-0">
+        <img id="checkout-brand-logo" src="./assets/logo_medar.png" alt="Медар™" class="h-9 max-w-[115px] w-auto object-contain shrink-0" />
+        <span class="hidden sm:inline text-xs font-semibold text-[#6B625B]">Оформлення замовлення</span>
+      </a>
+      <a href="#/cart" class="inline-flex items-center text-xs font-bold text-[#1C1917] shrink-0 bg-white border border-[#EAE3D9] min-h-[44px] px-3.5 rounded-full">← До кошика</a>
+    </div>
+  </header>
 
   <!-- DYNAMIC PAGE VIEWPORT -->
   <main id="app-main" class="min-h-[82vh]" style="padding-top:88px;"></main>
@@ -597,6 +629,7 @@
     function closeOpenMenusDom() {
       document.querySelectorAll('[data-dd-menu]').forEach(el => el.classList.add('hidden'));
       document.querySelectorAll('[data-dd-chev]').forEach(el => el.style.transform = '');
+      document.querySelectorAll('[data-dd-wrap] > button[aria-expanded]').forEach(el => el.setAttribute('aria-expanded','false'));
     }
 
     function customSelectHtml(id, currentVal, options, onSelectFn, pillStyle = false) {
@@ -650,7 +683,15 @@
       }
     }
 
+    let cartToastTimeout;
     function toast(msg, type = 'ok') {
+      if (type === 'cart') {
+        const notice=document.getElementById('medar-cart-toast');
+        clearTimeout(cartToastTimeout);
+        notice.replaceChildren(document.createTextNode(msg));
+        cartToastTimeout=setTimeout(()=>notice.replaceChildren(),3200);
+        return;
+      }
       const c = document.getElementById('toast-container'), el = document.createElement('div');
       el.className = 'px-4 py-2.5 rounded-2xl shadow-xl text-xs font-semibold text-white pointer-events-auto';
       el.style.background = type === 'warn' ? '#B91C1C' : '#111113';
@@ -703,14 +744,8 @@
       if (ex) ex.qty += qtyAdd;
       else store.cart.push({ type: 'prod', prodId: id, vIdx: vi, qty: qtyAdd });
       persist();
-      if (!silent) toast(`Додано у кошик: ${p.name}`, 'ok');
+      if (!silent) toast(`Додано у кошик: ${p.name}`, 'cart');
       return true;
-    }
-
-    function buyNowProduct(id, vi = 0, qtyAdd = 1) {
-      if (addProductToCart(id, vi, qtyAdd, true)) {
-        location.hash = '#/checkout';
-      }
     }
 
     // =========================================================================
@@ -742,6 +777,8 @@
     function syncBrandLogos() {
       const url = store.branding?.logoUrl || './assets/logo_medar.png';
       const navImg = document.getElementById('nav-brand-logo');
+      const checkoutImg = document.getElementById('checkout-brand-logo');
+      if (checkoutImg && checkoutImg.getAttribute('src') !== url) checkoutImg.setAttribute('src', url);
       const footImg = document.getElementById('footer-brand-logo');
       if (navImg && navImg.getAttribute('src') !== url) navImg.setAttribute('src', url);
       if (footImg && footImg.getAttribute('src') !== url) footImg.setAttribute('src', url);
@@ -874,9 +911,13 @@
     function renderRoute() {
       const { path, params } = parseRoute();
       const samePage = renderedRoutePath === path;
+      if (!path.startsWith('/product/')) { pdpRailResize?.disconnect();pdpRailResize = undefined; }
       const previousTop = window.scrollY;
-      const previousRail = samePage ? document.querySelector('.medar-card-rail')?.scrollLeft : null;
+      const railSelector = path.startsWith('/product/') ? '#related-products-grid' : '.medar-card-rail';
+      const previousRail = samePage ? document.querySelector(railSelector)?.scrollLeft : null;
       syncBrandLogos();
+      document.getElementById('medar-store-nav').hidden = path === '/checkout';
+      document.getElementById('medar-checkout-nav').hidden = path !== '/checkout';
       highlightNav(path, params);
       updateNavCartCount();
       closeMobileNav();
@@ -903,13 +944,14 @@
           selectedLinkVariant=variantKey;
         } else selectedLinkVariant=null;
         main.innerHTML = viewProduct(prod);
-        initInfiniteRail('related-products-grid');
+        syncPdpRelatedRail();
         if (ui.prodDetailTab === 'reviews') {
           productComments = window.MedarComments?.mountPublic(
             main.querySelector('#medar-product-comments-anchor'), prod.id, productComments, prod.reviews, Boolean(foundProduct), count => {
               if (parseRoute().path !== '/product/' + prod.id) return;
-              const badge = document.getElementById('medar-review-count');
-              if (badge) badge.textContent = '(' + ((prod.reviews?.length || 0) + count) + (count===100?'+':'') + ')';
+              main.querySelectorAll('[data-pdp-review-count]').forEach(badge => {
+                badge.textContent = '(' + ((prod.reviews?.length || 0) + count) + (count===100?'+':'') + ')';
+              });
             }
           ) || productComments;
         }
@@ -937,7 +979,7 @@
       updateRouteSeo(path, activeProduct);
       renderedRoutePath = path;
       if (previousRail != null) {
-        const rail = main.querySelector('.medar-card-rail');
+        const rail = main.querySelector(railSelector);
         if (rail) rail.scrollLeft = previousRail;
       }
       const targetTop = samePage ? previousTop : 0;
@@ -1559,7 +1601,7 @@
       }
       store.cart.push({ type: 'box', title: 'Авторський бокс (−10%)', sub: names.join(' + '), price: Math.round(sum * 0.9), comps, qty: 1 });
       persist();
-      toast('Авторський бокс додано у кошик!', 'ok');
+      toast('Авторський бокс додано у кошик!', 'cart');
       location.hash = '#/cart';
     }
 
@@ -1755,7 +1797,7 @@
         apitherapy: ['apitherapy', 'honey', 'cream', 'nuts', 'gifts', 'candles']
       };
       const order = pairingPriority[p.cat] || ['honey', 'cream', 'nuts', 'gifts', 'candles', 'apitherapy'];
-      const candidates = store.products.filter(x => x.ch.site && x.id !== p.id);
+      const candidates = store.products.filter(x => x.ch.site && x.id !== p.id && x.variants?.some((_,i)=>canRequest(x,i,1)));
       return candidates.sort((a, b) => {
         const ia = order.indexOf(a.cat);
         const ib = order.indexOf(b.cat);
@@ -1766,85 +1808,77 @@
       });
     }
 
-    function initInfiniteRail(id) {
-      const el = document.getElementById(id);
-      if (!el || el.dataset.infiniteReady === '1') return;
-      el.dataset.infiniteReady = '1';
-      requestAnimationFrame(() => {
-        const segment = el.scrollWidth / 3;
-        if (segment > 0) el.scrollLeft = segment;
-      });
-      let rafId = null;
-      el.addEventListener('scroll', () => {
-        if (rafId) return;
-        rafId = requestAnimationFrame(() => {
-          rafId = null;
-          const segment = el.scrollWidth / 3;
-          if (segment <= 0) return;
-          if (el.scrollLeft < segment * 0.25) {
-            el.scrollLeft += segment;
-          } else if (el.scrollLeft > segment * 1.75) {
-            el.scrollLeft -= segment;
-          }
-        });
-      }, { passive: true });
+    function syncPdpRelatedRail() {
+      const rail = document.getElementById('related-products-grid');
+      if (!rail) return;
+      const previous = document.getElementById('medar-pdp-rail-prev');
+      const next = document.getElementById('medar-pdp-rail-next');
+      function reflect() {
+        previous.disabled = rail.scrollLeft <= 1;
+        next.disabled = rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 1;
+      }
+      rail.addEventListener('scroll', reflect, {passive:true});
+      if ('ResizeObserver' in window) {
+        pdpRailResize?.disconnect();
+        pdpRailResize = new ResizeObserver(reflect);
+        pdpRailResize.observe(rail);
+      }
+      reflect();
     }
 
-    function openPdpLightbox(src, alt) {
+    let pdpRailResize;
+    function pdpScroll(id, focusId = id) {
+      const target = document.getElementById(id);
+      if (!target) return;
+      target.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      document.getElementById(focusId)?.focus({preventScroll:true});
+    }
+
+    function jumpPdpReviews() {
+      ui.prodDetailTab = 'reviews';
+      renderRoute();
+      pdpScroll('medar-pdp-details', 'medar-product-tab-reviews');
+    }
+
+    function selectPdpPhoto(index) {
+      ui.prodDetailImgIdx = index;
+      renderRoute();
+      document.querySelector('[data-pdp-thumb="'+index+'"]')?.focus({preventScroll:true});
+    }
+
+    function selectPdpQuantity(delta, prodId, vIdx) {
+      const next = ui.prodQty + delta;
+      if (next < 1 || delta > 0 && !canRequest(getP(prodId), vIdx, next)) return;
+      ui.prodQty = next;
+      renderRoute();
+      const preferred = document.getElementById(delta<0?'medar-pdp-dec':'medar-pdp-inc');
+      const opposite = document.getElementById(delta<0?'medar-pdp-inc':'medar-pdp-dec');
+      if (preferred && !preferred.disabled) preferred.focus({preventScroll:true});
+      else if (opposite && !opposite.disabled) opposite.focus({preventScroll:true});
+      else document.getElementById('medar-pdp-add')?.focus({preventScroll:true});
+    }
+
+    function openPdpLightbox() {
+      const photo = document.getElementById('medar-pdp-photo');
+      if (!(photo?.complete && photo.naturalWidth)) return;
       let lb = document.getElementById('medar-pdp-lightbox');
       if (!lb) {
-        lb = document.createElement('div');
+        lb = document.createElement('dialog');
         lb.id = 'medar-pdp-lightbox';
-        lb.className = 'fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#1C1917]/85 backdrop-blur-sm';
-        lb.innerHTML = `<button type="button" id="medar-lb-close" aria-label="Закрити" class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-lg flex items-center justify-center cursor-pointer">✕</button><img id="medar-lb-img" src="" alt="" referrerpolicy="no-referrer" class="max-h-[88vh] max-w-full rounded-2xl shadow-2xl object-contain" />`;
-        lb.addEventListener('click', e => { if (e.target === lb || e.target.id === 'medar-lb-close') { lb.classList.add('hidden'); lb.classList.remove('flex'); } });
+        lb.className = 'medar-pdp-dialog medar-pdp-lightbox';
+        lb.setAttribute('aria-label', 'Збільшити фото');
+        lb.innerHTML = `<button type="button" id="medar-lb-close" aria-label="Закрити" autofocus>✕</button><img id="medar-lb-img" alt="">`;
+        lb.addEventListener('click', e => { if (e.target === lb || e.target.id === 'medar-lb-close') lb.close(); });
         document.body.appendChild(lb);
       }
-      const img = document.getElementById('medar-lb-img');
-      img.src = src; img.alt = alt || '';
-      lb.classList.remove('hidden'); lb.classList.add('flex');
-    }
-
-    function openPdpOneClick(prodId, vIdx) {
-      const p = getP(prodId);
-      if (!p) return;
-      const v = p.variants[vIdx] || p.variants[0];
-      const qty = Math.max(1, Number(ui.prodQty) || 1);
-      const sum = +(v.price * qty).toFixed(2);
-      let m = document.getElementById('medar-oneclick-modal');
-      if (!m) {
-        m = document.createElement('div');
-        m.id = 'medar-oneclick-modal';
-        m.className = 'fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#1C1917]/50 backdrop-blur-sm';
-        m.innerHTML = `<div class="bg-white rounded-3xl border border-[#EAE3D9] max-w-md w-full p-6 shadow-2xl space-y-4">
-          <div class="flex items-start justify-between gap-3">
-            <div><span class="text-[11px] font-bold uppercase tracking-wider text-[#B86B14]">Швидке замовлення</span><h3 class="text-lg font-bold text-[#1C1917] mt-0.5">Купити в 1 клік</h3></div>
-            <button type="button" id="medar-oc-close" aria-label="Закрити" class="w-8 h-8 rounded-full bg-[#F4EFE7] hover:bg-[#EAE3D9] flex items-center justify-center cursor-pointer">✕</button>
-          </div>
-          <p id="medar-oc-summary" class="text-xs text-[#6B625B] bg-[#FAF7F2] rounded-xl p-3 border border-[#EAE3D9]"></p>
-          <form id="medar-oc-form" class="space-y-3">
-            <div><label for="medar-oc-phone" class="block text-xs font-semibold text-[#1C1917] mb-1">Номер телефону</label>
-            <input id="medar-oc-phone" type="tel" required placeholder="+380 99 123 45 67" class="w-full h-11 px-3.5 rounded-xl border border-[#DCD2C4] bg-[#FAF7F2] text-sm focus:outline-none focus:border-[#B86B14]" /></div>
-            <button type="submit" class="w-full h-11 rounded-xl bg-[#B86B14] hover:bg-[#9A570E] text-white text-xs font-bold cursor-pointer transition">Підтвердити дзвінок</button>
-          </form>
-        </div>`;
-        m.addEventListener('click', e => { if (e.target === m || e.target.id === 'medar-oc-close') { m.classList.add('hidden'); m.classList.remove('flex'); } });
-        m.querySelector('#medar-oc-form').addEventListener('submit', async e => {
-          e.preventDefault();
-          const phone = document.getElementById('medar-oc-phone').value.trim();
-          const summary = document.getElementById('medar-oc-summary').textContent;
-          try {
-            await fetch('/api/medar-contact', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Швидке замовлення', contact: phone, topic: 'Купити в 1 клік', message: summary }) });
-          } catch {}
-          document.getElementById('medar-oc-phone').value = '';
-          m.classList.add('hidden'); m.classList.remove('flex');
-          if (typeof showToast === 'function') showToast('Запит прийнято! Менеджер зателефонує протягом 15 хв.');
-        });
-        document.body.appendChild(m);
+      const img = lb.querySelector('#medar-lb-img');
+      img.referrerPolicy = 'no-referrer';
+      img.src = photo.currentSrc || photo.src;
+      img.alt = photo.alt;
+      if (!lb.open && typeof lb.showModal === 'function') {
+        lb.showModal();
+        lb.querySelector('#medar-lb-close').focus();
       }
-      document.getElementById('medar-oc-summary').textContent = `${p.name} (${v.label}) × ${qty} шт. — ${sum} ₴`;
-      m.classList.remove('hidden'); m.classList.add('flex');
-      setTimeout(() => document.getElementById('medar-oc-phone')?.focus(), 50);
     }
 
     function togglePdpActives() {
@@ -1856,26 +1890,33 @@
       const vi = ui.selVar[p.id] ?? 0;
       const v = p.variants[vi] || p.variants[0];
       const qtyAvail = getStock(p, vi);
-      const imgs = p.gallery && p.gallery.length ? p.gallery : [p.img];
+      const hasGallery = Array.isArray(p.gallery) && p.gallery.length > 0;
+      const imgs = hasGallery ? p.gallery : [p.img];
       const activeImg = imgs[ui.prodDetailImgIdx] || imgs[0];
       const isMainCutout = ui.prodDetailImgIdx === 0 && p.blend;
       const relatedBase = getRelatedProducts(p);
-      const relatedLoop = [...relatedBase, ...relatedBase, ...relatedBase];
       if (ui.prodDetailTab === 'comp') ui.prodDetailTab = 'desc';
       const canBuy = canRequest(p, vi, 1);
       const liked = window.MedarMiniCard?.likes?.(p.id) === true;
       const activesOpen = Boolean(ui.pdpActivesOpen);
       const discountPct = Number.isFinite(v.old) && v.old > v.price && v.price > 0 ? Math.floor(100 * (v.old - v.price) / v.old) : 0;
 
+      const liveProduct = window.MedarPublished?.meta(p);
+      const fullLead = String(liveProduct?.description || p.sub || '').trim().replace(/\s+/gu,' ');
+      const lead = [...fullLead].length > 220 ? [...fullLead].slice(0,216).join('').replace(/\s+\S+$/u,'')+'…' : fullLead;
+      const unitCaption = !/^шт\.?$/iu.test(v.label || '') && v.label ? v.label : '';
+      const photoCaption = unitCaption || (hasGallery ? (imgs.length > 1 ? (imgs.indexOf(activeImg)+1)+' / '+imgs.length : p.catName) : '');
+      const reviewCount = Number(productComments?.dataset.approvedCount);
+      const reviewBase = Array.isArray(p.reviews) ? p.reviews.length : 0;
+      const visibleReviewCount = Number.isSafeInteger(reviewCount) && reviewCount >= 0 ? '('+(reviewBase + reviewCount)+(reviewCount===100?'+':'')+')' : (reviewBase ? '('+reviewBase+')' : '');
       const productHeaderMeta = `
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span class="font-bold text-[#B86B14] uppercase tracking-wider">${p.catName}</span>
-          <span class="opacity-30">•</span>
-          <span class="font-bold text-[#111113]">★ ${p.rating} (${p.reviewsCount} відгуків)</span>
-          <span class="opacity-30">•</span>
-          <span class="font-semibold ${qtyAvail > 0 ? 'text-[#047857]' : 'text-[#DC2626]'}">${qtyAvail > 0 ? `В наявності (${qtyAvail} шт.)` : 'Немає в наявності'}</span>
-          ${p.sku ? `<span class="ml-auto text-[11px] font-mono text-[#A8A29E]">SKU: ${p.sku}</span>` : ''}
+        <div class="medar-pdp-meta">
+          <span class="font-bold uppercase tracking-wider">${p.catName}</span>
+          ${p.sku ? `<span class="text-[11px] font-mono">SKU: ${p.sku}</span>` : ''}
         </div>`;
+      const productAvailability = liveProduct ? window.MedarPublished.availabilityLabel(p) :
+        (qtyAvail > 0 ? `В наявності (${qtyAvail} шт.)` : 'Немає в наявності');
+      const qtyTotal = +(v.price * ui.prodQty).toFixed(2);
 
       const pairingsList = Array.isArray(p.pairings) ? p.pairings : [];
       let tabBody = '';
@@ -1919,7 +1960,7 @@
       }
 
       return `
-      <section class="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-8 lg:space-y-12">
+      <section class="medar-pdp max-w-[1320px] mx-auto px-4 sm:px-6 space-y-8 lg:space-y-12" ${liveProduct ? 'data-prom-detail' : ''}>
         <!-- Breadcrumbs -->
         <div class="text-xs text-[#6E6E73] flex flex-wrap items-center gap-1.5">
           <a href="#/" class="hover:text-[#1C1917]">Головна</a><span>/</span>
@@ -1928,44 +1969,44 @@
           <span class="text-[#1C1917] font-semibold">${p.name}</span>
         </div>
 
-        <!-- Mobile Top Title (shown above photo on < lg) -->
-        <div class="lg:hidden space-y-2">
-          ${productHeaderMeta}
-          <h1 class="display-title text-2xl sm:text-3xl font-extrabold text-[#1C1917] leading-tight">${p.name}</h1>
-        </div>
-
-        <!-- Product Hero 2-Col -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-9 items-start">
+        <!-- Product Hero -->
+        <div class="medar-pdp-layout">
           <!-- Left Studio Gallery -->
-          <div class="lg:col-span-6 flex flex-col-reverse sm:flex-row gap-3">
+          <div class="medar-pdp-gallery${imgs.length > 1 ? ' medar-pdp-gallery--with-thumbs' : ''}">
             ${imgs.length > 1 ? `
-              <div class="flex gap-2.5">
+              <div class="medar-pdp-thumbs">
                 ${imgs.map((im, idx) => `
-                  <button type="button" onclick="ui.prodDetailImgIdx=${idx};renderRoute()" class="w-16 h-20 sm:w-20 sm:h-24 rounded-2xl overflow-hidden bg-[#F4EFE7] border border-[#EAE3D9] p-1 flex items-center justify-center cursor-pointer transition ${idx === ui.prodDetailImgIdx ? 'ring-2 ring-[#1C1917]' : 'opacity-75 hover:opacity-100'}">
+                  <button type="button" data-pdp-thumb="${idx}" aria-current="${idx === ui.prodDetailImgIdx}" aria-label="Фото ${idx+1}" onclick="selectPdpPhoto(${idx})">
                     <img src="${im}" alt="" class="${idx === 0 && p.blend ? 'max-h-14 sm:max-h-16 object-contain blend-multiply' : 'w-full h-full object-cover rounded-xl'}" />
                   </button>`).join('')}
               </div>` : ''}
-            <div class="flex-1 rounded-[26px] border border-[#EAE3D9] bg-[#F4EFE7] aspect-[4/5] max-h-[540px] flex items-center justify-center overflow-hidden p-4 sm:p-5 relative group">
+            <div class="medar-pdp-photo-frame group">
               ${p.badge ? `<span class="absolute top-4 left-4 z-10 px-3 py-1 rounded-full bg-[#391E0C] text-white text-xs font-bold shadow-xs">${p.badge}</span>` : (!canBuy ? `<span class="absolute top-4 left-4 z-10 px-3 py-1 rounded-full bg-white/95 text-[#78716C] border border-[#EAE3D9] text-xs font-semibold">Тимчасово немає</span>` : '')}
-              <div class="absolute top-4 right-4 z-10 flex flex-col gap-2">
-                <button type="button" aria-label="Додати в обране" aria-pressed="${liked}" onclick="window.MedarMiniCard?.favorite('${p.id}');renderRoute()"
-                  class="w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-[#EAE3D9] flex items-center justify-center shadow-xs cursor-pointer transition">
+              <div class="medar-pdp-photo-actions">
+                <button type="button" aria-label="Додати в обране" aria-pressed="${liked}" onclick="window.MedarMiniCard?.favorite('${p.id}');renderRoute();document.querySelector('.medar-pdp-photo-actions [aria-pressed]')?.focus({preventScroll:true})"
+                  class="medar-pdp-icon">
                   <svg class="w-4 h-4 ${liked ? 'text-[#B86B14] fill-[#B86B14]' : 'text-[#57534E]'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
                 </button>
-                <button type="button" aria-label="Збільшити фото" onclick="openPdpLightbox('${activeImg}', '${p.name.replace(/'/g, '')}')"
-                  class="w-10 h-10 rounded-full bg-white/90 hover:bg-white border border-[#EAE3D9] flex items-center justify-center shadow-xs cursor-pointer transition text-[#57534E]">
+                <button type="button" aria-label="Збільшити фото" onclick="openPdpLightbox()"
+                  class="medar-pdp-icon">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg>
                 </button>
               </div>
-              <img src="${activeImg}" alt="${p.name}" onclick="openPdpLightbox('${activeImg}', '${p.name.replace(/'/g, '')}')" class="cursor-zoom-in transition duration-500 group-hover:scale-[1.02] ${isMainCutout ? 'max-h-[360px] w-auto object-contain blend-multiply' : 'w-full h-full object-cover rounded-[20px]'}" />
+              <img id="medar-pdp-photo" referrerpolicy="no-referrer" src="${activeImg}" alt="${p.name}" onclick="openPdpLightbox()" class="${isMainCutout?'medar-pdp-cutout':''}" />
+              ${photoCaption ? `<span class="medar-pdp-caption">${liveProduct ? photoCaption : escapeDeliveryText(photoCaption)}</span>` : ''}
             </div>
           </div>
 
-          <!-- Right Buy & Taste Info -->
-          <div class="lg:col-span-6 space-y-5">
-            <div class="hidden lg:block space-y-2.5">
+          <!-- Product details and purchase -->
+          <div class="medar-pdp-buy-column">
+            <div class="medar-pdp-heading">
               ${productHeaderMeta}
-              <h1 class="display-title text-3xl lg:text-[36px] font-extrabold text-[#1C1917] leading-tight">${p.name}</h1>
+              <h1 class="display-title">${p.name}</h1>
+              ${lead ? `<p class="medar-pdp-lead">${escapeDeliveryText(lead)}</p>` : ''}
+              <div class="medar-pdp-availability">
+                <button type="button" onclick="jumpPdpReviews()" class="medar-pdp-review-jump"><span aria-hidden="true">★</span> Відгуки <span data-pdp-review-count>${visibleReviewCount}</span></button>
+                <span data-sellable="${canBuy}">${productAvailability}</span>
+              </div>
             </div>
 
             <!-- Variant / Volume Selector (compact on mobile) -->
@@ -1981,32 +2022,25 @@
             </div>
 
             <!-- Price + Qty + Buy Actions -->
-            <div id="pdp-buy-box" class="medar-pdp-surface p-5 sm:p-6 space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-baseline gap-2.5">
-                  <span class="text-3xl font-extrabold text-[#1C1917] tabular">${v.price * ui.prodQty} ₴</span>
-                  ${v.old ? `<span class="text-sm line-through text-[#A8A29E] tabular">${v.old} ₴</span>` : ''}
-                  ${discountPct > 0 ? `<span class="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#9A3412] text-[11px] font-bold">−${discountPct}%</span>` : ''}
-                </div>
-                ${canBuy ? `
-                <div class="inline-flex items-center gap-2 bg-[#FAF7F2] rounded-xl px-2 py-1 border border-[#DCD2C4]">
-                  <button type="button" onclick="ui.prodQty=Math.max(1,ui.prodQty-1);renderRoute()" class="w-8 h-8 rounded-lg hover:bg-white font-bold text-base cursor-pointer">−</button>
-                  <span class="font-extrabold text-sm tabular w-6 text-center">${ui.prodQty}</span>
-                  <button type="button" ${!canRequest(p,vi,ui.prodQty+1) ? 'disabled' : ''} onclick="ui.prodQty++;renderRoute()" class="w-8 h-8 rounded-lg hover:bg-white font-bold text-base cursor-pointer disabled:opacity-35">+</button>
-                </div>` : `<span class="px-2.5 py-1 rounded-full bg-[#F4EFE7] text-[#57534E] text-xs font-semibold">Очікуємо партію</span>`}
+            <div id="pdp-buy-box" class="medar-pdp-surface medar-pdp-buy-box">
+              <div class="medar-pdp-prices">
+                <strong id="medar-pdp-total">${qtyTotal} ₴</strong>
+                ${v.old > v.price ? `<s>${+(v.old * ui.prodQty).toFixed(2)} ₴</s>` : ''}
+                ${discountPct > 0 ? `<span>−${discountPct}%</span>` : ''}
+                ${unitCaption ? `<small>${ui.prodQty > 1 ? ui.prodQty + ' × ' : ''}${liveProduct ? unitCaption : escapeDeliveryText(unitCaption)}</small>` : ''}
               </div>
-
               ${canBuy ? `
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <button type="button" ${!canRequest(p,vi,ui.prodQty) ? 'disabled' : ''} onclick="addProductToCart('${p.id}', ${vi}, ui.prodQty)" class="h-12 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-xs sm:text-sm font-bold cursor-pointer transition disabled:opacity-40">Додати у кошик</button>
-                  <button type="button" ${!canRequest(p,vi,ui.prodQty) ? 'disabled' : ''} onclick="buyNowProduct('${p.id}', ${vi}, ui.prodQty)" class="h-12 rounded-xl border border-[#DCD2C4] hover:border-[#1C1917] bg-white text-[#1C1917] text-xs sm:text-sm font-bold cursor-pointer transition disabled:opacity-40">Купити зараз →</button>
+                <div class="medar-pdp-purchase">
+                  <div class="medar-pdp-stepper">
+                    <button id="medar-pdp-dec" type="button" aria-label="Зменшити кількість" onclick="selectPdpQuantity(-1,'${p.id}',${vi})" ${ui.prodQty <= 1?'disabled':''}>−</button>
+                    <span aria-live="polite">${ui.prodQty}</span>
+                    <button id="medar-pdp-inc" type="button" aria-label="Збільшити кількість" onclick="selectPdpQuantity(1,'${p.id}',${vi})" ${!canRequest(p,vi,ui.prodQty+1)?'disabled':''}>+</button>
+                  </div>
+                  <button id="medar-pdp-add" type="button" ${!canRequest(p,vi,ui.prodQty)?'disabled':''} onclick="addProductToCart('${p.id}',${vi},ui.prodQty)" class="medar-pdp-primary" aria-describedby="medar-pdp-total">Додати у кошик</button>
                 </div>
-                <button type="button" onclick="openPdpOneClick('${p.id}', ${vi})" class="w-full h-10 rounded-xl bg-[#FAF7F2] hover:bg-[#F4EFE7] border border-[#EAE3D9] text-xs font-semibold text-[#44403C] cursor-pointer transition">
-                  Купити в 1 клік без заповнення форми →
-                </button>
               ` : `
                 <div id="medar-pdp-restock" class="medar-restock-slot" hidden></div>
-                <a href="#related-products-title" class="inline-flex items-center gap-1 text-xs font-semibold text-[#B86B14] hover:underline">Дивитись доступні товари нижче ↓</a>
+                ${relatedBase.length ? `<button type="button" onclick="pdpScroll('related-products-title')" class="medar-pdp-related-link">Дивитись доступні товари нижче ↓</button>` : ''}
               `}
             </div>
 
@@ -2049,44 +2083,35 @@
         </div>
 
         <!-- Product Tabs -->
-        <div class="medar-pdp-surface p-5 sm:p-8 space-y-6">
+        <div id="medar-pdp-details" class="medar-pdp-surface p-5 sm:p-8 space-y-6">
           <div class="flex flex-wrap gap-2 border-b border-[#EAE3D9] pb-4 text-xs font-bold">
             ${[['desc','Опис'],['delivery','Доставка та оплата'],['reviews','Відгуки']].map(([k, lbl]) => `
-              <button type="button" aria-pressed="${ui.prodDetailTab === k}" id="medar-product-tab-${k}" onclick="ui.prodDetailTab='${k}';renderRoute();document.getElementById('medar-product-tab-${k}')?.focus({preventScroll:true})" class="px-4 py-2 rounded-full transition cursor-pointer ${ui.prodDetailTab === k ? 'bg-[#1C1917] text-white' : 'bg-[#F4EFE7] text-[#57534E] hover:text-[#1C1917]'}">${lbl}${k === 'reviews' ? ` <span id="medar-review-count">(${(p.reviews?.length || 0) + Number(productComments?.dataset.approvedCount || 0)}${productComments?.dataset.approvedCount === '100' ? '+' : ''})</span>` : ''}</button>
+              <button type="button" aria-pressed="${ui.prodDetailTab === k}" id="medar-product-tab-${k}" onclick="ui.prodDetailTab='${k}';renderRoute();document.getElementById('medar-product-tab-${k}')?.focus({preventScroll:true})" class="px-4 py-2 rounded-full transition cursor-pointer ${ui.prodDetailTab === k ? 'bg-[#1C1917] text-white' : 'bg-[#F4EFE7] text-[#57534E] hover:text-[#1C1917]'}">${lbl}${k === 'reviews' ? ` <span data-pdp-review-count>${visibleReviewCount}</span>` : ''}</button>
             `).join('')}
           </div>
           <div>${tabBody}</div>
         </div>
 
         <!-- Related Products (Horizontal Scroll Carousel) -->
-        <div class="space-y-4">
+
+        ${relatedBase.length ? `<div class="space-y-4">
           <div class="flex items-end justify-between gap-3">
             <div>
               <span class="text-xs font-bold uppercase tracking-wider text-[#B86B14]">Ідеально пасують до цього товару</span>
-              <h2 id="related-products-title" class="section-title text-xl sm:text-2xl font-extrabold text-[#1C1917] mt-1">Із цим часто купують</h2>
+              <h2 id="related-products-title" tabindex="-1" class="section-title text-xl sm:text-2xl font-extrabold text-[#1C1917] mt-1">Із цим часто купують</h2>
             </div>
             <div class="inline-flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="scrollRailBy('related-products-grid', -300)" aria-label="Попередні товари"
+              <button id="medar-pdp-rail-prev" type="button" onclick="scrollRailBy('related-products-grid', -300)" aria-label="Попередні товари"
                 class="w-9 h-9 rounded-full bg-white border border-[#EAE3D9] hover:border-[#1C1917] flex items-center justify-center text-sm font-bold text-[#1C1917] cursor-pointer transition">←</button>
-              <button type="button" onclick="scrollRailBy('related-products-grid', 300)" aria-label="Наступні товари"
+              <button id="medar-pdp-rail-next" type="button" onclick="scrollRailBy('related-products-grid', 300)" aria-label="Наступні товари"
                 class="w-9 h-9 rounded-full bg-white border border-[#EAE3D9] hover:border-[#1C1917] flex items-center justify-center text-sm font-bold text-[#1C1917] cursor-pointer transition">→</button>
             </div>
           </div>
           <div id="related-products-grid" class="medar-desktop-rail" role="region" aria-labelledby="related-products-title" tabindex="0">
-            ${relatedLoop.map(productCardHtml).join('')}
+            ${relatedBase.map(productCardHtml).join('')}
           </div>
-        </div>
+        </div>` : ''}
 
-        <!-- Mobile Sticky Bottom Buy Bar -->
-        <div class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#EAE3D9] px-4 py-3 flex items-center justify-between gap-3">
-          <div>
-            <div class="text-base font-extrabold text-[#1C1917] tabular">${v.price} ₴</div>
-            <div class="text-[11px] font-semibold ${canBuy ? 'text-[#047857]' : 'text-[#78716C]'}">${canBuy ? 'В наявності' : 'Очікуємо партію'}</div>
-          </div>
-          ${canBuy
-            ? `<button type="button" onclick="addProductToCart('${p.id}', ${vi}, ui.prodQty)" class="flex-1 max-w-[220px] h-11 rounded-xl bg-[#1C1917] text-white text-xs font-bold cursor-pointer">У кошик · ${+(v.price * ui.prodQty).toFixed(2)} ₴</button>`
-            : `<a href="#pdp-buy-box" class="px-4 h-10 rounded-xl bg-[#1C1917] text-white text-xs font-bold inline-flex items-center">Повідомити</a>`}
-        </div>
       </section>`;
     }
 
@@ -2399,9 +2424,9 @@
 
             <!-- Promo Code -->
             <div class="flex gap-2">
-              <input id="promo-inp" value="${escapeDeliveryText(ui.promoCode)}" type="text" maxlength="32" aria-label="Промокод" placeholder="Промокод"
+              <input id="promo-inp" required data-co-promo oninput="clearPromoError(this)" onkeydown="promoKey(event,this)" value="${escapeDeliveryText(ui.promoCode)}" type="text" maxlength="32" aria-label="Промокод" placeholder="Промокод"
                 class="flex-1 rounded-xl bg-white border border-black/[0.09] px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#111113]" />
-              <button onclick="applyPromo()" class="btn-glass px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer">OK</button>
+              <button type="button" onclick="applyPromo('promo-inp')" class="btn-glass px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer">OK</button>
             </div>
             ${ui.promoApplied ? `<div class="text-xs font-semibold text-[#047857]">✓ Промокод застосовано (−${ui.promoPercent}%)</div>` : ''}
 
@@ -2441,25 +2466,45 @@
     function removeCartItem(i) { store.cart.splice(i, 1); persist(); renderRoute(); }
     let promoRequest = 0;
     window.MedarPromo = {code:()=>ui.promoApplied?ui.promoCode:'',minor:()=>Math.round(cartTotals().discount*100)};
-    async function applyPromo() {
+    function focusStorefrontControl(input) {
+      if(!input?.isConnected || input.disabled || !input.getClientRects().length)return;
+      input.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+      input.focus({preventScroll:true});
+    }
+    function clearPromoError(input) {
+      input.setCustomValidity('');
+      input.removeAttribute('aria-invalid');
+    }
+    function promoKey(event,input) {
+      if(event.key==='Enter' && !event.isComposing){event.preventDefault();void applyPromo(input.id);}
+    }
+    function showPromoError(input, message='') {
+      input.setCustomValidity(message);
+      input.setAttribute('aria-invalid','true');
+      focusStorefrontControl(input);
+      input.reportValidity();
+    }
+    async function applyPromo(id) {
+      const input=document.getElementById(id || (parseRoute().path==='/checkout'?'promo-input':'promo-inp'));
+      if(!input?.isConnected || !input.getClientRects().length)return;
       const token=++promoRequest;
-      const code=(document.getElementById('promo-inp')?.value||'').trim().toUpperCase();
-      ui.promoApplied=false; ui.promoCode=''; ui.promoPercent=0;
-      if(!code){renderRoute();return;}
-      if(!/^[A-Z0-9_-]{3,32}$/.test(code)){toast('Промокод не знайдено.','warn');renderRoute();return;}
+      clearPromoError(input);
+      const code=input.value.trim().toUpperCase();
+      if(!code){input.value='';showPromoError(input);return;}
+      if(!/^[A-Z0-9_-]{3,32}$/.test(code)){showPromoError(input,'Промокод не знайдено.');return;}
       try{
         const r=await fetch('/api/medar-settings?section=promo-check',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({code}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6500)});
-        if(token!==promoRequest)return;
-        if(r.status===422){toast('Промокод не знайдено.','warn');}
+        if(token!==promoRequest || !input.isConnected || input.value.trim().toUpperCase()!==code)return;
+        if(r.status===422){showPromoError(input,'Промокод не знайдено.');return;}
         else {
           if(!r.ok)throw Error('unavailable');
           const {percent}=await r.json();
-          if(token!==promoRequest)return;
+          if(token!==promoRequest || !input.isConnected || input.value.trim().toUpperCase()!==code)return;
           if(!Number.isInteger(percent)||percent<1||percent>99)throw Error('unavailable');
           ui.promoApplied=true;ui.promoCode=code;ui.promoPercent=percent;
         }
-      }catch{if(token!==promoRequest)return;toast('Не вдалося перевірити промокод.','warn');}
+      }catch{if(token===promoRequest && input.isConnected && input.value.trim().toUpperCase()===code)toast('Не вдалося перевірити промокод.','warn');return;}
       renderRoute();
     }
 
@@ -2482,7 +2527,7 @@
 
       return `
       <div class="relative" data-dd-wrap="${id}">
-        <button type="button" onclick="toggleSearchableDd('${id}', event)"
+        <button type="button" aria-expanded="${isOpen}" onclick="toggleSearchableDd('${id}', event)"
           class="w-full flex items-center justify-between gap-2 rounded-2xl bg-[#F5F5F7] hover:bg-[#ECECF0] border border-black/[0.06] px-3.5 py-2.5 text-sm font-semibold text-[#111113] cursor-pointer transition text-left">
           <span class="truncate">${escapeDeliveryText(labelValue || placeholder)}</span>
           <svg data-dd-chev class="w-4 h-4 text-[#6E6E73] shrink-0 transition-transform duration-200" style="${isOpen ? 'transform:rotate(180deg)' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
@@ -2517,6 +2562,7 @@
       if (willOpen) {
         const wrap = document.querySelector(`[data-dd-wrap="${id}"]`);
         wrap?.querySelector('[data-dd-menu]')?.classList.remove('hidden');
+        wrap?.querySelector(':scope > button')?.setAttribute('aria-expanded','true');
         const chev = wrap?.querySelector('[data-dd-chev]');
         if (chev) chev.style.transform = 'rotate(180deg)';
         setTimeout(() => document.getElementById('dd-inp-' + id)?.focus(), 30);
@@ -2532,8 +2578,16 @@
       const old = document.querySelector(`[data-dd-wrap="${id}"]`);
       if (old) {
         const focused = document.activeElement && document.activeElement.id === 'dd-inp-' + id;
+        const previousTrigger = old.querySelector(':scope > button');
+        const triggerFocused = document.activeElement === previousTrigger;
         const pos = focused ? document.activeElement.selectionStart : null;
         old.outerHTML = html;
+        const trigger = document.querySelector('[data-dd-wrap="'+id+'"] > button');
+        for (const attr of ['aria-invalid','aria-describedby']) {
+          const value=previousTrigger?.getAttribute(attr);
+          if(value!==null && value!==undefined)trigger?.setAttribute(attr,value);
+        }
+        if(triggerFocused)trigger?.focus({preventScroll:true});
         if (focused && ui.openDd === id) {
           const inp = document.getElementById('dd-inp-' + id);
           if (inp) { inp.focus(); if (pos !== null) inp.setSelectionRange(pos, pos); }
@@ -2719,23 +2773,55 @@
       refreshCheckoutDd('up-branch', renderUpBranchDropdownHtml());
     }
 
-    function adjustCheckoutItem(prodId, vIdx, delta) {
-      const idx = store.cart.findIndex(it => it.type === 'prod' && it.prodId === prodId && it.vIdx === vIdx);
-      if (idx < 0) return;
-      changeCartQty(idx, delta);
+    function changeCheckoutLine(button,index,delta) {
+      const wasMobile=Boolean(button.closest('#co-mobile-summary'));
+      if(delta===0)removeCartItem(index);
+      else changeCartQty(index,delta);
+      if(button.isConnected)return;
+      const scope=document.getElementById(wasMobile?'co-mobile-summary':'co-desktop-items');
+      const next=scope?.querySelector('[data-co-line="'+index+'"] [data-co-action="'+delta+'"]:not(:disabled)')
+        || scope?.querySelector('[data-co-line] button:not(:disabled)')
+        || document.getElementById('co-mobile-summary-toggle')
+        || document.querySelector('#app-main h1[tabindex="-1"]');
+      if(next?.getClientRects().length)next.focus({preventScroll:true});
     }
 
-    function removeCheckoutItem(prodId, vIdx) {
-      const idx = store.cart.findIndex(it => it.type === 'prod' && it.prodId === prodId && it.vIdx === vIdx);
-      if (idx < 0) return;
-      removeCartItem(idx);
+    function checkoutItemsHtml() {
+      return store.cart.map((it, i) => {
+        const p=it.type==='prod'?getP(it.prodId):null;
+        const variant=p?.variants[it.vIdx], title=p?.name ?? it.title ?? '';
+        const caption=variant?.label ?? it.sub ?? '';
+        const amount=Math.round((variant?.price ?? it.price ?? 0)*100)*it.qty/100;
+        const img=p?.img || './assets/prod_giftbox.webp';
+        const canMore=p ? canRequest(p,it.vIdx,it.qty+1) : true;
+        return `<div data-co-line="${i}" class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-[#FAF7F2]/80 border border-[#EAE3D9] text-xs">
+          <img src="${escapeDeliveryText(img)}" alt="" referrerpolicy="no-referrer" class="w-12 h-12 rounded-xl bg-white object-cover shrink-0" />
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold text-[#1C1917] break-words min-w-0">${escapeDeliveryText(title)}</span>
+              <button type="button" data-co-action="0" onclick="changeCheckoutLine(this,${i},0)" aria-label="Видалити" class="min-w-[44px] min-h-[44px] -my-2 text-[#78716C] hover:text-[#B91C1C] cursor-pointer shrink-0">✕</button>
+            </div>
+            <div class="text-[11px] text-[#6B625B] break-words">${escapeDeliveryText(caption)}</div>
+            <div class="flex items-center justify-between gap-1 mt-1.5 flex-wrap">
+              <div class="inline-flex items-center bg-white border border-[#EAE3D9] rounded-lg">
+                <button type="button" data-co-action="-1" onclick="changeCheckoutLine(this,${i},-1)" class="w-11 h-11 font-bold cursor-pointer">−</button>
+                <span class="font-bold tabular px-1">${it.qty}</span>
+                <button type="button" data-co-action="1" ${canMore?'':'disabled'} onclick="changeCheckoutLine(this,${i},1)" class="w-11 h-11 font-bold cursor-pointer disabled:opacity-35">+</button>
+              </div>
+              <span class="font-extrabold text-[#1C1917] tabular">${amount} ₴</span>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
     }
 
     function viewCheckout() {
+      // Retire stale presentation-only selection without touching old orders or cart lines.
+      delete ui.checkout.giftWrap;
       if (!store.cart.length) {
         return `<section class="max-w-[760px] mx-auto px-4 sm:px-6 py-16 text-center">
           <div class="medar-co-card p-10 sm:p-12 space-y-4">
-            <h1 class="section-title text-3xl font-extrabold text-[#1C1917]">Кошик порожній</h1>
+            <h1 tabindex="-1" class="section-title text-3xl font-extrabold text-[#1C1917]">Кошик порожній</h1>
             <p class="text-sm text-[#6B625B]">Додайте хоча б один товар перед оформленням замовлення.</p>
             <a href="#/catalog" class="inline-block px-6 py-3.5 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-sm font-bold transition">До каталогу</a>
           </div>
@@ -2758,8 +2844,8 @@
       <section class="max-w-[1240px] mx-auto px-4 sm:px-6 space-y-5 pb-20 lg:pb-6">
         <!-- Mobile Collapsible Order Summary Bar -->
         <div class="lg:hidden medar-co-card overflow-hidden">
-          <button type="button" id="co-mobile-summary-toggle" aria-expanded="${Boolean(ui.coMobileSummary)}"
-            onclick="ui.coMobileSummary=!ui.coMobileSummary;renderRoute()"
+          <button type="button" id="co-mobile-summary-toggle" aria-controls="co-mobile-summary" aria-expanded="${Boolean(ui.coMobileSummary)}"
+            onclick="ui.coMobileSummary=!ui.coMobileSummary;renderRoute();document.getElementById(this.id)?.focus({preventScroll:true})"
             class="medar-acc-btn w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer">
             <div class="flex items-center gap-2 text-xs font-semibold text-[#1C1917]">
               <span>Ваше замовлення (${totalItemsCount})</span>
@@ -2767,7 +2853,8 @@
             </div>
             <strong class="text-sm font-extrabold text-[#1C1917] tabular">${grandTotal} ₴</strong>
           </button>
-          <div class="${ui.coMobileSummary ? 'block' : 'hidden'} px-4 pb-4 pt-2 border-t border-[#F2ECE3] space-y-2 text-xs">
+          <div id="co-mobile-summary" class="${ui.coMobileSummary ? 'block' : 'hidden'} px-4 pb-4 pt-2 border-t border-[#F2ECE3] space-y-2 text-xs">
+            <div class="space-y-2">${checkoutItemsHtml()}</div>
             <div class="flex justify-between text-[#57534E]"><span>Товари</span><span class="font-bold text-[#1C1917] tabular">${subtotal} ₴</span></div>
             ${discount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка</span><span class="font-bold tabular">−${discount} ₴</span></div>` : ''}
             <div class="flex justify-between text-[#57534E]"><span>Доставка</span><span class="font-bold tabular">${deliveryFee === 0 ? 'Безкоштовно' : `~${deliveryFee} ₴`}</span></div>
@@ -2779,14 +2866,7 @@
             <div class="text-xs text-[#78716C] mb-1"><a href="#/" class="hover:text-[#1C1917]">Головна</a> / <a href="#/cart" class="hover:text-[#1C1917]">Кошик</a> / <span class="text-[#1C1917] font-semibold">Оформлення</span></div>
             <h1 class="display-title text-3xl sm:text-4xl font-extrabold text-[#111113]">Оформлення замовлення</h1>
           </div>
-          <div class="flex flex-wrap items-center gap-3 text-xs">
-            <span class="inline-flex items-center gap-1.5 text-[#047857] bg-[#ECFDF5] border border-[#D1FAE5] px-3 py-1.5 rounded-full font-semibold">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              <span>WayForPay · SSL</span>
-            </span>
-            <a href="tel:+380996235283" class="font-semibold text-[#1C1917] hover:text-[#B86B14]">+380 (99) 623-52-83</a>
-            <a href="#/cart" class="font-bold text-[#6B625B] hover:text-[#1C1917]">← До кошика</a>
-          </div>
+
         </div>
 
         <form id="checkout-form" novalidate onsubmit="submitCheckout(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -2804,7 +2884,7 @@
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <button type="button" ${deliverySettings.novaposhta?'':'hidden'} onclick="setCarrier('novaposhta')" class="choice-card medar-co-radio p-3.5 text-left cursor-pointer ${c.carrier === 'novaposhta' ? 'choice-card-active' : ''}">
+                <button type="button" data-co-carrier="novaposhta" aria-pressed="${c.carrier === 'novaposhta'}" ${deliverySettings.novaposhta?'':'hidden'} onclick="setCarrier('novaposhta')" class="choice-card medar-co-radio p-3.5 text-left cursor-pointer ${c.carrier === 'novaposhta' ? 'choice-card-active' : ''}">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-xs sm:text-sm font-extrabold text-[#1C1917]">Нова Пошта</span>
                     <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'novaposhta' ? 'bg-[#1C1917]' : 'bg-black/15'}"></span>
@@ -2813,7 +2893,7 @@
                   <div class="text-[11px] font-semibold mt-1 ${afterDiscount >= MedarStore.FREE_SHIPPING ? 'text-[#047857]' : 'text-[#B86B14]'}">${afterDiscount >= MedarStore.FREE_SHIPPING ? 'Безкоштовно' : 'від 70 ₴'}</div>
                 </button>
 
-                <button type="button" ${deliverySettings.ukrposhta?'':'hidden'} onclick="setCarrier('ukrposhta')" class="choice-card medar-co-radio p-3.5 text-left cursor-pointer ${c.carrier === 'ukrposhta' ? 'choice-card-active' : ''}">
+                <button type="button" data-co-carrier="ukrposhta" aria-pressed="${c.carrier === 'ukrposhta'}" ${deliverySettings.ukrposhta?'':'hidden'} onclick="setCarrier('ukrposhta')" class="choice-card medar-co-radio p-3.5 text-left cursor-pointer ${c.carrier === 'ukrposhta' ? 'choice-card-active' : ''}">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-xs sm:text-sm font-extrabold text-[#1C1917]">Укрпошта</span>
                     <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'ukrposhta' ? 'bg-[#1C1917]' : 'bg-black/15'}"></span>
@@ -2822,7 +2902,7 @@
                   <div class="text-[11px] font-semibold mt-1 ${afterDiscount >= MedarStore.FREE_SHIPPING ? 'text-[#047857]' : 'text-[#B86B14]'}">${afterDiscount >= MedarStore.FREE_SHIPPING ? 'Безкоштовно' : 'від 45 ₴'}</div>
                 </button>
 
-                <button type="button" ${deliverySettings.pickup?'':'hidden'} onclick="setCarrier('pickup')" class="choice-card medar-co-radio p-3.5 text-left cursor-pointer ${c.carrier === 'pickup' ? 'choice-card-active' : ''}">
+                <button type="button" data-co-carrier="pickup" aria-pressed="${c.carrier === 'pickup'}" ${deliverySettings.pickup?'':'hidden'} onclick="setCarrier('pickup')" class="choice-card medar-co-radio p-3.5 text-left cursor-pointer ${c.carrier === 'pickup' ? 'choice-card-active' : ''}">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-xs sm:text-sm font-extrabold text-[#1C1917]">Самовивіз · Одеса</span>
                     <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'pickup' ? 'bg-[#047857]' : 'bg-black/15'}"></span>
@@ -2838,7 +2918,7 @@
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap gap-1.5">
                       ${[['branch','У відділення'],['postomat','У поштомат'],['courier','Кур’єром за адресою']].map(([k, l]) => `
-                        <button type="button" onclick="switchNpType('${k}')" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer transition ${c.npType === k ? 'bg-[#1C1917] text-white' : 'bg-white border border-[#EAE3D9] text-[#57534E]'}">${l}</button>
+                        <button type="button" data-co-np-type aria-pressed="${c.npType === k}" onclick="switchNpType('${k}')" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer transition ${c.npType === k ? 'bg-[#1C1917] text-white' : 'bg-white border border-[#EAE3D9] text-[#57534E]'}">${l}</button>
                       `).join('')}
                     </div>
                   </div>
@@ -2863,7 +2943,7 @@
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap gap-1.5">
                       ${[['express','Укрпошта Експрес (2–3 дні)'],['standard','Укрпошта Стандарт (3–5 днів)']].map(([k, l]) => `
-                        <button type="button" onclick="ui.checkout.upTariff='${k}';renderRoute()" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer transition ${c.upTariff === k ? 'bg-[#1C1917] text-white' : 'bg-white border border-[#EAE3D9] text-[#57534E]'}">${l}</button>
+                        <button type="button" data-co-up-tariff aria-pressed="${c.upTariff === k}" onclick="ui.checkout.upTariff='${k}';renderRoute()" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer transition ${c.upTariff === k ? 'bg-[#1C1917] text-white' : 'bg-white border border-[#EAE3D9] text-[#57534E]'}">${l}</button>
                       `).join('')}
                     </div>
                   </div>
@@ -2936,19 +3016,15 @@
               </div>
               <p id="card-checkout-note" class="text-xs text-[#6B625B]" role="status"></p>
 
-              <!-- Collapsible Gift / Comment -->
+              <!-- Existing order comment -->
               <div class="pt-2 border-t border-[#F2ECE3]">
                 <button type="button" onclick="ui.coCommentOpen=!ui.coCommentOpen;renderRoute()" aria-expanded="${Boolean(ui.coCommentOpen)}"
                   class="medar-acc-btn w-full py-1.5 flex items-center justify-between gap-2 text-left cursor-pointer text-xs font-semibold text-[#44403C] hover:text-[#1C1917]">
-                  <span>Додати коментар або подарункове пакування</span>
+                  <span>Додати коментар</span>
                   <svg class="medar-acc-chevron w-4 h-4 text-[#6B625B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
                 </button>
                 <div class="${ui.coCommentOpen ? 'block' : 'hidden'} pt-2.5 space-y-2.5">
-                  <label class="flex items-center gap-2.5 p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9] cursor-pointer text-xs">
-                    <input type="checkbox" ${c.giftWrap ? 'checked' : ''} onchange="ui.checkout.giftWrap=this.checked" class="w-4 h-4 accent-[#B86B14]" />
-                    <span><strong>Подарунковий крафт-пакет + листівка</strong> <span class="text-[#047857] font-semibold">· Безкоштовно</span></span>
-                  </label>
-                  <textarea rows="2" oninput="ui.checkout.comment=this.value" placeholder="Побажання щодо доставки або текст листівки..." class="w-full p-3 rounded-xl border border-[#DCD2C4] bg-[#FAF7F2]/60 focus:bg-white text-xs focus:outline-none focus:border-[#B86B14]">${escapeDeliveryText(c.comment || '')}</textarea>
+                  <textarea rows="2" oninput="ui.checkout.comment=this.value" placeholder="Побажання щодо доставки..." class="w-full p-3 rounded-xl border border-[#DCD2C4] bg-[#FAF7F2]/60 focus:bg-white text-xs focus:outline-none focus:border-[#B86B14]">${escapeDeliveryText(c.comment || '')}</textarea>
                 </div>
               </div>
             </div>
@@ -2975,34 +3051,7 @@
               </div>
             </div>
 
-            <div class="space-y-3 max-h-[280px] overflow-y-auto pr-1">
-              ${store.cart.map(it => {
-                const p = it.type === 'prod' ? getP(it.prodId) : null;
-                const title = p ? p.name : it.title;
-                const sub = p ? p.variants[it.vIdx].label : it.sub;
-                const price = Math.round((p ? p.variants[it.vIdx].price : it.price)*100)*it.qty/100;
-                const img = p ? p.img : './assets/prod_giftbox.webp';
-                const canInc = p ? canRequest(p, it.vIdx, it.qty + 1) : true;
-                return `<div class="flex items-center gap-3 p-2.5 rounded-2xl bg-[#FAF7F2]/80 border border-[#EAE3D9] text-xs">
-                  <img src="${img}" alt="" referrerpolicy="no-referrer" class="w-12 h-12 rounded-xl bg-white object-cover shrink-0" />
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="font-bold text-[#1C1917] truncate">${title}</div>
-                      ${p ? `<button type="button" onclick="removeCheckoutItem('${it.prodId}', ${it.vIdx})" aria-label="Видалити" class="text-[#A8A29E] hover:text-[#B91C1C] cursor-pointer px-1">✕</button>` : ''}
-                    </div>
-                    <div class="text-[11px] text-[#6B625B] truncate">${sub}</div>
-                    <div class="flex items-center justify-between mt-1.5">
-                      ${p ? `<div class="inline-flex items-center gap-1.5 bg-white border border-[#EAE3D9] rounded-lg px-1 py-0.5">
-                        <button type="button" onclick="adjustCheckoutItem('${it.prodId}', ${it.vIdx}, -1)" class="w-5 h-5 font-bold cursor-pointer">−</button>
-                        <span class="font-bold tabular px-1">${it.qty}</span>
-                        <button type="button" ${canInc ? '' : 'disabled'} onclick="adjustCheckoutItem('${it.prodId}', ${it.vIdx}, 1)" class="w-5 h-5 font-bold cursor-pointer disabled:opacity-35">+</button>
-                      </div>` : `<span class="text-[#6B625B]">× ${it.qty}</span>`}
-                      <div class="font-extrabold text-[#1C1917] tabular shrink-0">${price} ₴</div>
-                    </div>
-                  </div>
-                </div>`;
-              }).join('')}
-            </div>
+            <div id="co-desktop-items" class="hidden lg:block space-y-3 max-h-[320px] overflow-y-auto pr-1">${checkoutItemsHtml()}</div>
 
             ${upsellItems.length ? `
               <div class="pt-3 border-t border-[#F2ECE3] space-y-2">
@@ -3035,9 +3084,9 @@
                   <svg class="medar-acc-chevron w-4 h-4 text-[#6B625B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
                 </button>
                 <div class="${ui.coPromoOpen ? 'flex' : 'hidden'} mt-2 gap-2">
-                  <input id="promo-input" type="text" value="${escapeDeliveryText(ui.promoCode || '')}" placeholder="Введіть промокод"
+                  <input id="promo-input" type="text" required maxlength="32" aria-label="Промокод" data-co-promo oninput="clearPromoError(this)" onkeydown="promoKey(event,this)" value="${escapeDeliveryText(ui.promoCode || '')}" placeholder="Введіть промокод"
                     class="flex-1 h-10 px-3 rounded-xl border border-[#DCD2C4] bg-[#FAF7F2] text-xs uppercase font-semibold tracking-wider focus:outline-none focus:border-[#B86B14]" />
-                  <button type="button" onclick="applyPromo()" class="h-10 px-4 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-xs font-bold cursor-pointer transition shrink-0">Застосувати</button>
+                  <button type="button" onclick="applyPromo('promo-input')" class="h-10 px-4 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-xs font-bold cursor-pointer transition shrink-0">Застосувати</button>
                 </div>`}
             </div>
 
@@ -3061,12 +3110,12 @@
         </form>
 
         <!-- Mobile Sticky Bottom Checkout CTA -->
-        <div class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#EAE3D9] px-4 py-3 flex items-center justify-between gap-3">
+        <div id="medar-checkout-submit-bar" class="lg:hidden backdrop-blur-md">
           <div>
             <div class="text-[11px] text-[#6B625B]">До сплати</div>
             <div class="text-base font-extrabold text-[#1C1917] tabular">${grandTotal} ₴</div>
           </div>
-          <button type="button" onclick="document.getElementById('card-checkout-submit')?.click()" class="flex-1 max-w-[230px] h-11 rounded-xl bg-[#1C1917] text-white text-xs font-bold cursor-pointer">
+          <button type="button" aria-controls="checkout-form" onclick="submitCheckout(event)" class="flex-1 max-w-[230px] h-11 rounded-xl bg-[#1C1917] text-white text-xs font-bold cursor-pointer">
             Підтвердити замовлення
           </button>
         </div>
@@ -3092,8 +3141,12 @@
       const settings=(await deliverySettingsRequest)?.delivery;
       if(!settings || !Object.keys(deliverySettings).every(key=>typeof settings[key]==='boolean') ||
           !Object.keys(deliverySettings).some(key=>settings[key])) return;
+      if(Object.keys(deliverySettings).every(key=>deliverySettings[key]===settings[key]))return;
       deliverySettings=Object.fromEntries(Object.keys(deliverySettings).map(key=>[key,settings[key]]));
-      if(!deliverySettings[ui.checkout.carrier]) ui.checkout.carrier=Object.keys(deliverySettings).find(key=>deliverySettings[key]);
+      if(!deliverySettings[ui.checkout.carrier]) {
+        ui.checkout.carrier=Object.keys(deliverySettings).find(key=>deliverySettings[key]);
+        ui.checkout.step=1;
+      }
       if(parseRoute().path==='/checkout')renderRoute();
     }
 

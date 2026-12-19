@@ -27,15 +27,16 @@ module.exports = function productCardHtml(p) {
   const hasVariants = p.variants.length>1, meaningfulUnit = !/^шт\.?$/iu.test(v.label || '') && v.label;
   const source = "this.closest('[data-mini-id]').dataset.miniId";
   const btn = (action,handler,body,classes,label,extra='') => `<button type="button" data-mini-action="${action}" onclick="${handler}" class="${classes}"${label?' aria-label="'+label+'"':''} ${extra}>${body}</button>`;
+  const open = `if(MedarMiniCard.follow(event,${source},${vi},this))return false;ui.prodDetailImgIdx=0;ui.prodQty=1;`;
   const fav = btn('favorite',`MedarMiniCard.favorite(${source},this)`,'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.9 4.8a5.4 5.4 0 0 0-7.6 0L12 6.1l-1.3-1.3a5.4 5.4 0 1 0-7.6 7.6L12 21.1l8.9-8.7a5.4 5.4 0 0 0 0-7.6Z"/></svg>','mc-favorite','Обране',`aria-pressed="${liked}"`);
   const quick = btn('quick',`MedarMiniCard.quick(${source},${vi},this)`,'Швидкий перегляд','mc-quick',null,'aria-haspopup="dialog"');
   const variants = hasVariants ? `<div class="medar-product-card__variants">${p.variants.map((vr,i)=>btn('variant',`MedarMiniCard.variant(${source},${i},this)`,text(vr.label),'mc-chip',null,`data-mini-variant="${i}" aria-pressed="${vi===i}" ${canRequest(p,i,1)?'':'data-out'}`)).join('')}</div>` : meaningfulUnit ? `<div class="medar-product-card__variants"><span class="mc-chip mc-unit">${text(v.label)}</span></div>` : '';
   const action = (type,delta,label,content,style,disabled) => btn(type,`MedarMiniCard.cart(${source},${vi},${delta},this)`,content,style,label,disabled?'disabled':'');
   const add=cartQty>0 ? `<div class="mc-stepper">${action('dec',-1,'Зменшити кількість','−','mc-step',false)}<span aria-live="polite">${cartQty} у кошику</span>${action('inc',1,'Збільшити кількість','+','mc-step',!canRequest(p,vi,cartQty+1))}</div>` : action('add',1,'Додати','<span aria-hidden="true">+</span> Додати','medar-mini-add mc-buy',!available);
   return `<article class="bento-product medar-product-card" data-mini-id="${id}" data-mini-variant="${vi}" ${shared?'data-prom-card':''}>
-    <div class="mc-media"><a href="${selectedHref}" onclick="ui.prodDetailImgIdx=0;ui.prodQty=1;" aria-label="${name}" class="medar-product-card__photo">${media}</a>${badge?`<span class="mc-badge">${badge}</span>`:''}${fav}${quick}</div>
+    <div class="mc-media"><a href="${selectedHref}" onclick="${open}" aria-haspopup="dialog" aria-label="${name}" class="medar-product-card__photo">${media}</a>${badge?`<span class="mc-badge">${badge}</span>`:''}${fav}${quick}</div>
     <div class="medar-product-card__body"><div class="mc-meta"><span class="medar-product-card__category">${text(p.catName)}</span>${hasRating?`<span class="mc-rating"><span aria-hidden="true">★</span> ${rating.toLocaleString('uk-UA')} (${reviews})</span>`:''}</div>
-    <a href="${selectedHref}" onclick="ui.prodDetailImgIdx=0;ui.prodQty=1;" class="medar-product-card__name">${name}</a>
+    <a href="${selectedHref}" onclick="${open}" aria-haspopup="dialog" class="medar-product-card__name">${name}</a>
     ${excerpt?`<p class="mc-excerpt">${excerpt}</p>`:''}${variants}
     <div class="medar-product-card__footer"><div class="mc-pricing"><div class="mc-prices"><strong>${money(v.price)}</strong>${discount?`<s>${money(v.old)}</s>`:''}</div>${promo>0?`<span class="mc-discount">−${promo}%</span>`:''}</div>
     <span class="medar-product-card__stock" data-stock="${!available?'none':count!=null && count<5?'low':'yes'}">${esc(stock)}</span>${add}</div></div></article>`;

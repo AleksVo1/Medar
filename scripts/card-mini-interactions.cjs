@@ -114,7 +114,7 @@ module.exports = function installMedarMiniCard() {
   });
 
   let dialog, opener, sourceParent, sourceIndex, currentId, currentVariant, restore = true, observer;
-  let kicker, meta, desc, variantsLabel, variantsBox, photo, price, stock, detail, close, quickAdd, lastProduct, lastStock, restockHost;
+  let kicker, meta, desc, variantsLabel, variantsBox, photo, price, oldPrice, unit, stock, detail, close, quickAdd, quickStepper, quickDec, quickQty, quickInc, lastProduct, lastStock, restockHost;
   const knownEntities = {'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"};
   const decode = value => String(value ?? '').replace(/&amp;|&lt;|&gt;|&quot;|&#39;/g, match => knownEntities[match]);
   const currency = value => Number(value).toLocaleString('uk-UA',{maximumFractionDigits:2})+' ₴';
@@ -128,7 +128,9 @@ module.exports = function installMedarMiniCard() {
     if (opener?.isConnected) { opener.focus({preventScroll:true}); return; }
     const peers = [...(sourceParent?.querySelectorAll?.('[data-mini-id]') ?? [])].filter(el => el.dataset.miniId === currentId);
     const replacement = peers[sourceIndex] || peers[0] || cards(currentId)[0];
-    const fallback = button(replacement,'quick') || (sourceParent?.isConnected && sourceParent.hasAttribute('tabindex') ? sourceParent : null);
+    const alternate = opener?.classList.contains('medar-product-card__name') ? '.medar-product-card__name' :
+      opener?.classList.contains('medar-product-card__photo') ? '.medar-product-card__photo' : null;
+    const fallback = (alternate && replacement?.querySelector(alternate)) || button(replacement,'quick') || (sourceParent?.isConnected && sourceParent.hasAttribute('tabindex') ? sourceParent : null);
     fallback?.focus({preventScroll:true});
   }
   function makeDialog() {
@@ -168,9 +170,20 @@ module.exports = function installMedarMiniCard() {
     tiles.innerHTML = '<div><b>Нова Пошта · Укрпошта</b><span>Відправка щодня</span></div><div><b>Самовивіз · Одеса</b><span>Крамничка на просп. Великого</span></div>';
     const foot = make('div',content,'medar-mini-dialog__foot');
     const priceBox = make('div',foot,'medar-mini-dialog__pricebox');
-    price = make('p',priceBox,'medar-mini-dialog__price');
+    const priceRow = make('p',priceBox,'medar-mini-dialog__price-row');
+    price = make('strong',priceRow,'medar-mini-dialog__price');
+    oldPrice = make('s',priceRow,'medar-mini-dialog__old');
+    unit = make('p',priceBox,'medar-mini-dialog__unit');
     stock = make('p',priceBox,'medar-mini-dialog__stock');
-    quickAdd = make('button',foot,'medar-mini-dialog__buy');
+    const actions = make('div',foot,'medar-mini-dialog__actions');
+    quickAdd = make('button',actions,'medar-mini-dialog__buy');
+    quickStepper = make('div',actions,'medar-mini-dialog__stepper');
+    quickDec = make('button',quickStepper,'medar-mini-dialog__step');
+    quickDec.type = 'button';quickDec.textContent = '−';quickDec.setAttribute('aria-label','Зменшити кількість');
+    quickQty = make('span',quickStepper,'medar-mini-dialog__qty');
+    quickQty.setAttribute('aria-live','polite');
+    quickInc = make('button',quickStepper,'medar-mini-dialog__step');
+    quickInc.type = 'button';quickInc.textContent = '+';quickInc.setAttribute('aria-label','Збільшити кількість');
     restockHost = make('div',content,'medar-mini-dialog__restock medar-restock-slot');
     restockHost.hidden = true;
     variantsBox.addEventListener('click',e => {
@@ -181,14 +194,19 @@ module.exports = function installMedarMiniCard() {
       const latest = product(currentId);
       if (latest) updateQuick(latest,currentVariant);
     });
+    function adjust(delta, trigger) {
+      if (!currentId || !cart(currentId, currentVariant, delta, opener)) return;
+      const latest = product(currentId);
+      if (!latest) return;
+      lastProduct = null;updateQuick(latest,currentVariant);
+      const next = !quickAdd.hidden && !quickAdd.disabled ? quickAdd :
+        trigger === quickDec || quickInc.disabled ? quickDec : quickInc;
+      if (!next.hidden && !next.disabled) next.focus({preventScroll:true});
+    }
     quickAdd.type = 'button';
-    quickAdd.addEventListener('click', () => {
-      if (!currentId) return;
-      if (cart(currentId, currentVariant, 1, opener)) {
-        const latest = product(currentId);
-        if (latest) { lastProduct = null; updateQuick(latest, currentVariant); }
-      }
-    });
+    quickAdd.addEventListener('click',()=>adjust(1,quickAdd));
+    quickInc.addEventListener('click',()=>adjust(1,quickInc));
+    quickDec.addEventListener('click',()=>adjust(-1,quickDec));
     detail.addEventListener('click',e => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       e.preventDefault();
@@ -207,9 +225,8 @@ module.exports = function installMedarMiniCard() {
       const active = document.activeElement;
       const tabbable = [...dialog.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)')]
         .filter(node=>node.tabIndex>=0&&node.getClientRects().length>0&&!node.closest('[hidden]'));
-      const visibleRestock=tabbable.some(node=>restockHost?.contains(node));
-      const first=visibleRestock?tabbable[0]:close;
-      const last=visibleRestock?tabbable.at(-1):quickAdd&&!quickAdd.disabled?quickAdd:detail;
+      const first=tabbable[0];
+      const last=tabbable.at(-1);
       if (e.shiftKey && active === first && last) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && active === last && first) { e.preventDefault(); first.focus(); }
     });
@@ -248,18 +265,27 @@ module.exports = function installMedarMiniCard() {
     desc.textContent = String(dsc).replace(/\s+/g,' ').slice(0,260);
     desc.hidden = !desc.textContent;
     variantsLabel.hidden = variantsBox.hidden = p.variants.length < 2;
+    const focusVariant = variantsBox.contains(document.activeElement)?document.activeElement.dataset.qv:null;
     variantsBox.innerHTML = '';
     p.variants.forEach((vr,i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.qv = i; b.setAttribute('aria-pressed', String(i === vi)); b.textContent = decode(String(vr.label || '')) + ' · ' + currency(vr.price); variantsBox.appendChild(b); });
-    if (Number.isFinite(variant.old) && variant.old > variant.price) { /* old price shown inline */ }
-    price.textContent = currency(variant.price) + (Number.isFinite(variant.old) && variant.old > variant.price ? '  ' + currency(variant.old) : '') + (p.variants.length > 1 ? '' : /^шт\.?$/iu.test(variant.label || '') || !variant.label ? '' : ' / '+decode(variant.label));
+    if (focusVariant != null && !variantsBox.hidden) {
+      [...variantsBox.children].find(b=>b.dataset.qv===focusVariant)?.focus({preventScroll:true});
+    }
+    oldPrice.hidden = !(Number.isFinite(variant.old) && variant.old > variant.price);
+    oldPrice.textContent = oldPrice.hidden ? '' : currency(variant.old);
+    price.textContent = currency(variant.price);
+    unit.textContent = /^шт\.?$/iu.test(variant.label || '') ? '' : decode(variant.label || '');
+    unit.hidden = !unit.textContent;
     stock.textContent = label;
     detail.href = href(p.id,vi);
-    if (quickAdd) {
-      const avail = canRequest(p, vi, 1);
-      const inCart = store.cart.find(it => it.type === 'prod' && it.prodId === p.id && it.vIdx === vi)?.qty || 0;
-      quickAdd.disabled = !avail || !canRequest(p, vi, inCart + 1);
-      quickAdd.textContent = !avail ? 'Немає в наявності' : (inCart > 0 ? `У кошику (${inCart}) · +1` : '+ Додати у кошик');
-    }
+    const available = canRequest(p, vi, 1);
+    const inCart = store.cart.find(it => it.type === 'prod' && it.prodId === p.id && it.vIdx === vi)?.qty || 0;
+    quickAdd.hidden = inCart > 0;
+    quickAdd.disabled = !available;
+    quickAdd.textContent = !available ? 'Немає в наявності' : 'Додати';
+    quickStepper.hidden = !inCart;
+    quickQty.textContent = inCart ? `${inCart} у кошику` : '';
+    quickInc.disabled = !canRequest(p,vi,inCart + 1);
     const src = shared ? p.gallery?.[0] : p.img;
     if (src && /^(?:https?:\/\/|\.\.?\/|assets\/)/i.test(src) && !/(?:^|\/)logo_medar\.(?:png|webp)(?:[?#]|$)/i.test(src)) {
       photo.alt = name;
@@ -307,5 +333,9 @@ module.exports = function installMedarMiniCard() {
     restore = false;
     dialog.close();
   });
-  window.MedarMiniCard = Object.freeze({cart,favorite,likes,quick,variant});
+  function follow(e,id,vi,el) {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
+    return quick(id,vi,el);
+  }
+  window.MedarMiniCard = Object.freeze({cart,favorite,likes,quick,variant,follow});
 };
