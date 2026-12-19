@@ -70,7 +70,7 @@ test('GET/PATCH reject unauthenticated, seller, unconfirmed and dual-role accoun
     const unauth=await send({method,opts:{body,headers:{...headers,cookie:''}}});
     assert.equal(unauth.status,403);assert.equal(unauth.calls.length,0);
     const dual=await send({method,opts:{body},config:{...env,MEDAR_SELLER_IDS:owner.id}});
-    assert.equal(dual.status,403);assert.equal(dual.calls.length,1);
+    assert.equal(dual.status,403);assert.equal(dual.calls.length,0);
   }
 });
 test('owner may disable or enable sandbox through revision-checked PATCH',async()=>{

@@ -1,7 +1,8 @@
 'use strict';
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
-const {originsFor, readToken} = require('../server/medar-access');
+const {originsFor, rolesFor, resolveStaff} = require('../server/medar-access');
+const session = require('../server/medar-admin-session');
 const connectInventoryCatalog = require('../server/medar-admin-catalog-panel');
 const connectMedarAi = require('../server/medar-ai-panel');
 const connectPickupOrders = require('../server/medar-admin-orders-panel');
@@ -14,11 +15,7 @@ const {giftsStage3Enabled} = require('../server/medar-gifts-rollout');
 const renderOverview = require('../server/medar-admin-overview-panel');
 const {overviewStage4Enabled} = require('../server/medar-overview-rollout');
 const root = join(__dirname, '..', '.github', 'medar-private');
-const SESSION = '__Host-medar-session';
-const tokenPattern = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
-const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
-function handlerFactory(env = process.env, request = fetch) {
+function handlerFactory(env = process.env, request = fetch, clock = Date.now) {
   return async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -36,30 +33,18 @@ function handlerFactory(env = process.env, request = fetch) {
       return res.end(renderOverview(operationPanels,overviewStage4Enabled(env)));
     }
     const login = (status = 200) => send(status, 'login.html', x => x.replace('__AUTH_ERROR__', status === 200 ? 'hidden' : ''));
-    const cookie = (val, maxAge) => res.setHeader('Set-Cookie', `${SESSION}=${val}; Max-Age=${maxAge}; Path=/; Secure; HttpOnly; SameSite=Strict`);
     const redirect = () => { res.statusCode = 303; res.setHeader('Location', '/admin.html'); res.end(); };
     try {
       const origins = originsFor(env);
-      const owner = (env.MEDAR_OWNER_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
-      const sellers = (env.MEDAR_SELLER_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
-      const roleFor = id => owner.includes(id) ? 'owner' : sellers.includes(id) ? 'seller' : null;
-      const url = (env.SUPABASE_URL || '').replace(/\/$/, '');
-      const key = env.SUPABASE_PUBLISHABLE_KEY;
-      if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) || !key?.startsWith('sb_publishable_') ||
-          !owner.length || [...owner, ...sellers].some(x => !uuid.test(x)) || owner.some(x => sellers.includes(x))) return login(503);
-      const auth = (path, token, body) => request(url + '/auth/v1/' + path, {
-        method: body ? 'POST' : 'GET',
-        headers: {apikey:key, ...(token ? {Authorization:'Bearer ' + token} : {}), ...(body ? {'content-type':'application/json'} : {})},
-        body: body ? JSON.stringify(body) : undefined, redirect:'error', signal:AbortSignal.timeout(6000)
-      });
+      const roleFor = rolesFor(env);
+      const cfg = session.settings(env);
       if (req.method === 'GET') {
-        const token = readToken(req);
-        if (!token) return login();
-        const check = await auth('user', token);
-        if (check.status >= 500 || check.status === 429) return login(503);
-        const user = check.ok ? await check.json() : null;
-        const role = user?.email_confirmed_at && roleFor(user.id);
-        if (!role) { cookie('', 0); return login(401); }
+        if (!cfg || !roleFor) return login(503);
+        const identity = await resolveStaff(req,res,env,request,{clock});
+        if(identity.error==='missing')return login();
+        if(identity.error==='unavailable')return login(503);
+        if(identity.error){if(!cfg.sealKey)session.clear(req,res,cfg);return login(401);}
+        const {role}=identity;
         const pickup = env.MEDAR_CRM_PICKUP_ENABLED === 'true';
         const contact = env.MEDAR_CONTACT_ENABLED === 'true';
         const pos = env.MEDAR_CHECKOUT_MODE === 'sandbox' && env.MEDAR_CRM_POS_ENABLED === 'true' && env.MEDAR_CRM_POS_DISABLED !== 'true';
@@ -82,18 +67,21 @@ function handlerFactory(env = process.env, request = fetch) {
       }
       const data = typeof payload === 'string' ? new URLSearchParams(payload) : payload;
       const get = key => data instanceof URLSearchParams ? (data.getAll(key).length === 1 ? data.get(key) : null) : data?.[key];
-      if (get('action') === 'logout') { cookie('', 0); return send(204); }
+      if (get('action') === 'logout') {
+        if(!cfg){session.clear(req,res,cfg);res.setHeader('X-Medar-Session-Cleared','1');return send(503);}
+        return send(await session.stop(req,res,cfg,request,clock)?204:503);
+      }
+      if (!cfg || !roleFor) return login(503);
       const email = get('email'), password = get('password');
       if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email) ||
           typeof password !== 'string' || !password.length || password.length > 128) return login(400);
-      const attempt = await auth('token?grant_type=password', null, {email:email.trim(), password});
+      const attempt = await session.auth(cfg,request,'token?grant_type=password',{body:{email:email.trim(),password}});
       if (attempt.status === 429) return login(429);
       if (attempt.status >= 500) return login(503);
       if (!attempt.ok) return login(401);
-      const {access_token: token, expires_in: expiry, user} = await attempt.json();
-      if (!user?.email_confirmed_at || !roleFor(user.id) || typeof token !== 'string' || token.length > 3500 ||
-          !tokenPattern.test(token) || !Number.isInteger(expiry) || expiry <= 0) return login(401);
-      cookie(token, Math.min(expiry, 900));
+      const selected = session.pair(await attempt.json(),Boolean(cfg.sealKey));
+      if(!selected?.user.email_confirmed_at || !roleFor(selected.user.id))return login(401);
+      session.start(res,cfg,selected,clock);
       return redirect();
     } catch {
       return login(503);

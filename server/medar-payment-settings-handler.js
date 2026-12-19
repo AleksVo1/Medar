@@ -24,7 +24,7 @@ module.exports = async function paymentSettings(req,res,send,env,request,verifyF
           !validMode(change.mode) || !validRevision(change.revision) || change.revision === 2147483647))
         return send(400,{error:'input'});
     }
-    const owner = await ownerFor(req,env,request);
+    const owner = await ownerFor(req,res,env,request);
     if (!owner || (env.MEDAR_SELLER_IDS || '').split(',').some(id => id.trim() === owner)) return send(403,{error:'owner'});
 
     if (!write) {

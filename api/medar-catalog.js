@@ -102,7 +102,7 @@ function handlerFactory(env=process.env, request=fetch) {
         if (stored.length!==1) return fail(404,'not_found');
         return send(201,{comment:present(stored[0])});
       }
-      const owner=await ownerFor(req,env,request);
+      const owner=await ownerFor(req,res,env,request);
       if (!owner) return fail(401,'unauthorized');
       if (method==='GET') {
         const status=url.searchParams.get('status')||'pending';

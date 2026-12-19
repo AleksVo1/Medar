@@ -55,7 +55,7 @@ async function route({req,res,env,request,config,query,action,rpc,readJson,send,
  if(req.headers['sec-fetch-site']==='cross-site'||(req.headers.origin!==undefined&&req.headers.origin!==config.site)||
    (req.method==='POST'&&(req.headers.origin!==config.site||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))))return fail(403,'origin');
  if(!validateQuery(action,query))return fail(400,'invalid');
- const auth=await authenticateStaff(req,env,request,config);
+ const auth=await authenticateStaff(req,res,env,request,config);
  if(auth.error)return fail(auth.status,auth.error);
  const key=intentKey(env), canWrite=owner(env,auth.id)&&env.MEDAR_CRM_CUSTOMER_WRITES_ENABLED==='true'&&key!==null;
  const scope=createHmac('sha256',config.dbSecret).update('medar:crm:customers:actor:v1:'+auth.id).digest('base64url');

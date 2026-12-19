@@ -42,7 +42,7 @@ async function route({req,res,env,request,config,query,action,rpc,readJson,send,
  res.setHeader('Vary','Cookie, Origin');
  if(req.headers['sec-fetch-site']==='cross-site'||(req.headers.origin!==undefined&&req.headers.origin!==config.site)||
    (req.method==='POST'&&(req.headers.origin!==config.site||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))))return fail(403,'origin');
- const user=await authenticateStaff(req,env,request,config);
+ const user=await authenticateStaff(req,res,env,request,config);
  if(user.error)return fail(user.status,user.error);
  const enabled=env.MEDAR_CRM_POS_ENABLED==='true'&&env.MEDAR_CRM_POS_DISABLED!=='true';
  const before=query.get('before');

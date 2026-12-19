@@ -50,7 +50,7 @@ async function route({req,res,env,request,config,query,rpc,send,fail}){
  if(req.headers['sec-fetch-site']==='cross-site'||(req.headers.origin!==undefined&&req.headers.origin!==config.site))return fail(403,'origin');
  const d=query.get('days')??'1';
  if(!['1','7','30'].includes(d)||query.size!==1+Number(query.has('days'))||query.getAll('days').length>1)return fail(400,'invalid');
- const auth=await authenticateStaff(req,env,request,config);
+ const auth=await authenticateStaff(req,res,env,request,config);
  if(auth.error)return fail(auth.status,auth.error);
  if(!overviewStage4Enabled(env))return fail(503,'unavailable');
  const owner=(env.MEDAR_OWNER_IDS||'').split(',').map(x=>x.trim()).includes(auth.id);

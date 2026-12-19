@@ -70,7 +70,7 @@ function handlerFactory(env=process.env,request=fetch,now=Date.now){
    if(req.headers['sec-fetch-site']==='cross-site'||(req.method==='POST'?
       req.headers.origin!==origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''):
       req.headers.origin!==undefined&&req.headers.origin!==origin))return fail(403,'origin');
-   const owner=await ownerFor(req,env,request);
+   const owner=await ownerFor(req,res,env,request);
    if(!owner||(env.MEDAR_SELLER_IDS||'').split(',').some(s=>s.trim()===owner))return fail(403,'owner');
    const keys={openai:env.MEDAR_OPENAI_API_KEY?.trim(),gemini:env.MEDAR_GEMINI_API_KEY?.trim()};
    if(req.method==='GET')return send(200,{openai:Boolean(keys.openai),gemini:Boolean(keys.gemini)});

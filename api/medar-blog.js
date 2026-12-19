@@ -74,7 +74,7 @@ function handlerFactory(env=process.env,request=fetch) {
         if(!info)return fail(404,'not_found');
         const imageOf=async field=>(await db({select:'image:'+field+'->>image',id:'eq.'+info.id,limit:'1',
           ...(field==='published'?{published:'not.is.null'}:{})}))[0]?.image;
-        if(await imageOf('published')!==url && (!(await ownerFor(req,env,request))||await imageOf('draft')!==url))
+        if(await imageOf('published')!==url && (!(await ownerFor(req,res,env,request))||await imageOf('draft')!==url))
           return fail(404,'not_found');
         const bytes=await covers.get(url);
         res.setHeader('Content-Type','image/jpeg');
@@ -99,7 +99,7 @@ function handlerFactory(env=process.env,request=fetch) {
       }
       if(!['GET','POST','PATCH'].includes(method)){res.setHeader('Allow','GET, POST, PATCH');return fail(405,'method');}
       if(method!=='GET'&&(!originsFor(env).has(req.headers.origin)||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')))return fail(403,'origin');
-      if(!(await ownerFor(req,env,request)))return fail(401,'unauthorized');
+      if(!(await ownerFor(req,res,env,request)))return fail(401,'unauthorized');
       const id=query.get('id');
       if(id&&!idPattern.test(id))return fail(404,'not_found');
       if(method==='GET'){

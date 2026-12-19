@@ -56,7 +56,7 @@ async function route({req,res,env,request,config,query,action,rpc,readJson,send,
  if(req.headers['sec-fetch-site']==='cross-site'||(req.headers.origin!==undefined&&req.headers.origin!==config.site)||
    (req.method==='POST'&&(req.headers.origin!==config.site||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))))return fail(403,'origin');
  if(!validate(query,action))return fail(400,'invalid');
- const auth=await authenticateStaff(req,env,request,config);
+ const auth=await authenticateStaff(req,res,env,request,config);
  if(auth.error)return fail(auth.status,auth.error);
  const enabled=canRead(env),isOwner=owner(env,auth.id),canWrite=isOwner&&env.MEDAR_CRM_GIFT_WRITES_ENABLED==='true';
  const scope=createHmac('sha256',config.dbSecret).update('medar:gifts:actor:v1:'+auth.id).digest('base64url');

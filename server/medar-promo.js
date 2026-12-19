@@ -11,7 +11,7 @@ module.exports=async function promo(req,res,send,env,request,quote){
   try{
     if((write||quote) && (!originsFor(env).has(req.headers.origin)||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')))return send(403,{error:'origin'});
     if(!quote){
-      const owner=await ownerFor(req,env,request);
+      const owner=await ownerFor(req,res,env,request);
       if(!owner||(env.MEDAR_SELLER_IDS||'').split(',').some(v=>v.trim()===owner))return send(403,{error:'owner'});
     }
     let v;

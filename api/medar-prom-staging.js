@@ -39,7 +39,7 @@ function handlerFactory(env=process.env,request=fetch) {
       const secret = env.MEDAR_DB_SECRET_KEY;
       if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) || !secret?.startsWith('sb_secret_'))
         return fail(503,'unavailable');
-      const owner = await ownerFor(req,env,request);
+      const owner = await ownerFor(req,res,env,request);
       if (!matches(uuid,owner) || (env.MEDAR_SELLER_IDS||'').split(',').some(id=>id.trim() === owner))
         return fail(403,'owner');
       if (latest) {

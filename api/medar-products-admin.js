@@ -57,7 +57,7 @@ function handlerFactory(env=process.env,request=fetch) {
         if (req.headers.origin!==undefined && req.headers.origin!==origin) return fail(403,'origin');
       } else if (req.headers.origin!==origin ||
           !/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')) return fail(403,'origin');
-      const owner=await ownerFor(req,env,request);
+      const owner=await ownerFor(req,res,env,request);
       if (!matches(uuid,owner) || !adminsFor(env,owner)) return fail(403,'owner');
       const url=env.SUPABASE_URL?.replace(/\/$/,'');
       const secret=env.MEDAR_DB_SECRET_KEY;

@@ -48,7 +48,7 @@ function handlerFactory(env = process.env, request = fetch, verifyFixture) {
             !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) return send(403, {error:'origin'});
         if (Number(req.headers['content-length']) > 1024) return send(413, {error:'size'});
         try { change = await readBody(req); } catch { return send(400, {error:'input'}); }
-        const owner = await ownerFor(req, env, request);
+        const owner = await ownerFor(req, res, env, request);
         if (!owner || (env.MEDAR_SELLER_IDS || '').split(',').some(id => id.trim() === owner))
           return send(403, {error:'owner'});
         // Compare and update in one statement; a stale tab must not overwrite another save.

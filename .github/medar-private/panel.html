@@ -1185,7 +1185,7 @@
     async function lockAdmin() {
       window.dispatchEvent(new Event('medar:staff-logout'));
       const response = await fetch('/api/medar-admin', {method:'POST', body:new URLSearchParams({action:'logout'})}).catch(() => null);
-      if (response?.ok) window.location.replace('/admin.html');
+      if (response?.ok || response?.headers.get('X-Medar-Session-Cleared') === '1') window.location.replace('/admin.html');
       else toast('Спробуйте ще раз.', 'warn');
     }
 

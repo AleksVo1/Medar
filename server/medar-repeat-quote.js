@@ -31,7 +31,7 @@ module.exports=async function repeat({req,res,env,request,url,secret,send,fail,s
    res.setHeader('Vary','Cookie, Origin');
    if(!items(b.items))return fail(400,'invalid');
    const crm=require('./medar-pickup-crm');
-   const user=await crm.authenticateStaff(req,env,request,{db:url});
+   const user=await crm.authenticateStaff(req,res,env,request,{db:url});
    if(user.error)return fail(user.status,user.error);
    if(!crm.enabled(env)||crm.paused(env))return fail(503,'unavailable');
  }

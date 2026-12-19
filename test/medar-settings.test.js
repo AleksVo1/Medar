@@ -73,7 +73,7 @@ test('unconfirmed account, seller or lost session cannot change delivery', async
     assert.equal(res.code,403);assert.equal(res.calls.length,1);
   }
   const conflict=await exercise(settings,patch(),()=>Response.json(owner),{...env,MEDAR_SELLER_IDS:owner.id});
-  assert.equal(conflict.code,403); assert.equal(conflict.calls.length,1);
+  assert.equal(conflict.code,403); assert.equal(conflict.calls.length,0);
   const out=await exercise(settings,{...patch(),headers:{...headers,cookie:''}});
   assert.equal(out.code,403);assert.equal(out.calls.length,0);
 });

@@ -120,7 +120,7 @@ function handlerFactory(env=process.env,request=fetch){
    if(action==='inbox' ? q.size!==1+Number(before!==null)||
      (before!==null&&(!/^[1-9]\d{0,15}$/.test(before)||!minmax(Number(before),Number.MAX_SAFE_INTEGER))) :
      q.size!==2||!id||!uuid.test(id))return fail(400,'invalid');
-   const staff=await authenticateStaff(req,env,request,{db});
+   const staff=await authenticateStaff(req,res,env,request,{db});
    if(staff.error)return fail(staff.status,staff.error);
    const result=await rpc(action==='inbox'?'inbox_v1':'detail_v1',
       action==='inbox'?{p_before:before===null?null:Number(before)}:{p_id:id.toLowerCase()});

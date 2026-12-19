@@ -1,6 +1,6 @@
 'use strict';
 // CRM is deliberately opt-in. Once selected, storage errors do not create a local/legacy receipt.
-const {readToken}=require('./medar-access');
+const {resolveStaff}=require('./medar-access');
 const customers=require('./medar-customers');
 const {customersStage2Enabled}=require('./medar-customers-rollout');
 const cardOrders=require('./medar-card-orders');
@@ -29,22 +29,18 @@ function dto(o){
     events:o.events.map(e=>{if(!events.has(e.type)||typeof e.at!=='string')throw Error('invalid event');return {type:e.type,at:e.at};})};
 }
 
-async function staff(req,env,request,config){
-  const token=readToken(req);
-  if(!token)return {error:'unauthorized',status:401};
-  const owner=(env.MEDAR_OWNER_IDS||'').split(',').map(s=>s.trim()).filter(uuid);
-  const seller=(env.MEDAR_SELLER_IDS||'').split(',').map(s=>s.trim()).filter(uuid);
-  if(!env.SUPABASE_PUBLISHABLE_KEY?.startsWith('sb_publishable_')||!owner.length||owner.some(id=>seller.includes(id)))return {error:'unavailable',status:503};
-  const response=await request(config.db+'/auth/v1/user',{headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(5000)});
-  if(!response.ok)return response.status===401||response.status===403?{error:'unauthorized',status:401}:{error:'unavailable',status:503};
-  const u=await response.json();
-  return uuid(u.id)&&u.email_confirmed_at&&(owner.includes(u.id)||seller.includes(u.id))?{id:u.id}:{error:'forbidden',status:403};
+async function staff(req,res,env,request,config){
+  const user=await resolveStaff(req,res,env,request);
+  if(user.error==='unavailable')return {error:'unavailable',status:503};
+  if(user.error==='forbidden')return {error:'forbidden',status:403};
+  if(user.error)return {error:'unauthorized',status:401};
+  return {id:user.id};
 }
 async function handleStaff({req,res,env,request,config,query,action,rpc,send,fail}){
   res.setHeader('Vary','Cookie, Origin');
   if(req.headers['sec-fetch-site']==='cross-site'||(req.headers.origin!==undefined&&req.headers.origin!==config.site))return fail(403,'origin');
   if(req.method==='POST'&&(req.headers.origin!==config.site||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')))return fail(403,'origin');
-  const user=await staff(req,env,request,config);
+  const user=await staff(req,res,env,request,config);
   if(user.error)return fail(user.status,user.error);
   // Atomic CRM rollout: the old staff list returned full phone numbers to each list page.
   // Never fall back to it once the masked directory is active, even if its SQL is unavailable.
