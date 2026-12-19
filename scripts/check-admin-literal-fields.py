@@ -69,9 +69,10 @@ def check(browser, width, role, crm):
             page.evaluate('closeEditProductModal()')
         row.get_by_title('Прихід +10 шт').evaluate('(e)=>e.click()')
         assert page.evaluate('getStock(store.products[0],0)') == 13
-        page.locator('#pos-quick-dock button').first.evaluate('(e)=>e.click()')
-        expect(page.locator('#pos-dock-list')).to_contain_text(NAME+' × 1')
-        expect(page.locator('#pos-full-list')).to_contain_text(NAME+' × 1')
+        # Local inventory is not eligible for shared POS. The explicit shared POS
+        # fixture tests literal registered SKU names and both dock cart lists.
+        expect(page.locator('#pos-quick-dock button')).to_have_count(0)
+        expect(page.locator('#pos-full-grid button')).to_have_count(0)
         expect(page.locator('#admin-log-body')).to_contain_text('Надходження <Скло>')
         if crm=='off':
             expect(page.locator('#admin-ord-body')).to_contain_text(ORDER_NAME)

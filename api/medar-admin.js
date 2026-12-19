@@ -7,6 +7,12 @@ const connectMedarAi = require('../server/medar-ai-panel');
 const connectPickupOrders = require('../server/medar-admin-orders-panel');
 const connectMetrics = require('../server/medar-admin-metrics-panel');
 const connectContactInbox = require('../server/medar-admin-contact-panel');
+const stage2Customers = require('../server/medar-admin-customers-panel');
+const {customersStage2Enabled} = require('../server/medar-customers-rollout');
+const renderGifts = require('../server/medar-admin-gifts-panel');
+const {giftsStage3Enabled} = require('../server/medar-gifts-rollout');
+const renderOverview = require('../server/medar-admin-overview-panel');
+const {overviewStage4Enabled} = require('../server/medar-overview-rollout');
 const root = join(__dirname, '..', '.github', 'medar-private');
 const SESSION = '__Host-medar-session';
 const tokenPattern = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -24,7 +30,10 @@ function handlerFactory(env = process.env, request = fetch) {
       res.statusCode = status;
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       if (!page) return res.end();
-      return res.end(replace(readFileSync(join(root, page), 'utf8')));
+      const rendered=replace(readFileSync(join(root,page),'utf8'));
+      if(page!=='panel.html')return res.end(rendered);
+      const operationPanels=renderGifts(stage2Customers(rendered,customersStage2Enabled(env)),giftsStage3Enabled(env));
+      return res.end(renderOverview(operationPanels,overviewStage4Enabled(env)));
     }
     const login = (status = 200) => send(status, 'login.html', x => x.replace('__AUTH_ERROR__', status === 200 ? 'hidden' : ''));
     const cookie = (val, maxAge) => res.setHeader('Set-Cookie', `${SESSION}=${val}; Max-Age=${maxAge}; Path=/; Secure; HttpOnly; SameSite=Strict`);
@@ -53,8 +62,9 @@ function handlerFactory(env = process.env, request = fetch) {
         if (!role) { cookie('', 0); return login(401); }
         const pickup = env.MEDAR_CRM_PICKUP_ENABLED === 'true';
         const contact = env.MEDAR_CONTACT_ENABLED === 'true';
+        const pos = env.MEDAR_CHECKOUT_MODE === 'sandbox' && env.MEDAR_CRM_POS_ENABLED === 'true' && env.MEDAR_CRM_POS_DISABLED !== 'true';
         return send(200, 'panel.html', x => connectContactInbox(
-          connectPickupOrders(connectInventoryCatalog(connectMedarAi(connectMetrics(x, pickup))), pickup), contact
+          connectPickupOrders(connectInventoryCatalog(connectMedarAi(connectMetrics(x, pickup))), pickup, pos), contact
         ).replace('__MEDAR_SERVER_ROLE__', role).replace('__MEDAR_COMMENTS_ENABLED__', String(Boolean(env.MEDAR_DB_SECRET_KEY?.startsWith('sb_secret_')))));
       }
       if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(405); }

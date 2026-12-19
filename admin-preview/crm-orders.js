@@ -5,6 +5,9 @@
   const list=document.getElementById('admin-ord-body'), refresh=document.getElementById('crm-refresh');
   const more=document.getElementById('crm-more'), feedback=document.getElementById('crm-feedback');
   const cardFeedback=document.getElementById('crm-card-feedback'), cards=new Map();
+  const posOn=root.dataset.sharedPosSource==='true',pickupOn=root.dataset.pickupSource!=='false';
+  const posRows=new Map(),posFeedback=document.getElementById('crm-pos-feedback');
+  let posBusy=false,posNext=null,posLoaded=!posOn;
   const get=id=>document.getElementById('crm-'+id);
   const search=get('order-query'), channelFilter=get('order-channel'), paymentFilter=get('order-payment'), fulfilFilter=get('order-fulfil');
   const filtersForm=get('order-tools'), filterCount=get('order-filter-count'), filterSet=get('order-filters'), filterToggle=get('filter-toggle');
@@ -20,7 +23,7 @@
   const actions={new:['ready','cancel'],ready:['issue','cancel'],issued:[],cancelled:[]};
   const date=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',dateStyle:'short',timeStyle:'short'});
   const uah=new Intl.NumberFormat('uk-UA',{style:'currency',currency:'UAH',minimumFractionDigits:0});
-  let busy=false,started=false,next=null,cardBusy=false,cardNext=null,epoch=0,pickupLoaded=false,cardLoaded=false;
+  let busy=false,started=false,next=null,cardBusy=false,cardNext=null,epoch=0,pickupLoaded=!pickupOn,cardLoaded=false;
   function element(tag,value,cls){const el=document.createElement(tag);if(value!==undefined)el.textContent=value;if(cls)el.className=cls;return el;}
   function timestamp(value){const t=new Date(value);return Number.isNaN(+t)?'':date.format(t);}
   const validLine=l=>l&&typeof l.name==='string'&&Number.isSafeInteger(l.quantity)&&l.quantity>0&&Number.isSafeInteger(l.unitPriceMinor)&&l.unitPriceMinor>=0&&Number.isSafeInteger(l.quantity*l.unitPriceMinor);
@@ -32,8 +35,8 @@
       && o.lines.every(validLine) && Array.isArray(o.events);
   }
   function updateControls(){
-    refresh.disabled=accessDenied||(busy&&cardBusy);more.hidden=accessDenied||(next===null&&cardNext===null);moreWrap.hidden=more.hidden;
-    more.disabled=(busy||next===null)&&(cardBusy||cardNext===null);
+    refresh.disabled=accessDenied||((busy||!pickupOn)&&cardBusy&&(posBusy||!posOn));more.hidden=accessDenied||(next===null&&cardNext===null&&posNext===null);moreWrap.hidden=more.hidden;
+    more.disabled=(busy||next===null)&&(cardBusy||cardNext===null)&&(posBusy||posNext===null);
   }
   function lock(on){busy=on;updateControls();
     for(const b of detail.querySelectorAll('[data-action]'))b.disabled=on;}
@@ -53,6 +56,7 @@
     for(const o of local){const k=localId(o);counts.set(k,(counts.get(k)||0)+1);}
     return [...Array.from(rows.values(),o=>({o,source:'pickup',id:o.id,ms:timeKey(o.createdAt)})),
       ...Array.from(cards.values(),o=>({o,source:'card',id:o.id,ms:timeKey(o.createdAt)})),
+      ...Array.from(posRows.values(),o=>({o,source:'shared-pos',id:o.id,ms:timeKey(o.createdAt)})),
       ...local.map(o=>({o,source:'local',id:localId(o),unique:counts.get(localId(o))===1,ms:timeKey(o.createdAt)}))]
       .sort((a,b)=>a.ms===b.ms?0:a.ms>b.ms?-1:1);
   }
@@ -72,8 +76,14 @@
   function visibleDate(entry){
     return Number.isFinite(entry.ms)?timestamp(entry.o.createdAt):(entry.source==='local'&&typeof entry.o.date==='string'&&entry.o.date||'—');
   }
+  function sourceText(entry){
+    if(entry.source==='shared-pos')return ' · Серверний чек · Тестовий режим';
+    if(entry.source==='local')return entry.o.ch==='Каса Одеса'?' · Чек із цієї каси':'';
+    return ' · Тестовий режим';
+  }
   function summarize(entry){
     const {o,source,id}=entry;
+    if(source==='shared-pos')return {number:o.number,channel:'pos',delivery:'Видача на касі',status:'—',pay:'',fulfil:'',method:o.paymentMethod==='cash'?'Готівка':'Картка на касі',amount:uah.format(o.totalMinor/100)};
     if(source==='card'){
       const pay=o.reviewRequired?'review':cardPay[o.state];
       return {number:id.slice(0,12),channel:'site',delivery:carriers[o.carrier],status:'—',pay,fulfil:'',method:'Картка онлайн',amount:uah.format(o.totalMinor/100)};
@@ -101,9 +111,9 @@
     const number=column(tr,null,'mo-number'), open=element('button',s.number,'mo-order-open');
     open.type='button';open.dataset.orderOpen=String(index);open.setAttribute('aria-label','Деталі замовлення '+s.number);
     number.append(open,element('small',visibleDate(entry)));
-    column(tr,colLabels[1],'mo-channel').append(element('strong',known(channels,s.channel)),element('small',s.delivery+(entry.source==='local'?'':' · Тестовий режим')));
+    column(tr,colLabels[1],'mo-channel').append(element('strong',known(channels,s.channel)),element('small',s.delivery+sourceText(entry)));
     column(tr,colLabels[2],'mo-status').append(element('strong',s.status));
-    column(tr,colLabels[3],'mo-pay').append(badge(known(payFilters,s.pay),s.pay),element('small',s.method));
+    column(tr,colLabels[3],'mo-pay').append(entry.source==='shared-pos'?element('span','Оплату записано вручну'):badge(known(payFilters,s.pay),s.pay),element('small',s.method));
     column(tr,colLabels[4],'mo-ful').append(badge(known(fulfilFilters,s.fulfil),s.fulfil,true));
     column(tr,colLabels[5],'mo-sum').append(element('strong',s.amount));
     return tr;
@@ -113,13 +123,13 @@
   function findCurrent(all,wanted){return all.find(e=>keyOf(e)===keyOf(wanted)&&e.o===wanted.o)??(wanted.unique===false?undefined:all.find(e=>keyOf(e)===keyOf(wanted)&&e.unique!==false));}
   function findRowButton(entry){const i=shown.findIndex(e=>e===entry||e.o===entry.o&&keyOf(e)===keyOf(entry));return i<0?null:list.querySelector('[data-order-open="'+i+'"]');}
   function drawEmpty(total,filtered){
-    const pending=busy&&!pickupLoaded||cardBusy&&!cardLoaded;
-    const complete=pickupLoaded&&cardLoaded&&next===null&&cardNext===null;
+    const pending=busy&&!pickupLoaded||cardBusy&&!cardLoaded||posBusy&&!posLoaded;
+    const complete=pickupLoaded&&cardLoaded&&posLoaded&&next===null&&cardNext===null&&posNext===null;
     const amount=String(total);
     count.hidden=!total&&!complete;
     if(count.textContent!==amount)count.textContent=amount;
     count.setAttribute('aria-label','Показано замовлень: '+amount);
-    const notice=pending?'Завантаження замовлень…':!pickupLoaded||!cardLoaded?'Показано лише доступні джерела.':next!==null||cardNext!==null?'Пошук і фільтри діють на завантажені замовлення.':'';
+    const notice=pending?'Завантаження замовлень…':!pickupLoaded||!cardLoaded||!posLoaded?'Показано лише доступні джерела.':next!==null||cardNext!==null||posNext!==null?'Пошук і фільтри діють на завантажені замовлення.':'';
     if(scope.textContent!==notice)scope.textContent=notice;
     empty.hidden=!!total||!complete;
     if(!empty.hidden){
@@ -172,16 +182,16 @@
     const fragment=document.createDocumentFragment(), total=element('div',undefined,'mo-detail-total'), facts=element('dl',undefined,'mo-facts');
     detailTitle.textContent=s.number;
     total.append(element('span','Сума замовлення'),element('strong',s.amount));
-    fragment.append(element('p',visibleDate(entry)+(source==='local'?'':' · Тестовий режим'),'mo-detail-date'),total,element('h3','Деталі'));
+    fragment.append(element('p',visibleDate(entry)+sourceText(entry),'mo-detail-date'),total,element('h3','Деталі'));
     if(source==='pickup'){
       fact(facts,'Покупець',o.recipient.name);fact(facts,'Телефон',o.recipient.phone);
     }
     if(source==='local'&&typeof o.cust==='string'&&o.cust)fact(facts,'Покупець',o.cust);
-    if(source==='card')fact(facts,'№ замовлення',id);
+    if(source==='card'||source==='shared-pos')fact(facts,'№ замовлення',id);
     fact(facts,'Стан замовлення',s.status);fact(facts,'Канал',known(channels,s.channel));
     fact(facts,'Отримання',source==='local'&&typeof o.delivery==='string'&&o.delivery||s.delivery);
     fact(facts,'Спосіб оплати',source==='local'&&typeof o.pay==='string'&&!/liqpay/i.test(o.pay)&&o.pay||s.method);
-    fact(facts,'Статус оплати',badge(known(payFilters,s.pay),s.pay));fact(facts,'Виконання',badge(known(fulfilFilters,s.fulfil),s.fulfil,true));
+    fact(facts,'Статус оплати',source==='shared-pos'?'Оплату записано вручну':badge(known(payFilters,s.pay),s.pay));fact(facts,'Виконання',badge(known(fulfilFilters,s.fulfil),s.fulfil,true));
     if(source==='card')fact(facts,'Оплата карткою',o.reviewRequired?'Статус оплати: Перевірити':cardLabels[o.state]);
     if(source==='pickup'&&Number.isSafeInteger(o.discountMinor)&&o.discountMinor>0)fact(facts,'Знижка',uah.format(o.discountMinor/100));
     fragment.append(facts);
@@ -252,11 +262,40 @@
   // Denied sessions and page navigation invalidate all outstanding reads, including
   // the other source. Neither source writes into local POS/order accounting.
   function resetRemote(){
-    epoch++;pickupLoaded=cardLoaded=false;feedback.textContent='';if(cardFeedback)cardFeedback.textContent='';rows.clear();cards.clear();next=null;cardNext=null;cardBusy=false;lock(false);render();
+    epoch++;pickupLoaded=!pickupOn;cardLoaded=false;posRows.clear();posBusy=false;posLoaded=!posOn;posNext=null;if(posFeedback)posFeedback.textContent='';feedback.textContent='';if(cardFeedback)cardFeedback.textContent='';rows.clear();cards.clear();next=null;cardNext=null;cardBusy=false;lock(false);render();
   }
   const signalDenied=()=>window.dispatchEvent(new Event('medar:staff-access-denied'));
   window.addEventListener('medar:staff-access-denied',()=>{accessDenied=true;closeDetail(false);resetRemote();});
   function denied(e){return e.status===401||e.status===403;}
+  function safePos(r){
+    const i=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b;
+    return r&&typeof r.id==='string'&&/^[0-9a-f]{8}(?:-[a-f0-9]{4}){3}-[0-9a-f]{12}$/i.test(r.id)
+      &&i(r.sequence,1,999999999999999)&&r.number==='POS-'+r.sequence&&Number.isFinite(timeKey(r.createdAt))
+      &&r.mode==='sandbox'&&r.paymentState==='manual_record'&&['card','cash'].includes(r.paymentMethod)
+      &&i(r.totalMinor,1,1000000)&&Array.isArray(r.lines)&&r.lines.length>0&&r.lines.length<=20&&r.lines.every(l=>validLine(l)&&
+          /^(?:nuts-mix|prom-[0-9]{1,24})$/.test(l.productId)&&l.variantIndex===0&&i(l.revision,1,2147483647)&&
+          i(l.quantity,1,99)&&['piece','kilogram','100g'].includes(l.salesUnit)&&l.unitPriceMinor>0)
+      &&new Set(r.lines.map(l=>l.productId)).size===r.lines.length&&r.lines.reduce((a,l)=>a+l.unitPriceMinor*l.quantity,0)===r.totalMinor;
+  }
+  async function loadPos(append=false){
+    if(!posOn||accessDenied||posBusy||append&&posNext===null)return;
+    const gen=epoch,before=append?posNext:null;
+    posBusy=true;posLoaded=false;posFeedback.textContent='';refreshScope();updateControls();
+    try{
+      const data=await api('pos-orders',{before});if(gen!==epoch)return;
+      if(!Array.isArray(data.receipts)||data.receipts.length>50||!data.receipts.every(safePos)||
+        !data.receipts.every((r,i)=>r.sequence<(i?data.receipts[i-1].sequence:(before??Infinity)))||
+        new Set(data.receipts.map(x=>x.id)).size!==data.receipts.length||
+        !(data.nextBefore===null||data.nextBefore===data.receipts.at(-1)?.sequence))throw Error('invalid POS page');
+      const nextRows=append?new Map(posRows):new Map();for(const r of data.receipts){if(nextRows.has(r.id))throw Error('overlapping POS page');nextRows.set(r.id,r);}
+      posRows.clear();for(const [id,r] of nextRows)posRows.set(id,r);posLoaded=true;posNext=data.nextBefore;render();
+    }catch(e){
+      if(gen!==epoch)return;
+      if(e.status===401){signalDenied();return;}
+      if(!append||e.status===403){posRows.clear();posNext=null;}render();
+      posFeedback.textContent=channels.pos+': '+'Не вдалося завантажити замовлення.';
+    }finally{if(gen===epoch){posBusy=false;updateControls();refreshScope();}}
+  }
   async function loadCards(append=false){
     if(accessDenied || cardBusy || (append&&cardNext===null))return;
     const gen=epoch,before=append?cardNext:null;
@@ -274,7 +313,7 @@
     }finally{if(gen===epoch){cardBusy=false;updateControls();refreshScope();}}
   }
   async function load(append=false){
-    if(accessDenied || busy || (append && next===null))return;
+    if(!pickupOn || accessDenied || busy || (append && next===null))return;
     const gen=epoch,before=append?next:null;pickupLoaded=false;lock(true);feedback.textContent='';refreshScope();
     try{
       const data=await api('orders',{before});if(gen!==epoch)return;
@@ -305,7 +344,8 @@
     }finally{if(gen===epoch)lock(false);}
     if(stale){await load();}
   }
-  function loadBoth(append=false){void load(append);void loadCards(append);}
+  function loadBoth(append=false){void load(append);void loadCards(append);void loadPos(append);}
+  window.addEventListener('medar:pos-created',()=>{if(!pane.classList.contains('hidden'))void loadPos();});
   refresh.addEventListener('click',()=>loadBoth());more.addEventListener('click',()=>loadBoth(true));
   detail.addEventListener('click',e=>{
     const b=e.target.closest('button');if(accessDenied||!b||!detail.contains(b)||!current||!dialog.open)return;

@@ -2,6 +2,7 @@
 // CRM is deliberately opt-in. Once selected, storage errors do not create a local/legacy receipt.
 const {readToken}=require('./medar-access');
 const customers=require('./medar-customers');
+const {customersStage2Enabled}=require('./medar-customers-rollout');
 const cardOrders=require('./medar-card-orders');
 const readSmallJson=require('./medar-small-json');
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
@@ -45,6 +46,9 @@ async function handleStaff({req,res,env,request,config,query,action,rpc,send,fai
   if(req.method==='POST'&&(req.headers.origin!==config.site||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')))return fail(403,'origin');
   const user=await staff(req,env,request,config);
   if(user.error)return fail(user.status,user.error);
+  // Atomic CRM rollout: the old staff list returned full phone numbers to each list page.
+  // Never fall back to it once the masked directory is active, even if its SQL is unavailable.
+  if(action==='customers'&&customersStage2Enabled(env))return fail(410,'retired');
   if(!enabled(env))return fail(503,'unavailable');
   if(action==='order-metrics')return require('./medar-metrics')({action,query,rpc,send,fail});
   if(action==='customers'||action==='customer-history')return customers({action,query,rpc,send,fail});

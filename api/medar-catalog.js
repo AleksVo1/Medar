@@ -1,4 +1,5 @@
 'use strict';
+const {restockActions,handleRestock}=require('../server/medar-restock-runtime');
 const cities = require('../assets/ua-review-cities.json');
 const {isIP} = require('node:net');
 const {createHmac} = require('node:crypto');
@@ -30,6 +31,7 @@ function handlerFactory(env=process.env, request=fetch) {
     try {
       const url=new URL(req.url,'http://localhost');
       const action=url.searchParams.get('action'), product=url.searchParams.get('product'), comment=url.searchParams.get('comment');
+      if(restockActions.has(action))return await handleRestock({req,res,query:url.searchParams,env,request,send});
       const origin=env.SUPABASE_URL?.replace(/\/$/,'');
       const secret=env.MEDAR_DB_SECRET_KEY;
       const method=req.method;

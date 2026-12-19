@@ -1,0 +1,11 @@
+.medar-restock-slot { font: inherit; color: inherit; min-inline-size: 0; }
+.medar-restock-slot:empty,.medar-restock-slot [hidden] { display: none; }
+.medar-restock-slot form { display: grid; gap: .55rem; max-inline-size: 30rem; }
+.medar-restock-slot button,.medar-restock-slot input { font: inherit; box-sizing: border-box; min-block-size: 44px; border-radius: .75rem; }
+.medar-restock-slot button { cursor: pointer; border: 1px solid #dcd2c4; background: #fff; color: #1c1917; padding: .45rem .95rem; }
+.medar-restock-slot form button { background: #1c1917; color: #fff; border-color: #1c1917; }
+.medar-restock-slot [aria-expanded="true"] { margin-block-end: .65rem; }
+.medar-restock-slot input { min-inline-size: 0; inline-size: 100%; background: #fff; color: #1c1917; border: 1px solid #9a8f84; padding: .45rem .75rem; }
+.medar-restock-slot input[aria-invalid="true"] { border-color: #ab351d; }
+.medar-restock-slot [aria-live]:empty { margin: 0; }
+.medar-restock-slot :focus-visible { outline: 2px solid #895012; outline-offset: 2px; }

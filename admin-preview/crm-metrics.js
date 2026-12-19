@@ -3,33 +3,8 @@
   const count=document.getElementById('kpi-ord'),caption=document.getElementById('crm-metrics-day');
   if(!count||!caption)return;
   const overviewCount=document.getElementById('overview-order-count'),overviewScope=document.getElementById('overview-metric-scope');
-  const chBody=document.getElementById('overview-channels-body'),
-        attBody=document.getElementById('overview-attention-body'),
-        popBody=document.getElementById('overview-popular-body');
-  const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-  function paintCatalogOverview(){
-    const list=window.MedarStore?.load?.()?.products || [];
-    if(attBody){
-      const low=list.filter(p=>p.ch?.site && Array.isArray(p.variants) && p.variants.some(v=>Number.isFinite(v.stock) && v.stock<5)).slice(0,5);
-      if(low.length){
-        attBody.innerHTML='<ul class="moverview-list">'+low.map(p=>{
-          const minS=Math.min(...p.variants.map(v=>Number.isFinite(v.stock)?v.stock:99));
-          return `<li><span class="truncate font-semibold">${escHtml(p.name)}</span><span class="moverview-pill-low">Залишок: ${minS}</span></li>`;
-        }).join('')+'</ul><button type="button" class="moverview-link-btn" onclick="document.getElementById(\'atab-inv\')?.click()">Перейти до складу →</button>';
-      } else if(list.length){
-        attBody.innerHTML='<p class="moverview-empty">Критичних залишків немає — склад у нормі.</p>';
-      }
-    }
-    if(popBody && list.length){
-      const top=list.filter(p=>p.ch?.site && p.variants?.length).slice(0,5);
-      if(top.length){
-        popBody.innerHTML='<ul class="moverview-list">'+top.map(p=>{
-          const v=p.variants[0];
-          return `<li><span class="font-semibold">${escHtml(p.name)}</span><span class="tabular font-bold">${Number(v.price||0).toLocaleString('uk-UA')} ₴</span></li>`;
-        }).join('')+'</ul>';
-      }
-    }
-  }
+  const chBody=document.getElementById('overview-channels-body');
+  const usesOverviewStage4=Boolean(document.querySelector('#apanel-overview[data-overview-stage4]'));
   function paintChannels(o){
     if(!chBody)return;
     if(!o || !o.orderCount){chBody.innerHTML='<p class="moverview-empty">Немає даних</p>';return;}
@@ -46,10 +21,10 @@
       </div>`).join('')+'</div>';
   }
   function paintOverview(countText, scopeText, metrics){
+    if(usesOverviewStage4)return;
     if(overviewCount)overviewCount.textContent=countText;
     if(overviewScope)overviewScope.textContent=scopeText;
     paintChannels(metrics);
-    paintCatalogOverview();
   }
   let serial=0,pending=null;
   function clear(){count.textContent='—';caption.textContent='Тестовий режим';paintOverview('—','Немає даних');}

@@ -436,16 +436,18 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h3 class="text-sm font-extrabold text-[#18181B]">Швидка каса — Одеса</h3>
+                <span class="text-xs text-[#71717A]">Тестовий режим</span>
                 <div class="inline-flex items-center gap-1 mt-1.5 bg-[#F4EFE7] p-0.5 rounded-lg text-[11px] font-semibold">
-                  <button type="button" data-pos-pay="card" onclick="setPosPayMethod('card')" class="pos-pay-btn px-2.5 py-1 rounded-md bg-[#1C1917] text-white cursor-pointer transition">Картка</button>
-                  <button type="button" data-pos-pay="cash" onclick="setPosPayMethod('cash')" class="pos-pay-btn px-2.5 py-1 rounded-md text-[#57534E] cursor-pointer transition">Готівка</button>
+                  <button type="button" data-pos-pay="card" disabled onclick="window.MedarSharedPos?.select('card')" class="pos-pay-btn px-2.5 py-1 rounded-md bg-[#1C1917] text-white cursor-pointer transition">Картка</button>
+                  <button type="button" data-pos-pay="cash" disabled onclick="window.MedarSharedPos?.select('cash')" class="pos-pay-btn px-2.5 py-1 rounded-md text-[#57534E] cursor-pointer transition">Готівка</button>
                 </div>
               </div>
-              <button onclick="adminUi.posCart=[];renderAdmin()" class="text-xs text-[#B45309] hover:underline font-semibold cursor-pointer">Очистити</button>
+              <button data-shared-pos-clear disabled onclick="window.MedarSharedPos?.clear()" class="text-xs text-[#B45309] hover:underline font-semibold cursor-pointer">Очистити</button>
             </div>
 
             <div class="space-y-1.5">
               <div class="text-[11px] font-semibold text-[#71717A]">Швидке списання за 2 кліки</div>
+              <button type="button" data-shared-pos-refresh onclick="window.MedarSharedPos?.load()" class="text-xs underline">Оновити</button>
               <div id="pos-quick-dock" class="space-y-1.5"></div>
             </div>
 
@@ -456,7 +458,7 @@
                 <span class="text-sm font-bold text-[#52525B]">Разом:</span>
                 <span id="pos-dock-sum" class="text-xl font-extrabold tabular text-[#18181B]">0 ₴</span>
               </div>
-              <button onclick="submitPos()" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-40" disabled>Провести та списати</button>
+              <button data-shared-pos-submit onclick="window.MedarSharedPos?.submit()" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-40" disabled>Провести та списати</button>
             </div>
           </div>
         </div>
@@ -465,17 +467,20 @@
         <div id="apanel-pos" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-8 admin-card rounded-2xl p-5">
             <h3 class="text-sm font-extrabold mb-3">Усі позиції для каси — Бутік Одеса</h3>
+            <span class="text-xs text-[#71717A]">Тестовий режим</span>
+            <button type="button" data-shared-pos-refresh onclick="window.MedarSharedPos?.load()" class="text-xs underline mb-2">Оновити</button>
             <div id="pos-full-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+            <button id="pos-more" type="button" hidden onclick="window.MedarSharedPos?.load(true)" class="text-xs underline mt-2">Далі</button>
           </div>
           <div class="lg:col-span-4 admin-card rounded-2xl p-5 space-y-4 h-fit">
-            <div class="flex justify-between items-center"><h3 class="text-sm font-extrabold">Поточний чек</h3><button onclick="adminUi.posCart=[];renderAdmin()" class="text-xs text-[#B45309] underline cursor-pointer">Очистити</button></div>
+            <div class="flex justify-between items-center"><h3 class="text-sm font-extrabold">Поточний чек</h3><button data-shared-pos-clear disabled onclick="window.MedarSharedPos?.clear()" class="text-xs text-[#B45309] underline cursor-pointer">Очистити</button></div>
             <div class="inline-flex items-center gap-1 bg-[#F4EFE7] p-0.5 rounded-lg text-xs font-semibold">
-              <button type="button" data-pos-pay="card" onclick="setPosPayMethod('card')" class="pos-pay-btn px-3 py-1.5 rounded-md bg-[#1C1917] text-white cursor-pointer transition">Картка (Термінал)</button>
-              <button type="button" data-pos-pay="cash" onclick="setPosPayMethod('cash')" class="pos-pay-btn px-3 py-1.5 rounded-md text-[#57534E] cursor-pointer transition">Готівка</button>
+              <button type="button" data-pos-pay="card" disabled onclick="window.MedarSharedPos?.select('card')" class="pos-pay-btn px-3 py-1.5 rounded-md bg-[#1C1917] text-white cursor-pointer transition">Картка</button>
+              <button type="button" data-pos-pay="cash" disabled onclick="window.MedarSharedPos?.select('cash')" class="pos-pay-btn px-3 py-1.5 rounded-md text-[#57534E] cursor-pointer transition">Готівка</button>
             </div>
             <div id="pos-full-list" class="space-y-2 text-xs min-h-[70px]"></div>
             <div class="flex justify-between text-lg font-extrabold pt-2 border-t border-[#F0ECE6] tabular"><span>Разом:</span><span id="pos-full-sum">0 ₴</span></div>
-            <button onclick="submitPos()" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-40" disabled>Провести та списати</button>
+            <button data-shared-pos-submit onclick="window.MedarSharedPos?.submit()" class="btn-amber w-full py-3 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-40" disabled>Провести та списати</button>
           </div>
         </div>
 
@@ -1011,8 +1016,7 @@
       tab: 'inv',
       filter: 'all',
       role: '__MEDAR_SERVER_ROLE__',
-      feed: 'google',
-      posCart: []
+      feed: 'google'
     };
 
     const serverRole = adminUi.role;
@@ -1150,15 +1154,6 @@
     });
 
     // =========================================================================
-    function setPosPayMethod(method) {
-      if (typeof adminUi === 'object' && adminUi) adminUi.posPayMethod = method === 'cash' ? 'cash' : 'card';
-      document.querySelectorAll('.pos-pay-btn').forEach(btn => {
-        const active = btn.dataset.posPay === (method === 'cash' ? 'cash' : 'card');
-        btn.classList.toggle('bg-[#1C1917]', active);
-        btn.classList.toggle('text-white', active);
-        btn.classList.toggle('text-[#57534E]', !active);
-      });
-    }
     async function lockAdmin() {
       window.dispatchEvent(new Event('medar:staff-logout'));
       const response = await fetch('/api/medar-admin', {method:'POST', body:new URLSearchParams({action:'logout'})}).catch(() => null);
@@ -1809,7 +1804,6 @@
 
       store.products = store.products.filter(x => x.id !== id);
       store.cart = (store.cart || []).filter(c => c.prodId !== id);
-      adminUi.posCart = adminUi.posCart.filter(c => c.prodId !== id);
       store.logs.unshift({
         t: new Date().toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }),
         sku: p.sku,
@@ -1832,7 +1826,6 @@
 
     function renderAdmin() {
       const own = adminUi.role === 'owner';
-      adminUi.posCart = adminUi.posCart.filter(item => getP(item.prodId)?.variants?.[0]);
       const showBlog = adminUi.tab === 'blog' && own;
       const hasComments = Boolean(window.MedarComments?.enabled);
       const showComments = adminUi.tab === 'comments' && own && hasComments;
@@ -1957,33 +1950,7 @@
         </tr>`;
       }).join('') || `<tr><td colspan="${own ? 6 : 5}" class="px-4 py-3 text-[#71717A]">—</td></tr>`;
 
-      document.getElementById('pos-quick-dock').innerHTML = store.products.slice(0, 4).map(p => {
-        const qty = getStock(p, 0);
-        return `<button ${qty === 0 ? 'disabled' : ''} data-item-id="${adminText(p.id)}" onclick="addPos(this.dataset.itemId)" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6] hover:border-[#C87A14] transition text-xs cursor-pointer disabled:opacity-40">
-          <span class="font-semibold text-[#18181B] truncate">${adminText(p.name)}</span>
-          <span class="font-bold tabular shrink-0 ml-2">${adminText(p.variants[0].price)} ₴</span>
-        </button>`;
-      }).join('');
-
-      document.getElementById('pos-full-grid').innerHTML = store.products.map(p => {
-        const qty = getStock(p, 0);
-        return `<button ${qty === 0 ? 'disabled' : ''} data-item-id="${adminText(p.id)}" onclick="addPos(this.dataset.itemId)" class="text-left p-3 rounded-xl border border-[#E8E4DC] bg-[#FAF9F6] hover:border-[#C87A14] transition cursor-pointer disabled:opacity-40 flex items-center gap-2.5">
-          <img src="${adminText(productImage(p.img))}" alt="" class="w-10 h-10 object-contain rounded-lg bg-white p-1 shrink-0" />
-          <div class="min-w-0"><div class="text-xs font-bold truncate">${adminText(p.name)}</div><div class="text-xs text-[#71717A] tabular"><strong>${adminText(p.variants[0].price)} ₴</strong> • ${adminText(qty)} шт</div></div>
-        </button>`;
-      }).join('');
-
-      let pt = 0;
-      const posListHtml = adminUi.posCart.length
-        ? adminUi.posCart.map(it => { const p = getP(it.prodId), s = p.variants[0].price * it.qty; pt += s; return `<div class="flex justify-between items-center px-2.5 py-2 rounded-lg bg-[#FAF9F6]"><span class="truncate pr-2">${adminText(p.name)} × ${adminText(it.qty)}</span><strong class="tabular shrink-0">${s} ₴</strong></div>`; }).join('')
-        : `<div class="py-3 text-center text-[#71717A]">${store.products.length ? 'Натисніть позицію вище для чеку' : '—'}</div>`;
-      document.getElementById('pos-dock-list').innerHTML = posListHtml;
-      document.getElementById('pos-full-list').innerHTML = posListHtml;
-      document.getElementById('pos-dock-sum').textContent = `${pt} ₴`;
-      document.getElementById('pos-full-sum').textContent = `${pt} ₴`;
-      document.querySelectorAll('button[onclick="submitPos()"]').forEach(button => {
-        button.disabled = !adminUi.posCart.length;
-      });
+      window.MedarSharedPos?.draw();
 
       document.getElementById('admin-ord-body').innerHTML = store.orders.map((o, i) => `
         <tr>
@@ -2013,32 +1980,6 @@
       if (ch === 'google' && !p.ch.google && p.cat === 'apitherapy') { toast('Апітерапію заблоковано для Google Shopping (захист домену)!', 'warn'); return; }
       p.ch[ch] = !p.ch[ch]; persist(); renderAdmin();
     }
-    function addPos(id) {
-      if (!getP(id)?.variants?.[0]) return;
-      const ex = adminUi.posCart.find(i => i.prodId === id);
-      if (ex) ex.qty++; else adminUi.posCart.push({ prodId: id, qty: 1 });
-      renderAdmin();
-    }
-    function submitPos() {
-      if (!adminUi.posCart.length) return;
-      if (adminUi.posCart.some(c => !getP(c.prodId) || c.qty > getStock(getP(c.prodId), 0))) {
-        toast('Недостатньо товару на складі.', 'warn');
-        return;
-      }
-      const amount = adminUi.posCart.reduce((sum, c) => sum + getP(c.prodId).variants[0].price * c.qty, 0);
-      if (!confirm(`Термінал підтвердив оплату карткою на ${amount} ₴? Це лише ручний запис продажу.`)) return;
-      const num = 'POS-' + (1049 + store.orders.length);
-      let tot = 0; const parts = [], its = adminUi.posCart.map(c => ({ type: 'prod', prodId: c.prodId, vIdx: 0, qty: c.qty }));
-      its.forEach(it => {
-        const p = getP(it.prodId);
-        tot += p.variants[0].price * it.qty;
-        parts.push(`${p.name} × ${it.qty}`);
-        const w = MedarStore.deduct(store, it.prodId, 0, it.qty, `Каса ${num}`, adminUi.role === 'owner' ? 'Власник' : 'Продавець');
-        if (w) toast(w, 'warn');
-      });
-      store.orders.unshift({ id: num, date: 'Щойно', ch: 'Каса Одеса', cust: 'Офлайн-гість', delivery: 'Бутік Одеса', summary: parts.join(', '), total: tot, pay: 'Картка (Термінал)', paySt: 'Оплачено в магазині', manual: true, items: its });
-      adminUi.posCart = []; persist(); renderAdmin(); toast('Залишки оновлено', 'ok');
-    }
     function refundOrd(i) {
       const o = store.orders[i];
       if (adminUi.role !== 'owner' || !canRestoreOrder(o)) return;
@@ -2051,6 +1992,7 @@
   </script>
   <script src="/admin-preview/settings.js"></script>
   <script src="/admin-preview/integrated.js" defer></script>
+  <script src="/admin-preview/shared-pos.js" defer></script>
   <script src="/blog/blog-editor.js" defer></script>
 </body>
 </html>

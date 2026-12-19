@@ -118,4 +118,5 @@ swap('<button onclick="addHeroSpotToCart()" class="btn-ink w-10 h-10 rounded-ful
 swap('class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer" title="Додати">+</button>',
      'class="btn-ink medar-mini-add rounded-full cursor-pointer" title="Додати">Додати</button>');
 require('./connect-repeat-order.cjs')(swap);
+require('./connect-restock.cjs')(swap);
 fs.writeFileSync(target,html);

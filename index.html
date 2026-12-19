@@ -1847,21 +1847,6 @@
       setTimeout(() => document.getElementById('medar-oc-phone')?.focus(), 50);
     }
 
-    async function submitPdpWaitlist(e, prodId) {
-      e.preventDefault();
-      const input = document.getElementById('pdp-waitlist-contact');
-      const contact = input?.value?.trim() || '';
-      if (!contact) return;
-      const p = getP(prodId);
-      try {
-        await fetch('/api/medar-contact', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Лист очікування', contact, topic: 'Повідомити про появу', message: `Товар: ${p?.name || prodId} (${prodId})` }) });
-      } catch {}
-      ui.pdpWaitlist = ui.pdpWaitlist || {};
-      ui.pdpWaitlist[prodId] = true;
-      renderRoute();
-      if (typeof showToast === 'function') showToast('Ви у листі очікування!');
-    }
-
     function togglePdpActives() {
       ui.pdpActivesOpen = !ui.pdpActivesOpen;
       renderRoute();
@@ -1879,7 +1864,6 @@
       if (ui.prodDetailTab === 'comp') ui.prodDetailTab = 'desc';
       const canBuy = canRequest(p, vi, 1);
       const liked = window.MedarMiniCard?.likes?.(p.id) === true;
-      const waitlistDone = Boolean(ui.pdpWaitlist?.[p.id]);
       const activesOpen = Boolean(ui.pdpActivesOpen);
       const discountPct = Number.isFinite(v.old) && v.old > v.price && v.price > 0 ? Math.floor(100 * (v.old - v.price) / v.old) : 0;
 
@@ -2021,13 +2005,7 @@
                   Купити в 1 клік без заповнення форми →
                 </button>
               ` : `
-                ${waitlistDone
-                  ? `<div class="p-3.5 rounded-xl bg-[#ECFDF5] border border-[#D1FAE5] text-xs text-[#047857] font-semibold">✓ Записали вас у лист очікування. Повідомимо першими, щойно з’явиться свіжа партія!</div>`
-                  : `<p class="text-xs text-[#57534E] leading-relaxed">Ми виготовляємо продукцію невеликими свіжими партіями. Залиште телефон або email — повідомимо одразу після появи.</p>
-                     <form onsubmit="submitPdpWaitlist(event, '${p.id}')" class="flex flex-col sm:flex-row gap-2">
-                       <input id="pdp-waitlist-contact" type="text" required placeholder="+380 99 123 45 67 або email" class="flex-1 h-11 px-3.5 rounded-xl border border-[#DCD2C4] bg-[#FAF7F2] text-sm focus:outline-none focus:border-[#B86B14]" />
-                       <button type="submit" class="h-11 px-5 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-xs font-bold cursor-pointer transition shrink-0">Повідомити про появу</button>
-                     </form>`}
+                <div id="medar-pdp-restock" class="medar-restock-slot" hidden></div>
                 <a href="#related-products-title" class="inline-flex items-center gap-1 text-xs font-semibold text-[#B86B14] hover:underline">Дивитись доступні товари нижче ↓</a>
               `}
             </div>

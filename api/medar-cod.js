@@ -4,9 +4,13 @@ const {originsFor} = require('../server/medar-access');
 const {normalize} = require('../checkout/fulfillment');
 const crm = require('../server/medar-pickup-crm');
 const draft = require('../server/medar-cart-drafts');
+const pos = require('../server/medar-pos');
+const customerDirectory = require('../server/medar-customer-directory');
+const gifts = require('../server/medar-gift-drafts');
+const overview = require('../server/medar-overview');
 const testStore = 'https://medarstore.vercel.app';
 
-const methods = new Map([['availability','GET'],['start','POST'],['status','GET'],['catalog-availability','GET'],['catalog-start','POST'],['orders','GET'],['order-metrics','GET'],['customers','GET'],['customer-history','GET'],['card-orders','GET'],['order-transition','POST'],['pickup-stock','GET'],['payment-review','GET'],...draft.flags]);
+const methods = new Map([['availability','GET'],['start','POST'],['status','GET'],['catalog-availability','GET'],['catalog-start','POST'],['orders','GET'],['order-metrics','GET'],['customers','GET'],['customer-history','GET'],['card-orders','GET'],['order-transition','POST'],['pickup-stock','GET'],['payment-review','GET'],...draft.flags,...pos.actions,...customerDirectory.actions,...gifts.actions,...overview.actions]);
 const errors = new Map([['invalid',400],['invalid_promo',422],['unsupported_item',422],['conflict',409],['unsupported_carrier',422],['rate_limit',429],['insufficient_stock',409],['unavailable',503]]);
 const carriers = new Set(['novaposhta','ukrposhta','pickup']);
 const handle = /^[a-zA-Z0-9_-]{43}$/;
@@ -83,7 +87,7 @@ function handlerFactory(env=process.env,request=fetch) {
       }
       const availability = (action === 'availability' || action === 'catalog-availability');
       if (query.getAll('action').length !== 1 ||
-          (!['customers','customer-history'].includes(action) && query.size !== (action === 'status' || action === 'draft-status' || ((action==='orders' || action==='card-orders') && query.has('before')) ? 2 : 1))) return fail(400,'invalid');
+          (!overview.actions.has(action) && !gifts.actions.has(action) && !customerDirectory.actions.has(action) && !['customers','customer-history'].includes(action) && query.size !== (action === 'status' || action === 'draft-status' || ((action==='orders' || action==='card-orders' || action==='pos-orders' || action==='pos-items') && query.has('before')) ? 2 : 1))) return fail(400,'invalid');
       const config = configuration(env);
       if (!config || (env.MEDAR_CHECKOUT_MODE ?? 'sandbox') !== 'sandbox') return availability ? send(200,off) : fail(503,'unavailable');
       if ((action === 'start' || action === 'catalog-start') && (req.headers.origin !== config.site ||
@@ -99,6 +103,10 @@ function handlerFactory(env=process.env,request=fetch) {
         return response.json();
       };
       const context = {req,res,env,request,config,query,action,rpc,readJson,send,fail};
+      if (pos.actions.has(action)) return await pos.route(context);
+      if (customerDirectory.actions.has(action)) return await customerDirectory.route(context);
+      if (gifts.actions.has(action)) return await gifts.route(context);
+      if (overview.actions.has(action)) return await overview.route(context);
       if (crm.staffActions.has(action)) return await crm.handleStaff(context);
       if (draft.flags.has(action)) return await draft.route(context);
       if (action==='pickup-stock'){

@@ -114,7 +114,7 @@ module.exports = function installMedarMiniCard() {
   });
 
   let dialog, opener, sourceParent, sourceIndex, currentId, currentVariant, restore = true, observer;
-  let kicker, meta, desc, variantsLabel, variantsBox, photo, price, stock, detail, close, quickAdd, lastProduct, lastStock;
+  let kicker, meta, desc, variantsLabel, variantsBox, photo, price, stock, detail, close, quickAdd, lastProduct, lastStock, restockHost;
   const knownEntities = {'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"};
   const decode = value => String(value ?? '').replace(/&amp;|&lt;|&gt;|&quot;|&#39;/g, match => knownEntities[match]);
   const currency = value => Number(value).toLocaleString('uk-UA',{maximumFractionDigits:2})+' ₴';
@@ -171,6 +171,8 @@ module.exports = function installMedarMiniCard() {
     price = make('p',priceBox,'medar-mini-dialog__price');
     stock = make('p',priceBox,'medar-mini-dialog__stock');
     quickAdd = make('button',foot,'medar-mini-dialog__buy');
+    restockHost = make('div',content,'medar-mini-dialog__restock medar-restock-slot');
+    restockHost.hidden = true;
     variantsBox.addEventListener('click',e => {
       const b = e.target.closest('[data-qv]');
       if (!b || !currentId) return;
@@ -203,9 +205,13 @@ module.exports = function installMedarMiniCard() {
     dialog.addEventListener('keydown', e => {
       if (e.key !== 'Tab') return;
       const active = document.activeElement;
-      const lastFocus = quickAdd && !quickAdd.disabled ? quickAdd : detail;
-      if (e.shiftKey && active === close) { e.preventDefault(); lastFocus.focus(); }
-      else if (!e.shiftKey && active === lastFocus) { e.preventDefault(); close.focus(); }
+      const tabbable = [...dialog.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)')]
+        .filter(node=>node.tabIndex>=0&&node.getClientRects().length>0&&!node.closest('[hidden]'));
+      const visibleRestock=tabbable.some(node=>restockHost?.contains(node));
+      const first=visibleRestock?tabbable[0]:close;
+      const last=visibleRestock?tabbable.at(-1):quickAdd&&!quickAdd.disabled?quickAdd:detail;
+      if (e.shiftKey && active === first && last) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && active === last && first) { e.preventDefault(); first.focus(); }
     });
     let backdrop = false;
     dialog.addEventListener('pointerdown',e => { backdrop = e.target === dialog; });
@@ -214,6 +220,8 @@ module.exports = function installMedarMiniCard() {
       backdrop = false;
     });
     dialog.addEventListener('close',()=> {
+      if (dialog.open) return; // An older queued close must not invalidate a reopened view.
+      window.MedarRestockUi?.closeQuick();
       observer?.disconnect();
       restoreQuickFocus();
       opener = sourceParent = currentId = lastProduct = null;
@@ -225,6 +233,7 @@ module.exports = function installMedarMiniCard() {
   function updateQuick(p,vi) {
     const variant = p.variants[vi], shared = published.has(p.id);
     const label = shared ? published.availabilityLabel(p) : !canRequest(p,vi,1) ? 'Немає в наявності' : 'В наявності';
+    if (dialog?.open) window.MedarRestockUi?.quick(restockHost,restockSkuFor(p,vi));
     if (p === lastProduct && label === lastStock) return;
     lastProduct = p;
     lastStock = label;
@@ -267,6 +276,9 @@ module.exports = function installMedarMiniCard() {
     if (!dialog) makeDialog();
     if (typeof dialog.showModal !== 'function') { quickViewLink(id,vi); return true; }
     if (dialog.open) return false;
+    observer?.disconnect();
+    window.MedarRestockUi?.closeQuick();
+    lastProduct = null;
     opener = el;
     const from = originCard(id,el);
     sourceParent = from?.parentElement;
@@ -276,6 +288,7 @@ module.exports = function installMedarMiniCard() {
     restore = true;
     updateQuick(p,vi);
     try { dialog.showModal(); } catch { quickViewLink(id,vi); return true; }
+    window.MedarRestockUi?.quick(restockHost,restockSkuFor(p,vi));
     close.focus({preventScroll:true});
     const main = document.getElementById('app-main');
     if (main && typeof MutationObserver === 'function') {

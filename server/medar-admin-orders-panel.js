@@ -6,13 +6,13 @@ function between(html, start, end, replacement) {
   if (a < 0 || b < 0) throw Error('Admin orders section missing');
   return html.slice(0,a) + replacement + html.slice(b);
 }
-module.exports = function connectPickupOrders(html, enabled) {
-  if (!enabled) return html;
+module.exports = function connectPickupOrders(html, enabled, posEnabled=false) {
+  if (!enabled && !posEnabled) return html;
   html = html.replace('</head>', '<link rel="stylesheet" href="/admin-preview/crm-customers.css?v=1"><script defer src="/checkout/repeat-order.js?v=1"></script><script defer src="/admin-preview/crm-customers.js?v=1"></script></head>');
   const pane = '<div id="apanel-ord" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">';
   const warehouse = '<div class="lg:col-span-4 admin-card rounded-2xl overflow-hidden">';
   html = between(html, pane, warehouse, pane + `
-    <section id="crm-pickups" aria-labelledby="crm-title">
+    <section id="crm-pickups" data-pickup-source="${enabled?'true':'false'}" data-shared-pos-source="${posEnabled?'true':'false'}" aria-labelledby="crm-title">
       <header class="mo-page-head"><div><div class="mo-overline"><i aria-hidden="true"></i> Операції</div>
         <h1 id="crm-title">Замовлення</h1><p>Замовлення із сайту й каси в одному списку.</p></div>
         <button id="crm-refresh" type="button">Оновити</button>
@@ -32,6 +32,7 @@ module.exports = function connectPickupOrders(html, enabled) {
           </div>
         </form>
         <p id="crm-feedback" class="crm-meta mo-feedback" role="status"></p>
+        <p id="crm-pos-feedback" class="crm-meta mo-feedback" role="status"></p>
         <p id="crm-card-feedback" class="crm-meta mo-feedback" role="status"></p>
         <p id="crm-scope-feedback" class="crm-meta mo-feedback" role="status"></p>
         <div id="crm-orders-list"><div id="admin-ord-body"></div></div>
