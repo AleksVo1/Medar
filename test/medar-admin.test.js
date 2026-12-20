@@ -11,12 +11,12 @@ const user = id => ({id,email_confirmed_at:'2026-12-17'});
 const form = {email:'test@example.org',password:'SyntheticPassword1234'};
 const cookie = '__Host-medar-session=' + token;
 
-async function run({environment = env,method = 'GET',headers = {},body,respond} = {}) {
+async function run({environment = env,method = 'GET',headers = {},body,respond,report = () => {}} = {}) {
   const out = {headers:{},setHeader(k,v){this.headers[k]=v},end(b=''){this.body=b}};
   await handlerFactory(environment, async (...args) => {
     assert.ok(respond,'unexpected outbound request');
     return respond(...args);
-  })({method,headers,body},out);
+  },Date.now,report)({method,headers,body},out);
   return out;
 }
 const post = {method:'POST',headers:{origin,'content-type':'application/x-www-form-urlencoded'},body:form};
@@ -25,6 +25,34 @@ test('signed-out HTML contains only the real login form, no panel', async () => 
   assert.doesNotMatch(r.body,/apanel-inv|medar_admin_auth_role/);assert.match(r.headers['Cache-Control'],/no-store/);
 });
 test('missing config fails closed; password remains untouched', async () => {const r=await run({environment:{}});assert.equal(r.statusCode,503);assert.doesNotMatch(r.body,/apanel-inv/);});
+test('pre-auth 503 logs only allowlisted configuration names and categories and does not call Supabase', async () => {
+  const baseline=await run({environment:{}});
+  for(const [patch,issue] of [
+    [{SUPABASE_URL:undefined},'SUPABASE_URL missing'],
+    [{SUPABASE_URL:'https://custom.example/secret?token=sensitive'},'SUPABASE_URL invalid_url'],
+    [{SUPABASE_PUBLISHABLE_KEY:undefined},'SUPABASE_PUBLISHABLE_KEY missing'],
+    [{SUPABASE_PUBLISHABLE_KEY:'sb_secret_do_not_log'},'SUPABASE_PUBLISHABLE_KEY invalid_prefix'],
+    [{MEDAR_OWNER_IDS:'  '},'MEDAR_OWNER_IDS missing'],
+    [{MEDAR_OWNER_IDS:'secret-owner\nlog-injection'},'MEDAR_OWNER_IDS invalid_uuid'],
+    [{MEDAR_SELLER_IDS:'secret-seller'},'MEDAR_SELLER_IDS invalid_uuid'],
+    [{MEDAR_SELLER_IDS:owner},'MEDAR_SELLER_IDS overlaps_owner'],
+    [{MEDAR_ADMIN_SESSION_KEY:''},'MEDAR_ADMIN_SESSION_KEY invalid_format'],
+    [{MEDAR_ADMIN_SESSION_KEY:'a'.repeat(43)},'MEDAR_ADMIN_SESSION_KEY invalid_format']
+  ]){
+    const environment={...env,...patch}, logs=[];
+    let authCalls=0;
+    const options={environment,respond:()=>{authCalls++;return new Response('',{status:500});},report:msg=>logs.push(msg)};
+    for(const input of [{},post]){
+      const r=await run({...input,...options});
+      assert.equal(r.statusCode,503);assert.deepEqual(r.headers,baseline.headers);assert.equal(r.body,baseline.body);
+    }
+    assert.deepEqual(logs,[1,2].map(()=> '[medar-admin] configuration: '+issue));
+    assert.equal(authCalls,0);
+  }
+  const logs=[];
+  const r=await run({...post,report:msg=>logs.push(msg),respond:()=>new Response('',{status:500})});
+  assert.equal(r.statusCode,503);assert.deepEqual(logs,[]); // not a configuration failure
+});
 test('owner sign-in sets only a secure HttpOnly cookie and redirects', async () => {
   const r=await run({...post,respond:(url,opts)=>{assert.match(url,/grant_type=password/);assert.deepEqual(JSON.parse(opts.body),form);return Response.json({access_token:token,expires_in:3600,user:user(owner)})}});
   assert.equal(r.statusCode,303);assert.equal(r.headers.Location,'/admin.html');assert.match(r.headers['Set-Cookie'],/Max-Age=900; Path=\/; Secure; HttpOnly; SameSite=Strict/);assert.equal(r.body,'');

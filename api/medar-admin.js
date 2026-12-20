@@ -15,7 +15,29 @@ const {giftsStage3Enabled} = require('../server/medar-gifts-rollout');
 const renderOverview = require('../server/medar-admin-overview-panel');
 const {overviewStage4Enabled} = require('../server/medar-overview-rollout');
 const root = join(__dirname, '..', '.github', 'medar-private');
-function handlerFactory(env = process.env, request = fetch, clock = Date.now) {
+
+// Diagnostics only: the existing settings and roles validators still decide
+// access. Never serialize an environment variable, request, or exception.
+function configurationIssues(env) {
+  const issues=[];
+  const missing=value=>value===undefined||value==='';
+  const url=env.SUPABASE_URL,key=env.SUPABASE_PUBLISHABLE_KEY,seal=env.MEDAR_ADMIN_SESSION_KEY;
+  if(missing(url))issues.push('SUPABASE_URL missing');
+  else if(typeof url!=='string'||!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url))issues.push('SUPABASE_URL invalid_url');
+  if(missing(key))issues.push('SUPABASE_PUBLISHABLE_KEY missing');
+  else if(typeof key!=='string'||!key.startsWith('sb_publishable_'))issues.push('SUPABASE_PUBLISHABLE_KEY invalid_prefix');
+  if(seal!==undefined && (typeof seal!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(seal)||
+      Buffer.from(seal,'base64url').toString('base64url')!==seal))issues.push('MEDAR_ADMIN_SESSION_KEY invalid_format');
+  const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  const list=value=>typeof value==='string'?value.split(',').map(v=>v.trim().toLowerCase()).filter(Boolean):[];
+  const owners=list(env.MEDAR_OWNER_IDS),sellers=list(env.MEDAR_SELLER_IDS);
+  if(!owners.length)issues.push('MEDAR_OWNER_IDS missing');
+  else if(owners.some(id=>!uuid.test(id)))issues.push('MEDAR_OWNER_IDS invalid_uuid');
+  if(sellers.some(id=>!uuid.test(id)))issues.push('MEDAR_SELLER_IDS invalid_uuid');
+  else if(sellers.some(id=>owners.includes(id)))issues.push('MEDAR_SELLER_IDS overlaps_owner');
+  return issues;
+}
+function handlerFactory(env = process.env, request = fetch, clock = Date.now, report = msg => console.warn(msg)) {
   return async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -38,8 +60,13 @@ function handlerFactory(env = process.env, request = fetch, clock = Date.now) {
       const origins = originsFor(env);
       const roleFor = rolesFor(env);
       const cfg = session.settings(env);
+      const configurationUnavailable = () => {
+        const issues=configurationIssues(env);
+        report('[medar-admin] configuration: '+(issues.length?issues.join('; '):'unavailable'));
+        return login(503);
+      };
       if (req.method === 'GET') {
-        if (!cfg || !roleFor) return login(503);
+        if (!cfg || !roleFor) return configurationUnavailable();
         const identity = await resolveStaff(req,res,env,request,{clock});
         if(identity.error==='missing')return login();
         if(identity.error==='unavailable')return login(503);
@@ -71,7 +98,7 @@ function handlerFactory(env = process.env, request = fetch, clock = Date.now) {
         if(!cfg){session.clear(req,res,cfg);res.setHeader('X-Medar-Session-Cleared','1');return send(503);}
         return send(await session.stop(req,res,cfg,request,clock)?204:503);
       }
-      if (!cfg || !roleFor) return login(503);
+      if (!cfg || !roleFor) return configurationUnavailable();
       const email = get('email'), password = get('password');
       if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email) ||
           typeof password !== 'string' || !password.length || password.length > 128) return login(400);
