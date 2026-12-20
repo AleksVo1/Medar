@@ -1,6 +1,7 @@
 'use strict';
 const id=/^[0-9]{1,24}$/;
 const productId=/^(?:nuts-mix|prom-[0-9]{1,24})$/;
+const {allowed}=require('./medar-product-media');
 const photo=/^https:\/\/images\.prom\.ua\/[A-Za-z0-9_./%~-]+\.(jpg|jpeg|png|webp|gif|avif)$/;
 const salesUnits=new Set(['piece','kilogram','100g']);
 const match=(pattern,value)=>typeof value==='string' && pattern.test(value);
@@ -22,7 +23,7 @@ const product=p=>{
       !Number.isInteger(p.priceMinor) || p.priceMinor<0 || p.priceMinor>100000000 ||
       !salesUnits.has(p.salesUnit) || !normalizedText(p.declaredSalesUnit,100) ||
       !Array.isArray(p.imageUrls) || p.imageUrls.length>50 ||
-      p.imageUrls.some(u=>!match(photo,u) || u.includes('..')) ||
+      p.imageUrls.some(u=>!allowed(u,p.id)) ||
       !Array.isArray(p.characteristics) || p.characteristics.length>100 ||
       !nullableText(p.seoTitleUk,500) || !nullableText(p.seoDescriptionUk,4000))
     throw new Error('product');

@@ -23,6 +23,12 @@
   // been hidden or archived, so an absent/unreachable response is not a grant.
   const isCanonicalId = id => typeof id === 'string' && /^(?:prom-\d+|nuts-mix)$/.test(id);
 
+  function isOwnedPhoto(url,id){
+    if(!isCanonicalId(id)||typeof url!=='string')return false;
+    const prefix='/api/medar-prom-catalog?photo='+id+'.';
+    return url.startsWith(prefix)&&/^[0-9a-f]{64}\.jpg$/.test(url.slice(prefix.length));
+  }
+
   // Match the site's existing shortcuts to the published category tree.
   const shortcuts = [
     ['honey', /^мед натуральний/iu], ['cream', /^крем[- ]мед/iu],
@@ -58,7 +64,7 @@
       const group = tree.get(row?.categoryId);
       if (!group?.filterIds || !isCanonicalId(row.id)
         || !text(row.name) || !Number.isSafeInteger(row.priceMinor) || row.priceMinor < 1 || !units.has(row.salesUnit)) continue;
-      const gallery = Array.isArray(row.imageUrls) ? row.imageUrls.filter(url => typeof url === 'string' && cdn.test(url)) : [];
+      const gallery = Array.isArray(row.imageUrls) ? row.imageUrls.filter(url => typeof url === 'string' && ((cdn.test(url) && !url.includes('..')) || isOwnedPhoto(url,row.id))) : [];
       const features = Array.isArray(row.characteristics) ? row.characteristics
         .filter(entry => text(entry?.name) && text(entry.value))
         .map(entry => escape(entry.name + ': ' + entry.value + (text(entry.unit) ? ' ' + entry.unit : ''))) : [];
@@ -125,7 +131,7 @@
     return Math.ceil(limit / 10) * 10;
   }
   window.MedarPublished = Object.freeze({
-    load, merge, categories, maxPrice, has:stockFree, isCanonicalId,
+    load, merge, categories, maxPrice, has:stockFree, isCanonicalId, isOwnedPhoto,
     availabilityLabel(product) {
       const stock=meta(product);
       if(!stock?.inStock)return 'Немає в наявності';

@@ -1,4 +1,5 @@
 'use strict';
+const media=require('../server/medar-product-media');
 const host='medarstore.vercel.app';
 const {product,projectList}=require('../server/medar-prom-catalog-projection');
 
@@ -11,15 +12,17 @@ function handlerFactory(env=process.env,request=fetch) {
     const fail=(status,error)=>send(status,{error});
     try {
       const query=new URL(req.url,'http://localhost').search;
+      const photo=media.owned.exec('/api/medar-prom-catalog'+query);
       const repeat=query==='?action=repeat';
       if ((env.VERCEL_ENV!=='production' && env.VERCEL_TARGET_ENV!=='production') ||
-          req.headers.host!==host || (!repeat && query))
+          req.headers.host!==host || (!repeat && !photo && query))
         return fail(404,'not_found');
       if (!repeat && req.method!=='GET') {res.setHeader('Allow','GET');return fail(405,'method');}
       const url=env.SUPABASE_URL?.replace(/\/$/,'');
       const secret=env.MEDAR_DB_SECRET_KEY;
       if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) || !secret?.startsWith('sb_secret_'))
         return fail(503,'unavailable');
+      if(photo)return await media.publicImage({req,res,env,request,id:photo[1],digest:photo[2],fail});
       if(repeat)return await require('../server/medar-repeat-quote')({req,res,env,request,url,secret,send,fail,sandbox:(env.MEDAR_CHECKOUT_MODE??'sandbox')==='sandbox'});
       const response=await request(url+'/rest/v1/rpc/medar_prom_catalog_v1',{
         method:'POST',

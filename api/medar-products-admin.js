@@ -1,8 +1,9 @@
 'use strict';
 const {ownerFor}=require('../server/medar-access');
 const {exact,matches,readStageJson,uuid}=require('../server/medar-prom-staging');
-const {product,projectList,productId,id,match,photo}=require('../server/medar-prom-catalog-projection');
+const {product,projectList,productId,id,match}=require('../server/medar-prom-catalog-projection');
 const {requestedIds,stockRead}=require('../server/medar-owner-stock');
+const media=require('../server/medar-product-media');
 const host='medarstore.vercel.app';
 const origin='https://'+host;
 const allowedMethods=new Set(['GET','PATCH','DELETE']);
@@ -29,7 +30,7 @@ const valid=(method,b)=>{
   return method==='DELETE' || (
     plain(b.name,200) && b.name.trim().length>0 && !/[\n\t]/.test(b.name) && plain(b.description,12000) &&
     Number.isInteger(b.priceMinor) && b.priceMinor>=1 && b.priceMinor<=100000000 && match(id,b.categoryId) &&
-    Array.isArray(b.imageUrls) && b.imageUrls.length<=50 && b.imageUrls.every(u=>match(photo,u) && !u.includes('..') && u.length<=1000) &&
+    Array.isArray(b.imageUrls) && b.imageUrls.length<=50 && b.imageUrls.every(u=>media.allowed(u,b.id)) &&
     typeof b.published==='boolean');
 };
 
@@ -45,13 +46,15 @@ function handlerFactory(env=process.env,request=fetch) {
     const fail=(status,error)=>send(status,{error});
     try {
       const target=new URL(req.url,'http://localhost');
+      const upload=target.search==='?action=photo';
       const stock=target.searchParams.get('action')==='stock';
       if ((env.VERCEL_ENV!=='production' && env.VERCEL_TARGET_ENV!=='production') ||
-          req.headers.host!==host || (target.search&&!stock)) return fail(404,'not_found');
+          req.headers.host!==host || (target.search&&!stock&&!upload)) return fail(404,'not_found');
       if(stock&&req.method!=='GET'){res.setHeader('Allow','GET');return fail(405,'method');}
       const ids=stock&&target.search.length<=1750?requestedIds(target.searchParams):null;
       if(stock&&!ids)return fail(400,'invalid');
-      if (!allowedMethods.has(req.method)) {res.setHeader('Allow','GET, PATCH, DELETE');return fail(405,'method');}
+      if(upload&&req.method!=='POST'){res.setHeader('Allow','POST');return fail(405,'method');}
+      if (!upload&&!allowedMethods.has(req.method)) {res.setHeader('Allow','GET, PATCH, DELETE');return fail(405,'method');}
       if (req.headers['sec-fetch-site']==='cross-site') return fail(403,'origin');
       if (req.method==='GET') {
         if (req.headers.origin!==undefined && req.headers.origin!==origin) return fail(403,'origin');
@@ -64,6 +67,7 @@ function handlerFactory(env=process.env,request=fetch) {
       if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) || !secret?.startsWith('sb_secret_'))
         return fail(503,'unavailable');
 
+      if(upload)return await media.storePhoto(req,env,request,send);
       if(stock)return await stockRead({env,request,url,secret,ids,send,fail});
 
       let rpc='medar_products_admin_list_v2',args={},data,inventory=req.method==='GET';
@@ -107,7 +111,8 @@ function handlerFactory(env=process.env,request=fetch) {
       if (req.method==='PATCH') return send(200,{product:adminProduct(result,inventory)});
       if (result.archived!==true) return fail(503,'unavailable');
       return send(200,{id:result.id,revision:result.revision,archived:true});
-    } catch {
+    } catch(e) {
+      if(e instanceof media.MediaError)return fail(e.status,e.message);
       return fail(503,'unavailable');
     }
   };

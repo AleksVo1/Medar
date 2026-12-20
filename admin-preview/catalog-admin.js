@@ -7,7 +7,7 @@ if(!modal||!status||!['owner','seller'].includes(serverRole))return;
 const message=$('admin-catalog-message'),retry=$('admin-catalog-retry');
 const form=modal.querySelector('form'),saveButton=form.querySelector('button[type=submit]');
 const deleteButton=form.querySelector('button[onclick^="deleteProduct"]'), editStatus=$('ep-product-status');
-const categoriesMenu=$('ep-cat-menu'),photos=$('ep-published-photos'),editPrice=$('ep-price');
+const categoriesMenu=$('ep-cat-menu'),editPrice=$('ep-price');
 const stock=$('ep-published-stock'),cost=$('ep-published-cost'),inventoryBlock=stock.closest('[data-catalog-inventory]');
 const editBreakdown=$('ep-stock-breakdown');
 const supportsInventory=p=>Object.hasOwn(p,'stockQuantityMilli')&&Object.hasOwn(p,'costMinor');
@@ -17,7 +17,11 @@ const catId=/^\d{1,24}$/;
 const productId=/^(?:nuts-mix|prom-\d{1,24})$/;
 const cdn=/^https:\/\/images\.prom\.ua\/[A-Za-z0-9_./%~-]+\.(?:jpg|jpeg|png|webp|gif|avif)$/;
 const matches=(pattern,value)=>typeof value==='string'&&pattern.test(value);
-const allowedImage=url=>matches(cdn,url)&&!url.includes('..');
+const allowedImage=(url,id)=>typeof url==='string'&&(
+ (matches(cdn,url)&&!url.includes('..'))||(
+ matches(productId,id)&&url.startsWith('/api/medar-prom-catalog?photo='+id+'.')&&
+ /^[0-9a-f]{64}\.jpg$/.test(url.slice(('/api/medar-prom-catalog?photo='+id+'.').length))
+ ));
 const allowedPrice=price=>Number.isSafeInteger(price)&&price>=0&&price<=100000000;
 const allowedRevision=value=>Number.isSafeInteger(value)&&value>=1;
 const priceFormat=new Intl.NumberFormat('uk-UA',{maximumFractionDigits:2});
@@ -234,7 +238,7 @@ function readItem(row,categories,owner){
  if(!matches(productId,row?.id)||typeof row.name!=='string'||typeof row.sku!=='string'||
     typeof row.description!=='string'||!categories.has(row.categoryId)||!units.has(row.salesUnit)||
     !allowedPrice(row.priceMinor)||!Array.isArray(row.imageUrls)||row.imageUrls.length>50||
-    !row.imageUrls.every(allowedImage)||
+    !row.imageUrls.every(url=>allowedImage(url,row.id))||
     (owner&&(typeof row.published!=='boolean'||!allowedRevision(row.revision)||
      (supportsInventory(row)&&(!nullableInteger(row.stockQuantityMilli,1000000000)||!nullableInteger(row.costMinor,100000000))))))fail();
  return {id:row.id,sku:row.sku,name:row.name,description:row.description,priceMinor:row.priceMinor,
@@ -392,6 +396,11 @@ function focusRow(p,kind='edit'){
  const target=document.querySelector(`[data-published-id="${p.id}"] [data-catalog-action="${kind}"]`)||$('admin-q');
  target?.focus({preventScroll:true});
 }
+const gallery=window.MedarProductPhotos({
+ live:()=>Boolean(manage()&&editing&&!editing.stale&&!modal.classList.contains('hidden')),
+ allowedImage, metadata:()=>({name:$('ep-name').value.trim(),category:Array.from(catalog.categories.get($('ep-cat').value)?.name||'').slice(0,120).join(''),pack:'',provider:resolveAiProvider()}),
+ busy:pending=>{if(editing&&!editing.stale&&!mutating)saveButton.disabled=pending;}
+});
 function open(id){
  const p=catalog.items.get(id);
  if(!p)return false; // Ordinary products continue through the existing editor.
@@ -403,9 +412,7 @@ function open(id){
  $('ep-modal-sku-hint').textContent='SKU: '+p.sku;
  $('ep-name').value=p.name;$('ep-sku').value=p.sku;$('ep-sku').readOnly=true;
  $('ep-desc').value=p.description;$('ep-site').checked=p.published;
- $('ep-img-preview').referrerPolicy='no-referrer';
- $('ep-img-preview').src=p.imageUrls[0]||fallbackPhoto;
- photos.value=p.imageUrls.join('\n');
+ gallery.open(p);
  editPrice.value=(p.priceMinor/100).toFixed(2);editPrice.required=true;
  inventoryBlock.hidden=!supportsInventory(p);
  stock.disabled=cost.disabled=inventoryBlock.hidden;
@@ -423,7 +430,7 @@ function close(force=false){
  if(!editing)return;
  if(mutating&&!force)return false;
  const p=editing.item;
- editing=null;delete modal.dataset.sharedProduct;
+ editing=null;gallery.close();delete modal.dataset.sharedProduct;
  $('ep-sku').readOnly=false;editPrice.required=false;saveButton.disabled=false;deleteButton.disabled=false;
  stock.disabled=cost.disabled=true;inventoryBlock.hidden=true;stock.value='';cost.value='';drawEditorStock();
  closeEditCatMenu();categoriesMenu.replaceChildren();populateAdminCatMenus();editMessage();
@@ -464,10 +471,9 @@ function save(){
  if(!/^\d{1,7}(?:\.\d{1,2})?$/.test(raw)||!allowedPrice(priceMinor)||priceMinor<1){
   editMessage('Вкажіть ціну від 0,01 до 1 000 000 грн.');return true;
  }
- const imageUrls=photos.value===p.imageUrls.join('\n')?p.imageUrls:lineImages(photos.value);
- if(imageUrls.length>50||!imageUrls.every(allowedImage)){
-  editMessage('Додайте не більше 50 зображень з images.prom.ua, по одному посиланню на рядок.');return true;
- }
+ const snapshot=gallery.snapshot();
+ if(!snapshot)return true;
+ const imageUrls=snapshot.map(photo=>photo.url||null);
  const inventory={};
  if(supportsInventory(p)){
   inventory.stockQuantityMilli=scaledOrNull(stock,3);inventory.costMinor=scaledOrNull(cost,2);
@@ -478,7 +484,7 @@ function save(){
  }
  const next=changes(p,{name,description,priceMinor,categoryId,imageUrls,published:$('ep-site').checked,...inventory});
  if(identical(next,p)){closeEditProductModal();return true;}
- void update(p,next,'PATCH','edit',true);
+ void update(p,next,'PATCH','edit',true,snapshot);
  return true;
 }
 function remove(id,fromModal){
@@ -489,7 +495,7 @@ function remove(id,fromModal){
   void update(p,{id,revision:p.revision},'DELETE','remove',fromModal);
  return true;
 }
-async function update(p,body,method,focus,fromModal=false){
+async function update(p,body,method,focus,fromModal=false,photoSnapshot=null){
  if(!enabled(p))return;
  mutating=true;const accessAtStart=accessGeneration;invalidateOwner();
  pending?.abort();pending=null;setStatus();
@@ -501,6 +507,11 @@ async function update(p,body,method,focus,fromModal=false){
  renderAdmin();
  let success=false,reload=false,lostAccess=false;
  try{
+  if(photoSnapshot){
+   const imageUrls=await gallery.resolveForSave(p.id,photoSnapshot);
+   if(accessAtStart!==accessGeneration||editing?.item!==p||!manage())throw Error('editor changed');
+   body={...body,imageUrls};
+  }
   const reply=await request('/api/medar-products-admin',method,AbortSignal.timeout(12000),body);
   if(accessAtStart!==accessGeneration)return;
   if(method==='DELETE'){
@@ -509,7 +520,7 @@ async function update(p,body,method,focus,fromModal=false){
   }else{
    const updated=readItem(reply?.product,catalog.categories,true);
    if(updated.id!==p.id||updated.revision!==p.revision+1||updated.sku!==p.sku||updated.published!==body.published||
-    (supportsInventory(p)&&(updated.stockQuantityMilli!==body.stockQuantityMilli||updated.costMinor!==body.costMinor)))fail();
+    !identical(updated,body))fail();
    catalog.items.set(p.id,updated);
    if(supportsInventory(updated))warehouse.set(p.id,updated.stockQuantityMilli);else warehouse.delete(p.id);
   }
@@ -527,7 +538,7 @@ async function update(p,body,method,focus,fromModal=false){
    [400,422].includes(error.status)?'Перевірте назву, опис, ціну, категорію та фото. HTML не підходить.':
    'Не вдалося підтвердити зміни. Спробуйте ще раз.';
   if(reload)staleRows.set(p.id,p.revision);
-  if(fromModal){editMessage(text);editing.stale=reload;}else toast(text,'warn');
+  if(fromModal&&editing){editMessage(text);editing.stale=reload;}else toast(text,'warn');
  }finally{
   mutating=false;
   restore.forEach(field=>field.disabled=false);
@@ -547,11 +558,6 @@ async function update(p,body,method,focus,fromModal=false){
 $('ep-img-preview').addEventListener('error',e=>{
  if(editing&&e.target.getAttribute('src')!==fallbackPhoto)e.target.src=fallbackPhoto;
 });
-photos.oninput=()=>{
- if(!editing)return;
- const first=lineImages(photos.value)[0];
- $('ep-img-preview').src=allowedImage(first)?first:fallbackPhoto;
-};
 async function refreshSharedStock(force=false){
  if(!force&&(stockRequest||clock()-lastStockAttempt<10000))return;
  if(force)changeStockSnapshot(new Map());

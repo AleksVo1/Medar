@@ -31,8 +31,9 @@ module.exports = function connectInventoryCatalog(panel) {
       if (!inventoryBody.childElementCount) inventoryBody.innerHTML = \`<tr><td colspan="\${own ? 6 : 5}" class="px-4 py-3 text-[#71717A]">—</td></tr>\`;`);
   replace('<table class="w-full text-left border-collapse text-xs">', '<table id="medar-inventory-table" role="table" class="w-full text-left border-collapse text-xs">');
   replace('<tbody id="admin-inv-body"', '<tbody id="admin-inv-body" role="rowgroup"');
-  replace('</head>', '  <link rel="stylesheet" href="/admin-preview/catalog-stock.css?v=1">\n</head>');
-  replace('  <script src="/admin-preview/integrated.js" defer></script>', `  <script src="/admin-preview/catalog-admin.js?v=stock2" defer></script>
+  replace('</head>', '  <link rel="stylesheet" href="/admin-preview/catalog-stock.css?v=photos1">\n</head>');
+  replace('  <script src="/admin-preview/integrated.js" defer></script>', `  <script src="/admin-preview/product-photos.js?v=1" defer></script>
+  <script src="/admin-preview/catalog-admin.js?v=photos1" defer></script>
   <script src="/admin-preview/integrated.js" defer></script>`);
   replace('    /* Scroll inside the dialog, not the page. */', `    #edit-product-modal[data-shared-product] [data-local-edit],
     #edit-product-modal:not([data-shared-product]) [data-shared-edit] { display:none !important; }
@@ -47,13 +48,32 @@ module.exports = function connectInventoryCatalog(panel) {
             <div class="flex flex-wrap gap-2">`, `            <div data-local-edit class="font-bold text-[#18181B]">Фотографія товару та ШІ-генерація</div>
             <div data-local-edit class="flex flex-wrap gap-2">`);
   replace('            <input id="ep-img-url" type="text"', '            <input data-local-edit id="ep-img-url" type="text"');
-  replace('        <!-- Core Fields -->', `        <div data-shared-edit class="space-y-1">
-          <label for="ep-published-photos" class="block font-semibold text-[#52525B]">Фото товару</label>
-          <textarea id="ep-published-photos" aria-describedby="ep-published-photo-help" rows="3"
-            class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5"></textarea>
-          <p id="ep-published-photo-help" class="text-[#71717A]">Посилання з images.prom.ua, по одному на рядок.</p>
-        </div>
-        <!-- Core Fields -->`);
+  replace('<img id="ep-img-preview"', '<img data-local-edit id="ep-img-preview"');
+  replace('          <div class="flex-1 w-full space-y-2">\n            <div data-local-edit', `          <div class="flex-1 w-full min-w-0 space-y-2">
+            <section id="ep-gallery" data-shared-edit aria-labelledby="ep-photo-title">
+              <strong id="ep-photo-title">Фото товару</strong>
+              <div id="ep-photo-thumbs" role="group" aria-labelledby="ep-photo-title"></div>
+              <div class="med-photo-actions">
+                <button type="button" id="ep-photo-pick">Завантажити фото</button>
+                <input id="ep-photo-files" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+                <button type="button" id="ep-photo-generate">Згенерувати фото (ШІ)</button>
+                <button type="button" id="ep-photo-remove" aria-label="Видалити фото" title="Видалити фото">✕</button>
+              </div>
+              <div id="ep-photo-candidate" hidden>
+                <img id="ep-photo-before" alt="Фото товару">
+                <img id="ep-photo-after" alt="ШІ-фото">
+                <div class="med-photo-actions">
+                  <button type="button" id="ep-photo-accept">Додати</button>
+                  <button type="button" id="ep-photo-discard">Скасувати</button>
+                </div>
+              </div>
+              <span id="ep-photo-notice" role="status" aria-live="polite"></span>
+              <details>
+                <summary>Посилання</summary>
+                <textarea id="ep-published-photos" aria-label="Посилання" rows="2" class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5"></textarea>
+              </details>
+            </section>
+            <div data-local-edit`);
   replace(`              <button type="button" onclick="generateAiProductDescription('edit')" class="px-3.5`, `              <button data-local-edit type="button" onclick="generateAiProductDescription('edit')" class="px-3.5`);
   for (const id of ['ep-badge','ep-sub','ep-comp','ep-origin']) {
     const from=`<div class="space-y-1">

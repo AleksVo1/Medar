@@ -287,7 +287,7 @@ module.exports = function installMedarMiniCard() {
     quickQty.textContent = inCart ? `${inCart} у кошику` : '';
     quickInc.disabled = !canRequest(p,vi,inCart + 1);
     const src = shared ? p.gallery?.[0] : p.img;
-    if (src && /^(?:https?:\/\/|\.\.?\/|assets\/)/i.test(src) && !/(?:^|\/)logo_medar\.(?:png|webp)(?:[?#]|$)/i.test(src)) {
+    if (src && (/^(?:https?:\/\/|\.\.?\/|assets\/)/i.test(src) || (shared && window.MedarPublished?.isOwnedPhoto?.(src,p.id))) && !/(?:^|\/)logo_medar\.(?:png|webp)(?:[?#]|$)/i.test(src)) {
       photo.alt = name;
       photo.hidden = false;
       photo.src = src;
