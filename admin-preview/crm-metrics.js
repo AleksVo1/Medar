@@ -27,7 +27,7 @@
     paintChannels(metrics);
   }
   let serial=0,pending=null;
-  function clear(){count.textContent='—';caption.textContent='Тестовий режим';paintOverview('—','Немає даних');}
+  function clear(){count.textContent='—';caption.textContent='—';paintOverview('—','Немає даних');}
   function invalidate(){serial++;pending?.abort();pending=null;clear();}
   async function load(){
     invalidate();
@@ -44,7 +44,7 @@
          !/^\d{4}-\d\d-\d\d$/.test(o.day)||![o.orderCount,o.pickupCount,o.cardCount,o.deliveryCount].every(n=>Number.isSafeInteger(n)&&n>=0)||
          o.orderCount!==o.pickupCount+o.cardCount+o.deliveryCount)return;
       count.textContent=o.orderCount.toLocaleString('uk-UA')+' зам.';
-      caption.textContent='Тестовий режим · '+o.day.split('-').reverse().join('.');
+      caption.textContent=o.day.split('-').reverse().join('.');
       paintOverview(o.orderCount.toLocaleString('uk-UA'),caption.textContent,o);
     }catch{}finally{clearTimeout(timeout);if(own===serial)pending=null;}
   }

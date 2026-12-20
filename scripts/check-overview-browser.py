@@ -65,7 +65,7 @@ def run(browser, width, role, output_dir):
         expect(section.locator("h2")).to_have_text(HEADINGS)
         expect(section.locator(".moverview-empty")).to_have_text(["Немає даних"]*3)
         expect(section.locator("#overview-order-count")).to_have_text("7")
-        expect(section.locator("#overview-metric-scope")).to_have_text("Тестовий режим · 18.12.2026")
+        expect(section.locator("#overview-metric-scope")).to_have_text("18.12.2026")
         if role == "owner":
             expect(section.locator("#overview-revenue")).to_be_visible()
             expect(section.locator("#overview-revenue .moverview-value")).to_have_text("—")

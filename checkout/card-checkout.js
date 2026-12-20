@@ -4,12 +4,12 @@
   const states = new Set(['pending','paid','failed','expired','reversed']);
   const tokenPattern = /^[A-Za-z0-9_-]{20,128}$/;
   function hosted(value) {
-    if (typeof value !== 'string' || value.length>1024) return '';
-    if (/^https:\/\/secure\.wayforpay\.com\/invoice\/[A-Za-z0-9_-]{8,128}$/.test(value)) return value;
-    if (!/^https:\/\/secure\.wayforpay\.com\/pay\/invoice\?[A-Za-z0-9_=&-]+$/.test(value)) return '';
-    const q=new URL(value).searchParams;
-    return q.size===3 && q.get('acc')==='test_merch_n1' && /^[A-Za-z0-9_-]{8,128}$/.test(q.get('id')||'') &&
-      /^[a-fA-F0-9]{32}$/.test(q.get('sign')||'') ? value : '';
+    if(typeof value!=='string' || value.length>2048 || !value.startsWith('https://pay.rozetkapay.com/') ||
+       /[\u0000-\u0020\u007f\\#]/.test(value))return '';
+    try{
+      const url=new URL(value);
+      return url.origin==='https://pay.rozetkapay.com' && !url.username && !url.password && url.pathname.length>1 && !url.pathname.startsWith('//') ? value : '';
+    }catch{return '';}
   }
   async function request(query, body, endpoint=paymentUrl) {
     const response=await fetch(endpoint+'?'+new URLSearchParams(query),{

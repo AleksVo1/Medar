@@ -103,7 +103,7 @@ function fixture(t) {
         popular:[],realRevenueMinor:null,realProfitMinor:null
       });
       case '/rest/v1/medar_payment_settings': return Response.json([{mode:'off',revision:1}]);
-      case '/rest/v1/medar_payment_credentials': return Response.json([{provider:'wayforpay',revision:1,envelope:null}]);
+      case '/rest/v1/medar_payment_credentials': return Response.json([{provider:'rozetkapay',revision:1,envelope:null}]);
       case '/rest/v1/medar_promo_settings': return Response.json([{enabled:false,code:'',percent:10,revision:1}]);
       case '/rest/v1/medar_store_settings': return Response.json([body]);
       case '/rest/v1/medar_blog_articles':

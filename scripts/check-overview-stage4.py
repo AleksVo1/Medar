@@ -74,7 +74,7 @@ def run(browser,w,role,active=True):
       def hide():page.evaluate("switchAdminTab('inv')")
       show()
       if active:
-        expect(count).to_have_text('6');expect(scope).to_have_text('Тестовий режим · 19.12.2026')
+        expect(count).to_have_text('6');expect(scope).to_have_text('19.12.2026')
         expect(channels).to_contain_text('Видано самовивозом');expect(channels).to_contain_text('2 (33%)')
         expect(channels).to_contain_text('Записано в касі');expect(channels).to_contain_text('4 (67%)');n+=1
         expect(action).to_contain_text('Нові самовивози');expect(action.locator('li').first).to_contain_text('0');n+=1
@@ -92,9 +92,9 @@ def run(browser,w,role,active=True):
         month=period.get_by_role('button',name='30 днів')
         expect(today).to_have_attribute('aria-pressed','true')
         week.click();expect(count).to_have_text('12');expect(week).to_have_attribute('aria-pressed','true')
-        expect(scope).to_have_text('Тестовий режим · 13.12.2026 – 19.12.2026')
+        expect(scope).to_have_text('13.12.2026 – 19.12.2026')
         month.focus();month.press('Enter');expect(count).to_have_text('35');expect(month).to_have_attribute('aria-pressed','true')
-        expect(scope).to_have_text('Тестовий режим · 20.11.2026 – 19.12.2026')
+        expect(scope).to_have_text('20.11.2026 – 19.12.2026')
         assert requests[-3:]==[1,7,30];n+=2
         mode='wrong-period';week.click();expect(pane).not_to_have_attribute('aria-busy','true');expect(count).to_have_text('—');n+=1
         mode='success';today.click();expect(count).to_have_text('6')

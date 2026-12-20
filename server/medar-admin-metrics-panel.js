@@ -11,7 +11,7 @@ module.exports=function connectMetrics(html,enabled){
   html=single(html,"document.getElementById('kpi-ord').textContent = `${store.orders.length} зам.`;",'');
   html=html.replace(/(id="kpi-rev"[^>]*>)0 ₴</,'$1—<').replace(/(id="kpi-ord"[^>]*>)0</,'$1—<');
   html=single(html,'Онлайн + Каса Одеса','Немає даних');
-  html=single(html,'НП • Укрпошта • Каса',enabled?'<span id="crm-metrics-day">Тестовий режим</span>':'Немає даних');
+  html=single(html,'НП • Укрпошта • Каса',enabled?'<span id="crm-metrics-day">—</span>':'Немає даних');
   // A decorative rising trend implies data that we do not have.
   html=html.replace(/<svg width="56" height="28"[^>]*>[\s\S]*?<\/svg>/,'');
   return enabled?single(html,'</head>','<script defer src="/admin-preview/crm-metrics.js?v=034-overview1"></script></head>'):html;

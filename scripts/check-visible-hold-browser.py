@@ -6,8 +6,8 @@ from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1]/'.medar-output'
 BASE='https://medar.test'
-PRODUCT='prom-123456'; TOKEN='i'*43
-PAYURL='https://secure.wayforpay.com/invoice/localtest1234'
+PRODUCT='prom-123456'; TOKEN='rz_'+'i'*43
+PAYURL='https://pay.rozetkapay.com/checkout/localtest1234'
 def run(browser,width):
  ctx=browser.new_context(viewport={'width':width,'height':840})
  p=ctx.new_page();p.set_default_timeout(4500)
@@ -44,14 +44,18 @@ def run(browser,width):
   p.evaluate("location.hash='#/checkout'");p.locator('button[onclick*=pickup]').first.click()
   p.locator('#checkout-next-delivery').click();p.fill('#checkout-contact-name','Локальна Особа');p.fill('#checkout-contact-phone','0500000001');p.locator('#checkout-next-contact').click()
   p.locator('input[name=payment][value=card]').check()
+  assert 'Не використовуйте реальну картку' in p.locator('#card-checkout-note').inner_text()
   expect(p.locator('#order-hold')).to_be_hidden();assert not starts
   p.locator('#card-checkout-submit').click()
   badge=p.locator('#checkout-hold');link=p.locator('#checkout-pay-link')
   expect(badge).to_be_visible();expect(badge).to_have_text('00:52');expect(link).to_be_visible()
   assert len(ctx.pages)==1 and p.url.startswith(BASE+'/#/order-success?payment=')
   rect=badge.bounding_box();assert 0<=rect['x'] and rect['x']+rect['width']<=width and rect['height']>=40
-  with ctx.expect_page() as popup:link.click()
-  popup.value.wait_for_load_state();assert pages==['secure.wayforpay.com'];popup.value.close()
+  link.click();p.wait_for_url(PAYURL);assert pages==['pay.rozetkapay.com'] and len(ctx.pages)==1
+  p.goto(BASE+'/#/order-success')
+  expect(p.locator('#checkout-result')).to_have_text('Провайдер ще не підтвердив оплату.')
+  assert p.url.endswith('#/order-success?payment='+TOKEN)
+  badge=p.locator('#checkout-hold')
   p.clock.fast_forward(15000);expect(badge).to_have_text('00:37')
   receipt=p.url
   p.get_by_role('link', name='До кошика').click()
@@ -84,7 +88,7 @@ def run(browser,width):
   p.clock.fast_forward(60000);expect(cart).to_be_hidden()
   p.goto(receipt);expect(badge).to_have_text('00:00');expect(link).to_be_hidden();assert link.get_attribute('href') is None
   p.locator('#checkout-refresh').click();expect(link).to_be_hidden();expect(p.locator('#checkout-result')).to_contain_text('Провайдер ще не підтвердив')
-  paid=True;p.locator('#checkout-refresh').click();expect(p.locator('#checkout-result')).to_contain_text('Провайдер підтвердив');expect(badge).to_be_hidden()
+  paid=True;p.locator('#checkout-refresh').click();expect(p.locator('#checkout-result')).to_contain_text('Кошти не списуються.');expect(badge).to_be_hidden()
   assert p.evaluate("sessionStorage.getItem('medar-sandbox-invoice')") is None
   p.evaluate("location.hash='#/order-success?cod=" + TOKEN + "'");expect(p.locator('#checkout-result')).to_contain_text('Не оплачено');expect(badge).to_be_hidden()
   # No storage in a new tab: recover original deadline via the optional 030 status RPC.

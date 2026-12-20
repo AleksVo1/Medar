@@ -2,12 +2,11 @@
 
 Дизайн-прототип інтернет-магазину **«Медова крамничка «Медар»** (Одеса) у стилі **Apple Liquid Glass + Spatial Bento 2026** із повністю відокремленою адмін-панеллю та живою синхронізацією складу.
 
-## Живий перегляд на GitHub Pages
+## Розгортання на Vercel
 
-Деплой відбувається автоматично через `.github/workflows/deploy-pages.yml` при кожному push у `main`:
-
-- **Вітрина для покупців (6 сторінок, без адмінки):** https://aleksvo1.github.io/Medar/
-- **Окрема адмін-панель (окреме посилання):** https://aleksvo1.github.io/Medar/admin.html
+- [Вітрина Medar](https://medarstore.vercel.app/)
+- [Адмін-панель](https://medarstore.vercel.app/admin.html)
+- [Налаштування карткової оплати RozetkaPay](supabase/card-sandbox.md)
 
 ## Структура проєкту
 

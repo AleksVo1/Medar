@@ -45,7 +45,7 @@
     <h2 id="mc-admin-heading">Модерація коментарів</h2>
     <div class="mc-admin-card admin-card mc-stack">
       <form id="mc-dev-auth" hidden class="mc-stack" autocomplete="off">
-        <div class="mc-field"><label for="mc-dev-token">Тестовий ключ</label><input id="mc-dev-token" type="password" autocomplete="off" required></div>
+        <div class="mc-field"><label for="mc-dev-token">Ключ</label><input id="mc-dev-token" type="password" autocomplete="off" required></div>
         <div class="mc-row"><button type="submit" class="btn-amber">Підключити</button><button id="mc-dev-disconnect" type="button" hidden>Від’єднати</button></div>
       </form>
       <div class="mc-field mc-status">

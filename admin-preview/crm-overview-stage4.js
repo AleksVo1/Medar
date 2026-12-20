@@ -21,7 +21,7 @@ function invalidate(){
 function apply(o){
   orders.textContent=format.format(o.webOrderCount);
   const date=day=>day.split('-').reverse().join('.');
-  scope.textContent='Тестовий режим · '+(o.range.days===1?date(o.range.endDay):date(o.range.startDay)+' – '+date(o.range.endDay));
+  scope.textContent=(o.range.days===1?date(o.range.endDay):date(o.range.startDay)+' – '+date(o.range.endDay));
   const mode=scope.textContent,bars=E('div',undefined,'moverview-bars'),total=o.issuedPickupCount+o.recordedPosCount;
   channels.replaceChildren(bars);
   bars.setAttribute('role','group');bars.setAttribute('aria-label',mode);

@@ -85,7 +85,7 @@ def owner_navigation(page, calls, width):
         "panel => panel.contains(document.activeElement)")
     page.keyboard.press("Shift+Tab")
     expect(tabs.nth(0)).to_be_focused()
-    draft = page.locator("#payment-secret-input-wayforpay")
+    draft = page.locator("#payment-secret-input-rozetkapay")
     draft.fill("fixture-unsaved")
     tabs.nth(0).focus()
     page.keyboard.press("ArrowRight")
@@ -143,7 +143,7 @@ def run(browser, width, role, rendered):
             records = {
                 "payment": {"mode": "off", "revision": 1,
                             "readiness": {"live": "disabled", "sandbox": "not_configured", "missing": ["test_key"]},
-                            "credentials": {"wayforpay": {"source": "none", "configured": False, "revision": 1}}},
+                            "credentials": {"rozetkapay": {"source": "none", "configured": False, "revision": 1}}},
                 "delivery": {"revision": 1, "delivery": {"pickup": True, "novaposhta": False, "ukrposhta": False}},
                 "promo": {"revision": 1, "enabled": False, "code": "", "percent": 10},
             }

@@ -461,7 +461,6 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h3 class="text-sm font-extrabold text-[#18181B]">Швидка каса — Одеса</h3>
-                <span class="text-xs text-[#71717A]">Тестовий режим</span>
                 <div class="inline-flex items-center gap-1 mt-1.5 bg-[#F4EFE7] p-0.5 rounded-lg text-[11px] font-semibold">
                   <button type="button" data-pos-pay="card" disabled onclick="window.MedarSharedPos?.select('card')" class="pos-pay-btn px-2.5 py-1 rounded-md bg-[#1C1917] text-white cursor-pointer transition">Картка</button>
                   <button type="button" data-pos-pay="cash" disabled onclick="window.MedarSharedPos?.select('cash')" class="pos-pay-btn px-2.5 py-1 rounded-md text-[#57534E] cursor-pointer transition">Готівка</button>
@@ -492,7 +491,6 @@
         <div id="apanel-pos" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-8 admin-card rounded-2xl p-5">
             <h3 id="pos-full-title" tabindex="-1" class="text-sm font-extrabold mb-3">Усі позиції для каси — Бутік Одеса</h3>
-            <span class="text-xs text-[#71717A]">Тестовий режим</span>
             <button type="button" data-shared-pos-refresh onclick="window.MedarSharedPos?.load()" class="text-xs underline mb-2">Оновити</button>
             <div id="pos-full-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
             <button id="pos-more" type="button" hidden onclick="window.MedarSharedPos?.load(true)" class="text-xs underline mt-2">Далі</button>
@@ -558,7 +556,7 @@
                 </div>
                 <fieldset id="payment-options" aria-labelledby="payment-title" disabled>
                   <label class="payment-option"><input type="radio" name="mode" value="off" /> Вимкнено</label>
-                  <label class="payment-option"><input type="radio" name="mode" value="sandbox" /> Тестовий режим</label>
+                  <label class="payment-option"><input type="radio" name="mode" value="sandbox" /> Увімкнено</label>
                 </fieldset>
                 <div class="row settings-actions">
                   <button type="button" id="payment-check">Оновити</button>
@@ -567,7 +565,7 @@
                 </div>
               </form>
               <div class="settings-payment-readiness">
-                <div class="row"><h2>Тестова оплата карткою</h2><output id="payment-readiness" class="badge" aria-live="polite">—</output></div>
+                <div class="row"><h2>Налаштування еквайрингу</h2><output id="payment-readiness" class="badge" aria-live="polite">—</output></div>
                 <ul id="payment-missing" class="sub payment-list" hidden></ul>
                 <div class="row"><span>Реальні платежі</span><span class="badge">Заблоковано</span></div>
                 <details>
@@ -580,20 +578,22 @@
             </div>
             <div id="payment-provider-keys" class="settings-card" hidden>
               <h2>Налаштування еквайрингу</h2>
-              <details id="payment-provider-wayforpay" class="payment-provider" open>
-                <summary>WayForPay</summary>
+              <details id="payment-provider-rozetkapay" class="payment-provider" open>
+                <summary>RozetkaPay</summary>
                 <div class="row">
                   <span class="sub">Оплата карткою для товарів каталогу.</span>
-                  <output id="payment-secret-status-wayforpay" class="badge" aria-live="polite">—</output>
+                  <output id="payment-secret-status-rozetkapay" class="badge" aria-live="polite">—</output>
                 </div>
-                <form id="payment-secret-form-wayforpay" method="post" action="/api/medar-settings?section=payment" autocomplete="off">
-                  <label for="payment-secret-input-wayforpay">Ключ для тестових платежів</label>
-                  <input id="payment-secret-input-wayforpay" type="password" name="secret" maxlength="512" autocomplete="new-password" autocapitalize="none" spellcheck="false" disabled required />
+                <form id="payment-secret-form-rozetkapay" method="post" action="/api/medar-settings?section=payment" autocomplete="off">
+                  <label for="payment-login-input-rozetkapay">login</label>
+                  <input id="payment-login-input-rozetkapay" type="text" name="login" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" disabled required />
+                  <label for="payment-secret-input-rozetkapay">password</label>
+                  <input id="payment-secret-input-rozetkapay" type="password" name="password" maxlength="120" autocomplete="new-password" autocapitalize="none" spellcheck="false" disabled required />
                   <div class="row settings-actions">
-                    <button type="submit" id="payment-secret-save-wayforpay" class="primary" disabled>Зберегти ключ</button>
-                    <button type="button" id="payment-secret-clear-wayforpay" disabled>Вимкнути ключ</button>
+                    <button type="submit" id="payment-secret-save-rozetkapay" class="primary" disabled>Зберегти ключ</button>
+                    <button type="button" id="payment-secret-clear-rozetkapay" disabled>Вимкнути ключ</button>
                   </div>
-                  <output id="payment-secret-notice-wayforpay" class="notice" aria-live="polite"></output>
+                  <output id="payment-secret-notice-rozetkapay" class="notice" aria-live="polite"></output>
                 </form>
               </details>
             </div>

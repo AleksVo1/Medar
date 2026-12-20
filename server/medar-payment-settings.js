@@ -1,6 +1,6 @@
 'use strict';
 const {originsFor} = require('./medar-access');
-const {readSecret} = require('./medar-payment-credentials');
+const {readRozetkaCredentials} = require('./medar-payment-credentials');
 const {enabled:crmEnabled} = require('./medar-pickup-crm');
 
 const testStore = 'https://medarstore.vercel.app';
@@ -60,8 +60,14 @@ async function inspectSandbox(env,request,knownStatus) {
   const live = 'disabled';
   if (!config) return {sandbox:'not_configured',live,missing};
   try {
-    if (!(knownStatus ? knownStatus.wayforpay?.configured : await readSecret(env,request,'wayforpay')))
+    if (!(knownStatus ? knownStatus.rozetkapay?.configured : await readRozetkaCredentials(env,request)))
       return {sandbox:'not_configured',live,missing:['test_key']};
+    const rp = await request(config.db+'/rest/v1/rpc/medar_card_rozetka_ready_v1',{
+      method:'POST', headers:{apikey:config.dbSecret, Accept:'application/json','Content-Type':'application/json'},
+      body:'{}',redirect:'error',signal:AbortSignal.timeout(5000)
+    });
+    if(rp.status===404 || (rp.ok && await rp.json()!==true))return {sandbox:'not_configured',live,missing:['schema']};
+    if(!rp.ok)throw Error('readiness unavailable');
     const version=crmEnabled(env)?'v2':'v1';
     const response = await request(config.db+'/rest/v1/rpc/medar_card_catalog_ready_'+version,{
       method:'POST', headers:{apikey:config.dbSecret, Accept:'application/json', 'Content-Type':'application/json'},

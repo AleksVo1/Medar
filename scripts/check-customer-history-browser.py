@@ -61,7 +61,7 @@ with sync_playwright() as p:
         expect(card).to_be_visible()
         expect(page.locator("#crm-customer-name")).to_be_focused()
         expect(page.locator("#crm-customer-history")).to_contain_text("Synthetic honey")
-        expect(page.locator("#crm-customers")).to_contain_text("Самовивіз · Тестовий режим")
+        expect(page.locator("#crm-customers")).to_contain_text("Самовивіз")
         assert page.evaluate("window.payload")=={"items":[{"productId":"test-sku","variantIndex":0,"quantity":2,"salesUnit":"piece"}]}
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert card.evaluate("(el) => el.previousElementSibling?.getAttribute('aria-expanded') === 'true'")

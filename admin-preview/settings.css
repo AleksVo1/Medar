@@ -83,7 +83,7 @@
   font:12px/1.55 ui-monospace,monospace; max-width:100%; overflow:auto; max-height:20rem;
   border-radius:.75rem; background:#F7F6F3; color:#3F3F46; padding:.75rem; white-space:pre-wrap;
 }
-#apanel-pay input[type=password] {
+#apanel-pay input[type=password], #apanel-pay .payment-provider input[name=login] {
   padding:.625rem .75rem; width:100%; min-height:44px; margin-top:.375rem; font-size:1rem; color:#18181B;
   background:#FAF9F6; border:1px solid #E4E4E7; border-radius:.75rem;
 }
@@ -144,6 +144,7 @@
   border-top:1px solid var(--line); padding-top:.5rem;
 }
 #apanel-pay .payment-provider form { margin:.75rem 0 .625rem; }
+#apanel-pay .payment-provider :is(input + label) { display:block; margin-top:.75rem; }
 #apanel-pay .payment-provider label { font-size:.8125rem; font-weight:600; }
 #apanel-pay .payment-provider .settings-actions { justify-content:flex-start; margin-top:.625rem; }
 #apanel-pay .payment-provider .notice:not(:empty) { display:block; margin-top:.5rem; }

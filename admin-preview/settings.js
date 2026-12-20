@@ -39,18 +39,18 @@
   const paymentUrl = '/api/medar-settings?section=payment';
   const missingLabels = {
     supabase:'Перевірте SUPABASE_URL і MEDAR_DB_SECRET_KEY у Vercel.',
-    checkout_mode:'Для тесту MEDAR_CHECKOUT_MODE має бути sandbox.',
+    checkout_mode:'Статус недоступний.',
     checkout_origin:'Перевірте адресу магазину в MEDAR_CHECKOUT_ORIGIN і MEDAR_ORIGINS.',
-    test_key:'Перевірте ключ для тестових платежів.',
+    test_key:'Перевірте ключ і спробуйте ще раз.',
     schema:'Застосуйте міграції платіжного модуля в Supabase.',
-    catalog:'Перевірте тестовий каталог і наявність дозволеного способу доставки.'
+    catalog:'Перевірте наявність дозволеного способу доставки.'
   };
   let payment = null, paymentBusy = false, paymentStale = false;
   const providerKeys=byId('payment-provider-keys');
-  const providers=['wayforpay'];
+  const providers=['rozetkapay'];
   const keyForms=Object.fromEntries(providers.map(provider=>{
     const form=byId('payment-secret-form-'+provider);
-    return [provider,{form,input:form.elements.secret,save:byId('payment-secret-save-'+provider),
+    return [provider,{form,login:form.elements.login,input:form.elements.password,save:byId('payment-secret-save-'+provider),
       clear:byId('payment-secret-clear-'+provider),status:byId('payment-secret-status-'+provider),
       notice:byId('payment-secret-notice-'+provider),details:byId('payment-provider-'+provider)}];
   }));
@@ -67,7 +67,7 @@
     credentials=entries.every(Boolean)?Object.fromEntries(entries):null;
   }
   function clearDrafts(){
-    for(const {input} of Object.values(keyForms))input.value='';
+    for(const {input,login} of Object.values(keyForms)){input.value='';login.value='';}
   }
   function credentialNotice(node,text,error=false){
     node.textContent=text;
@@ -77,10 +77,10 @@
     const allowed=owner();
     providerKeys.hidden=!allowed;
     for(const provider of providers){
-      const {form,input,save,clear,status}=keyForms[provider];
+      const {form,input,login,save,clear,status}=keyForms[provider];
       const row=credentials?.[provider];
-      input.disabled=!allowed||paymentBusy||paymentStale||!row;
-      save.disabled=input.disabled||!input.value.trim()||input.value.length>512;
+      login.disabled=input.disabled=!allowed||paymentBusy||paymentStale||!row;
+      save.disabled=input.disabled||!login.value.trim()||!input.value||login.value.trim().length+1+input.value.length>128;
       clear.disabled=input.disabled||row?.source==='none';
       form.setAttribute('aria-busy',String(paymentBusy));
       const label=paymentStale||!row?'Статус недоступний':
@@ -106,7 +106,7 @@
     syncCredentials();
   }
   function renderReadiness(data) {
-    const kind = {ready:['Готово до тесту','ok'],not_configured:['Потребує налаштування','test'],
+    const kind = {ready:['Налаштовано на сервері','ok'],not_configured:['Потребує налаштування','test'],
       unavailable:['Не вдалося перевірити','']};
     badge(readinessNode,...kind[data.sandbox]);
     const missing = data.missing.filter(k => Object.hasOwn(missingLabels,k));
@@ -126,18 +126,18 @@
     paymentStale = false;
     payForm.elements.mode.value = data.mode;
     badge(payStatus,data.mode === 'off' ? 'Вимкнено' :
-      data.readiness.sandbox === 'ready' ? 'Тестовий режим' : 'Тест недоступний', data.mode === 'sandbox' ? 'test' : '');
+      data.readiness.sandbox === 'ready' ? 'Увімкнено' : 'Налаштування недоступні', data.mode === 'sandbox' ? 'test' : '');
     renderReadiness(data.readiness);
   }
   async function changeCredential(provider,operation){
     if(!owner()||paymentBusy||paymentStale||!credentials?.[provider])return;
-    const {input,save,clear,notice}=keyForms[provider];
+    const {input,login,save,clear,notice}=keyForms[provider];
     if((operation==='set'&&save.disabled)||(operation==='clear'&&clear.disabled))return;
     if(operation==='clear'&&!confirm('Вимкнути ключ цього провайдера? Оплата через нього стане недоступною.'))return;
     const revision=credentials[provider].revision;
     let payload=JSON.stringify({provider,operation,revision,
-      ...(operation==='set'?{secret:input.value.trim()}:{})});
-    input.value='';
+      ...(operation==='set'?{login:login.value.trim(),password:input.value}:{})});
+    input.value='';login.value='';
     paymentBusy=true;
     syncPayment();
     credentialNotice(notice,operation==='set'?'Збереження…':'Вимкнення…');
@@ -161,11 +161,11 @@
     }
   }
   for(const provider of providers){
-    const {form,input,clear,notice,details}=keyForms[provider];
-    input.addEventListener('input',()=>{credentialNotice(notice,'');syncCredentials();});
+    const {form,input,login,clear,notice,details}=keyForms[provider];
+    form.addEventListener('input',()=>{credentialNotice(notice,'');syncCredentials();});
     form.addEventListener('submit',e=>{e.preventDefault();changeCredential(provider,'set');});
     clear.addEventListener('click',()=>changeCredential(provider,'clear'));
-    details.addEventListener('toggle',()=>{if(!details.open){input.value='';syncCredentials();}});
+    details.addEventListener('toggle',()=>{if(!details.open){input.value='';login.value='';syncCredentials();}});
   }
   window.addEventListener('pagehide',clearDrafts);
   clearDrafts();
@@ -186,7 +186,7 @@
     } catch (e) {
       paymentStale = true;
       if (e.status === 409) {
-        payText(e.code === 'not_ready' ? 'Тест недоступний. Оновіть дані.' :
+        payText(e.code === 'not_ready' ? 'Налаштування недоступні. Оновіть дані.' :
           'Налаштування змінилися. Оновіть дані.',true);
       } else if (e.status === 403) payText('Увійдіть як власник.',true);
       else payText(write ? 'Не вдалося підтвердити збереження. Оновіть дані.' :

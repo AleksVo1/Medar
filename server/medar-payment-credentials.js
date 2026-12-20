@@ -1,16 +1,17 @@
 'use strict';
 const {createCipheriv,createDecipheriv,createHash,hkdfSync,randomBytes,timingSafeEqual} = require('node:crypto');
-const sandboxProvider = 'wayforpay';
+const sandboxProvider = 'rozetkapay';
 const validRevision = v => Number.isSafeInteger(v) && v >= 1 && v <= 2147483647;
-const validSecret = (provider,value) => provider === sandboxProvider && typeof value === 'string' &&
-  /^[\x21-\x7e]{16,128}$/.test(value);
-
-// Versioned fingerprint of the publicly documented key for test_merch_n1 only,
-// captured 2026-12-18. Refuse all private/live keys and stale fixture keys.
-// https://wiki.wayforpay.com/uk/view/852472
-const wayforpayFixtureV1 = Buffer.from('cc102385b1b32c8d50968d4f7409a00f7ec260782477d1771a41e72cf05dbdfe','hex');
-function verifyOfficialFixture(value) {
-  return timingSafeEqual(createHash('sha256').update(value,'utf8').digest(),wayforpayFixtureV1);
+// Only a documented sandbox merchant for hosted cards is accepted. Never put
+// merchant credentials in browser bundles, source, URLs or environment defaults.
+const expected = Buffer.from('a7849bd6fe04d4fa090cfe336c5267c71bc0628afad8ace4e04f4425e111f47c','hex');
+const pack = pair => pair.login+':'+pair.password;
+function validPair(pair) {
+  return pair && typeof pair.login==='string' && typeof pair.password==='string' &&
+    /^[a-zA-Z0-9_-]{1,64}$/.test(pair.login) && /^[\x21-\x7e]{8,120}$/.test(pair.password) && pack(pair).length<=128;
+}
+function verifyOfficialFixture(pair) {
+  return timingSafeEqual(createHash('sha256').update(pack(pair),'utf8').digest(),expected);
 }
 
 function vault(env,verifyFixture=verifyOfficialFixture) {
@@ -31,7 +32,7 @@ function seal(config,provider,revision,value) {
   const ciphertext = Buffer.concat([enc.update(value,'utf8'),enc.final()]);
   return 'v1.'+[nonce,ciphertext,enc.getAuthTag()].map(v=>v.toString('base64url')).join('.');
 }
-function open(config,{provider,revision,envelope}) {
+function unpackEnvelope(config,{provider,revision,envelope}) {
   try {
     const m = envelopePattern.exec(envelope);
     if (!m) return null;
@@ -39,9 +40,16 @@ function open(config,{provider,revision,envelope}) {
     const dec = createDecipheriv('aes-256-gcm',config.key,nonce,{authTagLength:16});
     dec.setAAD(aad(provider,revision));
     dec.setAuthTag(tag);
-    const result = Buffer.concat([dec.update(bytes),dec.final()]).toString('utf8');
-    return validSecret(provider,result) && config.verifyFixture(result) ? result : null;
+    return Buffer.concat([dec.update(bytes),dec.final()]).toString('utf8');
   } catch { return null; }
+}
+function open(config,row) {
+  if(row.provider !== sandboxProvider)return null;
+  const result = unpackEnvelope(config,row);
+  const split = result?.indexOf(':') ?? -1;
+  if(split<1)return null;
+  const pair = {login:result.slice(0,split),password:result.slice(split+1)};
+  return validPair(pair) && config.verifyFixture(pair) ? pair : null;
 }
 
 // Only an explicit key saved by the owner can activate this payment gateway.
@@ -65,7 +73,7 @@ async function rows(config,request,change) {
     headers['Content-Type']='application/json';
     headers.Prefer='return=representation';
     options.method='PATCH';
-    options.body=JSON.stringify({revision,envelope:change.operation==='set'?seal(config,sandboxProvider,revision,change.secret):null});
+    options.body=JSON.stringify({revision,envelope:change.operation==='set'?seal(config,sandboxProvider,revision,pack(change)):null});
   }
   const response=await request(config.db+'/rest/v1/medar_payment_credentials?'+search,options);
   if (!response.ok) throw Error('credential vault unavailable');
@@ -73,7 +81,7 @@ async function rows(config,request,change) {
   if (change && Array.isArray(data) && !data.length) return null;
   if (!Array.isArray(data) || data.length!==1 || !validRow(data[0]) ||
       (change && (data[0].revision!==change.revision+1 ||
-        (change.operation==='set' && open(config,data[0])!==change.secret) ||
+        (change.operation==='set' && pack(open(config,data[0]) || {})!==pack(change)) ||
         (change.operation==='clear' && data[0].envelope!==null))))
     throw Error('credential vault unavailable');
   return data;
@@ -90,8 +98,7 @@ async function changeCredential(env,request,change,verifyFixture) {
   const saved=await rows(config,request,change);
   return saved ? status(config,saved[0]) : null;
 }
-async function readSecret(env,request,provider,verifyFixture) {
-  if (provider!==sandboxProvider) return null;
+async function readRozetkaCredentials(env,request,verifyFixture) {
   try {
     const config=vault(env,verifyFixture);
     const [row]=await rows(config,request);
@@ -102,8 +109,8 @@ function credentialChange(data,verifyFixture=verifyOfficialFixture) {
   if (!data || typeof data!=='object' || Array.isArray(data) || data.provider!==sandboxProvider ||
     !validRevision(data.revision) || data.revision===2147483647) return false;
   const keys=Object.keys(data);
-  if (data.operation==='set') return keys.length===4 && validSecret(data.provider,data.secret) && verifyFixture(data.secret) &&
-    keys.every(k=>['provider','revision','operation','secret'].includes(k));
+  if (data.operation==='set') return keys.length===5 && validPair(data) && verifyFixture({login:data.login,password:data.password}) &&
+    keys.every(k=>['provider','revision','operation','login','password'].includes(k));
   return data.operation==='clear' && keys.length===3 && keys.every(k=>['provider','revision','operation'].includes(k));
 }
-module.exports={credentialStatus,changeCredential,readSecret,credentialChange};
+module.exports={credentialStatus,changeCredential,readRozetkaCredentials,credentialChange};

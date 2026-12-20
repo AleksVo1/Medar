@@ -75,7 +75,7 @@ async function admin({flag,role,cookie=true}){
 test('both verified staff roles see optional shared queue with legacy table and no caching',async()=>{
   for(const role of [owner,seller]){const r=await admin({flag:'true',role});assert.equal(r.statusCode,200);
     for(const id of ['apanel-ord','crm-pickups','admin-ord-body','kpi-rev'])assert.equal(r.body.split('id="'+id+'"').length,2);
-    assert.match(r.headers['Cache-Control'],/private, no-store/);assert.match(r.body,/Тестовий режим/);}
+    assert.match(r.headers['Cache-Control'],/private, no-store/);assert.doesNotMatch(r.body,/Тестовий режим/);}
 });
 test('disabled, unauthenticated or unassigned users are not given CRM panel',async()=>{
   for(const cfg of [{flag:'false',role:owner},{flag:'true',cookie:false},{flag:'true',role:'unassigned'}]){

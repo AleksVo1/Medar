@@ -92,9 +92,9 @@
     return Number.isFinite(entry.ms)?timestamp(entry.o.createdAt):(entry.source==='local'&&typeof entry.o.date==='string'&&entry.o.date||'—');
   }
   function sourceText(entry){
-    if(entry.source==='shared-pos')return ' · Серверний чек · Тестовий режим';
+    if(entry.source==='shared-pos')return ' · Серверний чек';
     if(entry.source==='local')return entry.o.ch==='Каса Одеса'?' · Чек із цієї каси':'';
-    return ' · Тестовий режим';
+    return '';
   }
   const orderLabel=entry=>MedarOrderLabels.display(entry.o,entry.source);
   function summarize(entry){
