@@ -1887,6 +1887,7 @@
       document.getElementById('overview-revenue').hidden = !own;
       document.getElementById('admin-workspace-header').toggleAttribute('data-ms-overview', showOverview);
       const hideToolbar = showCustomers || showOverview || showBlog || showComments || showSettings || showCrmOrders;
+      const hideInvTools = hideToolbar || adminUi.tab === 'pos' || adminUi.tab === 'ord';
       document.getElementById('admin-workspace-header').toggleAttribute('data-ms-orders', showCrmOrders);
       const blogTab = document.getElementById('atab-blog');
       blogTab.hidden = !own;
@@ -1894,13 +1895,13 @@
       document.getElementById('apanel-blog').hidden = !showBlog;
       document.getElementById('admin-workspace-header').toggleAttribute('data-blog-active', hideToolbar);
       document.getElementById('admin-workspace-title').hidden = hideToolbar;
-      document.getElementById('admin-q').hidden = hideToolbar;
-      document.getElementById('stage-a-kpis').hidden = hideToolbar;
+      document.getElementById('admin-q').hidden = hideInvTools;
+      document.getElementById('stage-a-kpis').hidden = hideInvTools;
       if (!showBlog) {
         const reader = document.getElementById('mb-reader');
         if (reader.open) reader.close();
       }
-      document.getElementById('btn-add-prod').classList.toggle('hidden', !own || hideToolbar);
+      document.getElementById('btn-add-prod').classList.toggle('hidden', !own || hideInvTools);
       document.getElementById('rbac-note').classList.toggle('hidden', own);
       document.querySelectorAll('.owner-col').forEach(el => el.classList.toggle('hidden', !own));
       document.getElementById('atab-pay').hidden = !own;
@@ -1936,7 +1937,14 @@
       document.getElementById('kpi-ord').textContent = `${store.orders.length} зам.`;
       document.getElementById('kpi-low').textContent = `${low} позиції`;
       document.getElementById('kpi-feed').textContent = `Google Safe: ${gCnt} з ${store.products.length}`;
-      document.getElementById('admin-sub-count').textContent = `${store.products.length} активних SKU в базі`;
+      const tabHeading = {
+        pos: ['Каса · Одеса', 'Швидке списання та продажі в бутіку'],
+        ord: ['Замовлення', 'Онлайн-замовлення та журнал складу'],
+        bom: ['Подарункові набори', 'Комплектація та складні набори']
+      }[adminUi.tab] || ['Товари та склад', `${store.products.length} активних SKU в базі`];
+      const titleEl = document.querySelector('#admin-workspace-title h1');
+      if (titleEl) titleEl.textContent = tabHeading[0];
+      document.getElementById('admin-sub-count').textContent = tabHeading[1];
 
       const fDefs = [
         { id: 'all', l: `Усі товари (${store.products.length})` },
