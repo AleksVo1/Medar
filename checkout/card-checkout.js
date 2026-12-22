@@ -483,8 +483,11 @@
     }))];
     function sync(focus=false){
       const r=result(), del=r.errors.filter(k=>!contactKey(k)), con=r.errors.filter(contactKey);
+      const prevStep=c.step;
       if(del.length)c.step=1;
-      else if(con.length && c.step>2)c.step=2;
+      else if(con.length)c.step=2;
+      else c.step=3;
+      if(c.step===3 && prevStep<3 && c.carrier==='pickup')void refreshCheckoutAvailability();
       const form=document.getElementById('checkout-form');
       if(!form)return r;
       const contact=document.getElementById('checkout-contact-step'), payment=document.getElementById('checkout-payment-step');
@@ -581,7 +584,7 @@
                 <input id="checkout-recipient-phone" type="tel" required maxlength="24" autocomplete="tel" aria-label="Телефон отримувача" placeholder="Телефон отримувача" value="${escapeDeliveryText(c.recPhone || '')}" oninput="ui.checkout.recPhone=this.value" class="w-full h-10 rounded-xl bg-white border border-[#DCD2C4] px-3 text-xs tabular focus:outline-none focus:border-[#B86B14]" />
               </div>` : ''}
               <p id="contact-errors" class="text-xs text-[#B42318]" role="alert"></p>
-              <button type="button" class="h-10 px-6 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-xs font-bold cursor-pointer transition" id="checkout-next-contact" onclick="MedarCheckoutSteps.next('contact')">Далі</button>
+              <button type="button" hidden class="h-10 px-6 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-xs font-bold cursor-pointer transition" id="checkout-next-contact" onclick="MedarCheckoutSteps.next('contact')">Далі</button>
             </fieldset>
         <!-- STEP 2: PAYMENT -->`)
         .replace(/(<!-- STEP 2: PAYMENT -->[\s\S]*?justify-center">)2(<\/span>)/,(_all,before,after)=>before+'3'+after);

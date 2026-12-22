@@ -2,7 +2,7 @@
 (() => {
   const byId = id => document.getElementById(id);
   const menu = byId('apanel-pay').querySelector('.menu[role="tablist"]');
-  const controls = [...menu.querySelectorAll('[role="tab"]')];
+  const controls = [...menu.querySelectorAll('[role="tab"]:not([hidden])')];
   const targetOf = tab => tab.getAttribute('aria-controls');
   const switches = [...byId('carrier-options').querySelectorAll('input[type="checkbox"]')];
   const freeInput = byId('delivery-free-shipping');
@@ -325,34 +325,39 @@
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url),30000);
   });
-  const promoForm=byId('promo-form'), promoFields=byId('promo-fields'), promoSave=byId('promo-save'), promoStatus=byId('promo-status');
-  let promoRevision=null,promoBusy=false;
+  const promoForm=byId('promo-form'), promoFields=byId('promo-fields'), promoSave=byId('promo-save'), promoStatus=byId('promo-status'), promoDelete=byId('promo-delete');
+  let promoRevision=null,promoBusy=false,promoSavedCode='';
   function promoSync() {
     const f=promoForm.elements;
     f.code.required=f.enabled.checked;
     promoFields.disabled=promoBusy||promoRevision===null;
     promoSave.disabled=promoBusy||promoRevision===null||!promoForm.checkValidity();
+    if(promoDelete){promoDelete.hidden=!promoSavedCode;promoDelete.disabled=promoBusy||promoRevision===null;}
     byId('promo-reload').disabled=promoBusy;
   }
-  async function loadPromo(write=false) {
-    if(!owner()||promoBusy||(write&&(promoRevision===null||!promoForm.reportValidity())))return;
+  async function loadPromo(write=false, remove=false) {
+    if(!owner()||promoBusy||(write&&!remove&&(promoRevision===null||!promoForm.reportValidity())))return;
     const f=promoForm.elements;
-    const opts=write?{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    const opts=write?{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(remove?{
+      revision:promoRevision,enabled:false,code:'',percent:1
+    }:{
       revision:promoRevision,enabled:f.enabled.checked,code:f.code.value.trim().toUpperCase(),percent:Number(f.percent.value)
     })}:{};
     promoBusy=true;promoSync();
-    promoStatus.textContent=write?'Збереження…':'Оновлення…';
+    promoStatus.textContent=remove?'Видалення…':write?'Збереження…':'Оновлення…';
     try{
       const v=await call('/api/medar-settings?section=promo',opts);
       if(!Number.isInteger(v.revision)||typeof v.enabled!=='boolean'||typeof v.code!=='string'||!Number.isInteger(v.percent))throw Error('invalid');
       f.code.value=v.code;f.enabled.checked=v.enabled;f.percent.value=String(v.percent);
-      promoRevision=v.revision;promoStatus.textContent=write?'Збережено':'';
+      promoSavedCode=v.code;
+      promoRevision=v.revision;promoStatus.textContent=remove?'Промокод видалено':write?'Збережено':'';
     }catch(e){
       promoRevision=null;promoStatus.textContent=e.status===409?'Налаштування змінилися. Оновіть дані.':'Налаштування недоступні.';
     }finally{promoBusy=false;promoSync();}
   }
   promoForm.addEventListener('input',promoSync);
   promoForm.addEventListener('submit',e=>{e.preventDefault();loadPromo(true);});
+  if(promoDelete)promoDelete.addEventListener('click',()=>{if(confirm('Видалити збережений промокод?'))loadPromo(true,true);});
   byId('promo-reload').addEventListener('click',()=>loadPromo());
   function tabStop(tab) {
     for (const button of controls) button.tabIndex = button === tab ? 0 : -1;
