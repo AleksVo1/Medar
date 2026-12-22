@@ -15,11 +15,25 @@ function matchesReceipt(r,b){
  if(!r||typeof r.id!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(r.id)||!int(r.sequence,1,999999999999999)||r.number!=='POS-'+r.sequence||r.mode!=='sandbox'||r.paymentState!=='manual_record'||r.paymentMethod!==b.paymentMethod||r.totalMinor!==b.expectedTotalMinor||typeof r.createdAt!=='string'||!Number.isFinite(Date.parse(r.createdAt))||!Array.isArray(r.lines)||r.lines.length!==b.items.length)return false;
  const lines=new Map(r.lines.map(x=>[x?.productId,x]));return lines.size===b.items.length&&b.items.every(x=>{const l=lines.get(x.productId);return l&&l.variantIndex===0&&l.salesUnit===x.salesUnit&&l.quantity===x.quantity&&l.unitPriceMinor===x.expectedUnitPriceMinor&&int(l.revision,1,2147483647)&&typeof l.name==='string'&&l.name.trim();});
 }
-let scope=null,enabled=false,reading=false,writing=false,blocked=false,epoch=0,pending=null,pay='card',info='',receipt='',pageCursor=null,catalog=new Map(),cart=new Map(),until=0,timer=0,viewed=false;
-const stale=()=>performance.now()>=until;
-const disabled=()=>!enabled||!scope||blocked||reading||writing;
+let scope=null,enabled=false,localMode=false,reading=false,writing=false,blocked=false,epoch=0,pending=null,pay='card',info='',receipt='',pageCursor=null,catalog=new Map(),cart=new Map(),until=0,timer=0,viewed=false;
+const stale=()=>!localMode && performance.now()>=until;
+const disabled=()=>!enabled||(!localMode&&!scope)||blocked||reading||writing;
 const pendingKey=()=>key+scope;
 function elem(t,s,cl){const n=document.createElement(t);if(s!==undefined)n.textContent=s;if(cl)n.className=cl;return n;}
+function loadLocalFallback(){
+ const prods=typeof store==='object'&&Array.isArray(store?.products)?store.products:[];
+ if(!prods.length){enabled=false;localMode=false;info='Немає товарів для каси.';catalog.clear();pageCursor=null;until=0;return;}
+ const map=new Map();
+ for(const p of prods){
+  const v=p?.variants?.[0];if(!v)continue;
+  const stock=typeof getStock==='function'?Math.max(0,Math.floor(Number(getStock(p,0))||0)):Math.max(0,Math.floor(Number(v.stock)||0));
+  const priceMinor=Math.max(1,Math.round((Number(v.price)||0)*100));
+  map.set(p.id,{productId:p.id,variantIndex:0,salesUnit:'piece',name:p.name||p.id,revision:1,unitPriceMinor:priceMinor,availableUnits:stock});
+ }
+ if(!map.size){enabled=false;localMode=false;info='Немає товарів для каси.';catalog.clear();return;}
+ localMode=true;enabled=true;scope='local-pos';catalog=map;pageCursor=null;until=Infinity;clearTimeout(timer);
+ info='Локальний режим каси (серверна каса не підключена).';
+}
 function restore(){
  pending=null;try{const s=sessionStorage.getItem(pendingKey());if(s===null)return;const parsed=JSON.parse(s);if(!validBody(parsed))throw Error();pending=parsed;pay=parsed.paymentMethod;}catch{blocked=true;info='Немає актуальних даних';}
 }
@@ -30,7 +44,7 @@ function reset(){
  // A server may have committed before a timeout or re-auth challenge. Only a verified receipt
  // or a definitive non-commit may retire its attempt; a different staff scope cannot load it.
  ++epoch;clearTimeout(timer);
- enabled=false;scope=null;pending=null;cart.clear();catalog.clear();receipt='';info='Немає актуальних даних';reading=false;writing=false;until=0;pageCursor=null;blocked=false;draw();
+ enabled=false;localMode=false;scope=null;pending=null;cart.clear();catalog.clear();receipt='';info='Немає актуальних даних';reading=false;writing=false;until=0;pageCursor=null;blocked=false;draw();
 }
 async function call(action,before,body,expectedScope){
  const query=new URLSearchParams({action});if(before)query.set('before',before);
@@ -45,6 +59,7 @@ async function load(more=false){
   const status=await call('pos-status');if(gen!==epoch)return;
   if(status.code===401||status.code===403){reset();return;}
   const s=status.json;if(status.code!==200||s?.enabled!==true||s.available!==true||typeof s.scope!=='string'||!/^[-A-Za-z0-9_]{43}$/.test(s.scope))throw Error();
+  localMode=false;
   if(scope!==s.scope){scope=s.scope;cart.clear();receipt='';blocked=false;restore();more=false;}
   enabled=true;
   const cursor=more?pageCursor:null,res=await call('pos-items',cursor);if(gen!==epoch)return;
@@ -53,8 +68,8 @@ async function load(more=false){
   const map=more?new Map(catalog):new Map();for(const i of data.items){if(map.has(i.productId))throw Error();map.set(i.productId,i);}
   catalog=map;pageCursor=data.nextBefore;until=performance.now()+25000;clearTimeout(timer);
   timer=setTimeout(()=>{until=0;draw();},25000);
-  if(!pending&&!receipt&&!blocked&&info==='Немає актуальних даних')info='';
- }catch{if(gen===epoch){enabled=false;info='Немає актуальних даних';catalog.clear();pageCursor=null;until=0;}}
+  if(!pending&&!receipt&&!blocked&&(info==='Немає актуальних даних'||info.startsWith('Локальний режим')))info='';
+ }catch{if(gen===epoch){loadLocalFallback();}}
  finally{if(gen===epoch){reading=false;draw();}}
 }
 function cartTotal(){return [...cart.values()].reduce((a,l)=>a+l.quantity*l.unitPriceMinor,0);}
@@ -74,7 +89,26 @@ function makeBody(){
  const b={requestId:crypto.randomUUID(),paymentMethod:pay,items,expectedTotalMinor:items.reduce((a,l)=>a+l.expectedUnitPriceMinor*l.quantity,0)};return validBody(b)?b:null;
 }
 async function submit(){
- if(disabled())return;const b=pending||makeBody();if(!b)return;
+ if(disabled())return;
+ if(localMode){
+  if(!cart.size)return;
+  const totalMinor=cartTotal();
+  const lines=[...cart.values()];
+  const num='LPOS-'+Date.now().toString().slice(-6);
+  for(const l of lines){
+   const p=store?.products?.find(x=>x.id===l.productId);
+   if(p?.variants?.[0]&&typeof p.variants[0].stock==='number')p.variants[0].stock=Math.max(0,p.variants[0].stock-l.quantity);
+  }
+  if(Array.isArray(store?.orders)){
+   store.orders.unshift({id:num,createdAt:new Date().toISOString(),date:'Щойно',ch:'Каса Одеса',cust:'Гість бутіку',delivery:'Самовивіз (каса)',items:lines.map(l=>`${l.name} × ${l.quantity}`).join(', '),pay:pay==='cash'?'Готівка':'Картка (Термінал)',paySt:'Оплачено',st:'Видано',total:Math.round(totalMinor)/100});
+  }
+  if(typeof MedarStore?.save==='function')MedarStore.save(store);
+  receipt=num+' · '+money(totalMinor)+' (локально)';
+  cart.clear();loadLocalFallback();draw();
+  if(typeof renderAdmin==='function')renderAdmin();
+  return;
+ }
+ const b=pending||makeBody();if(!b)return;
  if(!pending){if(!remember(b)){blocked=true;info='Немає актуальних даних';draw();return;}pending=b;}
  writing=true;info='';draw();const gen=epoch;
  try{

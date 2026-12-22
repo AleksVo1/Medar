@@ -56,13 +56,68 @@ async function list(more=false){
   }
   next=page.nextBefore;G('more').hidden=next===null;listState.textContent=order.size?'':'—';
 }
+function renderLocalBom(){
+ const prods=typeof store==='object'&&Array.isArray(store?.products)?store.products:[];
+ const boms=prods.filter(p=>p.isBom);
+ rows.replaceChildren();
+ if(!boms.length){
+  listState.textContent='Серверний модуль наборів не підключений. У локальному каталозі поки немає BOM-наборів.';
+  return;
+ }
+ listState.textContent='Локальний режим наборів (із каталогу магазину).';
+ for(const p of boms){
+  const comps=Array.isArray(p.bom)?p.bom:[];
+  const calcCap=()=>{
+   if(!comps.length)return 0;
+   return Math.min(...comps.map(c=>{
+    const item=prods.find(x=>x.id===c.prodId||x.id===c.productId);
+    const stock=item?(typeof getStock==='function'?getStock(item,c.vIdx||0):(item.variants?.[c.vIdx||0]?.stock||0)):0;
+    const need=Math.max(1,Number(c.qty||c.quantity)||1);
+    return Math.floor(stock/need);
+   }));
+  };
+  const cap=calcCap();
+  const li=E('li'),b=action('',()=>{
+   const top=heading(p.name);top.append(action(K.close,close));
+   const curCap=calcCap();
+   const info=E('p',`${K.capacity}: ${curCap} шт.`);
+   const ul=E('ul');ul.className='mg-lines';
+   for(const c of comps){
+    const item=prods.find(x=>x.id===c.prodId||x.id===c.productId);
+    const stock=item?(typeof getStock==='function'?getStock(item,c.vIdx||0):(item.variants?.[c.vIdx||0]?.stock||0)):0;
+    const need=Math.max(1,Number(c.qty||c.quantity)||1);
+    const row=E('li'),d=E('div');
+    d.append(E('strong',item?.name||c.prodId||c.productId),E('small',`${K.stock}: ${stock} шт.`));
+    row.append(d,E('span',`${need} шт.`));ul.append(row);
+   }
+   const assemble=action('Зібрати 1 набір',()=>{
+    if(calcCap()<1){notice.textContent='Недостатньо залишків складників для збірки.';return;}
+    for(const c of comps){
+     const item=prods.find(x=>x.id===c.prodId||x.id===c.productId);
+     const v=item?.variants?.[c.vIdx||0];
+     if(v&&typeof v.stock==='number')v.stock=Math.max(0,v.stock-Math.max(1,Number(c.qty||c.quantity)||1));
+    }
+    if(p.variants?.[0]&&typeof p.variants[0].stock==='number')p.variants[0].stock+=1;
+    if(typeof MedarStore?.save==='function')MedarStore.save(store);
+    notice.textContent=`Зібрано 1 × «${p.name}».`;
+    renderLocalBom();
+    if(typeof renderAdmin==='function')renderAdmin();
+    b.click();
+   });
+   assemble.className='btn-amber';assemble.disabled=curCap<1;
+   detail.append(info,E('h3',K.composition),ul,assemble);
+  });
+  b.append(E('strong',p.name),E('small',`${K.capacity}: ${cap} шт.`));
+  li.append(b);rows.append(li);
+ }
+}
 async function open(){
-  reset();if(!show())return;
-  const r=await request('status','gift-status');if(!r)return;
-  session=r.code===200?model.parseStatus(r.j,serverRole):null;
-  if(!session){listState.textContent=K.unavailable;return;}
-  const curr=session;G('new').hidden=!curr.canWrite;await list();
-  if(session===curr&&curr.canWrite&&pending.has(curr.scope))waiting(pending.get(curr.scope));
+ reset();if(!show())return;
+ const r=await request('status','gift-status');if(!r)return;
+ session=r.code===200?model.parseStatus(r.j,serverRole):null;
+ if(!session){renderLocalBom();return;}
+ const curr=session;G('new').hidden=!curr.canWrite;await list();
+ if(session===curr&&curr.canWrite&&pending.has(curr.scope))waiting(pending.get(curr.scope));
 }
 function heading(text){
   const block=E('div'),h=E('h2',text);detail.hidden=false;detail.replaceChildren();block.className='mg-block';h.tabIndex=-1;

@@ -115,9 +115,19 @@
 #crm-pickups .mo-empty h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
 #crm-pickups .mo-empty p { font-size: 13px; color: var(--mo-muted); margin-bottom: 10px; }
 .mo-more { padding-top: 12px; text-align: right; }
-.mo-status-board { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(238px,100%),1fr)); gap: 12px; align-items: start; }
-.mo-lane { min-width: 0; padding: 10px; background: #efebe2; border: 1px solid var(--mo-line); border-radius: 14px; align-content: start; }
-.mo-lane h3 { padding: 2px 3px; font-size: 14px; font-weight: 700; }
+.mo-status-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 12px; align-items: start; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; }
+.mo-lane { min-width: 0; padding: 12px; background: #f6f2ea; border: 1px solid var(--mo-line); border-radius: 16px; align-content: start; scroll-snap-align: start; min-height: 180px; }
+.mo-lane-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 2px 8px; margin-bottom: 4px; border-bottom: 1px solid #e6dfd3; }
+.mo-lane h3 { display: inline-flex; align-items: center; gap: 7px; padding: 0; font-size: 13px; font-weight: 800; color: #1c1917; }
+.mo-lane-dot { width: 8px; height: 8px; border-radius: 999px; flex: none; }
+.mo-lane-dot--amber { background: #d97706; }
+.mo-lane-dot--gold { background: #ca8a04; }
+.mo-lane-dot--emerald { background: #059669; }
+.mo-lane-dot--blue { background: #2563eb; }
+.mo-lane-dot--green { background: #16a34a; }
+.mo-lane-dot--slate { background: #64748b; }
+.mo-lane-count { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #fff; border: 1px solid #e6dfd3; color: #57534e; font-variant-numeric: tabular-nums; }
+.mo-lane-empty { padding: 18px 8px; text-align: center; font-size: 12px; color: #78716c; }
 #crm-pickups .mo-lane .mo-order-open { padding: 11px; gap: 6px; }
 #crm-pickups .mo-lane #crm-order-detail { grid-template-columns: 1fr; }
 #crm-pickups .mo-lane .mo-inline { padding: 14px; }

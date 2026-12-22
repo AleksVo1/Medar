@@ -3832,5 +3832,50 @@
       requestAnimationFrame(tick);
     })();
   </script>
+  <script>
+    (function(){
+      try {
+        if (!sessionStorage.getItem('medar-vis-ping') && /^https?:$/i.test(location.protocol)) {
+          sessionStorage.setItem('medar-vis-ping', '1');
+          fetch('/api/medar-visitors', { method: 'POST', mode: 'same-origin', credentials: 'same-origin', keepalive: true }).catch(()=>{});
+        }
+      } catch {}
+      function renderPromoBanner() {
+        try {
+          const s = (typeof store === 'object' && store) || (window.MedarStore?.load ? window.MedarStore.load() : null);
+          const b = s?.promoBanner;
+          const text = b && b.enabled && typeof b.text === 'string' ? b.text.trim() : '';
+          let bar = document.getElementById('medar-promo-banner');
+          if (!text || sessionStorage.getItem('medar-promo-dismissed') === text) {
+            if (bar) bar.remove();
+            return;
+          }
+          if (!bar) {
+            bar = document.createElement('div');
+            bar.id = 'medar-promo-banner';
+            bar.setAttribute('role', 'region');
+            bar.setAttribute('aria-label', 'Акція');
+            bar.style.cssText = 'position:relative;z-index:60;background:#1C1917;color:#FAF7F2;font-size:12px;font-weight:700;padding:8px 40px 8px 14px;text-align:center;letter-spacing:.01em;';
+            const span = document.createElement('span');
+            span.id = 'medar-promo-banner-text';
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.setAttribute('aria-label', 'Закрити');
+            close.textContent = '×';
+            close.style.cssText = 'position:absolute;right:10px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:16px;line-height:1;cursor:pointer;';
+            close.onclick = function() {
+              try { sessionStorage.setItem('medar-promo-dismissed', span.textContent); } catch {}
+              bar.remove();
+            };
+            bar.append(span, close);
+            document.body.prepend(bar);
+          }
+          bar.querySelector('#medar-promo-banner-text').textContent = text;
+        } catch {}
+      }
+      renderPromoBanner();
+      window.addEventListener('storage', renderPromoBanner);
+    })();
+  </script>
 </body>
 </html>

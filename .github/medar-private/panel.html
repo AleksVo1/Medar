@@ -610,6 +610,19 @@
                 <button type="button" id="promo-delete" hidden>Видалити промокод</button>
                 <button type="submit" id="promo-save" class="primary" disabled>Зберегти зміни</button></div>
             </form>
+            <form id="promo-banner-form" class="settings-card">
+              <div class="row"><h2>Акція (текст вгорі сайту)</h2></div>
+              <fieldset id="promo-banner-fields" aria-label="Акція">
+                <label class="setting-switch">Показувати банер на сайті <input type="checkbox" id="promo-banner-enabled" role="switch"></label>
+                <label style="display:grid;gap:.3rem;font-weight:600;margin-top:.6rem">Текст акції
+                  <input type="text" id="promo-banner-text" maxlength="160" placeholder="Наприклад: Весняна акція −15% на весь мед до кінця тижня!" style="width:100%;max-width:34rem;border:1px solid #d4d4d8;border-radius:.65rem;padding:.55rem .7rem;color:#111113;background:white" />
+                </label>
+              </fieldset>
+              <div class="row settings-actions">
+                <output id="promo-banner-status" class="notice" aria-live="polite"></output>
+                <button type="submit" id="promo-banner-save" class="primary">Зберегти банер</button>
+              </div>
+            </form>
           </section>
           <section id="settings-delivery" role="tabpanel" aria-labelledby="settings-tab-delivery" hidden>
             <form id="delivery-form" class="settings-card">
@@ -977,6 +990,10 @@
           <div class="space-y-1">
             <label for="ep-badge" class="block font-semibold text-[#52525B]">Бейдж (опційно)</label>
             <input id="ep-badge" type="text" placeholder="Хіт продажів / Ліміт" class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5" />
+          </div>
+          <div class="space-y-1">
+            <label for="ep-discount" class="block font-semibold text-[#52525B]">Акція — знижка, % (0–100)</label>
+            <input id="ep-discount" type="number" min="0" max="100" step="1" placeholder="0" class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5 tabular" />
           </div>
           <div class="space-y-1">
             <label for="ep-sub" class="block font-semibold text-[#52525B]">Короткий підзаголовок</label>
@@ -1735,6 +1752,8 @@
       document.getElementById('ep-name').value = p.name || '';
       document.getElementById('ep-sku').value = p.sku || '';
       document.getElementById('ep-badge').value = p.badge || '';
+      const epDisc = document.getElementById('ep-discount');
+      if (epDisc) epDisc.value = Number.isFinite(Number(p.discountPercent)) ? Math.max(0, Math.min(100, Math.round(Number(p.discountPercent)))) : 0;
       document.getElementById('ep-sub').value = p.sub || '';
       document.getElementById('ep-desc').value = p.desc || '';
       document.getElementById('ep-comp').value = p.composition || '';
@@ -1821,6 +1840,10 @@
       p.cat = cat;
       p.catName = catMap[cat] || cat;
       p.badge = document.getElementById('ep-badge').value.trim();
+      const rawDisc = Number(document.getElementById('ep-discount')?.value || 0);
+      const discPct = Number.isFinite(rawDisc) ? Math.max(0, Math.min(100, Math.round(rawDisc))) : 0;
+      p.discountPercent = discPct;
+      if (discPct > 0 && !p.badge) p.badge = `Акція ${discPct}%`;
       p.sub = document.getElementById('ep-sub').value.trim();
       p.desc = document.getElementById('ep-desc').value.trim();
       p.composition = document.getElementById('ep-comp').value.trim();

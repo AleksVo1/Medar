@@ -175,12 +175,40 @@
     if(shown.length){
       const layout=element('div',undefined,board?'mo-status-board':'mo-card-list');
       if(board){
-        const groups=new Map();
+        const lanes=[
+          {key:'new',label:'Нові',dot:'amber'},
+          {key:'waiting',label:'Чекають оплати',dot:'gold'},
+          {key:'paid',label:'Оплачено / В роботі',dot:'emerald'},
+          {key:'ready',label:'Готові до видачі',dot:'blue'},
+          {key:'done',label:'Виконано / Каса',dot:'green'},
+          {key:'cancelled',label:'Скасовано',dot:'slate'}
+        ];
+        const buckets=new Map(lanes.map(l=>[l.key,[]]));
         matches.forEach(([entry,summary],i)=>{
-          const status=summary.fulfil?known(fulfilFilters,summary.fulfil):summary.pay?known(payFilters,summary.pay):entry.source==='shared-pos'?'Оплату записано вручну':'—';
-          if(!groups.has(status)){const col=element('section',undefined,'mo-lane');col.append(element('h3',status));groups.set(status,col);layout.append(col);}
-          groups.get(status).append(row(entry,summary,i));
+          let key='new';
+          if(summary.fulfil==='cancelled'||summary.pay==='failed'||summary.pay==='expired'||summary.pay==='reversed'||summary.pay==='cancelled')key='cancelled';
+          else if(summary.fulfil==='issued'||entry.source==='shared-pos')key='done';
+          else if(summary.fulfil==='ready')key='ready';
+          else if(summary.pay==='paid')key='paid';
+          else if(summary.pay==='unpaid'||summary.pay==='pending')key='waiting';
+          else if(summary.fulfil==='new')key='new';
+          buckets.get(key).push([entry,summary,i]);
         });
+        for(const lane of lanes){
+          const items=buckets.get(lane.key);
+          const col=element('section',undefined,'mo-lane mo-lane--'+lane.dot);
+          const head=element('div',undefined,'mo-lane-head');
+          const title=element('h3',undefined);
+          title.append(element('span',undefined,'mo-lane-dot mo-lane-dot--'+lane.dot),document.createTextNode(lane.label));
+          head.append(title,element('span',String(items.length),'mo-lane-count'));
+          col.append(head);
+          if(items.length){
+            for(const [entry,summary,i] of items)col.append(row(entry,summary,i));
+          }else{
+            col.append(element('p','Немає замовлень','mo-lane-empty'));
+          }
+          layout.append(col);
+        }
       }else matches.forEach(([entry,summary],i)=>layout.append(row(entry,summary,i)));
       list.replaceChildren(layout);
     }else list.replaceChildren();

@@ -18,9 +18,12 @@ module.exports = function productCardHtml(p) {
   const image = img && !/(?:^|\/)logo_medar\.(?:png|webp)(?:[?#]|$)/i.test(img) && /^(?:https?:\/\/|\.?\.?\/|assets\/)/i.test(img);
   const media = `<span aria-hidden="true" class="mc-placeholder"><svg viewBox="0 0 100 86" fill="none" focusable="false"><g stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="m35 12 15-9 15 9v18l-15 9-15-9zM19 39l15-9 15 9v18l-15 9-15-9zm32 0 15-9 15 9v18l-15 9-15-9z"/></g></svg>Фото оновлюється</span>`+
     (image ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(img)}" alt="${name}" class="prod-photo" onerror="this.hidden=true" />` : '');
-  const discount = Number.isFinite(v.old) && Number.isFinite(v.price) && v.old > v.price && v.price>0;
-  const promo = discount ? Math.floor(100*(v.old-v.price)/v.old) : 0;
-  const badge = p.badge ? text(p.badge) : '';
+  const pctField = Number.isFinite(Number(p.discountPercent)) ? Math.max(0, Math.min(100, Math.round(Number(p.discountPercent)))) : 0;
+  const discount = pctField > 0 || (Number.isFinite(v.old) && Number.isFinite(v.price) && v.old > v.price && v.price>0);
+  const promo = pctField > 0 ? pctField : (discount ? Math.floor(100*(v.old-v.price)/v.old) : 0);
+  const displayOld = pctField > 0 ? (Number.isFinite(v.old) && v.old > v.price ? v.old : v.price) : v.old;
+  const displayPrice = pctField > 0 && !(Number.isFinite(v.old) && v.old > v.price) ? Math.max(0, Math.round(v.price * (100 - pctField)) / 100) : v.price;
+  const badge = promo > 0 ? `Акція ${promo}%` : (p.badge ? text(p.badge) : '');
   const rating = Number(p.rating), reviews=Number(p.reviewsCount);
   const hasRating=rating>0 && rating<=5 && Number.isSafeInteger(reviews) && reviews>0;
   const excerpt = shared ? esc((publishedStock?.description || '').replace(/\s+/g,' ').slice(0,180)) : esc((p.sub || '').slice(0,180));
@@ -38,6 +41,6 @@ module.exports = function productCardHtml(p) {
     <div class="medar-product-card__body"><div class="mc-meta"><span class="medar-product-card__category">${text(p.catName)}</span>${hasRating?`<span class="mc-rating"><span aria-hidden="true">★</span> ${rating.toLocaleString('uk-UA')} (${reviews})</span>`:''}</div>
     <a href="${selectedHref}" onclick="${open}" aria-haspopup="dialog" class="medar-product-card__name">${name}</a>
     ${excerpt?`<p class="mc-excerpt">${excerpt}</p>`:''}${variants}
-    <div class="medar-product-card__footer"><div class="mc-pricing"><div class="mc-prices"><strong>${money(v.price)}</strong>${discount?`<s>${money(v.old)}</s>`:''}</div>${promo>0?`<span class="mc-discount">−${promo}%</span>`:''}</div>
+    <div class="medar-product-card__footer"><div class="mc-pricing"><div class="mc-prices"><strong>${money(displayPrice)}</strong>${discount?`<s>${money(displayOld)}</s>`:''}</div>${promo>0?`<span class="mc-discount">−${promo}%</span>`:''}</div>
     <span class="medar-product-card__stock" data-stock="${!available?'none':count!=null && count<5?'low':'yes'}">${esc(stock)}</span>${add}</div></div></article>`;
 };

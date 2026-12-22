@@ -1,8 +1,80 @@
 (() => {
   'use strict';
   const byId = id => document.getElementById(id);
-  const pane = byId('apanel-customers'), customers = byId('crm-customers'), root = byId('crm-contact-inbox');
-  if (!pane || !customers || !root) return;
+  const oldPane = byId('apanel-customers'), customers = byId('crm-customers'), root = byId('crm-contact-inbox');
+  if (!oldPane || !customers || !root) return;
+
+  // Move Contact Inbox into its own dedicated tab panel without altering server HTML structure.
+  let pane = byId('apanel-inquiries');
+  const workspace = byId('workspace');
+  const customersTab = byId('atab-customers');
+  if (!pane && workspace && customersTab) {
+    pane = document.createElement('section');
+    pane.id = 'apanel-inquiries';
+    pane.hidden = true;
+    pane.setAttribute('aria-labelledby', 'inquiries-page-title');
+    const head = document.createElement('header');
+    head.className = 'mci-page-head';
+    const h1 = document.createElement('h1');
+    h1.id = 'inquiries-page-title';
+    h1.tabIndex = -1;
+    h1.textContent = 'Звернення з сайту';
+    const sub = document.createElement('p');
+    sub.textContent = 'Повідомлення, залишені клієнтами через форму зворотного зв’язку.';
+    head.append(h1, sub);
+    root.open = true;
+    pane.append(head, root);
+    workspace.append(pane);
+
+    const li = document.createElement('li');
+    const tabBtn = document.createElement('button');
+    tabBtn.id = 'atab-inquiries';
+    tabBtn.type = 'button';
+    tabBtn.className = 'ms-row';
+    tabBtn.setAttribute('aria-controls', 'apanel-inquiries');
+    tabBtn.setAttribute('aria-pressed', 'false');
+    tabBtn.innerHTML = '<svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-comment"></use></svg><span>Звернення</span>';
+    li.append(tabBtn);
+    customersTab.closest('li')?.after(li);
+
+    const hideInquiries = () => {
+      pane.hidden = true;
+      tabBtn.setAttribute('aria-pressed', 'false');
+    };
+    tabBtn.addEventListener('click', () => {
+      document.querySelectorAll('#workspace > section, #workspace > div').forEach(el => {
+        if (el.id === 'apanel-inquiries') el.hidden = false;
+        else if (el.id && el.id.startsWith('apanel-')) {
+          if (el.tagName === 'SECTION') el.hidden = true;
+          else el.classList.add('hidden');
+        }
+      });
+      const stageKpis = byId('stage-a-kpis');
+      const wsTitle = byId('admin-workspace-title');
+      const wsSearch = byId('admin-q');
+      const wsAdd = byId('btn-add-prod');
+      if (stageKpis) stageKpis.hidden = true;
+      if (wsTitle) wsTitle.hidden = true;
+      if (wsSearch) wsSearch.hidden = true;
+      if (wsAdd) wsAdd.classList.add('hidden');
+      document.querySelectorAll('.ms-row[aria-pressed]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+      tabBtn.setAttribute('aria-pressed', 'true');
+      pane.hidden = false;
+      root.open = true;
+      const cg = byId('ms-crumb-group'), ct = byId('ms-crumb-tab');
+      if (cg) cg.textContent = 'Робота';
+      if (ct) ct.textContent = 'Звернення';
+      h1.focus({ preventScroll: true });
+      if (typeof loadList === 'function') void loadList();
+    });
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('button.ms-row');
+      if (btn && btn !== tabBtn && !pane.hidden) hideInquiries();
+    });
+  }
+  pane = pane || oldPane;
+  const standalone = pane.id === 'apanel-inquiries';
+
   const summary = root.querySelector('summary');
   const list = byId('crm-contact-list'), refresh = byId('crm-contact-refresh'), more = byId('crm-contact-more');
   const status = byId('crm-contact-status'), card = byId('crm-contact-card'), fields = byId('crm-contact-fields');
@@ -17,7 +89,7 @@
   const pos = value => Number.isSafeInteger(value) && value > 0;
   let listRequest = null, detailRequest = null, selected = null, cursor = null, revoked = false;
   const rows = new Map();
-  const visible = () => root.open && customers.open && !pane.classList.contains('hidden') && !document.hidden;
+  const visible = () => standalone ? (root.open && !pane.hidden && !document.hidden) : (root.open && customers.open && !pane.classList.contains('hidden') && !document.hidden);
   const available = () => visible() && !revoked;
   function renderControls() {
     refresh.disabled = more.disabled = revoked;

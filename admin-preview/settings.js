@@ -359,6 +359,24 @@
   promoForm.addEventListener('submit',e=>{e.preventDefault();loadPromo(true);});
   if(promoDelete)promoDelete.addEventListener('click',()=>{if(confirm('Видалити збережений промокод?'))loadPromo(true,true);});
   byId('promo-reload').addEventListener('click',()=>loadPromo());
+  const bannerForm=byId('promo-banner-form'),bannerEn=byId('promo-banner-enabled'),bannerTxt=byId('promo-banner-text'),bannerSt=byId('promo-banner-status');
+  function loadBanner(){
+    if(!bannerForm)return;
+    const b=(typeof store==='object'&&store?.promoBanner)||{enabled:false,text:''};
+    if(bannerEn)bannerEn.checked=Boolean(b.enabled);
+    if(bannerTxt)bannerTxt.value=typeof b.text==='string'?b.text:'';
+  }
+  if(bannerForm){
+    loadBanner();
+    bannerForm.addEventListener('submit',e=>{
+      e.preventDefault();
+      if(typeof store!=='object'||!store)return;
+      store.promoBanner={enabled:Boolean(bannerEn?.checked),text:String(bannerTxt?.value||'').trim().slice(0,160)};
+      if(typeof persist==='function')persist();
+      else if(typeof MedarStore?.save==='function')MedarStore.save(store);
+      if(bannerSt)bannerSt.textContent=store.promoBanner.enabled&&store.promoBanner.text?'Банер акції збережено!':'Банер вимкнено.';
+    });
+  }
   function tabStop(tab) {
     for (const button of controls) button.tabIndex = button === tab ? 0 : -1;
   }

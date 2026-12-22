@@ -51,3 +51,21 @@
 .moverview-pill-ok { padding:2px 8px; border-radius:999px; background:#ecfdf5; color:#047857; font-weight:700; font-size:11px; white-space:nowrap; }
 .moverview-link-btn { margin-top:10px; align-self:flex-start; padding:6px 12px; border-radius:10px; border:1px solid #eae3d9; background:#faf7f2; color:#1c1917; font-size:12px; font-weight:600; cursor:pointer; }
 .moverview-link-btn:hover { border-color:#b86b14; color:#b86b14; }
+.moverview-chart-wrap { margin-top:14px; display:grid; gap:10px; }
+.moverview-chart-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--moverview-quiet); }
+.moverview-chart-legend { display:inline-flex; align-items:center; gap:12px; font-size:11px; font-weight:600; }
+.moverview-chart-legend span { display:inline-flex; align-items:center; gap:5px; }
+.moverview-dot { width:8px; height:8px; border-radius:999px; display:inline-block; }
+.moverview-dot--amber { background:#c87a14; }
+.moverview-dot--ink { background:#1c1917; }
+.moverview-svg-chart { width:100%; height:auto; display:block; overflow:visible; }
+.moverview-chart-bars { display:grid; grid-template-columns:repeat(auto-fit,minmax(16px,1fr)); gap:6px; align-items:end; height:150px; padding:14px 4px 0; border-bottom:1px solid var(--moverview-line); }
+.moverview-col { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; height:100%; min-width:0; }
+.moverview-col-val { font-size:10px; font-weight:700; color:#57534e; font-variant-numeric:tabular-nums; line-height:1; }
+.moverview-col-pair { display:flex; align-items:flex-end; gap:2px; width:100%; max-width:28px; flex:1; justify-content:center; }
+.moverview-col-bar { width:100%; max-width:14px; border-radius:5px 5px 0 0; background:#c87a14; min-height:2px; transition:height .25s ease; }
+.moverview-col-bar--ink { background:#1c1917; }
+.moverview-col-bar--zero { background:#efeae1; }
+.moverview-chart-labels { display:grid; grid-template-columns:repeat(auto-fit,minmax(16px,1fr)); gap:6px; padding:0 4px; font-size:10px; color:#78716c; text-align:center; font-variant-numeric:tabular-nums; }
+.moverview-chart-labels span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.moverview-badge-sub { display:inline-flex; align-items:center; gap:4px; margin-top:4px; font-size:11px; font-weight:600; color:#92400e; background:#fef3c7; padding:2px 8px; border-radius:999px; }
