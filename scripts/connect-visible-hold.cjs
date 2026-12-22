@@ -58,7 +58,7 @@ module.exports = function connectVisibleHold(swap) {
        `          <h1 class="section-title text-3xl font-extrabold text-[#111113]" id="checkout-result-title">Статус оплати</h1>
           ${timer('checkout-hold','checkout-result-title')}
 `);
-  swap('Visa, Mastercard, Apple Pay / Google Pay через WayForPay','RozetkaPay');
+  swap('Visa, Mastercard, Apple Pay / Google Pay через RozetkaPay','Visa, Mastercard, Apple Pay / Google Pay через RozetkaPay');
   swap('id="checkout-pay-link" hidden target="_blank"','id="checkout-pay-link" hidden');
   swap('Провайдер підтвердив оплату. Замовлення не відправляється.',
        'Провайдер підтвердив оплату. Кошти не списуються. Замовлення не відправляється.');
