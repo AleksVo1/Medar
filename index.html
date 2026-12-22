@@ -301,39 +301,39 @@
       position: absolute;
       top: 0;
       left: 0;
-      width: 48px;
-      height: 36px;
-      opacity: 0.9;
+      width: 64px;
+      height: 43px;
+      opacity: 0.94;
       will-change: transform;
-      filter: drop-shadow(0 5px 10px rgba(28, 25, 23, 0.16));
+      filter: drop-shadow(0 6px 12px rgba(28, 25, 23, 0.18));
     }
     .medar-bee__wing-back {
-      transform-origin: 31px 22px;
-      animation: medar-bee-wing-back 0.12s ease-in-out infinite alternate;
+      transform-origin: 50px 28px;
+      animation: medar-bee-wing-back 0.095s ease-in-out infinite alternate;
     }
     .medar-bee__wing-front {
-      transform-origin: 32px 23px;
-      animation: medar-bee-wing-front 0.12s ease-in-out infinite alternate;
+      transform-origin: 52px 29px;
+      animation: medar-bee-wing-front 0.095s ease-in-out infinite alternate;
     }
     @keyframes medar-bee-wing-back {
-      from { transform: rotate(-10deg) scaleY(1); opacity: 0.72; }
-      to { transform: rotate(16deg) scaleY(0.32); opacity: 0.42; }
+      from { transform: rotate(-6deg) scaleY(1); opacity: 0.62; }
+      to { transform: rotate(18deg) scaleY(0.26); opacity: 0.28; }
     }
     @keyframes medar-bee-wing-front {
-      from { transform: rotate(4deg) scaleY(1); opacity: 0.92; }
-      to { transform: rotate(-20deg) scaleY(0.28); opacity: 0.55; }
+      from { transform: rotate(2deg) scaleY(1); opacity: 0.84; }
+      to { transform: rotate(-22deg) scaleY(0.22); opacity: 0.36; }
     }
-    .medar-bee--1 { width: 48px; height: 36px; }
-    .medar-bee--2 { width: 40px; height: 30px; opacity: 0.84; }
-    .medar-bee--3 { width: 44px; height: 33px; opacity: 0.86; }
-    .medar-bee--4 { width: 38px; height: 28px; opacity: 0.78; }
-    .medar-bee--5 { width: 42px; height: 32px; opacity: 0.85; }
+    .medar-bee--1 { width: 64px; height: 43px; }
+    .medar-bee--2 { width: 52px; height: 35px; opacity: 0.88; }
+    .medar-bee--3 { width: 58px; height: 39px; opacity: 0.90; }
+    .medar-bee--4 { width: 54px; height: 36px; opacity: 0.84; }
+    .medar-bee--5 { width: 60px; height: 40px; opacity: 0.91; }
     @media (max-width: 640px) {
-      .medar-bee--1 { width: 38px; height: 28px; }
-      .medar-bee--2 { width: 32px; height: 24px; }
-      .medar-bee--3 { width: 35px; height: 26px; }
-      .medar-bee--4 { width: 30px; height: 22px; }
-      .medar-bee--5 { width: 34px; height: 25px; }
+      .medar-bee--1 { width: 48px; height: 32px; }
+      .medar-bee--2 { width: 40px; height: 27px; }
+      .medar-bee--3 { width: 44px; height: 29px; }
+      .medar-bee--4 { width: 42px; height: 28px; }
+      .medar-bee--5 { width: 46px; height: 31px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .medar-bees { display: none; }
@@ -3551,58 +3551,88 @@
   <div id="medar-bees-layer" class="medar-bees" aria-hidden="true">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id="medar-bee-gold" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#FDE047"/>
-          <stop offset="55%" stop-color="#F59E0B"/>
-          <stop offset="100%" stop-color="#D97706"/>
+        <linearGradient id="medar-bee-abdomen" x1="0" y1="0" x2="0.15" y2="1">
+          <stop offset="0%" stop-color="#F6C445"/>
+          <stop offset="40%" stop-color="#D98A16"/>
+          <stop offset="78%" stop-color="#8A4B08"/>
+          <stop offset="100%" stop-color="#3A2008"/>
         </linearGradient>
+        <radialGradient id="medar-bee-thorax" cx="48%" cy="32%" r="60%">
+          <stop offset="0%" stop-color="#E5A238"/>
+          <stop offset="45%" stop-color="#B06B14"/>
+          <stop offset="82%" stop-color="#5E350B"/>
+          <stop offset="100%" stop-color="#2E1A07"/>
+        </radialGradient>
+        <radialGradient id="medar-bee-head" cx="42%" cy="35%" r="62%">
+          <stop offset="0%" stop-color="#4B3B2B"/>
+          <stop offset="55%" stop-color="#221912"/>
+          <stop offset="100%" stop-color="#0E0A07"/>
+        </radialGradient>
         <linearGradient id="medar-bee-wing" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
-          <stop offset="100%" stop-color="#E0F2FE" stop-opacity="0.58"/>
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+          <stop offset="48%" stop-color="#F1F5F9" stop-opacity="0.42"/>
+          <stop offset="100%" stop-color="#FDE68A" stop-opacity="0.28"/>
         </linearGradient>
-        <clipPath id="medar-bee-abdomen-clip">
-          <ellipse cx="22" cy="28" rx="13" ry="9.2"/>
+        <clipPath id="medar-bee-abd-clip">
+          <path d="M46 33c-3-4.8-10.5-7.4-19-6.6C18 27.3 10.5 31.8 7 37c4.2 5.2 12.2 8.2 21 7.6 8.8-.6 15.8-4.2 18-11.6z"/>
         </clipPath>
-        <symbol id="medar-bee-symbol" viewBox="0 0 64 48">
-          <!-- Back wing -->
+        <symbol id="medar-bee-symbol" viewBox="0 0 96 64">
+          <!-- Back hindwing (smaller, lower behind thorax) -->
           <g class="medar-bee__wing-back">
-            <path d="M31 21C25 7 15 4 12 9c-3 5 4 15 19 14z" fill="url(#medar-bee-wing)" stroke="#94A3B8" stroke-width="1"/>
-            <path d="M29 20C24 12 18 9 15 11" stroke="#CBD5E1" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+            <path d="M50 28C41 13 28 7 21 12c-5 3.6-3 12 4 17 6 4.2 16 4 25-1z" fill="url(#medar-bee-wing)" stroke="#7C6F64" stroke-opacity="0.45" stroke-width="0.65"/>
+            <path d="M48 27C41 19 32 14 24 14M44 26C37 22 31 20 26 21M42 22c-3-3-7-5-11-5" stroke="#8C7A68" stroke-opacity="0.52" stroke-width="0.55" fill="none" stroke-linecap="round"/>
           </g>
-          <!-- Tucked legs -->
-          <path d="M26 35l-2 4.5M32 36l-1 4.5M38 35l2 4" stroke="#292524" stroke-width="1.6" stroke-linecap="round"/>
-          <!-- Stinger -->
-          <path d="M9.5 28.5l-5 1.2 5.4 1.6z" fill="#1C1917"/>
-          <!-- Golden striped abdomen -->
-          <ellipse cx="22" cy="28" rx="13" ry="9.2" fill="url(#medar-bee-gold)" stroke="#292524" stroke-width="1.2"/>
-          <g clip-path="url(#medar-bee-abdomen-clip)">
-            <path d="M12 17h4.2v22H12zM20 17h4.8v22H20zM28.5 17H33v22h-4.5z" fill="#1C1917" transform="skewX(-6) translate(3,0)"/>
-            <ellipse cx="22" cy="23.5" rx="9" ry="2.2" fill="#FEF9C3" opacity="0.45"/>
+          <!-- Far legs tucked slightly -->
+          <path d="M53 38l-3 5.5 1.5 5M45 39.5l-4 5.5-2.5 5" stroke="#241911" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+          <!-- Tiny stinger tip -->
+          <path d="M7.8 36.6L3 37.6l4.9 1.2z" fill="#1C140E"/>
+          <!-- Tapered realistic abdomen -->
+          <path d="M46 33c-3-4.8-10.5-7.4-19-6.6C18 27.3 10.5 31.8 7 37c4.2 5.2 12.2 8.2 21 7.6 8.8-.6 15.8-4.2 18-11.6z" fill="url(#medar-bee-abdomen)"/>
+          <!-- Curved dark tergite bands wrapping around abdomen -->
+          <g clip-path="url(#medar-bee-abd-clip)">
+            <path d="M10 24c4.5 6 4.8 14 1.2 22h4.6c3.8-8 3.6-16-0.8-22z" fill="#1B120C" opacity="0.93"/>
+            <path d="M19 23c4.2 6.5 4.4 15.5 0.6 24h5.4c3.9-8.5 3.8-17.5-0.4-24z" fill="#1B120C" opacity="0.92"/>
+            <path d="M29.5 23c3.8 6.5 4 15.5 0.4 24h5.5c3.7-8.5 3.5-17.5-0.3-24z" fill="#1B120C" opacity="0.9"/>
+            <path d="M39.5 24c3 5.5 3.2 13 0.6 20h6v-20z" fill="#1F150E" opacity="0.88"/>
+            <!-- Soft curved golden sheen along dorsal side -->
+            <path d="M14 30.2c8-2.2 18.5-2 27.5 0.4" stroke="#FEF08A" stroke-opacity="0.48" stroke-width="2.1" fill="none" stroke-linecap="round"/>
+            <!-- Fine pale fuzz along tergite edges -->
+            <path d="M15.8 31.5l1.6 0.4M16.2 35l1.8 0.2M25.2 31l1.7 0.2M25.5 35.2l1.8 0.1M35.5 30.8l1.6 0.2" stroke="#FDE68A" stroke-opacity="0.55" stroke-width="0.7" stroke-linecap="round"/>
           </g>
-          <!-- Thorax -->
-          <ellipse cx="36" cy="27.5" rx="7.2" ry="7.4" fill="#D97706" stroke="#292524" stroke-width="1.2"/>
-          <path d="M32 24c1.5-2.5 5.5-2.5 7 0M31.5 27.5c2-1.8 6-1.8 8 0" stroke="#92400E" stroke-width="1.1" fill="none" stroke-linecap="round"/>
-          <!-- Front wing -->
+          <path d="M46 33c-3-4.8-10.5-7.4-19-6.6C18 27.3 10.5 31.8 7 37c4.2 5.2 12.2 8.2 21 7.6 8.8-.6 15.8-4.2 18-11.6z" fill="none" stroke="#2B1C10" stroke-opacity="0.55" stroke-width="0.7"/>
+          <!-- Fuzzy thorax -->
+          <ellipse cx="53" cy="33.5" rx="10.2" ry="9.4" fill="url(#medar-bee-thorax)" stroke="#2A1B0E" stroke-opacity="0.5" stroke-width="0.6"/>
+          <!-- Delicate hair texture on thorax -->
+          <path d="M45 30c2-3.2 6.5-5 11.5-4.4M44 33c2.5-2.6 7.5-3.6 12.5-2.4M45.5 36.5c2.8-1.4 7-1.6 11-0.2M47.5 27.5l1.2-2.2M51.5 26l0.5-2.5M55.5 26.2l-0.4-2.2M59 28l1.4-1.8M44 31l-1.8-1.4" stroke="#EAB308" stroke-opacity="0.45" stroke-width="0.85" fill="none" stroke-linecap="round"/>
+          <!-- Near jointed legs (hind leg with tiny golden pollen basket) -->
+          <path d="M47 40.5L43 47l-4.5 5.5" stroke="#1E140D" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <ellipse cx="42.5" cy="46.2" rx="2.4" ry="1.6" fill="#EAB308" opacity="0.85" transform="rotate(-35 42.5 46.2)"/>
+          <path d="M53.5 41l-1 6.5-3.5 5" stroke="#1E140D" stroke-width="1.45" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M59.5 39.5l3 5.5 2 4.5" stroke="#1E140D" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Front forewing (longer, graceful, detailed venation) -->
           <g class="medar-bee__wing-front">
-            <path d="M32 22C31 6 42 1 46 6c4 5-2 16-14 18z" fill="url(#medar-bee-wing)" stroke="#94A3B8" stroke-width="1.1"/>
-            <path d="M34 20c3-7 7-11 10-12M35 20c5-4 8-5 9-3" stroke="#CBD5E1" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+            <path d="M52 29C47 11 58 2 69 7c9 4.2 10 15 0 21-6 3.5-12 3.2-17 1z" fill="url(#medar-bee-wing)" stroke="#7C6F64" stroke-opacity="0.5" stroke-width="0.7"/>
+            <!-- Realistic cell veins -->
+            <path d="M53 27.5C55 17 61 10 70 9.5M54 27C58 21 63 17 71 15M55 24c4-3 8-4 12-3.5M60 19l2-5.5M64 17l3.5-4.2M62 24l4.5-2.8" stroke="#786655" stroke-opacity="0.58" stroke-width="0.55" fill="none" stroke-linecap="round"/>
+            <path d="M58 12c4-2.5 8-2.8 11-1" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="0.8" fill="none" stroke-linecap="round"/>
           </g>
-          <!-- Head -->
-          <circle cx="46.5" cy="27" r="6.2" fill="#1C1917"/>
-          <circle cx="48.5" cy="25.5" r="2.2" fill="#292524"/>
-          <circle cx="49.2" cy="24.8" r="0.9" fill="#FFFFFF" opacity="0.85"/>
-          <!-- Antennae -->
-          <path d="M49 21.5c1.5-4.5 5-6 8-5.5M47 21c0.5-4 2.5-7 5.5-7.5" stroke="#1C1917" stroke-width="1.35" fill="none" stroke-linecap="round"/>
-          <circle cx="57" cy="16" r="1.1" fill="#1C1917"/>
-          <circle cx="52.5" cy="13.5" r="1.1" fill="#1C1917"/>
+          <!-- Realistic head & oval compound eye -->
+          <ellipse cx="66.5" cy="33.8" rx="6.6" ry="7.6" fill="url(#medar-bee-head)"/>
+          <ellipse cx="68.5" cy="32.8" rx="3.4" ry="5.1" fill="#0F0B08" transform="rotate(-10 68.5 32.8)"/>
+          <path d="M67.8 29.2c1.2 0.3 2 1.8 1.9 3.6" stroke="#78716C" stroke-opacity="0.48" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+          <!-- Small mandible -->
+          <path d="M70.8 39.2l1.6 1.5-2.4 0.3z" fill="#2A1E15"/>
+          <!-- Geniculate (elbowed) segmented antennae -->
+          <path d="M70 28.4l2.8-5.8 6.8-3.8" stroke="#18110C" stroke-width="1.25" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M68.2 27.6l1.2-6.2 5.2-5.2" stroke="#18110C" stroke-width="1.15" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
         </symbol>
       </defs>
     </svg>
-    <svg class="medar-bee medar-bee--1" viewBox="0 0 64 48"><use href="#medar-bee-symbol"/></svg>
-    <svg class="medar-bee medar-bee--2" viewBox="0 0 64 48"><use href="#medar-bee-symbol"/></svg>
-    <svg class="medar-bee medar-bee--3" viewBox="0 0 64 48"><use href="#medar-bee-symbol"/></svg>
-    <svg class="medar-bee medar-bee--4" viewBox="0 0 64 48"><use href="#medar-bee-symbol"/></svg>
-    <svg class="medar-bee medar-bee--5" viewBox="0 0 64 48"><use href="#medar-bee-symbol"/></svg>
+    <svg class="medar-bee medar-bee--1" viewBox="0 0 96 64"><use href="#medar-bee-symbol"/></svg>
+    <svg class="medar-bee medar-bee--2" viewBox="0 0 96 64"><use href="#medar-bee-symbol"/></svg>
+    <svg class="medar-bee medar-bee--3" viewBox="0 0 96 64"><use href="#medar-bee-symbol"/></svg>
+    <svg class="medar-bee medar-bee--4" viewBox="0 0 96 64"><use href="#medar-bee-symbol"/></svg>
+    <svg class="medar-bee medar-bee--5" viewBox="0 0 96 64"><use href="#medar-bee-symbol"/></svg>
   </div>
   <script>
     (() => {
@@ -3678,7 +3708,7 @@
           }
           const norm = ((b.angle % 360) + 360) % 360;
           const flipY = norm > 90 && norm < 270 ? -1 : 1;
-          b.el.style.transform = `translate3d(${(b.x - 22).toFixed(1)}px, ${(b.y + bob - 16).toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg) scaleY(${flipY})`;
+          b.el.style.transform = `translate3d(${(b.x - 29).toFixed(1)}px, ${(b.y + bob - 20).toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg) scaleY(${flipY})`;
         }
         requestAnimationFrame(tick);
       }
