@@ -334,8 +334,9 @@ module.exports = function installMedarMiniCard() {
     dialog.close();
   });
   function follow(e,id,vi,el) {
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
-    return quick(id,vi,el);
+    // Let product card photo/name links navigate directly to the product page.
+    // Quick View remains available via the dedicated button.
+    return false;
   }
   window.MedarMiniCard = Object.freeze({cart,favorite,likes,quick,variant,follow});
 };
