@@ -66,16 +66,38 @@
   display:flex; align-items:center; justify-content:space-between; gap:.75rem;
   min-height:52px; font-weight:550; cursor:pointer; border-top:1px solid #F0ECE6;
 }
-#apanel-pay .setting-switch:last-child { border-bottom:1px solid #F0ECE6; }
-#apanel-pay .setting-switch input {
+#apanel-pay .setting-switch:last-child,
+#apanel-pay .setting-field:last-child { border-bottom:1px solid #F0ECE6; }
+#apanel-pay .setting-switch input[type=checkbox] {
   appearance:none; flex:0 0 auto; position:relative; width:2.5rem; height:1.5rem;
   border-radius:1rem; background:#71717A; cursor:pointer; border:1px solid transparent;
 }
-#apanel-pay .setting-switch input:after {
+#apanel-pay .setting-switch input[type=checkbox]:after {
   content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:white;
 }
-#apanel-pay .setting-switch input:checked { background:#A15D0C; }
-#apanel-pay .setting-switch input:checked:after { left:auto; right:2px; }
+#apanel-pay .setting-switch input[type=checkbox]:checked { background:#A15D0C; }
+#apanel-pay .setting-switch input[type=checkbox]:checked:after { left:auto; right:2px; }
+#apanel-pay .setting-field {
+  display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap;
+  min-height:56px; padding:.625rem 0; font-weight:550; border-top:1px solid #F0ECE6;
+}
+#apanel-pay .setting-field__control {
+  display:inline-flex; align-items:center; gap:.5rem; flex:none;
+}
+#apanel-pay .setting-field__unit {
+  font-size:.875rem; font-weight:700; color:var(--muted);
+}
+#apanel-pay #delivery-free-shipping {
+  width:7.5rem; min-height:42px; padding:.5rem .75rem;
+  border:1px solid #E4E4E7; border-radius:.75rem;
+  background:#FAF9F6; color:#18181B;
+  font-size:.9375rem; font-weight:700; text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+#apanel-pay #delivery-free-shipping:focus {
+  outline:none; border-color:#C87A14; background:#fff;
+  box-shadow:0 0 0 3px rgba(200,122,20,.14);
+}
 #apanel-pay fieldset:disabled input { opacity:.5; cursor:default; }
 #apanel-pay .settings-card > .sub { margin-top:.75rem; }
 #apanel-pay summary { min-height:44px; padding:.625rem 0; }
