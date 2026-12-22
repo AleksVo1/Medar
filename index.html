@@ -125,7 +125,7 @@
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=2" />
-  <script defer src="./assets/medar-i18n.js?v=2"></script>
+  <script defer src="./assets/medar-i18n.js?v=3"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -323,48 +323,17 @@
       from { transform: rotate(4deg) scaleY(1); opacity: 0.92; }
       to { transform: rotate(-20deg) scaleY(0.28); opacity: 0.55; }
     }
-    .medar-bee--1 { width: 48px; height: 36px; animation: medar-bee-1 26s linear infinite -3s; }
-    .medar-bee--2 { width: 40px; height: 30px; opacity: 0.84; animation: medar-bee-2 32s linear infinite -9s; }
-    .medar-bee--3 { width: 44px; height: 33px; opacity: 0.86; animation: medar-bee-3 29s linear infinite -15s; }
-    .medar-bee--4 { width: 38px; height: 28px; opacity: 0.78; animation: medar-bee-4 35s linear infinite -21s; }
-    .medar-bee--5 { width: 42px; height: 32px; opacity: 0.85; animation: medar-bee-5 28s linear infinite -6s; }
+    .medar-bee--1 { width: 48px; height: 36px; }
+    .medar-bee--2 { width: 40px; height: 30px; opacity: 0.84; }
+    .medar-bee--3 { width: 44px; height: 33px; opacity: 0.86; }
+    .medar-bee--4 { width: 38px; height: 28px; opacity: 0.78; }
+    .medar-bee--5 { width: 42px; height: 32px; opacity: 0.85; }
     @media (max-width: 640px) {
       .medar-bee--1 { width: 38px; height: 28px; }
       .medar-bee--2 { width: 32px; height: 24px; }
       .medar-bee--3 { width: 35px; height: 26px; }
       .medar-bee--4 { width: 30px; height: 22px; }
       .medar-bee--5 { width: 34px; height: 25px; }
-    }
-    @keyframes medar-bee-1 {
-      0% { transform: translate(-8vw, 18vh) rotate(12deg); }
-      25% { transform: translate(26vw, 10vh) rotate(-8deg); }
-      50% { transform: translate(58vw, 24vh) rotate(14deg); }
-      75% { transform: translate(86vw, 14vh) rotate(-6deg); }
-      100% { transform: translate(108vw, 22vh) rotate(8deg); }
-    }
-    @keyframes medar-bee-2 {
-      0% { transform: translate(106vw, 42vh) scaleX(-1) rotate(10deg); }
-      30% { transform: translate(72vw, 34vh) scaleX(-1) rotate(-10deg); }
-      65% { transform: translate(32vw, 48vh) scaleX(-1) rotate(8deg); }
-      100% { transform: translate(-10vw, 38vh) scaleX(-1) rotate(-6deg); }
-    }
-    @keyframes medar-bee-3 {
-      0% { transform: translate(-10vw, 68vh) rotate(8deg); }
-      35% { transform: translate(34vw, 56vh) rotate(-12deg); }
-      70% { transform: translate(72vw, 72vh) rotate(10deg); }
-      100% { transform: translate(108vw, 60vh) rotate(-8deg); }
-    }
-    @keyframes medar-bee-4 {
-      0% { transform: translate(106vw, 82vh) scaleX(-1) rotate(-8deg); }
-      40% { transform: translate(54vw, 74vh) scaleX(-1) rotate(12deg); }
-      75% { transform: translate(20vw, 86vh) scaleX(-1) rotate(-10deg); }
-      100% { transform: translate(-10vw, 76vh) scaleX(-1) rotate(6deg); }
-    }
-    @keyframes medar-bee-5 {
-      0% { transform: translate(18vw, 106vh) rotate(-42deg); }
-      35% { transform: translate(42vw, 62vh) rotate(-25deg); }
-      70% { transform: translate(68vw, 28vh) rotate(-32deg); }
-      100% { transform: translate(92vw, -10vh) rotate(-20deg); }
     }
     @media (prefers-reduced-motion: reduce) {
       .medar-bees { display: none; }
@@ -3635,5 +3604,86 @@
     <svg class="medar-bee medar-bee--4" viewBox="0 0 64 48"><use href="#medar-bee-symbol"/></svg>
     <svg class="medar-bee medar-bee--5" viewBox="0 0 64 48"><use href="#medar-bee-symbol"/></svg>
   </div>
+  <script>
+    (() => {
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+      const els = [...document.querySelectorAll('#medar-bees-layer .medar-bee')];
+      if (!els.length) return;
+      const rand = (a, b) => a + Math.random() * (b - a);
+      const bees = els.map((el, i) => {
+        const w = window.innerWidth, h = window.innerHeight;
+        const x = rand(0.08, 0.92) * w;
+        const y = rand(0.10, 0.88) * h;
+        const angle = rand(0, Math.PI * 2);
+        return {
+          el,
+          x, y,
+          vx: Math.cos(angle) * 45,
+          vy: Math.sin(angle) * 45,
+          tx: rand(0.08, 0.92) * w,
+          ty: rand(0.10, 0.88) * h,
+          maxSpeed: rand(68, 125),
+          turnRate: rand(2.2, 3.8),
+          hover: 0,
+          phase: rand(0, Math.PI * 2) + i * 1.3,
+          buzzAmp: rand(4, 9),
+          buzzFreq: rand(4.5, 7.5),
+          angle: angle * 180 / Math.PI
+        };
+      });
+      const pickTarget = b => {
+        const w = window.innerWidth, h = window.innerHeight;
+        b.tx = rand(0.06, 0.94) * w;
+        b.ty = rand(0.08, 0.90) * h;
+        b.maxSpeed = rand(65, 130);
+      };
+      let last = performance.now();
+      function tick(now) {
+        if (document.hidden) { last = now; requestAnimationFrame(tick); return; }
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        const t = now / 1000;
+        for (const b of bees) {
+          if (b.hover > 0) {
+            b.hover -= dt;
+            b.vx *= Math.pow(0.08, dt);
+            b.vy *= Math.pow(0.08, dt);
+            if (b.hover <= 0) pickTarget(b);
+          } else {
+            const dx = b.tx - b.x, dy = b.ty - b.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 28) {
+              if (Math.random() < 0.55) b.hover = rand(0.55, 1.7);
+              else pickTarget(b);
+            } else {
+              const desiredSpeed = Math.min(b.maxSpeed, dist * 1.8);
+              const dvx = (dx / dist) * desiredSpeed;
+              const dvy = (dy / dist) * desiredSpeed;
+              const blend = 1 - Math.exp(-b.turnRate * dt);
+              b.vx += (dvx - b.vx) * blend;
+              b.vy += (dvy - b.vy) * blend;
+            }
+          }
+          // Subtle lateral meander for organic insect flight
+          b.vx += Math.sin(t * 2.1 + b.phase) * 18 * dt;
+          b.vy += Math.cos(t * 2.7 + b.phase * 1.4) * 18 * dt;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          const bob = Math.sin(t * b.buzzFreq + b.phase) * b.buzzAmp;
+          const speed = Math.hypot(b.vx, b.vy);
+          if (speed > 8) {
+            const targetDeg = Math.atan2(b.vy, b.vx) * 180 / Math.PI;
+            let diff = ((targetDeg - b.angle + 540) % 360) - 180;
+            b.angle += diff * (1 - Math.exp(-8 * dt));
+          }
+          const norm = ((b.angle % 360) + 360) % 360;
+          const flipY = norm > 90 && norm < 270 ? -1 : 1;
+          b.el.style.transform = `translate3d(${(b.x - 22).toFixed(1)}px, ${(b.y + bob - 16).toFixed(1)}px, 0) rotate(${b.angle.toFixed(1)}deg) scaleY(${flipY})`;
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
 </body>
 </html>

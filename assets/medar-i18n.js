@@ -604,7 +604,7 @@
   };
   const LABELS = {
     uk: { code: 'UA', name: 'Українська' },
-    ru: { code: 'RU', name: 'Русский' }
+    ru: { code: 'RU', name: 'русский' }
   };
 
   function getLang() {
