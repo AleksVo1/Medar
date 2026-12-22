@@ -12,5 +12,5 @@ module.exports=function renderOverview(html,enabled){
   if(html.split(marker).length!==2||html.split(title).length!==2||html.split('</head>').length!==2)throw Error('Overview template changed');
   return html.replace(marker,()=>marker.slice(0,-1)+' data-overview-stage4="'+esc(JSON.stringify(approved))+'">')
      .replace(title,title+'<div id="overview-period" class="moverview-period" role="group" aria-labelledby="overview-title"><button type="button" data-days="1" aria-pressed="false">День</button><button type="button" data-days="7" aria-pressed="true">Тиждень</button><button type="button" data-days="30" aria-pressed="false">Місяць</button></div>')
-     .replace('</head>','<script defer src="/admin-preview/overview-model.js?v=charts-1"></script><script defer src="/admin-preview/crm-overview-stage4.js?v=charts-1"></script></head>');
+     .replace('</head>','<script defer src="/admin-preview/overview-model.js?v=charts-1"></script><script defer src="/admin-preview/crm-overview-stage4.js?v=charts-2"></script></head>');
 };

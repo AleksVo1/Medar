@@ -146,7 +146,7 @@ async function refresh(){
     const [ovResp, visResp] = await Promise.allSettled([
       fetch('/api/medar-cod?action=overview&days='+selected,{method:'GET',mode:'same-origin',
         credentials:'same-origin',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',headers:{Accept:'application/json'},signal:ctl.signal}),
-      fetch('/api/medar-visitors?days='+selected,{method:'GET',mode:'same-origin',
+      fetch('/api/medar-settings?section=visitors&days='+selected,{method:'GET',mode:'same-origin',
         credentials:'same-origin',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',headers:{Accept:'application/json'},signal:ctl.signal})
     ]);
     if(own!==epoch||!visible())return;

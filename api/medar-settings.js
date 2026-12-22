@@ -35,9 +35,13 @@ function handlerFactory(env = process.env, request = fetch, verifyFixture) {
     const send = (status, data) => { res.statusCode = status; return res.end(JSON.stringify(data)); };
     const queryParams = new URL(req.url || '/api/medar-settings','http://localhost').searchParams;
     if (queryParams.has('section')) {
-      if (queryParams.size===1 && ['promo','promo-check'].includes(queryParams.get('section')))
-        return require('../server/medar-promo')(req,res,send,env,request,queryParams.get('section')==='promo-check');
-      if (queryParams.get('section') !== 'payment' || queryParams.size !== 1) return send(404,{error:'not_found'});
+      const section = queryParams.get('section');
+      if (section === 'visitors') {
+        return require('../server/medar-visitors').handlerFactory({ env, fetch: request })(req, res);
+      }
+      if (queryParams.size===1 && ['promo','promo-check'].includes(section))
+        return require('../server/medar-promo')(req,res,send,env,request,section==='promo-check');
+      if (section !== 'payment' || queryParams.size !== 1) return send(404,{error:'not_found'});
       return paymentSettings(req,res,send,env,request,verifyFixture);
     }
     const write = req.method === 'PATCH';

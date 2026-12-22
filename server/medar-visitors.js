@@ -1,6 +1,6 @@
 'use strict';
 const { createHmac } = require('crypto');
-const { staffIdentity } = require('../server/medar-auth');
+const { resolveStaff } = require('./medar-access');
 
 function kyivDay(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -74,7 +74,7 @@ function handlerFactory(deps = {}) {
     }
 
     if (method === 'GET') {
-      const identity = await staffIdentity(req, env, fetchImpl);
+      const identity = await resolveStaff(req, res, env, fetchImpl);
       if (!identity || !['owner', 'seller'].includes(identity.role)) {
         return send(res, 401, { error: 'unauthorized' });
       }

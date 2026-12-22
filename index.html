@@ -3837,7 +3837,7 @@
       try {
         if (!sessionStorage.getItem('medar-vis-ping') && /^https?:$/i.test(location.protocol)) {
           sessionStorage.setItem('medar-vis-ping', '1');
-          fetch('/api/medar-visitors', { method: 'POST', mode: 'same-origin', credentials: 'same-origin', keepalive: true }).catch(()=>{});
+          fetch('/api/medar-settings?section=visitors', { method: 'POST', mode: 'same-origin', credentials: 'same-origin', keepalive: true }).catch(()=>{});
         }
       } catch {}
       function renderPromoBanner() {
