@@ -3,11 +3,19 @@ const {originsFor, ownerFor} = require('../server/medar-access');
 const paymentSettings = require('../server/medar-payment-settings-handler');
 
 const channels = ['novaposhta', 'ukrposhta', 'pickup'];
-const fields = ['revision', ...channels].join(',');
+const fields = ['revision', ...channels, 'free_shipping_kop'].join(',');
 const exact = (obj, keys) => obj && typeof obj === 'object' && !Array.isArray(obj) &&
   Object.keys(obj).length === keys.length && keys.every(k => Object.hasOwn(obj, k));
-const validDelivery = d => exact(d, channels) && channels.every(k => typeof d[k] === 'boolean') &&
-  channels.some(k => d[k]);
+const validFreeShipping = v => Number.isInteger(v) && v >= 0 && v <= 100000;
+const validDelivery = d => {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
+  const keys = Object.keys(d);
+  const hasFree = Object.hasOwn(d, 'freeShippingUah');
+  if (keys.length !== channels.length + (hasFree ? 1 : 0)) return false;
+  if (!channels.every(k => Object.hasOwn(d, k) && typeof d[k] === 'boolean')) return false;
+  if (hasFree && !validFreeShipping(d.freeShippingUah)) return false;
+  return channels.some(k => d[k]);
+};
 const validRevision = n => Number.isInteger(n) && n > 0 && n <= 2147483647;
 
 const readSmallJson = require('../server/medar-small-json');
@@ -55,7 +63,16 @@ function handlerFactory(env = process.env, request = fetch, verifyFixture) {
         query.set('revision', 'eq.' + change.revision);
         options.headers.Prefer = 'return=representation';
         options.headers['Content-Type'] = 'application/json';
-        options.body = JSON.stringify({...change.delivery, revision:change.revision + 1});
+        const patchBody = {
+          novaposhta: change.delivery.novaposhta,
+          ukrposhta: change.delivery.ukrposhta,
+          pickup: change.delivery.pickup,
+          revision: change.revision + 1
+        };
+        if (Object.hasOwn(change.delivery, 'freeShippingUah')) {
+          patchBody.free_shipping_kop = change.delivery.freeShippingUah * 100;
+        }
+        options.body = JSON.stringify(patchBody);
       }
       if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(origin) || !secret?.startsWith('sb_secret_')) throw Error('config');
       const response = await request(origin + '/rest/v1/medar_store_settings?' + query,
@@ -64,10 +81,14 @@ function handlerFactory(env = process.env, request = fetch, verifyFixture) {
       const rows = await response.json();
       if (write && Array.isArray(rows) && !rows.length) return send(409, {error:'conflict'});
       if (!Array.isArray(rows) || rows.length !== 1) throw Error('row');
-      const {revision, novaposhta, ukrposhta, pickup} = rows[0];
+      const {revision, novaposhta, ukrposhta, pickup, free_shipping_kop} = rows[0];
       const delivery = {novaposhta, ukrposhta, pickup};
+      if (Number.isInteger(free_shipping_kop) && free_shipping_kop >= 0 && free_shipping_kop <= 10000000) {
+        delivery.freeShippingUah = Math.round(free_shipping_kop / 100);
+      }
       if (!validDelivery(delivery) || !validRevision(revision) || (write &&
-          (revision !== change.revision + 1 || channels.some(k => delivery[k] !== change.delivery[k])))) throw Error('verification');
+          (revision !== change.revision + 1 || channels.some(k => delivery[k] !== change.delivery[k]) ||
+          (Object.hasOwn(change.delivery, 'freeShippingUah') && delivery.freeShippingUah !== change.delivery.freeShippingUah)))) throw Error('verification');
       return send(200, {delivery, revision});
     } catch { return send(503, {error:'unavailable'}); }
   };

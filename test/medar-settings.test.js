@@ -135,3 +135,20 @@ test('manual exports escape XML, include more than five variants and do not expo
   assert.match(google.text,/&amp; &lt;мʼята&gt;/);assert.match(google.text,/variant=7/);
   assert.match(prom.text,/quantity_in_stock>0</);assert.match(prom.text,/available="false"/);
 });
+test('owner can read and update freeShippingUah threshold via medar-settings', async () => {
+  const getRes = await exercise(settings, {method:'GET', headers:{}},
+    () => Response.json([{...submit.delivery, revision:4, free_shipping_kop:150000}]));
+  assert.equal(getRes.code, 200);
+  assert.equal(getRes.data.delivery.freeShippingUah, 1500);
+
+  const body = {revision:4, delivery:{...submit.delivery, freeShippingUah:1500}};
+  const patchRes = await exercise(settings, patch(JSON.stringify(body)),
+    n => Response.json(n === 1 ? owner : [{...submit.delivery, revision:5, free_shipping_kop:150000}]));
+  assert.equal(patchRes.code, 200);
+  assert.equal(patchRes.data.delivery.freeShippingUah, 1500);
+  assert.equal(JSON.parse(patchRes.calls[1].opts.body).free_shipping_kop, 150000);
+
+  const bad = {revision:4, delivery:{...submit.delivery, freeShippingUah:-1}};
+  assert.equal((await exercise(settings, patch(JSON.stringify(bad)), () => Response.json(owner))).code, 400);
+});
+

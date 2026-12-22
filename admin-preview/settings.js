@@ -4,7 +4,8 @@
   const menu = byId('apanel-pay').querySelector('.menu[role="tablist"]');
   const controls = [...menu.querySelectorAll('[role="tab"]')];
   const targetOf = tab => tab.getAttribute('aria-controls');
-  const switches = [...byId('carrier-options').querySelectorAll('input')];
+  const switches = [...byId('carrier-options').querySelectorAll('input[type="checkbox"]')];
+  const freeInput = byId('delivery-free-shipping');
   const form = byId('delivery-form');
   const save = byId('delivery-save');
   const reload = byId('delivery-reload');
@@ -211,8 +212,16 @@
     notice.textContent = value;
     notice.toggleAttribute('data-error', error);
   }
-  const dirty = () => saved && switches.some(el => el.checked !== saved.delivery[el.name]);
-  const enabled = () => switches.some(el => el.checked);
+  const freeValue = () => {
+    if (!freeInput) return null;
+    const raw = freeInput.value.trim();
+    if (!/^\d+$/.test(raw)) return null;
+    const n = Number(raw);
+    return Number.isInteger(n) && n >= 0 && n <= 100000 ? n : null;
+  };
+  const savedFree = () => Number.isInteger(saved?.delivery?.freeShippingUah) ? saved.delivery.freeShippingUah : 1100;
+  const dirty = () => saved && (switches.some(el => el.checked !== saved.delivery[el.name]) || (freeInput && freeValue() !== savedFree()));
+  const enabled = () => switches.some(el => el.checked) && (!freeInput || freeValue() !== null);
   function syncForm() {
     byId('carrier-options').disabled = busy || !saved || stale;
     save.disabled = busy || stale || !dirty() || !enabled();
@@ -220,9 +229,11 @@
   }
   async function updateDelivery(write = false) {
     if (!owner() || busy || (write && (!dirty() || !enabled() || stale))) return;
+    const payload = Object.fromEntries(switches.map(el => [el.name,el.checked]));
+    if (freeInput && freeValue() !== null) payload.freeShippingUah = freeValue();
     const options = write ? {
       method:'PATCH', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({revision:saved.revision, delivery:Object.fromEntries(switches.map(el => [el.name,el.checked]))})
+      body:JSON.stringify({revision:saved.revision, delivery:payload})
     } : {};
     busy = true;
     syncForm();
@@ -235,6 +246,7 @@
       saved = data;
       stale = false;
       switches.forEach(el => {el.checked = saved.delivery[el.name];});
+      if (freeInput) freeInput.value = String(savedFree());
       message(write ? 'Збережено' : '');
     } catch (e) {
       if (e.status === 409) {
@@ -252,10 +264,14 @@
       syncForm();
     }
   }
-  form.addEventListener('change', () => {
-    message(enabled() ? '' : 'Залиште хоча б один спосіб доставки.', !enabled());
+  const onDeliveryEdit = () => {
+    const hasCarrier = switches.some(el => el.checked);
+    const validFree = !freeInput || freeValue() !== null;
+    message(!hasCarrier ? 'Залиште хоча б один спосіб доставки.' : !validFree ? 'Вкажіть цілу суму від 0 до 100 000 ₴.' : '', !hasCarrier || !validFree);
     syncForm();
-  });
+  };
+  form.addEventListener('change', onDeliveryEdit);
+  form.addEventListener('input', onDeliveryEdit);
   form.addEventListener('submit', e => {e.preventDefault(); updateDelivery(true);});
   reload.addEventListener('click', () => {
     if (!dirty() || stale || confirm('Скасувати незбережені зміни?')) updateDelivery();

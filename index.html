@@ -1952,7 +1952,7 @@
             <div>• <strong>Нова Пошта:</strong> відділення, поштомат, кур’єр (1–2 дні, від 70 ₴)</div>
             <div>• <strong>Укрпошта:</strong> Експрес або Стандарт (2–4 дні, від 45 ₴)</div>
             <div>• <strong>Самовивіз Одеса:</strong> 0 ₴ (просп. Кн. Володимира Великого, 137г)</div>
-            <div class="text-[#047857] font-bold pt-1">Безкоштовна доставка від 1 100 ₴!</div>
+            <div class="text-[#047857] font-bold pt-1">Безкоштовна доставка від ${freeShippingLimit().toLocaleString('uk-UA')} ₴!</div>
           </div>
           <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D9] space-y-1.5">
             <div class="font-bold text-[#1C1917] text-sm">Крамничка в Одесі та оплата</div>
@@ -2337,8 +2337,9 @@
       }
 
       const { subtotal, discount, afterDiscount } = cartTotals();
-      const rem = Math.max(0, Math.round((MedarStore.FREE_SHIPPING - afterDiscount)*100)/100);
-      const pct = Math.min(100, Math.round(afterDiscount / MedarStore.FREE_SHIPPING * 100));
+      const limit = freeShippingLimit();
+      const rem = limit > 0 ? Math.max(0, Math.round((limit - afterDiscount)*100)/100) : 0;
+      const pct = limit > 0 ? Math.min(100, Math.round(afterDiscount / limit * 100)) : 100;
       const inCartIds = new Set(store.cart.filter(it => it.type === 'prod').map(it => it.prodId));
       const priorityIds = ['wax-candle', 'cream-seabuck', 'nuts-mix', 'cream-berry', 'cream-choco', 'api-extract', 'honey-acacia', 'honey-buckwheat', 'set-family'];
       const priorityProds = priorityIds.map(getP).filter(p => p && p.ch.site && !inCartIds.has(p.id));
@@ -2521,7 +2522,7 @@
     // =========================================================================
     function getDeliveryFee(afterDiscount) {
       if (ui.checkout.carrier === 'pickup') return 0;
-      if (afterDiscount >= MedarStore.FREE_SHIPPING) return 0;
+      if (afterDiscount >= freeShippingLimit()) return 0;
       return ui.checkout.carrier === 'novaposhta' ? 70 : 45;
     }
 
@@ -2841,8 +2842,9 @@
       const deliveryFee = getDeliveryFee(afterDiscount);
       const grandTotal = afterDiscount + deliveryFee;
       const totalItemsCount = store.cart.reduce((s, it) => s + (Number(it.qty) || 1), 0);
-      const freeShipLeft = Math.max(0, MedarStore.FREE_SHIPPING - afterDiscount);
-      const freeShipPct = c.carrier === 'pickup' ? 100 : Math.min(100, Math.round((afterDiscount / MedarStore.FREE_SHIPPING) * 100));
+      const freeLimit = freeShippingLimit();
+      const freeShipLeft = freeLimit > 0 ? Math.max(0, freeLimit - afterDiscount) : 0;
+      const freeShipPct = c.carrier === 'pickup' || freeLimit <= 0 ? 100 : Math.min(100, Math.round((afterDiscount / freeLimit) * 100));
       const pickupSlot = c.pickupSlot || 'Сьогодні після 14:00';
       const pickupSlots = ['Сьогодні після 14:00', 'Завтра 09:00–13:00', 'Завтра 13:00–18:00'];
       const cartIds = new Set(store.cart.filter(it => it.type === 'prod').map(it => it.prodId));
@@ -3141,6 +3143,8 @@
       renderRoute();
     }
     let deliverySettings={novaposhta:true,ukrposhta:true,pickup:true};
+    let freeShippingThreshold = MedarStore.FREE_SHIPPING;
+    function freeShippingLimit() { return freeShippingThreshold; }
     let deliverySettingsRequest=null;
     async function refreshDeliverySettings() {
       if(deliverySettingsRequest || location.hostname.endsWith('.github.io')) return;
@@ -3149,14 +3153,22 @@
       const settings=(await deliverySettingsRequest)?.delivery;
       if(!settings || !Object.keys(deliverySettings).every(key=>typeof settings[key]==='boolean') ||
           !Object.keys(deliverySettings).some(key=>settings[key])) return;
-      if(Object.keys(deliverySettings).every(key=>deliverySettings[key]===settings[key]))return;
+      let changed = !Object.keys(deliverySettings).every(key=>deliverySettings[key]===settings[key]);
+      if (Number.isInteger(settings.freeShippingUah) && settings.freeShippingUah >= 0 && settings.freeShippingUah <= 100000 &&
+          settings.freeShippingUah !== freeShippingThreshold) {
+        freeShippingThreshold = settings.freeShippingUah;
+        changed = true;
+      }
+      if(!changed)return;
       deliverySettings=Object.fromEntries(Object.keys(deliverySettings).map(key=>[key,settings[key]]));
       if(!deliverySettings[ui.checkout.carrier]) {
         ui.checkout.carrier=Object.keys(deliverySettings).find(key=>deliverySettings[key]);
         ui.checkout.step=1;
       }
-      if(parseRoute().path==='/checkout')renderRoute();
+      const p = parseRoute().path;
+      if(p==='/checkout' || p==='/cart' || p.startsWith('/product/')) renderRoute();
     }
+    void refreshDeliverySettings();
 
     let paymentAvailable = null, codAvailable = null, availabilityRequest = null, catalogAvailabilityRequest=null, catalogAvailable=null;
     let sharedCardAvailable=null;

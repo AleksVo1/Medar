@@ -620,6 +620,11 @@
                 <label class="setting-switch">Нова пошта <input type="checkbox" role="switch" name="novaposhta" /></label>
                 <label class="setting-switch">Укрпошта <input type="checkbox" role="switch" name="ukrposhta" /></label>
                 <label class="setting-switch">Самовивіз <input type="checkbox" role="switch" name="pickup" /></label>
+                <label class="setting-switch">
+                  <span>Безкоштовна доставка від (₴)</span>
+                  <input type="number" id="delivery-free-shipping" name="freeShippingUah" min="0" max="100000" step="1" inputmode="numeric"
+                    class="w-28 rounded-xl border border-[#E4E4E7] bg-[#FAF9F6] px-3 py-1.5 text-sm font-bold text-right text-[#18181B] tabular focus:outline-none focus:border-[#C87A14]" />
+                </label>
               </fieldset>
               <div class="row settings-actions">
                 <output class="notice" id="delivery-status" aria-live="polite"></output>
