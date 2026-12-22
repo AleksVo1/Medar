@@ -1,0 +1,150 @@
+/* Custom language switcher dropdown — Medar 2026 warm-cream / liquid-glass style */
+.medar-lang {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  z-index: 45;
+}
+.medar-lang__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 10px 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(28, 25, 23, 0.10);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #1C1917;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  white-space: nowrap;
+}
+.medar-lang__trigger:hover {
+  background: #FFFFFF;
+  border-color: rgba(28, 25, 23, 0.22);
+}
+.medar-lang__trigger:focus-visible {
+  outline: 2px solid #B45309;
+  outline-offset: 2px;
+}
+.medar-lang__chevron {
+  width: 13px;
+  height: 13px;
+  color: #78716C;
+  transition: transform 0.2s ease;
+  flex: none;
+}
+.medar-lang[data-open="true"] .medar-lang__chevron {
+  transform: rotate(180deg);
+}
+.medar-lang__flag {
+  display: inline-flex;
+  width: 16px;
+  height: 12px;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(28, 25, 23, 0.12);
+  flex: none;
+}
+.medar-lang__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 152px;
+  padding: 6px;
+  border-radius: 18px;
+  border: 1px solid #EAE3D9;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 18px 40px -12px rgba(28, 25, 23, 0.20), 0 0 0 1px rgba(28, 25, 23, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 80;
+}
+.medar-lang__menu[hidden] {
+  display: none !important;
+}
+.medar-lang__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #44403C;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.medar-lang__option:hover,
+.medar-lang__option:focus-visible {
+  background: #FAF7F2;
+  color: #1C1917;
+  outline: none;
+}
+.medar-lang__option[aria-selected="true"] {
+  background: #FDF3E3;
+  color: #92400E;
+  font-weight: 700;
+}
+.medar-lang__option-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.medar-lang__check {
+  width: 14px;
+  height: 14px;
+  color: #B45309;
+  flex: none;
+  opacity: 0;
+}
+.medar-lang__option[aria-selected="true"] .medar-lang__check {
+  opacity: 1;
+}
+.medar-lang--mobile {
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(28, 25, 23, 0.08);
+}
+.medar-lang--mobile .medar-lang__trigger {
+  width: 100%;
+  justify-content: space-between;
+  height: 42px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.medar-lang--mobile .medar-lang__menu {
+  left: 0;
+  right: 0;
+  position: static;
+  margin-top: 6px;
+  box-shadow: none;
+  background: #FAF7F2;
+}
+@media (max-width: 639px) {
+  .medar-lang--nav .medar-lang__trigger {
+    height: 34px;
+    padding: 0 8px 0 7px;
+    font-size: 11px;
+    gap: 4px;
+  }
+}
