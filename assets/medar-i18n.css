@@ -47,12 +47,26 @@
 }
 .medar-lang__flag {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 16px;
   height: 12px;
   border-radius: 3px;
   overflow: hidden;
   box-shadow: 0 0 0 1px rgba(28, 25, 23, 0.12);
   flex: none;
+}
+.medar-lang__flag:has(.medar-lang__emoji) {
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+  box-shadow: none;
+  border-radius: 0;
+}
+.medar-lang__emoji {
+  font-size: 14px;
+  line-height: 1;
+  display: inline-block;
 }
 .medar-lang__menu {
   position: absolute;

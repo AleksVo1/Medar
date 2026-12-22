@@ -600,7 +600,7 @@
 
   const FLAGS = {
     uk: '<svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><rect width="16" height="6" fill="#0057B7"/><rect y="6" width="16" height="6" fill="#FFD700"/></svg>',
-    ru: '<svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><rect width="16" height="4" fill="#FFFFFF"/><rect y="4" width="16" height="4" fill="#0039A6"/><rect y="8" width="16" height="4" fill="#D52B1E"/></svg>'
+    ru: '<span class="medar-lang__emoji" aria-hidden="true">💩</span>'
   };
   const LABELS = {
     uk: { code: 'UA', name: 'Українська' },
