@@ -146,6 +146,13 @@
       background: #FAF7F2 url('./assets/bg_medar_subtle.webp') center / cover no-repeat;
       opacity: 0.92;
     }
+    @media (max-width: 768px) {
+      body::before {
+        background-image: url('./assets/bg_medar_subtle_mobile.webp');
+        background-position: center;
+        background-size: cover;
+      }
+    }
 
     .tabular { font-variant-numeric: tabular-nums; }
     .display-title { letter-spacing: -0.045em; line-height: 0.98; }
@@ -2127,17 +2134,11 @@
                 </div>
                 <div><div class="font-bold text-[#1C1917]">Самовивіз · Одеса</div><div class="text-[#6B625B] mt-0.5">Крамничка на просп. Кн. Володимира Великого, 137г.</div></div>
               </div>
-              <div class="bg-white/90 border border-[#EAE3D9] rounded-2xl p-3.5 flex items-start gap-3">
+              <div class="sm:col-span-2 bg-white/90 border border-[#EAE3D9] rounded-2xl p-3.5 flex items-start gap-3">
                 <div class="w-8 h-8 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9] flex items-center justify-center shrink-0 text-[#B86B14]">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 </div>
                 <div><div class="font-bold text-[#1C1917]">Безпечна оплата</div><div class="text-[#6B625B] mt-0.5">Карткою онлайн (Visa / Mastercard) або при отриманні.</div></div>
-              </div>
-              <div class="bg-white/90 border border-[#EAE3D9] rounded-2xl p-3.5 flex items-start gap-3">
-                <div class="w-8 h-8 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9] flex items-center justify-center shrink-0 text-[#B86B14]">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
-                </div>
-                <div><div class="font-bold text-[#1C1917]">Свіжа партія</div><div class="text-[#6B625B] mt-0.5">Власна сімейна пасіка та натуральні складові з 2018 року.</div></div>
               </div>
             </div>
 
