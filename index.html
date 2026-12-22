@@ -286,6 +286,72 @@
     .legal-doc p { font-size: 0.875rem; line-height: 1.7; color: #3F3F46; margin: 0 0 0.75rem; }
     .legal-doc ul { list-style: disc; padding-left: 1.25rem; margin: 0 0 0.85rem; font-size: 0.875rem; line-height: 1.7; color: #3F3F46; }
     .legal-doc li { margin-bottom: 0.3rem; }
+
+    /* Ambient flying honeybees */
+    .medar-bees {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .medar-bee {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 24px;
+      height: 24px;
+      opacity: 0.82;
+      will-change: transform;
+      filter: drop-shadow(0 3px 6px rgba(180, 83, 9, 0.2));
+    }
+    .medar-bee__wing {
+      transform-origin: 13px 11px;
+      animation: medar-bee-wing 0.14s ease-in-out infinite alternate;
+    }
+    @keyframes medar-bee-wing {
+      from { transform: scaleY(1) rotate(-8deg); opacity: 0.9; }
+      to { transform: scaleY(0.35) rotate(10deg); opacity: 0.5; }
+    }
+    .medar-bee--1 { animation: medar-bee-1 26s linear infinite -3s; }
+    .medar-bee--2 { width: 20px; height: 20px; opacity: 0.72; animation: medar-bee-2 32s linear infinite -9s; }
+    .medar-bee--3 { width: 22px; height: 22px; opacity: 0.76; animation: medar-bee-3 29s linear infinite -15s; }
+    .medar-bee--4 { width: 18px; height: 18px; opacity: 0.65; animation: medar-bee-4 35s linear infinite -21s; }
+    .medar-bee--5 { width: 21px; height: 21px; opacity: 0.74; animation: medar-bee-5 28s linear infinite -6s; }
+    @keyframes medar-bee-1 {
+      0% { transform: translate(-8vw, 18vh) rotate(12deg); }
+      25% { transform: translate(26vw, 10vh) rotate(-8deg); }
+      50% { transform: translate(58vw, 24vh) rotate(14deg); }
+      75% { transform: translate(86vw, 14vh) rotate(-6deg); }
+      100% { transform: translate(108vw, 22vh) rotate(8deg); }
+    }
+    @keyframes medar-bee-2 {
+      0% { transform: translate(106vw, 42vh) scaleX(-1) rotate(10deg); }
+      30% { transform: translate(72vw, 34vh) scaleX(-1) rotate(-10deg); }
+      65% { transform: translate(32vw, 48vh) scaleX(-1) rotate(8deg); }
+      100% { transform: translate(-10vw, 38vh) scaleX(-1) rotate(-6deg); }
+    }
+    @keyframes medar-bee-3 {
+      0% { transform: translate(-10vw, 68vh) rotate(8deg); }
+      35% { transform: translate(34vw, 56vh) rotate(-12deg); }
+      70% { transform: translate(72vw, 72vh) rotate(10deg); }
+      100% { transform: translate(108vw, 60vh) rotate(-8deg); }
+    }
+    @keyframes medar-bee-4 {
+      0% { transform: translate(106vw, 82vh) scaleX(-1) rotate(-8deg); }
+      40% { transform: translate(54vw, 74vh) scaleX(-1) rotate(12deg); }
+      75% { transform: translate(20vw, 86vh) scaleX(-1) rotate(-10deg); }
+      100% { transform: translate(-10vw, 76vh) scaleX(-1) rotate(6deg); }
+    }
+    @keyframes medar-bee-5 {
+      0% { transform: translate(18vw, 106vh) rotate(-42deg); }
+      35% { transform: translate(42vw, 62vh) rotate(-25deg); }
+      70% { transform: translate(68vw, 28vh) rotate(-32deg); }
+      100% { transform: translate(92vw, -10vh) rotate(-20deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .medar-bees { display: none; }
+    }
   </style>
 </head>
 <body>
