@@ -62,7 +62,7 @@ function handlerFactory(env=process.env,request=fetch) {
       const db=async (params,verb='GET',body=undefined)=>{
         if(!configured) throw Error('unconfigured');
         const resp=await request(origin+'/rest/v1/medar_blog_articles?'+new URLSearchParams(params),
-          {method:verb,headers:{apikey:key,Accept:'application/json',...(body?{'Content-Type':'application/json',Prefer:'return=representation'}:{})},
+          {method:verb,headers:{apikey:key,Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(body||verb==='DELETE'?{Prefer:'return=representation'}:{})},
            body:body?JSON.stringify(body):undefined,redirect:'error',signal:AbortSignal.timeout(3500)});
         if(!resp.ok){const e=Error('unavailable');e.status=resp.status;throw e;}
         const rows=await resp.json();if(!Array.isArray(rows))throw Error('invalid rows');
