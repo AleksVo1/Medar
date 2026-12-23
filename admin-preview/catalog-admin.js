@@ -439,9 +439,16 @@ async function saveDiscount(id,pct){
   if(r.ok){
    const data=await r.json();
    if(data&&typeof data.discounts==='object'&&data.discounts){discountsMap=data.discounts;persistLocalDiscounts();}
+   return true;
   }
- }catch{}
- return true;
+  const err=await r.json().catch(()=>({}));
+  if(typeof toast==='function'){
+   toast(err?.error==='grant_required'?'Потрібно виконати GRANT UPDATE(product_discounts) у Supabase.':'Не вдалося зберегти акцію на сервері ('+r.status+').','warn');
+  }
+ }catch{
+  if(typeof toast==='function')toast('Помилка мережі при збереженні акції.','warn');
+ }
+ return false;
 }
 void loadDiscounts();
 function open(id){
@@ -532,7 +539,7 @@ function save(){
  const next=changes(p,{name,description,priceMinor,categoryId,imageUrls,published:$('ep-site').checked,...inventory});
  if(identical(next,p)){
   if(discChanged){
-   void saveDiscount(p.id,discPct).then(()=>{renderAdmin();toast(discPct>0?`Акцію −${discPct}% застосовано (ціна в адмінці без змін).`:'Акцію прибрано.','ok');});
+   void saveDiscount(p.id,discPct).then(ok=>{renderAdmin();if(ok)toast(discPct>0?`Акцію −${discPct}% застосовано (ціна в адмінці без змін).`:'Акцію прибрано.','ok');});
   }
   closeEditProductModal();return true;
  }

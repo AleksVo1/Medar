@@ -22,7 +22,7 @@ module.exports = async function handleProductDiscounts(req, res, send, env, requ
     try {
       const r = await request(origin + '/rest/v1/medar_store_settings?select=product_discounts&id=eq.1', {
         method: 'GET',
-        headers: { apikey: secret, Authorization: 'Bearer ' + secret, Accept: 'application/json' },
+        headers: { apikey: secret, Accept: 'application/json' },
         redirect: 'error',
         signal: AbortSignal.timeout(6500)
       });
@@ -62,11 +62,11 @@ module.exports = async function handleProductDiscounts(req, res, send, env, requ
     try {
       const curResp = await request(origin + '/rest/v1/medar_store_settings?select=product_discounts&id=eq.1', {
         method: 'GET',
-        headers: { apikey: secret, Authorization: 'Bearer ' + secret, Accept: 'application/json' },
+        headers: { apikey: secret, Accept: 'application/json' },
         redirect: 'error',
         signal: AbortSignal.timeout(6500)
       });
-      if (!curResp.ok) return send(503, { error: 'migration_required' });
+      if (!curResp.ok) return send(503, { error: 'migration_required', status: curResp.status });
       const rows = await curResp.json();
       const map = sanitize(rows?.[0]?.product_discounts);
       if (rawPct === 0) delete map[productId];
@@ -76,7 +76,6 @@ module.exports = async function handleProductDiscounts(req, res, send, env, requ
         method: 'PATCH',
         headers: {
           apikey: secret,
-          Authorization: 'Bearer ' + secret,
           'Content-Type': 'application/json',
           Accept: 'application/json',
           Prefer: 'return=representation'
@@ -85,7 +84,7 @@ module.exports = async function handleProductDiscounts(req, res, send, env, requ
         redirect: 'error',
         signal: AbortSignal.timeout(6500)
       });
-      if (!patchResp.ok) return send(503, { error: 'migration_required' });
+      if (!patchResp.ok) return send(503, { error: 'grant_required', status: patchResp.status });
       const updated = await patchResp.json();
       return send(200, { discounts: sanitize(updated?.[0]?.product_discounts), persistent: true });
     } catch {
