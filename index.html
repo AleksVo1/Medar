@@ -1078,13 +1078,15 @@
 
     function syncBrandLogos() {
       const saved = String(store.branding?.logoUrl || '').trim();
-      const url = (saved && !/^data:image\//i.test(saved)) ? saved : './assets/logo_medar.png';
+      const url = saved || './assets/logo_medar.png';
       const navImg = document.getElementById('nav-brand-logo');
       const checkoutImg = document.getElementById('checkout-brand-logo');
       if (checkoutImg && checkoutImg.getAttribute('src') !== url) checkoutImg.setAttribute('src', url);
       const footImg = document.getElementById('footer-brand-logo');
+      const statusImg = document.getElementById('status-brand-logo');
       if (navImg && navImg.getAttribute('src') !== url) navImg.setAttribute('src', url);
       if (footImg && footImg.getAttribute('src') !== url) footImg.setAttribute('src', url);
+      if (statusImg && statusImg.getAttribute('src') !== url) statusImg.setAttribute('src', url);
     }
 
     let renderedRoutePath = null;
@@ -1278,6 +1280,7 @@
       } else if (path === '/order-success') {
         main.innerHTML = viewOrderSuccess();
         void refreshCheckoutResult(params.get('payment') || params.get('cod'),params.has('cod'));
+        syncBrandLogos();
       } else if (path === '/terms' || path === '/payment-returns' || path === '/privacy') {
         main.innerHTML = viewLegal(path);
       } else {
@@ -3700,7 +3703,7 @@
         <article class="medar-status-card">
           <div class="medar-status-hero">
             <div class="medar-status-logo-wrap">
-              <img src="./assets/logo_medar.png" alt="Медар" class="medar-status-logo" />
+              <img id="status-brand-logo" src="./assets/logo_medar.png" alt="Медар" class="medar-status-logo" />
             </div>
             <span id="checkout-status-badge" class="medar-status-badge" data-state="loading">Перевірка статусу</span>
           <h1 class="section-title text-3xl font-extrabold text-[#111113]">Статус оплати</h1>
