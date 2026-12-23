@@ -54,8 +54,16 @@ button.mc-chip {cursor:pointer}.mc-chip[data-out] {text-decoration:line-through}
 [data-prom-detail] .tabular { overflow-wrap: normal; }
 [data-prom-detail] .display-title { text-wrap: pretty; }
 @media (max-width: 540px) {
-  #search-modal-body > div > div:has(a[href^="#/product/"]) { flex-wrap: wrap; }
-  #search-modal-body > div > div:has(a[href^="#/product/"]) > div:last-child { margin-inline-start: auto; }
+  #search-modal-body > div > div:has(a[href^="#/product/"]) { flex-wrap: nowrap; }
+  #search-modal-body a[href^="#/product/"].flex-1 > div:last-child {
+    white-space: normal;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    font-size: 11px;
+    line-height: 1.3;
+  }
 }
 
 /* Boutique hover, mobile horizontal rails, PDP & Checkout redesign helpers */

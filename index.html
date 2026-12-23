@@ -857,18 +857,18 @@
             ${matches.map(p => {
               const v = p.variants[0], qty = getStock(p, 0);
               return `
-              <div class="flex items-center gap-3.5 p-3 rounded-2xl bg-[#F5F5F7]/85 hover:bg-[#EFEFF3] transition">
-                <a href="#/product/${p.id}" onclick="closeSearchModal()" class="w-14 h-14 rounded-2xl bg-white p-1.5 flex items-center justify-center shrink-0">
+              <div class="flex items-center gap-2.5 sm:gap-3.5 p-2.5 sm:p-3 rounded-2xl bg-[#F5F5F7]/85 hover:bg-[#EFEFF3] transition">
+                <a href="#/product/${p.id}" onclick="closeSearchModal()" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-white p-1 sm:p-1.5 flex items-center justify-center shrink-0">
                   <img src="${p.img}" alt="${p.name}" class="${p.blend ? 'max-h-11 w-auto object-contain blend-multiply' : 'w-11 h-11 object-cover rounded-lg'}" />
                 </a>
-                <a href="#/product/${p.id}" onclick="closeSearchModal()" class="min-w-0 flex-1">
-                  <div class="text-[11px] font-bold text-[#B45309]">${p.catName}</div>
-                  <div class="text-sm font-extrabold text-[#111113] truncate">${p.name}</div>
+                <a href="#/product/${p.id}" onclick="closeSearchModal()" class="min-w-0 flex-1 space-y-0.5">
+                  <div class="text-[10px] sm:text-[11px] font-bold text-[#B45309] truncate">${p.catName}</div>
+                  <div class="text-[13px] sm:text-sm font-extrabold text-[#111113] leading-snug line-clamp-2 sm:truncate">${p.name}</div>
                   <div class="text-xs text-[#6E6E73] truncate">${v.label} • ${p.sub}</div>
                 </a>
-                <div class="flex items-center gap-2.5 shrink-0">
-                  <span class="text-sm font-extrabold tabular text-[#111113]">${v.price} ₴</span>
-                  <button type="button" ${!canRequest(p,0,1) ? 'disabled' : ''} onclick="addProductToCart('${p.id}', 0)" class="btn-ink px-3.5 py-2 rounded-full text-xs font-bold cursor-pointer">+ У кошик</button>
+                <div class="flex flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-2.5 shrink-0">
+                  <span class="text-[13px] sm:text-sm font-extrabold tabular text-[#111113] whitespace-nowrap leading-none">${v.price} ₴</span>
+                  <button type="button" aria-label="Додати у кошик" ${!canRequest(p,0,1) ? 'disabled' : ''} onclick="addProductToCart('${p.id}', 0)" class="btn-ink inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:h-auto sm:px-3.5 sm:py-2 rounded-full text-base sm:text-xs font-bold leading-none cursor-pointer"><span class="sm:hidden">+</span><span class="hidden sm:inline">+ У кошик</span></button>
                 </div>
               </div>`;
             }).join('')}
