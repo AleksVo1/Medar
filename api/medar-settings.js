@@ -45,6 +45,9 @@ function handlerFactory(env = process.env, request = fetch, verifyFixture) {
       if (section === 'translations' && queryParams.size === 1) {
         return require('../server/medar-product-translations')(req, res, send, env, request);
       }
+      if (section === 'branding' && queryParams.size === 1) {
+        return require('../server/medar-branding')(req, res, send, env, request);
+      }
       if (section === 'telegram-test' && queryParams.size === 1) {
         if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return send(405, { error: 'method' }); }
         let owner;

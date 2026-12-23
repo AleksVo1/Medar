@@ -1231,8 +1231,72 @@
     }
 
     // =========================================================================
-    // LOGO MODAL
+    // LOGO MODAL (Persisted permanently in Supabase medar_store_settings.logo_url)
     // =========================================================================
+    async function loadServerLogo() {
+      try {
+        const r = await fetch('/api/medar-settings?section=branding', {
+          method: 'GET', cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json' }
+        });
+        if (!r.ok) return;
+        const data = await r.json();
+        if (data && data.persistent && data.logoUrl) {
+          store.branding = { logoUrl: data.logoUrl };
+          persist();
+          renderAdmin();
+        }
+      } catch {}
+    }
+    async function persistServerLogo(logoUrl) {
+      try {
+        const r = await fetch('/api/medar-settings?section=branding', {
+          method: 'PATCH', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ logoUrl: logoUrl || null })
+        });
+        if (r.ok) return { ok: true };
+        const err = await r.json().catch(() => ({}));
+        return { ok: false, error: err?.error || ('HTTP ' + r.status) };
+      } catch {
+        return { ok: false, error: 'network' };
+      }
+    }
+    function compressLogoFile(file) {
+      return new Promise(resolve => {
+        if (file.type === 'image/svg+xml') {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => resolve('');
+          reader.readAsDataURL(file);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => resolve('');
+        reader.onload = () => {
+          const raw = String(reader.result || '');
+          const img = new Image();
+          img.onerror = () => resolve(raw);
+          img.onload = () => {
+            try {
+              const maxW = 960;
+              const scale = img.width > maxW ? (maxW / img.width) : 1;
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const c = document.createElement('canvas');
+              c.width = w; c.height = h;
+              c.getContext('2d').drawImage(img, 0, 0, w, h);
+              const webp = c.toDataURL('image/webp', 0.9);
+              resolve(webp.length < raw.length ? webp : c.toDataURL('image/png'));
+            } catch {
+              resolve(raw);
+            }
+          };
+          img.src = raw;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    void loadServerLogo();
     function openLogoModal() {
       if (adminUi.role !== 'owner') return;
       const url = store.branding?.logoUrl || MedarStore.DEFAULT_LOGO;
@@ -1245,27 +1309,33 @@
     function closeLogoModal() {
       document.getElementById('logo-modal').classList.add('hidden');
     }
-    function handleLogoFileUpload(ev) {
+    async function handleLogoFileUpload(ev) {
       const file = ev.target?.files?.[0];
       if (!file) return;
       if (!file.type.startsWith('image/')) {
         toast('Оберіть файл зображення (PNG, SVG, WebP або JPG).', 'warn');
         return;
       }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUri = String(reader.result || '');
-        if (!dataUri) return;
-        store.branding = { logoUrl: dataUri };
-        persist();
-        const inp = document.getElementById('logo-url-input');
-        if (inp) inp.value = dataUri;
-        renderAdmin();
-        toast('Новий логотип завантажено та застосовано на вітрині!', 'ok');
-      };
-      reader.readAsDataURL(file);
+      const dataUri = await compressLogoFile(file);
+      if (!dataUri) {
+        toast('Не вдалося прочитати файл зображення.', 'warn');
+        return;
+      }
+      store.branding = { logoUrl: dataUri };
+      persist();
+      const inp = document.getElementById('logo-url-input');
+      if (inp) inp.value = dataUri;
+      renderAdmin();
+      const res = await persistServerLogo(dataUri);
+      if (res.ok) {
+        toast('Новий логотип збережено назавжди для всіх пристроїв!', 'ok');
+      } else {
+        toast(res.error === 'migration_required'
+          ? 'Локально застосовано. Щоб зберегти назавжди, виконай міграцію 202612230008_store_logo.sql у Supabase.'
+          : 'Не вдалося зберегти логотип на сервері (' + res.error + ').', 'warn');
+      }
     }
-    function saveLogoUrl() {
+    async function saveLogoUrl() {
       const val = (document.getElementById('logo-url-input')?.value || '').trim();
       if (!val) {
         toast('Вкажіть URL або завантажте файл логотипа.', 'warn');
@@ -1274,10 +1344,17 @@
       store.branding = { logoUrl: val };
       persist();
       renderAdmin();
+      const res = await persistServerLogo(val);
       closeLogoModal();
-      toast('Логотип оновлено для сайту та адмін-панелі!', 'ok');
+      if (res.ok) {
+        toast('Логотип збережено назавжди для сайту та адмін-панелі!', 'ok');
+      } else {
+        toast(res.error === 'migration_required'
+          ? 'Локально застосовано. Для збереження на сервері виконай 202612230008_store_logo.sql у Supabase.'
+          : 'Не вдалося зберегти логотип на сервері (' + res.error + ').', 'warn');
+      }
     }
-    function resetDefaultLogo() {
+    async function resetDefaultLogo() {
       store.branding = { logoUrl: MedarStore.DEFAULT_LOGO };
       const fileEl = document.getElementById('logo-file-input');
       const inp = document.getElementById('logo-url-input');
@@ -1285,7 +1362,9 @@
       if (inp) inp.value = MedarStore.DEFAULT_LOGO;
       persist();
       renderAdmin();
-      toast('Відновлено фірмовий логотип Медар™!', 'ok');
+      const res = await persistServerLogo(null);
+      if (res.ok) toast('Відновлено фірмовий логотип Медар™ для всіх пристроїв!', 'ok');
+      else toast('Відновлено локально. Серверне скидання потребує міграції 202612230008_store_logo.sql.', 'warn');
     }
 
     function syncAddGoogle() {

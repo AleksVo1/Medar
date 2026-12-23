@@ -1093,6 +1093,20 @@
       if (footImg && footImg.getAttribute('src') !== url) footImg.setAttribute('src', url);
       if (statusImg && statusImg.getAttribute('src') !== url) statusImg.setAttribute('src', url);
     }
+    (function loadServerLogo() {
+      if (!/^https?:$/i.test(location.protocol) || /(^|\.)github\.io$/.test(location.hostname)) return;
+      fetch('/api/medar-settings?section=branding', { method: 'GET', cache: 'no-store', credentials: 'omit', headers: { Accept: 'application/json' } })
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (data && data.persistent) {
+            const nextUrl = data.logoUrl || MedarStore.DEFAULT_LOGO;
+            store.branding = { logoUrl: nextUrl };
+            try { persist(); } catch {}
+            syncBrandLogos();
+          }
+        })
+        .catch(() => {});
+    })();
 
     let renderedRoutePath = null;
 
