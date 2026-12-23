@@ -414,6 +414,7 @@ function open(id){
  $('ep-desc').value=p.description;$('ep-site').checked=p.published;
  gallery.open(p);
  editPrice.value=(p.priceMinor/100).toFixed(2);editPrice.required=true;
+ const discField=$('ep-discount');if(discField)discField.value='0';
  inventoryBlock.hidden=!supportsInventory(p);
  stock.disabled=cost.disabled=inventoryBlock.hidden;
  stock.step=p.salesUnit==='piece'?'1':'0.001';
@@ -467,9 +468,14 @@ function save(){
  if([...description].length>12000){editMessage('Опис має містити не більше 12 000 символів.');return true;}
  if(!catalog.categories.has(categoryId)){editMessage('Оберіть категорію.');return true;}
  const raw=editPrice.value;const [whole,fraction='']=raw.split('.');
- const priceMinor=Number(whole)*100+Number(fraction.padEnd(2,'0'));
+ let priceMinor=Number(whole)*100+Number(fraction.padEnd(2,'0'));
  if(!/^\d{1,7}(?:\.\d{1,2})?$/.test(raw)||!allowedPrice(priceMinor)||priceMinor<1){
   editMessage('Вкажіть ціну від 0,01 до 1 000 000 грн.');return true;
+ }
+ const discRaw=Number($('ep-discount')?.value||0);
+ const discPct=Number.isFinite(discRaw)?Math.max(0,Math.min(99,Math.round(discRaw))):0;
+ if(discPct>0){
+  priceMinor=Math.max(1,Math.round(priceMinor*(100-discPct)/100));
  }
  const snapshot=gallery.snapshot();
  if(!snapshot)return true;
