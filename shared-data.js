@@ -2,7 +2,7 @@
 (function (global) {
   const STORAGE_KEY = 'medar_platform_state_v5';
   const FREE_SHIPPING = 1100;
-  const DEFAULT_LOGO = './assets/logo_medar.png';
+  const DEFAULT_LOGO = './assets/logo_medar.png?v=honey3d1';
 
   const CATEGORIES = [
     { id: 'honey', label: 'Мед натуральний' },

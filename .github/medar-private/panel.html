@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>МЕДАР Admin — Склад, Замовлення та Каса Одеса (Закритий доступ)</title>
   <meta name="robots" content="noindex, nofollow" />
-  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=honey3d1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=honey3d1" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=honey3d1" />
   <link rel="stylesheet" href="/tailwind.css" />
   <link rel="stylesheet" href="/blog/blog-editor.css" />
   <script src="/shared-data.js"></script>
@@ -139,7 +139,7 @@
     .ms-rail { width:100%; position:sticky; top:0; height:100vh; height:100dvh; display:flex; flex-direction:column; color:var(--ms-ink); min-height:0; }
     .ms-brand-row { display:flex; flex:0 0 auto; align-items:center; justify-content:space-between; min-height:64px; margin:0; padding:0 20px; border-bottom:1px solid var(--ms-line); }
     .ms-brand { display:flex; align-items:center; gap:10px; min-width:0; }
-    .ms-logo { width:92px; height:56px; object-fit:contain; display:block; flex:none; box-sizing:border-box; padding:0; border-radius:0; background:transparent; mix-blend-mode:multiply; }
+    .ms-logo { width:92px; height:56px; object-fit:contain; display:block; flex:none; box-sizing:border-box; padding:0; border-radius:0; background:transparent; filter:drop-shadow(0 2px 7px rgba(184,107,20,.26)); }
     .ms-brand-caption { border-inline-start:1px solid var(--ms-line); max-width:112px; padding:3px 0 3px 7px; font-size:11px; font-weight:550; line-height:1.45; color:var(--ms-muted); }
     .ms-brand-caption > span { display:block; white-space:nowrap; }
     .ms-nav { flex:1; padding:20px 12px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#78716c transparent; min-height:0; }
@@ -237,7 +237,7 @@
       <aside class="ms-rail" id="ms-rail" aria-label="Розділи адмінки">
         <div class="ms-brand-row">
           <div class="ms-brand">
-            <img class="ms-logo" id="admin-brand-logo" src="/assets/logo_medar.png" width="76" height="47" alt="Медар" />
+            <img class="ms-logo" id="admin-brand-logo" src="/assets/logo_medar.png?v=honey3d1" width="76" height="47" alt="Медар" />
             <span class="ms-brand-caption"><span>Одеса ·</span> <span>Онлайн-магазин</span></span>
           </div>
           <button class="ms-icon-button ms-close-menu" type="button" aria-label="Закрити меню" id="ms-close"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-x"></use></svg></button>
@@ -284,7 +284,7 @@
         <div class="ms-top-in">
           <div class="ms-mobile-brand">
             <button type="button" class="ms-icon-button" id="ms-open" aria-controls="ms-menu-dialog" aria-expanded="false" aria-haspopup="dialog" aria-label="Відкрити меню"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-menu"></use></svg></button>
-            <img class="ms-mobile-logo" id="admin-brand-mobile" width="54" height="34" src="/assets/logo_medar.png" alt="Медар" />
+            <img class="ms-mobile-logo" id="admin-brand-mobile" width="54" height="34" src="/assets/logo_medar.png?v=honey3d1" alt="Медар" />
           </div>
           <nav class="ms-crumb" aria-label="Розташування"><span id="ms-crumb-group"></span><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-chevron"></use></svg><span id="ms-crumb-tab" aria-current="page"></span></nav>
           <span class="ms-mode"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-lock"></use></svg><span>Закритий вхід</span></span>
@@ -675,7 +675,7 @@
             <div class="settings-card">
               <h2>Логотип вітрини та адмін-панелі</h2>
               <div class="row" style="margin-top:1rem">
-                <img id="pay-logo-preview" src="/assets/logo_medar.png" alt="Медар™" />
+                <img id="pay-logo-preview" src="/assets/logo_medar.png?v=honey3d1" alt="Медар™" />
                 <button type="button" onclick="openLogoModal()">Змінити логотип</button>
               </div>
             </div>
@@ -897,7 +897,7 @@
       </div>
 
       <div class="rounded-2xl border border-dashed border-[#D4D4D8] bg-[#FAF9F6] p-6 flex flex-col items-center justify-center gap-2 min-h-[120px]">
-        <img id="logo-preview-img" src="/assets/logo_medar.png" alt="Поточний логотип Медар™" class="max-h-20 w-auto max-w-full object-contain" />
+        <img id="logo-preview-img" src="/assets/logo_medar.png?v=honey3d1" alt="Поточний логотип Медар™" class="max-h-20 w-auto max-w-full object-contain" />
         <span class="text-[11px] text-[#71717A]">Попередній перегляд у вітрині та адмін-панелі</span>
       </div>
 
@@ -910,7 +910,7 @@
         <div class="space-y-1.5">
           <label for="logo-url-input" class="block text-[11px] font-semibold text-[#71717A]">Або вкажіть посилання (URL / Data URI)</label>
           <div class="flex gap-2">
-            <input id="logo-url-input" type="text" placeholder="https://... або ./assets/logo_medar.png"
+            <input id="logo-url-input" type="text" placeholder="https://... або ./assets/logo_medar.png?v=honey3d1"
               class="flex-1 rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#C87A14]" />
             <button type="button" onclick="saveLogoUrl()" class="btn-amber px-4 py-2.5 rounded-xl font-bold cursor-pointer shrink-0">Зберегти логотип</button>
           </div>
