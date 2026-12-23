@@ -218,11 +218,24 @@ function renderAll(){
   if(ordVal)ordVal.textContent=format.format(orderCount);
   if(ordNote)ordNote.textContent=avg>0?`Середній чек ${money(avg)}`:(ov?`${K.issued}: ${ov.issuedPickupCount} · ${K.recorded}: ${ov.recordedPosCount}`:'За обраний період');
   // KPI 4: Закінчуються на складі
+  const lowLabel=loc.low===0?'0':`${loc.low} ${loc.low===1?'позиція':loc.low<5?'позиції':'позицій'}`;
   if(lowVal)lowVal.textContent=loc.low===0?'0':`${loc.low} ${loc.low===1?'товар':loc.low<5?'товари':'товарів'}`;
   if(lowNote){
     lowNote.replaceChildren();
     const badge=E('span',loc.low>0?'Час поповнити запас':'Запаси в нормі','moverview-alert-pill'+(loc.low===0?' is-ok':''));
     lowNote.append(badge);
+  }
+  const invLow=document.getElementById('kpi-low');
+  if(invLow){
+    invLow.textContent=lowLabel;
+    invLow.classList.toggle('text-[#DC2626]',loc.low>0);
+    invLow.classList.toggle('text-[#047857]',loc.low===0);
+  }
+  const invLowBadge=document.getElementById('kpi-low-badge');
+  if(invLowBadge){
+    invLowBadge.textContent=loc.low>0?'Потрібно поповнити':'Запаси в нормі';
+    invLowBadge.style.background=loc.low>0?'#FEE2E2':'#D1FAE5';
+    invLowBadge.style.color=loc.low>0?'#B91C1C':'#047857';
   }
 
   // Chart
@@ -359,4 +372,10 @@ for(const evt of ['pagehide','medar:staff-access-denied','medar:staff-logout'])w
 window.addEventListener('pageshow',e=>{if(e.persisted&&visible())void refresh();});
 document.addEventListener('visibilitychange',()=>{if(visible())void refresh();});
 if(visible())void refresh();
+else if(document.getElementById('kpi-low')){
+  fetch('/api/medar-prom-catalog',{method:'GET',mode:'same-origin',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}})
+    .then(r=>(r.ok?r.json():null))
+    .then(cData=>{if(Array.isArray(cData?.products)){lastLiveProducts=cData.products;renderAll();}})
+    .catch(()=>{});
+}
 })();
