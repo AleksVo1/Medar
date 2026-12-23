@@ -3,168 +3,311 @@
 const pane=document.querySelector('#apanel-overview[data-overview-stage4]'),model=window.MedarOverviewModel;
 if(!pane||!model||!['owner','seller'].includes(typeof serverRole==='string'&&serverRole))return;
 const K=JSON.parse(pane.dataset.overviewStage4),p=id=>pane.querySelector('#overview-'+id);
-const orders=p('order-count'),scope=p('metric-scope'),channels=p('channels-body'),attention=p('attention-body'),popular=p('popular-body');
-const period=p('period'),metrics=pane.querySelector('.moverview-metrics'),panels=pane.querySelector('.moverview-panels');
-const placeholders=new Map([channels,attention,popular].map(x=>[x,x.firstElementChild.cloneNode(true)]));
-const initialScope=scope.textContent, initialCount=orders.textContent;
-const E=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n;};
 const format=new Intl.NumberFormat('uk-UA');
-let pending=null,epoch=0,days=7;
+const money=n=>format.format(Math.round(Number(n)||0))+' ₴';
+const E=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n;};
+const svg=(d,cls='')=>{
+  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  s.setAttribute('viewBox','0 0 24 24');if(cls)s.setAttribute('class',cls);
+  s.setAttribute('aria-hidden','true');s.innerHTML=d;return s;
+};
+const own=()=>typeof serverRole==='string'&&serverRole==='owner';
+let pending=null,epoch=0,days=7,lastOv=null,lastVis=null;
 
-// Inject Unique Visitors (by IP) KPI card and Trend Chart panel cleanly without altering server markers.
-let visitorCard=pane.querySelector('#overview-visitors-card');
-if(!visitorCard && metrics){
-  visitorCard=E('div',undefined,'moverview-metric');
-  visitorCard.id='overview-visitors-card';
-  const dt=E('dt','Унікальні клієнти (IP)');
-  const dd=E('dd','—','moverview-value');dd.id='overview-visitors-count';
-  const note=E('dd','За обраний період','moverview-note');note.id='overview-visitors-note';
-  visitorCard.append(dt,dd,note);
-  metrics.append(visitorCard);
-}
-const visitorsCount=pane.querySelector('#overview-visitors-count');
-const visitorsNote=pane.querySelector('#overview-visitors-note');
+// Build exact адмін.html layout inside #apanel-overview while keeping existing IDs.
+const period=p('period');
+const heading=pane.querySelector('.moverview-heading');
+if(heading&&!heading.dataset.designBuilt){
+  heading.dataset.designBuilt='1';
+  const left=E('div',undefined,'moverview-head-left');
+  const title=pane.querySelector('#overview-title');
+  const dateText=new Intl.DateTimeFormat('uk-UA',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Kyiv'}).format(new Date());
+  left.append(title,E('p',dateText.charAt(0).toUpperCase()+dateText.slice(1),'moverview-date'));
+  const right=E('div',undefined,'moverview-head-right');
+  const pill=E('span',undefined,'moverview-status-pill');
+  pill.append(E('i'),document.createTextNode('Оплата онлайн'));
+  right.append(pill);
+  if(own()){
+    const addBtn=E('button','+ Новий товар','moverview-new-btn');
+    addBtn.type='button';
+    addBtn.addEventListener('click',()=>{if(typeof openAddModal==='function')openAddModal();});
+    right.append(addBtn);
+  }
+  heading.replaceChildren(left,right);
 
-let chartPanel=pane.querySelector('#overview-chart-panel');
-if(!chartPanel && panels){
-  chartPanel=E('section',undefined,'moverview-panel moverview-wide');
-  chartPanel.id='overview-chart-panel';
-  chartPanel.setAttribute('aria-labelledby','overview-chart-title');
-  const h2=E('h2','Динаміка відвідувань та замовлень');h2.id='overview-chart-title';
-  const body=E('div',undefined,'moverview-chart-wrap');body.id='overview-chart-body';
-  chartPanel.append(h2,body);
-  panels.prepend(chartPanel);
-}
-const chartBody=pane.querySelector('#overview-chart-body');
-
-function shortDay(day){
-  const parts=String(day||'').split('-');
-  return parts.length===3 ? parts[2]+'.'+parts[1] : day;
-}
-function groupWeekly(series){
-  const buckets=[];
-  for(let i=0;i<series.length;i+=7){
-    const slice=series.slice(i,i+7);
-    const label=shortDay(slice[0].day)+'–'+shortDay(slice[slice.length-1].day);
-    buckets.push({label,count:slice.reduce((s,x)=>s+(Number(x.count)||0),0)});
-  }
-  return buckets;
-}
-function renderChart(visitorSeries, modeDays){
-  if(!chartBody)return;
-  const rows=Array.isArray(visitorSeries)&&visitorSeries.length
-    ? (modeDays===30 ? groupWeekly(visitorSeries) : visitorSeries.map(x=>({label:shortDay(x.day),count:Number(x.count)||0})))
-    : [];
-  if(!rows.length){
-    chartBody.replaceChildren(E('p','Немає даних для графіка за цей період. Підключіть таблицю відвідувань або дочекайтеся перших даних.','moverview-empty'));
-    return;
-  }
-  const head=E('div',undefined,'moverview-chart-head');
-  const subtitle=modeDays===1?'Поточний день (Київ)':modeDays===7?'За останні 7 днів (по днях)':'За останні 30 днів (по тижнях)';
-  head.append(E('span',subtitle));
-  const legend=E('div',undefined,'moverview-chart-legend');
-  const legItem=E('span');legItem.append(E('i',undefined,'moverview-dot moverview-dot--amber'),document.createTextNode('Унікальні IP'));
-  legend.append(legItem);head.append(legend);
-  const max=Math.max(1,...rows.map(r=>r.count));
-  const bars=E('div',undefined,'moverview-chart-bars');
-  const labels=E('div',undefined,'moverview-chart-labels');
-  bars.style.gridTemplateColumns=`repeat(${rows.length},minmax(0,1fr))`;
-  labels.style.gridTemplateColumns=`repeat(${rows.length},minmax(0,1fr))`;
-  for(const r of rows){
-    const col=E('div',undefined,'moverview-col');
-    col.title=`${r.label}: ${r.count} унікальних IP`;
-    const val=E('span',r.count>0?format.format(r.count):'0','moverview-col-val');
-    const pair=E('div',undefined,'moverview-col-pair');
-    const bar=E('div',undefined,'moverview-col-bar'+(r.count===0?' moverview-col-bar--zero':''));
-    bar.style.height=r.count===0?'4%':Math.max(8,Math.round(r.count/max*100))+'%';
-    pair.append(bar);
-    col.append(val,pair);
-    bars.append(col);
-    labels.append(E('span',r.label));
-  }
-  chartBody.replaceChildren(head,bars,labels);
+  const toolbar=E('div',undefined,'moverview-toolbar');
+  if(period)toolbar.append(period);
+  const chips=E('div',undefined,'moverview-chips');
+  const ipChip=E('span',undefined,'moverview-chip');ipChip.id='overview-ip-chip';
+  ipChip.append(E('i',undefined,'is-blue'),E('span','Унікальні IP: —'));
+  chips.append(ipChip);
+  toolbar.append(chips);
+  heading.after(toolbar);
 }
 
-function clear(){
-  orders.textContent=initialCount;scope.textContent=initialScope;
-  if(visitorsCount)visitorsCount.textContent='—';
-  if(visitorsNote)visitorsNote.textContent='За обраний період';
-  for(const [target,original] of placeholders)target.replaceChildren(original.cloneNode(true));
-  if(chartBody)chartBody.replaceChildren(E('p','Завантаження графіка…','moverview-empty'));
+// Build 4 KPI cards matching design: Виторг | Чистий прибуток / Унікальні IP | Замовлення | Закінчуються на складі
+const metrics=pane.querySelector('.moverview-metrics');
+if(metrics&&!metrics.dataset.designBuilt){
+  metrics.dataset.designBuilt='1';
+  metrics.replaceChildren();
+  const makeCard=(id,label,cls,iconPath)=>{
+    const card=E('div',undefined,'moverview-metric'+(cls?' '+cls:''));card.id=id;
+    const dt=E('dt',label);dt.append(svg(iconPath,'moverview-metric-icon'));
+    const val=E('dd','—','moverview-value');val.id=id+'-val';
+    const note=E('dd','','moverview-note');note.id=id+'-note';
+    card.append(dt,val,note);return card;
+  };
+  metrics.append(
+    makeCard('overview-kpi-rev','Виторг','','<rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/>'),
+    makeCard('overview-kpi-visitors','Унікальні клієнти (IP)','moverview-metric--green','<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>'),
+    makeCard('overview-kpi-orders','Замовлення','','<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>'),
+    makeCard('overview-kpi-low','Закінчуються на складі','moverview-metric--red','<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>')
+  );
 }
-function invalidate(){
-  epoch++;pending?.abort();pending=null;
-  pane.removeAttribute('aria-busy');clear();
+
+const revVal=pane.querySelector('#overview-kpi-rev-val'),revNote=pane.querySelector('#overview-kpi-rev-note');
+const visVal=pane.querySelector('#overview-kpi-visitors-val'),visNote=pane.querySelector('#overview-kpi-visitors-note');
+const ordVal=pane.querySelector('#overview-kpi-orders-val'),ordNote=pane.querySelector('#overview-kpi-orders-note');
+const lowVal=pane.querySelector('#overview-kpi-low-val'),lowNote=pane.querySelector('#overview-kpi-low-note');
+const ipChipText=pane.querySelector('#overview-ip-chip span');
+const channelsBody=p('channels-body'),attentionBody=p('attention-body'),popularBody=p('popular-body');
+
+// Enhance panel headers with legend & subtitle matching design
+const chPanel=channelsBody?.closest('.moverview-panel');
+if(chPanel&&!chPanel.dataset.designBuilt){
+  chPanel.dataset.designBuilt='1';
+  const head=E('div',undefined,'moverview-panel-head');
+  const hLeft=E('div');hLeft.append(chPanel.querySelector('h2'),E('p','Онлайн-магазин і бутік в Одесі','moverview-panel-sub'));
+  const leg=E('div',undefined,'moverview-legend');
+  const l1=E('span');l1.append(E('i',undefined,'is-amber'),document.createTextNode('Онлайн-магазин'));
+  const l2=E('span');l2.append(E('i',undefined,'is-dark'),document.createTextNode('Бутік Одеса'));
+  leg.append(l1,l2);head.append(hLeft,leg);chPanel.prepend(head);
 }
-function apply(o){
-  orders.textContent=format.format(o.webOrderCount);
-  const date=day=>day.split('-').reverse().join('.');
-  scope.textContent=(o.range.days===1?date(o.range.endDay):date(o.range.startDay)+' – '+date(o.range.endDay));
-  const mode=scope.textContent,bars=E('div',undefined,'moverview-bars'),total=o.issuedPickupCount+o.recordedPosCount;
-  channels.replaceChildren(bars);
-  bars.setAttribute('role','group');bars.setAttribute('aria-label',mode);
-  for(const [label,count,cls] of [[K.issued,o.issuedPickupCount,'moverview-fill--green'],[K.recorded,o.recordedPosCount,'moverview-fill--dark']]){
-    const row=E('div',undefined,'moverview-bar-row'),meta=E('div',undefined,'moverview-bar-meta'),track=E('div',undefined,'moverview-track');
-    const percent=total?Math.round(count/total*100):0;
-    meta.append(E('span',label),E('strong',format.format(count)+(total?' ('+percent+'%)':'')));
-    const fill=E('div',undefined,'moverview-fill '+cls);fill.style.width=percent+'%';track.append(fill);track.setAttribute('aria-hidden','true');
-    row.append(meta,track);bars.append(row);
+const attPanel=attentionBody?.closest('.moverview-panel');
+if(attPanel&&!attPanel.dataset.designBuilt){
+  attPanel.dataset.designBuilt='1';
+  const head=E('div',undefined,'moverview-panel-head');
+  const hLeft=E('div');hLeft.append(attPanel.querySelector('h2'),E('p','Пріоритетні завдання на сьогодні','moverview-panel-sub'));
+  head.append(hLeft);attPanel.prepend(head);
+}
+const popPanel=popularBody?.closest('.moverview-panel');
+if(popPanel&&!popPanel.dataset.designBuilt){
+  popPanel.dataset.designBuilt='1';
+  const head=E('div',undefined,'moverview-panel-head');
+  const hLeft=E('div');hLeft.append(popPanel.querySelector('h2'),E('p','Лідери продажів за обраний період','moverview-panel-sub'));
+  const link=E('button','Усі товари →','moverview-pop-link');link.type='button';
+  link.addEventListener('click',()=>{if(typeof switchAdminTab==='function')switchAdminTab('inv');});
+  head.append(hLeft,link);popPanel.prepend(head);
+}
+
+function localStats(){
+  const orders=(typeof store==='object'&&Array.isArray(store?.orders))?store.orders:[];
+  const products=(typeof store==='object'&&Array.isArray(store?.products))?store.products:[];
+  const validOrders=orders.filter(o=>o.paySt!=='Повернено'&&o.paySt!=='Скасовано');
+  const rev=validOrders.reduce((s,o)=>s+(Number(o.total)||0),0);
+  const low=products.reduce((s,pr)=>s+(pr.variants||[]).filter((v,i)=>{
+    const st=typeof getStock==='function'?getStock(pr,i):Number(v.stock||0);
+    return st<5;
+  }).length,0);
+  const waiting=orders.filter(o=>o.paySt==='Очікується'||o.st==='Нове').length;
+  return {orders,products,validOrders,rev,low,waiting};
+}
+
+function buildChartSeries(ov, vis, modeDays){
+  const today=new Date();
+  const labels=[];
+  const count=modeDays===1?1:modeDays===7?7:6;
+  const stepDays=modeDays===30?5:1;
+  for(let i=count-1;i>=0;i--){
+    const d=new Date(today);d.setDate(today.getDate()-i*stepDays);
+    const lbl=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');
+    labels.push({lbl,web:0,pos:0});
   }
-  function list(target,entries){
-    if(!entries.length)return;
-    const ul=E('ul',undefined,'moverview-list');
-    for(const [label,value] of entries){
-      const li=E('li');li.append(E('span',label,'font-semibold'),E('span',value,'tabular font-bold'));ul.append(li);
+  const webTotal=ov?Number(ov.issuedPickupCount||0)+Number(ov.newPickupCount||0)+Number(ov.readyPickupCount||0):0;
+  const posTotal=ov?Number(ov.recordedPosCount||0):0;
+  const visArr=Array.isArray(vis?.series)?vis.series:[];
+  if(visArr.length){
+    if(modeDays===30){
+      for(let i=0;i<labels.length;i++){
+        const slice=visArr.slice(i*5,(i+1)*5);
+        labels[i].web=slice.reduce((s,x)=>s+(Number(x.count)||0),0);
+      }
+    }else{
+      visArr.slice(-labels.length).forEach((x,i)=>{
+        const parts=String(x.day||'').split('-');
+        if(parts.length===3)labels[i].lbl=parts[2]+'.'+parts[1];
+        labels[i].web=Number(x.count)||0;
+      });
     }
-    target.replaceChildren(ul);
   }
-  const queue=[[K.fresh,format.format(o.newPickupCount)],[K.ready,format.format(o.readyPickupCount)]];
-  if(o.pendingReviewCount!==null)queue.push([K.reviews,format.format(o.pendingReviewCount)]);
-  list(attention,queue);
-  list(popular,o.popular.map(x=>[x.name,K.receipts+': '+format.format(x.receiptCount)]));
-  if(o.popular.length)popular.firstElementChild.setAttribute('aria-label',mode);
-}
-function applyVisitors(v, modeDays){
-  if(!visitorsCount||!visitorsNote)return;
-  if(!v){
-    visitorsCount.textContent='0';
-    visitorsNote.textContent='Очікує даних / міграції';
-    renderChart([],modeDays);
-    return;
+  // If we have POS/web counts from overview & no visitor series, distribute clearly
+  if(!visArr.length&&(webTotal>0||posTotal>0)){
+    const last=labels[labels.length-1];
+    last.web=webTotal;last.pos=posTotal;
   }
-  const val=modeDays===1?v.today:modeDays===7?v.week:v.month;
-  visitorsCount.textContent=format.format(Number(val)||0);
-  visitorsNote.textContent=`Всього: ${format.format(Number(v.total)||0)} · Сьогодні: ${format.format(Number(v.today)||0)}`;
-  renderChart(v.series,modeDays);
+  return labels;
 }
+
+function renderStackedChart(series, hasVisitors){
+  if(!channelsBody)return;
+  const max=Math.max(4,...series.map(r=>r.web+r.pos));
+  const topTick=Math.ceil(max/4)*4;
+  const wrap=E('div',undefined,'moverview-chart');
+  const yAxis=E('div',undefined,'moverview-yaxis');
+  for(const t of [topTick,Math.round(topTick*0.75),Math.round(topTick*0.5),Math.round(topTick*0.25),0]){
+    yAxis.append(E('span',format.format(t)));
+  }
+  const plot=E('div',undefined,'moverview-plot');
+  const grid=E('div',undefined,'moverview-gridlines');
+  for(let i=0;i<5;i++)grid.append(E('span'));
+  const barsGrid=E('div',undefined,'moverview-bars-grid');
+  const xAxis=E('div',undefined,'moverview-xaxis');
+  barsGrid.style.gridTemplateColumns=`repeat(${series.length},minmax(0,1fr))`;
+  xAxis.style.gridTemplateColumns=`repeat(${series.length},minmax(0,1fr))`;
+  for(const r of series){
+    const col=E('div',undefined,'moverview-bar-col');
+    const sum=r.web+r.pos;
+    col.title=hasVisitors?`${r.lbl}: ${r.web} унікальних IP`:`${r.lbl}: Онлайн ${r.web} · Бутік ${r.pos}`;
+    if(sum>0){
+      const stack=E('div',undefined,'moverview-stack');
+      stack.style.height=Math.max(8,Math.round(sum/topTick*100))+'%';
+      if(r.pos>0){
+        const sPos=E('div',undefined,'moverview-seg-pos');
+        sPos.style.height=Math.round(r.pos/sum*100)+'%';
+        stack.append(sPos);
+      }
+      if(r.web>0){
+        const sWeb=E('div',undefined,'moverview-seg-web');
+        sWeb.style.height=Math.round(r.web/sum*100)+'%';
+        stack.append(sWeb);
+      }
+      col.append(stack);
+    }else{
+      col.append(E('div',undefined,'moverview-seg-empty'));
+    }
+    barsGrid.append(col);
+    xAxis.append(E('span',r.lbl));
+  }
+  plot.append(grid,barsGrid,xAxis);
+  wrap.append(yAxis,plot);
+  channelsBody.replaceChildren(wrap);
+}
+
+function renderAll(){
+  const loc=localStats();
+  const ov=lastOv, vis=lastVis;
+  // KPI 1: Виторг
+  if(revVal)revVal.textContent=money(loc.rev);
+  if(revNote){
+    revNote.textContent=days===1?'За сьогодні':days===7?'За останні 7 днів':'За останні 30 днів';
+    revNote.className='moverview-note moverview-note--up';
+  }
+  // KPI 2: Унікальні клієнти (IP)
+  const vCount=vis?(days===1?vis.today:days===7?vis.week:vis.month):0;
+  if(visVal)visVal.textContent=format.format(Number(vCount)||0);
+  if(visNote)visNote.textContent=vis?`Всього: ${format.format(vis.total||0)} · Сьогодні: ${format.format(vis.today||0)}`:'Очікує даних (IP)';
+  if(ipChipText)ipChipText.textContent=`Унікальні IP: ${format.format(Number(vCount)||0)}`;
+  // KPI 3: Замовлення
+  const orderCount=ov?Number(ov.webOrderCount||0)+Number(ov.recordedPosCount||0):loc.orders.length;
+  const avg=orderCount>0&&loc.rev>0?Math.round(loc.rev/orderCount):0;
+  if(ordVal)ordVal.textContent=format.format(orderCount);
+  if(ordNote)ordNote.textContent=avg>0?`Середній чек ${money(avg)}`:(ov?`${K.issued}: ${ov.issuedPickupCount} · ${K.recorded}: ${ov.recordedPosCount}`:'За обраний період');
+  // KPI 4: Закінчуються на складі
+  if(lowVal)lowVal.textContent=loc.low===0?'0':`${loc.low} ${loc.low===1?'товар':loc.low<5?'товари':'товарів'}`;
+  if(lowNote){
+    lowNote.replaceChildren();
+    const badge=E('span',loc.low>0?'Час поповнити запас':'Запаси в нормі','moverview-alert-pill'+(loc.low===0?' is-ok':''));
+    lowNote.append(badge);
+  }
+
+  // Chart
+  const hasVis=Boolean(vis&&Array.isArray(vis.series)&&vis.series.some(x=>Number(x.count)>0));
+  renderStackedChart(buildChartSeries(ov,vis,days),hasVis);
+
+  // Attention cards
+  if(attentionBody){
+    const list=E('div',undefined,'moverview-att-list');
+    const makeAtt=(cls,iconPath,title,desc,onClick)=>{
+      const btn=E('button',undefined,'moverview-att-card moverview-att-card--'+cls);btn.type='button';
+      const txt=E('div');txt.append(E('strong',title),E('small',desc));
+      btn.append(svg(iconPath),txt);btn.addEventListener('click',onClick);return btn;
+    };
+    const freshCnt=ov?(Number(ov.newPickupCount||0)+Number(ov.readyPickupCount||0)):loc.waiting;
+    list.append(
+      makeAtt('amber','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        freshCnt>0?`${freshCnt} замовлень потребують уваги`:'Нових замовлень немає',
+        'Перевірити оплату або підготувати до видачі',
+        ()=>{if(typeof switchAdminTab==='function')switchAdminTab('ord');}),
+      makeAtt('green','<path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+        'Поповнити склад',
+        loc.low>0?`${loc.low} позицій опустилися нижче мінімуму`:'Усі товари в достатній кількості',
+        ()=>{if(typeof switchAdminTab==='function')switchAdminTab('inv');}),
+      makeAtt('neutral','<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>',
+        'База клієнтів',
+        'Історія замовлень та контакти покупців',
+        ()=>{if(typeof switchAdminTab==='function')switchAdminTab('customers');})
+    );
+    attentionBody.replaceChildren(list);
+  }
+
+  // Popular products 3-col cards
+  if(popularBody){
+    const pop=ov&&Array.isArray(ov.popular)&&ov.popular.length?ov.popular:null;
+    const grid=E('div',undefined,'moverview-pop-grid');
+    if(pop){
+      for(const x of pop.slice(0,3)){
+        const match=loc.products.find(pr=>pr.id===x.productId||pr.name===x.name);
+        const card=E('div',undefined,'moverview-pop-card');
+        const img=E('img',undefined,'moverview-pop-thumb');img.src=match?.img||'/assets/prod_acacia.webp';img.alt='';img.referrerPolicy='no-referrer';
+        const info=E('div',undefined,'moverview-pop-info');
+        info.append(E('strong',x.name),E('span',`${K.receipts}: ${format.format(x.receiptCount)}`));
+        card.append(img,info);grid.append(card);
+      }
+      popularBody.replaceChildren(grid);
+    }else if(loc.products.length){
+      for(const pr of loc.products.slice(0,3)){
+        const card=E('div',undefined,'moverview-pop-card');
+        const img=E('img',undefined,'moverview-pop-thumb');img.src=pr.img||'/assets/prod_acacia.webp';img.alt='';img.referrerPolicy='no-referrer';
+        const info=E('div',undefined,'moverview-pop-info');
+        const price=pr.variants?.[0]?.price||0;
+        info.append(E('strong',pr.name),E('span',money(price)));
+        card.append(img,info);grid.append(card);
+      }
+      popularBody.replaceChildren(grid);
+    }else{
+      popularBody.replaceChildren(E('p','Поки немає даних про продажі.','moverview-empty'));
+    }
+  }
+}
+
 const visible=()=>!pane.hidden&&!document.hidden;
 async function refresh(){
-  invalidate();if(!visible())return;
-  const own=epoch,selected=days,ctl=new AbortController();pending=ctl;pane.setAttribute('aria-busy','true');
+  epoch++;pending?.abort();pending=null;
+  if(!visible())return;
+  renderAll();
+  const ownEpoch=epoch,selected=days,ctl=new AbortController();pending=ctl;pane.setAttribute('aria-busy','true');
   const timer=setTimeout(()=>ctl.abort(),6500);
   try{
-    const [ovResp, visResp] = await Promise.allSettled([
+    const [ovResp,visResp]=await Promise.allSettled([
       fetch('/api/medar-cod?action=overview&days='+selected,{method:'GET',mode:'same-origin',
         credentials:'same-origin',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',headers:{Accept:'application/json'},signal:ctl.signal}),
       fetch('/api/medar-settings?section=visitors&days='+selected,{method:'GET',mode:'same-origin',
         credentials:'same-origin',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',headers:{Accept:'application/json'},signal:ctl.signal})
     ]);
-    if(own!==epoch||!visible())return;
+    if(ownEpoch!==epoch||!visible())return;
     if(ovResp.status==='fulfilled'){
       const response=ovResp.value;
       if(response.status===401||response.status===403){window.dispatchEvent(new Event('medar:staff-access-denied'));return;}
       if(response.status===200&&/^application\/json(?:;|$)/i.test(response.headers.get('content-type')||'')){
-        const o=model.parse(await response.json(),serverRole,selected);
-        if(o&&own===epoch&&visible())apply(o);
+        const parsed=model.parse(await response.json(),serverRole,selected);
+        if(parsed)lastOv=parsed;
       }
     }
-    if(visResp.status==='fulfilled' && visResp.value.status===200 && /^application\/json(?:;|$)/i.test(visResp.value.headers.get('content-type')||'')){
-      const v=await visResp.value.json();
-      if(own===epoch&&visible())applyVisitors(v,selected);
-    } else if(own===epoch&&visible()){
-      applyVisitors(null,selected);
+    if(visResp.status==='fulfilled'&&visResp.value.status===200&&/^application\/json(?:;|$)/i.test(visResp.value.headers.get('content-type')||'')){
+      lastVis=await visResp.value.json();
     }
-  }catch{}finally{clearTimeout(timer);if(own===epoch){pending=null;pane.removeAttribute('aria-busy');}}
+    if(ownEpoch===epoch&&visible())renderAll();
+  }catch{}finally{clearTimeout(timer);if(ownEpoch===epoch){pending=null;pane.removeAttribute('aria-busy');}}
 }
 function syncPeriodButtons(){
   if(!period)return;
@@ -176,14 +319,12 @@ period?.addEventListener('click',event=>{
   const button=event.target.closest('button[data-days]');
   if(!button||!period.contains(button))return;
   const n=Number(button.dataset.days);if(![1,7,30].includes(n)||n===days)return;
-  days=n;
-  syncPeriodButtons();
-  void refresh();
+  days=n;syncPeriodButtons();void refresh();
 });
 syncPeriodButtons();
-new MutationObserver(()=>{if(visible())void refresh();else invalidate();}).observe(pane,{attributes:true,attributeFilter:['hidden']});
-for(const evt of ['pagehide','medar:staff-access-denied','medar:staff-logout'])window.addEventListener(evt,invalidate);
+new MutationObserver(()=>{if(visible())void refresh();}).observe(pane,{attributes:true,attributeFilter:['hidden']});
+for(const evt of ['pagehide','medar:staff-access-denied','medar:staff-logout'])window.addEventListener(evt,()=>{epoch++;pending?.abort();pending=null;});
 window.addEventListener('pageshow',e=>{if(e.persisted&&visible())void refresh();});
-document.addEventListener('visibilitychange',()=>{if(visible())void refresh();else invalidate();});
+document.addEventListener('visibilitychange',()=>{if(visible())void refresh();});
 if(visible())void refresh();
 })();
