@@ -39,6 +39,9 @@ function handlerFactory(env = process.env, request = fetch, verifyFixture) {
       if (section === 'visitors') {
         return require('../server/medar-visitors').handlerFactory({ env, fetch: request })(req, res);
       }
+      if (section === 'discounts' && queryParams.size === 1) {
+        return require('../server/medar-product-discounts')(req, res, send, env, request);
+      }
       if (queryParams.size===1 && ['promo','promo-check'].includes(section))
         return require('../server/medar-promo')(req,res,send,env,request,section==='promo-check');
       if (section !== 'payment' || queryParams.size !== 1) return send(404,{error:'not_found'});

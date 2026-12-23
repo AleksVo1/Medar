@@ -1852,18 +1852,14 @@
       if (Array.isArray(p.gallery) && p.gallery.length) p.gallery[0] = newImg;
       else p.gallery = [newImg];
       p.ch.google = cat !== 'apitherapy' && document.getElementById('ep-g').checked;
-      p.variants = adminUi.editVariants.map(v => {
-        const basePrice = Math.max(0, Number(v.old && v.old > v.price ? v.old : v.price) || 0);
-        const finalPrice = discPct > 0 ? Math.max(0, Math.round(basePrice * (100 - discPct)) / 100) : basePrice;
-        return {
-          label: v.label.trim() || '350 мл',
-          volKey: (v.label.match(/\d+/) || [v.volKey || '350'])[0],
-          price: finalPrice,
-          cost: Math.max(0, Number(v.cost) || 0),
-          stock: Math.max(0, Number(v.stock) || 0),
-          ...(discPct > 0 && basePrice > finalPrice ? { old: basePrice } : {})
-        };
-      });
+      p.variants = adminUi.editVariants.map(v => ({
+        label: v.label.trim() || '350 мл',
+        volKey: (v.label.match(/\d+/) || [v.volKey || '350'])[0],
+        price: Math.max(0, Number(v.price) || 0),
+        cost: Math.max(0, Number(v.cost) || 0),
+        stock: Math.max(0, Number(v.stock) || 0),
+        ...(v.old ? { old: v.old } : {})
+      }));
 
       persist();
       closeEditProductModal();

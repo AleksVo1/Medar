@@ -851,9 +851,36 @@
       setTimeout(() => el.remove(), 3200);
     }
 
+    const MEDAR_DISC_KEY = 'medar-product-discounts-v1';
+    window.medarDiscounts = (function(){
+      try {
+        const raw = JSON.parse(localStorage.getItem(MEDAR_DISC_KEY) || '{}');
+        return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+      } catch { return {}; }
+    })();
+    (async function loadStorefrontDiscounts(){
+      try {
+        const r = await fetch('/api/medar-settings?section=discounts', { cache: 'no-store' });
+        if (!r.ok) return;
+        const data = await r.json();
+        if (data && typeof data.discounts === 'object' && data.discounts && data.persistent) {
+          window.medarDiscounts = data.discounts;
+          try { localStorage.setItem(MEDAR_DISC_KEY, JSON.stringify(data.discounts)); } catch {}
+          if (typeof renderRoute === 'function') renderRoute();
+        }
+      } catch {}
+    })();
+
+    function productDiscountPct(prod) {
+      if (!prod) return 0;
+      const ext = Number(window.medarDiscounts?.[prod.id]);
+      const raw = Number.isFinite(ext) && ext > 0 ? ext : Number(prod.discountPercent);
+      return Number.isFinite(raw) ? Math.max(0, Math.min(99, Math.round(raw))) : 0;
+    }
+
     function effectiveUnitPrice(prod, v) {
       if (!v) return 0;
-      const pct = Number.isFinite(Number(prod?.discountPercent)) ? Math.max(0, Math.min(100, Math.round(Number(prod.discountPercent)))) : 0;
+      const pct = productDiscountPct(prod);
       if (pct > 0 && !(Number.isFinite(v.old) && v.old > v.price)) {
         return Math.max(0, Math.round(v.price * (100 - pct)) / 100);
       }
@@ -2068,7 +2095,12 @@
       const canBuy = canRequest(p, vi, 1);
       const liked = window.MedarMiniCard?.likes?.(p.id) === true;
       const activesOpen = Boolean(ui.pdpActivesOpen);
-      const discountPct = Number.isFinite(v.old) && v.old > v.price && v.price > 0 ? Math.floor(100 * (v.old - v.price) / v.old) : 0;
+      const extPct = productDiscountPct(p);
+      const hasOld = Number.isFinite(v.old) && v.old > v.price && v.price > 0;
+      const discountPct = extPct > 0 ? extPct : (hasOld ? Math.floor(100 * (v.old - v.price) / v.old) : 0);
+      const pdpUnitPrice = effectiveUnitPrice(p, v);
+      const pdpOldUnit = extPct > 0 ? (hasOld ? v.old : v.price) : v.old;
+      const pdpOldTotal = discountPct > 0 ? +(pdpOldUnit * ui.prodQty).toFixed(2) : 0;
 
       const liveProduct = window.MedarPublished?.meta(p);
       const fullLead = String(liveProduct?.description || p.sub || '').trim().replace(/\s+/gu,' ');
@@ -2085,7 +2117,7 @@
         </div>`;
       const productAvailability = liveProduct ? window.MedarPublished.availabilityLabel(p) :
         (qtyAvail > 0 ? `В наявності (${qtyAvail} шт.)` : 'Немає в наявності');
-      const qtyTotal = +(v.price * ui.prodQty).toFixed(2);
+      const qtyTotal = +(pdpUnitPrice * ui.prodQty).toFixed(2);
 
       const pairingsList = Array.isArray(p.pairings) ? p.pairings : [];
       let tabBody = '';
@@ -2150,7 +2182,7 @@
                   </button>`).join('')}
               </div>` : ''}
             <div class="medar-pdp-photo-frame group">
-              ${p.badge ? `<span class="absolute top-4 left-4 z-10 px-3 py-1 rounded-full bg-[#391E0C] text-white text-xs font-bold shadow-xs">${p.badge}</span>` : (!canBuy ? `<span class="absolute top-4 left-4 z-10 px-3 py-1 rounded-full bg-white/95 text-[#78716C] border border-[#EAE3D9] text-xs font-semibold">Тимчасово немає</span>` : '')}
+              ${discountPct > 0 ? `<span class="absolute top-4 left-4 z-10 px-3 py-1 rounded-full bg-[#391E0C] text-white text-xs font-bold shadow-xs">Акція ${discountPct}%</span>` : (p.badge ? `<span class="absolute top-4 left-4 z-10 px-3 py-1 rounded-full bg-[#391E0C] text-white text-xs font-bold shadow-xs">${p.badge}</span>` : (!canBuy ? `<span class="absolute top-4 left-4 z-10 px-3 py-1 rounded-full bg-white/95 text-[#78716C] border border-[#EAE3D9] text-xs font-semibold">Тимчасово немає</span>` : ''))}
               <div class="medar-pdp-photo-actions">
                 <button type="button" aria-label="Додати в обране" aria-pressed="${liked}" onclick="window.MedarMiniCard?.favorite('${p.id}');renderRoute();document.querySelector('.medar-pdp-photo-actions [aria-pressed]')?.focus({preventScroll:true})"
                   class="medar-pdp-icon">
@@ -2182,11 +2214,16 @@
             <div class="space-y-2">
               <div class="text-xs font-bold text-[#1C1917]">Оберіть фасування:</div>
               <div class="grid grid-cols-3 gap-2 sm:gap-2.5">
-                ${p.variants.map((vr, i) => `
+                ${p.variants.map((vr, i) => {
+                  const vp = effectiveUnitPrice(p, vr);
+                  const vHasDisc = extPct > 0 || (Number.isFinite(vr.old) && vr.old > vr.price);
+                  const vOld = extPct > 0 ? (Number.isFinite(vr.old) && vr.old > vr.price ? vr.old : vr.price) : vr.old;
+                  return `
                   <button type="button" onclick="selectCardVariant('${p.id}', ${i})" class="choice-card rounded-xl sm:rounded-2xl px-2.5 py-2 sm:p-3 text-left cursor-pointer ${i === vi ? 'choice-card-active' : ''}">
                     <div class="text-[11px] sm:text-xs font-bold text-[#1C1917] truncate">${vr.label}</div>
-                    <div class="text-sm sm:text-base font-extrabold text-[#1C1917] tabular mt-0.5">${vr.price} ₴</div>
-                  </button>`).join('')}
+                    <div class="text-sm sm:text-base font-extrabold text-[#1C1917] tabular mt-0.5">${vp} ₴${vHasDisc ? ` <s class="text-[11px] font-medium text-[#78716C] ml-1">${vOld} ₴</s>` : ''}</div>
+                  </button>`;
+                }).join('')}
               </div>
             </div>
 
@@ -2194,7 +2231,7 @@
             <div id="pdp-buy-box" class="medar-pdp-surface medar-pdp-buy-box">
               <div class="medar-pdp-prices">
                 <strong id="medar-pdp-total">${qtyTotal} ₴</strong>
-                ${v.old > v.price ? `<s>${+(v.old * ui.prodQty).toFixed(2)} ₴</s>` : ''}
+                ${discountPct > 0 && pdpOldTotal > qtyTotal ? `<s>${pdpOldTotal} ₴</s>` : ''}
                 ${discountPct > 0 ? `<span>−${discountPct}%</span>` : ''}
                 ${unitCaption ? `<small>${ui.prodQty > 1 ? ui.prodQty + ' × ' : ''}${liveProduct ? unitCaption : escapeDeliveryText(unitCaption)}</small>` : ''}
               </div>

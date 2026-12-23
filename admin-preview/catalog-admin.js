@@ -355,7 +355,12 @@ function appendRows(container,query,filter,owner){
   function cell(text='',css='text-[#71717A]'){
    const td=row.insertCell();td.setAttribute('role','cell');td.className='py-3 px-3 '+css;td.textContent=text;return td;
   }
-  cell(priceFormat.format(p.priceMinor/100)+' ₴','font-bold tabular');
+  const priceCell=cell(priceFormat.format(p.priceMinor/100)+' ₴','font-bold tabular');
+  const dPct=getSavedDiscount(p.id);
+  if(dPct>0){
+   const pill=element('span','ml-1.5 inline-block px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold','Акція −'+dPct+'%');
+   priceCell.append(pill);
+  }
   const quantityCell=cell('','tabular');quantityCell.dataset.stockCell='';
   drawStockCell(quantityCell,p,owner&&manage()&&catalog.owner);
   if(owner)cell(p.costMinor==null||!p.priceMinor?'—':Math.round((p.priceMinor-p.costMinor)/p.priceMinor*100)+'%');
@@ -401,6 +406,44 @@ const gallery=window.MedarProductPhotos({
  allowedImage, metadata:()=>({name:$('ep-name').value.trim(),category:Array.from(catalog.categories.get($('ep-cat').value)?.name||'').slice(0,120).join(''),pack:'',provider:resolveAiProvider()}),
  busy:pending=>{if(editing&&!editing.stale&&!mutating)saveButton.disabled=pending;}
 });
+const DISC_KEY='medar-product-discounts-v1';
+let discountsMap={};
+try{const raw=JSON.parse(localStorage.getItem(DISC_KEY)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))discountsMap=raw;}catch{}
+const getSavedDiscount=id=>{const n=Number(discountsMap?.[id]);return Number.isInteger(n)&&n>=1&&n<=99?n:0;};
+function persistLocalDiscounts(){try{localStorage.setItem(DISC_KEY,JSON.stringify(discountsMap));}catch{}}
+async function loadDiscounts(){
+ try{
+  const r=await fetch('/api/medar-settings?section=discounts',{cache:'no-store',credentials:'same-origin'});
+  if(r.ok){
+   const data=await r.json();
+   if(data&&typeof data.discounts==='object'&&data.discounts){
+    discountsMap={...(data.persistent?{}:discountsMap),...data.discounts};
+    persistLocalDiscounts();
+    renderAdmin();
+   }
+  }
+ }catch{}
+}
+async function saveDiscount(id,pct){
+ const prev=getSavedDiscount(id);
+ if(pct===prev)return false;
+ if(pct===0)delete discountsMap[id];
+ else discountsMap[id]=pct;
+ persistLocalDiscounts();
+ try{
+  const r=await fetch('/api/medar-settings?section=discounts',{
+   method:'PATCH',credentials:'same-origin',
+   headers:{'Content-Type':'application/json',Accept:'application/json'},
+   body:JSON.stringify({productId:id,percent:pct})
+  });
+  if(r.ok){
+   const data=await r.json();
+   if(data&&typeof data.discounts==='object'&&data.discounts){discountsMap=data.discounts;persistLocalDiscounts();}
+  }
+ }catch{}
+ return true;
+}
+void loadDiscounts();
 function open(id){
  const p=catalog.items.get(id);
  if(!p)return false; // Ordinary products continue through the existing editor.
@@ -414,7 +457,7 @@ function open(id){
  $('ep-desc').value=p.description;$('ep-site').checked=p.published;
  gallery.open(p);
  editPrice.value=(p.priceMinor/100).toFixed(2);editPrice.required=true;
- const discField=$('ep-discount');if(discField)discField.value='0';
+ const discField=$('ep-discount');if(discField)discField.value=String(getSavedDiscount(p.id));
  inventoryBlock.hidden=!supportsInventory(p);
  stock.disabled=cost.disabled=inventoryBlock.hidden;
  stock.step=p.salesUnit==='piece'?'1':'0.001';
@@ -468,15 +511,13 @@ function save(){
  if([...description].length>12000){editMessage('Опис має містити не більше 12 000 символів.');return true;}
  if(!catalog.categories.has(categoryId)){editMessage('Оберіть категорію.');return true;}
  const raw=editPrice.value;const [whole,fraction='']=raw.split('.');
- let priceMinor=Number(whole)*100+Number(fraction.padEnd(2,'0'));
+ const priceMinor=Number(whole)*100+Number(fraction.padEnd(2,'0'));
  if(!/^\d{1,7}(?:\.\d{1,2})?$/.test(raw)||!allowedPrice(priceMinor)||priceMinor<1){
   editMessage('Вкажіть ціну від 0,01 до 1 000 000 грн.');return true;
  }
  const discRaw=Number($('ep-discount')?.value||0);
  const discPct=Number.isFinite(discRaw)?Math.max(0,Math.min(99,Math.round(discRaw))):0;
- if(discPct>0){
-  priceMinor=Math.max(1,Math.round(priceMinor*(100-discPct)/100));
- }
+ const discChanged=discPct!==getSavedDiscount(p.id);
  const snapshot=gallery.snapshot();
  if(!snapshot)return true;
  const imageUrls=snapshot.map(photo=>photo.url||null);
@@ -489,7 +530,13 @@ function save(){
   }
  }
  const next=changes(p,{name,description,priceMinor,categoryId,imageUrls,published:$('ep-site').checked,...inventory});
- if(identical(next,p)){closeEditProductModal();return true;}
+ if(identical(next,p)){
+  if(discChanged){
+   void saveDiscount(p.id,discPct).then(()=>{renderAdmin();toast(discPct>0?`Акцію −${discPct}% застосовано (ціна в адмінці без змін).`:'Акцію прибрано.','ok');});
+  }
+  closeEditProductModal();return true;
+ }
+ if(discChanged)void saveDiscount(p.id,discPct);
  void update(p,next,'PATCH','edit',true,snapshot);
  return true;
 }
