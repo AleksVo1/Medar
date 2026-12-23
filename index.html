@@ -2565,7 +2565,13 @@
                 const p = it.type === 'prod' ? getP(it.prodId) : null;
                 const title = p ? p.name : it.title;
                 const sub = p ? `${p.variants[it.vIdx].label} • ${p.catName}` : it.sub;
-                const unitPrice = p ? p.variants[it.vIdx].price : it.price;
+                const v = p ? p.variants[it.vIdx] : null;
+                const unitPrice = p ? effectiveUnitPrice(p, v) : it.price;
+                const discPct = p ? productDiscountPct(p) : 0;
+                const oldUnit = p && v ? (discPct > 0 ? (Number.isFinite(v.old) && v.old > v.price ? v.old : v.price) : (Number.isFinite(v.old) && v.old > v.price ? v.old : 0)) : 0;
+                const hasDisc = oldUnit > unitPrice && unitPrice > 0;
+                const lineTotal = Math.round(unitPrice * 100) * it.qty / 100;
+                const lineOldTotal = hasDisc ? Math.round(oldUnit * 100) * it.qty / 100 : 0;
                 const img = p ? p.img : './assets/prod_giftbox.webp';
                 const href = p ? `#/product/${p.id}` : '#/catalog?cat=gifts';
                 return `
@@ -2576,7 +2582,10 @@
                   <div class="min-w-0 flex-1 space-y-1">
                     <a href="${href}" class="block text-sm sm:text-base font-extrabold text-[#111113] hover:text-[#B45309] truncate">${title}</a>
                     <div class="text-xs text-[#6E6E73] truncate">${sub}</div>
-                    <div class="text-xs font-bold text-[#111113] tabular">${unitPrice} ₴ / ${p && isShared(p.id)?p.variants[it.vIdx].label:'шт.'}</div>
+                    <div class="text-xs font-bold text-[#111113] tabular flex items-center gap-1.5 flex-wrap">
+                      <span>${unitPrice} ₴ / ${p && isShared(p.id)?p.variants[it.vIdx].label:'шт.'}</span>
+                      ${hasDisc ? `<s class="text-[#8E8E93] font-medium">${oldUnit} ₴</s><span class="px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold">−${discPct || Math.floor(100*(oldUnit-unitPrice)/oldUnit)}%</span>` : ''}
+                    </div>
                   </div>
                   <div class="flex flex-col sm:flex-row items-end sm:items-center gap-3 shrink-0">
                     <div class="inline-flex items-center gap-2 bg-white rounded-full px-2.5 py-1 border border-black/[0.08]">
@@ -2584,7 +2593,10 @@
                       <span class="w-5 text-center font-extrabold text-xs tabular">${it.qty}</span>
                       <button ${it.type==='prod' && !canRequest(p,it.vIdx,it.qty+1)?'disabled':''} onclick="changeCartQty(${i},1)" class="w-6 h-6 font-bold cursor-pointer">+</button>
                     </div>
-                    <div class="text-base font-extrabold tabular w-20 text-right">${Math.round(unitPrice*100)*it.qty/100} ₴</div>
+                    <div class="text-right w-24">
+                      <div class="text-base font-extrabold tabular">${lineTotal} ₴</div>
+                      ${hasDisc ? `<s class="block text-[11px] text-[#8E8E93] tabular">${lineOldTotal} ₴</s>` : ''}
+                    </div>
                     <button onclick="removeCartItem(${i})" class="text-xs text-[#8E8E93] hover:text-[#DC2626] cursor-pointer" title="Видалити">✕</button>
                   </div>
                 </div>`;
@@ -3050,7 +3062,12 @@
         const variant=p?.variants[it.vIdx], title=decodeDisplayText(p?.name ?? it.title ?? '');
         const rawCaption=decodeDisplayText(variant?.label ?? it.sub ?? '').trim();
         const caption=/^шт\.?$/i.test(rawCaption) ? '' : rawCaption;
-        const amount=Math.round((variant?.price ?? it.price ?? 0)*100)*it.qty/100;
+        const unitPrice=p ? effectiveUnitPrice(p,variant) : (it.price ?? 0);
+        const discPct=p ? productDiscountPct(p) : 0;
+        const oldUnit=p && variant ? (discPct > 0 ? (Number.isFinite(variant.old) && variant.old > variant.price ? variant.old : variant.price) : (Number.isFinite(variant.old) && variant.old > variant.price ? variant.old : 0)) : 0;
+        const hasDisc=oldUnit > unitPrice && unitPrice > 0;
+        const amount=Math.round(unitPrice*100)*it.qty/100;
+        const oldAmount=hasDisc ? Math.round(oldUnit*100)*it.qty/100 : 0;
         const img=p?.img || './assets/prod_giftbox.webp';
         const canMore=p ? canRequest(p,it.vIdx,it.qty+1) : true;
         return `<div data-co-line="${i}" class="flex items-center gap-2.5 p-2 rounded-2xl bg-[#FAF7F2]/80 border border-[#EAE3D9] text-xs">
@@ -3067,7 +3084,7 @@
                 <span class="font-bold tabular px-1.5 text-[11px]">${it.qty}</span>
                 <button type="button" data-co-action="1" ${canMore?'':'disabled'} onclick="changeCheckoutLine(this,${i},1)" class="w-7 h-7 flex items-center justify-center font-bold cursor-pointer disabled:opacity-35">+</button>
               </div>
-              <span class="font-extrabold text-[#1C1917] tabular">${amount} ₴</span>
+              <span class="font-extrabold text-[#1C1917] tabular">${hasDisc ? `<s class="text-[10px] font-medium text-[#78716C] mr-1">${oldAmount} ₴</s>` : ''}${amount} ₴</span>
             </div>
           </div>
         </div>`;
