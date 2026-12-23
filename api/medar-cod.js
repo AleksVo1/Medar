@@ -184,6 +184,19 @@ function handlerFactory(env=process.env,request=fetch) {
       if (order?.status !== 'unpaid' || typeof order.created !== 'boolean' || order.error)
         return fail503('order_response_invalid');
       if(useCrm&&!/^M-[1-9][0-9]{0,14}$/.test(order.orderNumber||''))return fail503('pickup_number_invalid');
+      if(order.created){
+        await require('../server/medar-telegram').notifyOrder(env,request,{
+          payment:'cod',
+          orderNumber:order.orderNumber||'',
+          carrier:data.carrier,
+          name:recipient?.name||'',
+          phone:recipient?.phone||'',
+          city:data.fulfillment?.city||'',
+          point:data.fulfillment?.point||'',
+          items,
+          promoCode:data.promoCode||''
+        });
+      }
       return send(order.created ? 201 : 200,{id,status:'unpaid',mode:'sandbox',...(useCrm?{orderNumber:order.orderNumber}:{})});
     } catch {
       return (action === 'availability' || action === 'catalog-availability') ?

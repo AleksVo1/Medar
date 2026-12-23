@@ -113,6 +113,9 @@ function handlerFactory(env=process.env,request=fetch){
     const result=await out.json();
     if(result?.error==='conflict')return fail(409,'conflict');
     if(result?.error||typeof result?.created!=='boolean')return fail(503,'unavailable');
+    if(result.created){
+      await require('../server/medar-telegram').notifyInquiry(env,request,body);
+    }
     return send(result.created?201:200,{received:true});
    }
    if(q.getAll('action').length!==1||!['inbox','detail'].includes(action))return fail(404,'not_found');

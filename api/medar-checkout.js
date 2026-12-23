@@ -232,6 +232,14 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now,verifyFixtu
         if (await rpc('rozetka_open_v1',{p_reference:order.reference,p_amount:order.amountKop,p_account:provider.account,
           p_id:providerId,p_url:url}) !== true) return blocked(phase);
         if(order.deadline&&Date.parse(order.deadline)<=clock())return fail(409,'conflict');
+        await require('../server/medar-telegram').notifyOrder(env,request,{
+          payment:'card',
+          orderNumber:order.reference||'',
+          carrier:data?.carrier||'',
+          amountUah:Number.isFinite(order.amountKop)?(order.amountKop/100).toFixed(2):undefined,
+          items:Array.isArray(data?.items)?data.items:[],
+          promoCode:extra?.p_code||''
+        });
         return send(201,result(url,order.deadline));
       }
 

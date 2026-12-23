@@ -42,6 +42,14 @@ function handlerFactory(env = process.env, request = fetch, verifyFixture) {
       if (section === 'discounts' && queryParams.size === 1) {
         return require('../server/medar-product-discounts')(req, res, send, env, request);
       }
+      if (section === 'telegram-test' && queryParams.size === 1) {
+        if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return send(405, { error: 'method' }); }
+        let owner;
+        try { owner = await ownerFor(req, res, env, request); } catch { return send(503, { error: 'unavailable' }); }
+        if (!owner) return send(403, { error: 'owner' });
+        const result = await require('../server/medar-telegram').sendTestMessage(env, request);
+        return send(result.ok ? 200 : 503, result);
+      }
       if (queryParams.size===1 && ['promo','promo-check'].includes(section))
         return require('../server/medar-promo')(req,res,send,env,request,section==='promo-check');
       if (section !== 'payment' || queryParams.size !== 1) return send(404,{error:'not_found'});
