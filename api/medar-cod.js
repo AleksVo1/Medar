@@ -194,7 +194,8 @@ function handlerFactory(env=process.env,request=fetch) {
           city:data.fulfillment?.city||'',
           point:data.fulfillment?.point||'',
           items,
-          promoCode:data.promoCode||''
+          promoCode:data.promoCode||'',
+          discountMinor:data.expectedDiscountMinor??0
         });
         res.setHeader('X-Medar-Telegram', tg.ok ? 'sent' : tg.reason || 'failed');
       }
