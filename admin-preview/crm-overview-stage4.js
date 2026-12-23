@@ -62,24 +62,25 @@ const metrics=pane.querySelector('.moverview-metrics');
 if(metrics&&!metrics.dataset.designBuilt){
   metrics.dataset.designBuilt='1';
   metrics.replaceChildren();
-  const makeCard=(id,label,cls,iconPath)=>{
+  const makeCard=(id,label,cls,iconPath,valId,noteId)=>{
     const card=E('div',undefined,'moverview-metric'+(cls?' '+cls:''));card.id=id;
     const dt=E('dt',label);dt.append(svg(iconPath,'moverview-metric-icon'));
-    const val=E('dd','—','moverview-value');val.id=id+'-val';
-    const note=E('dd','','moverview-note');note.id=id+'-note';
+    const val=E('dd','—','moverview-value');val.id=valId||(id+'-val');
+    const note=E('dd','','moverview-note');note.id=noteId||(id+'-note');
     card.append(dt,val,note);return card;
   };
   metrics.append(
-    makeCard('overview-kpi-rev','Виторг','','<rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/>'),
+    makeCard('overview-revenue','Виторг','','<rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/>','overview-kpi-rev-val','overview-kpi-rev-note'),
     makeCard('overview-kpi-visitors','Унікальні клієнти (IP)','moverview-metric--green','<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>'),
-    makeCard('overview-kpi-orders','Замовлення','','<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>'),
+    makeCard('overview-kpi-orders','Замовлення','','<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>','overview-order-count','overview-metric-scope'),
     makeCard('overview-kpi-low','Закінчуються на складі','moverview-metric--red','<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>')
   );
+  if(!own())pane.querySelector('#overview-revenue').hidden=true;
 }
 
 const revVal=pane.querySelector('#overview-kpi-rev-val'),revNote=pane.querySelector('#overview-kpi-rev-note');
 const visVal=pane.querySelector('#overview-kpi-visitors-val'),visNote=pane.querySelector('#overview-kpi-visitors-note');
-const ordVal=pane.querySelector('#overview-kpi-orders-val'),ordNote=pane.querySelector('#overview-kpi-orders-note');
+const ordVal=pane.querySelector('#overview-order-count'),ordNote=pane.querySelector('#overview-metric-scope');
 const lowVal=pane.querySelector('#overview-kpi-low-val'),lowNote=pane.querySelector('#overview-kpi-low-note');
 const ipChipText=pane.querySelector('#overview-ip-chip span');
 const channelsBody=p('channels-body'),attentionBody=p('attention-body'),popularBody=p('popular-body');

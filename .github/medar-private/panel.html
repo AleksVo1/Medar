@@ -13,7 +13,7 @@
   <script src="/shared-data.js"></script>
   <link rel="stylesheet" href="/admin-preview/settings.css?v=batch-3" />
   <link rel="stylesheet" href="/admin-preview/overview.css?v=design-1" />
-  <script defer src="/admin-preview/crm-overview-stage4.js?v=design-2"></script>
+  <script defer src="/admin-preview/crm-overview-stage4.js?v=design-3"></script>
   <script src="/admin-preview/feeds.js"></script>
   <script src="/admin-preview/order-labels.js?v=1"></script>
   <link rel="stylesheet" href="/comments/comments.css" />
@@ -1916,7 +1916,8 @@
       document.getElementById('apanel-customers').classList.toggle('hidden', !showCustomers);
       const showOverview = adminUi.tab === 'overview';
       document.getElementById('apanel-overview').hidden = !showOverview;
-      document.getElementById('overview-revenue').hidden = !own;
+      const ovRevEl = document.getElementById('overview-revenue');
+      if (ovRevEl) ovRevEl.hidden = !own;
       document.getElementById('admin-workspace-header').toggleAttribute('data-ms-overview', showOverview);
       const hideToolbar = showCustomers || showOverview || showBlog || showComments || showSettings || showCrmOrders;
       const hideInvTools = hideToolbar || adminUi.tab === 'pos' || adminUi.tab === 'ord';
