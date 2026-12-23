@@ -110,7 +110,7 @@ function readOwnerProjection(data,scope){
     !nullableInteger(row.stockQuantityMilli,1000000000)||!count(row.reservedUnits)||!count(row.issuedUnits)||
     !(row.availableUnits===null||count(row.availableUnits)&&row.availableUnits<=1000000)||
     ((!p.published||row.stockQuantityMilli===null||p.salesUnit==='piece'&&row.stockQuantityMilli%1000!==0)&&row.availableUnits!==null))continue;
-  rows.set(id,{key:fingerprint(p),physical:row.stockQuantityMilli,reserved:row.reservedUnits,available:row.availableUnits});
+  rows.set(id,{key:fingerprint(p),physical:row.stockQuantityMilli,reserved:row.reservedUnits,issued:row.issuedUnits,available:row.availableUnits});
  }
  return {rows,ttl:stockTTL-Math.max(0,age)};
 }
@@ -182,7 +182,7 @@ function pickSnapshot(data,canReadReserve){
   if(!matches(productId,entry?.productId)||rows.has(entry.productId)||!validUnits(entry.availableUnits))fail();
   const breakdown=Object.hasOwn(entry,'reservedUnits')||Object.hasOwn(entry,'issuedUnits');
   if(breakdown&&(!validUnits(entry.reservedUnits)||!validUnits(entry.issuedUnits)))fail();
-  rows.set(entry.productId,{available:entry.availableUnits,reserved:breakdown&&canReadReserve?entry.reservedUnits:null});
+  rows.set(entry.productId,{available:entry.availableUnits,reserved:breakdown&&canReadReserve?entry.reservedUnits:null,issued:breakdown&&canReadReserve?entry.issuedUnits:null});
  }
  return rows;
 }
@@ -192,9 +192,12 @@ function stockReadings(p,owner){
  const atomic=exact?.key===fingerprint(p)?exact:null;
  const current=fallback&&p.published&&clock()<stockUntil?stockRows.get(p.id):null;
  const physical=owner?(fallback?warehouse.get(p.id):atomic?.physical):null;
+ const rawPhysical=Number.isSafeInteger(physical)&&(p.salesUnit!=='piece'||physical%1000===0)?physical/1000:null;
+ const reserved=owner?(fallback?current?.reserved:atomic?.reserved)??null:null;
+ const issued=owner?(fallback?current?.issued:atomic?.issued)??null:null;
  return {
-  physical:Number.isSafeInteger(physical)&&(p.salesUnit!=='piece'||physical%1000===0)?physical/1000:null,
-  reserved:owner?(fallback?current?.reserved:atomic?.reserved)??null:null,
+  physical:rawPhysical!=null?(issued!=null?Math.max(0,rawPhysical-issued):rawPhysical):null,
+  reserved,
   sellable:p.published?(fallback?current?.available:atomic?.available)??null:null,
   note:p.published?(fallback?current:atomic?.available!=null)?'':'Немає актуальних даних':'Приховано з сайту'
  };
