@@ -736,7 +736,8 @@
 
   <script>
     const heroSlides = [
-      { img: './assets/hero_macro_acacia.webp', label: 'Вибір тижня • Одещина 2026', title: 'Мед білої акації', sub: 'Рідкий • 350 мл • Не кристалізується', price: '310 ₴', prodId: 'honey-acacia', vIdx: 1 },
+      { img: './assets/hero_featured.webp', label: 'Вибір тижня • Одещина 2026', title: 'Акацієвий мед Медар', sub: 'Рідкий • 350 мл • Не кристалізується', price: '310 ₴', prodId: 'honey-acacia', vIdx: 1 },
+      { img: './assets/hero_macro_acacia.webp', label: 'Свіжий врожай • 2026', title: 'Мед білої акації', sub: 'Ніжний • Прозорий • Природна солодкість', price: '310 ₴', prodId: 'honey-acacia', vIdx: 1 },
       { img: './assets/hero_tabletop.webp', label: 'Подарункова студія • −10%', title: 'Набір «Медові традиції»', sub: 'Горіхи + Крем-мед + Свічка з воску', price: '690 ₴', prodId: 'set-family', vIdx: 0 }
     ];
 
@@ -1922,19 +1923,42 @@
       });
     }
 
-    function setHeroSlide(i) { ui.heroSlide = i; renderHeroSlideDom(); }
+    let heroAutoTimer = null;
+    function startHeroAutoSlide() {
+      if (heroAutoTimer) clearInterval(heroAutoTimer);
+      heroAutoTimer = setInterval(() => {
+        if (document.hidden || !document.getElementById('hero-bg-img')) return;
+        ui.heroSlide = (ui.heroSlide + 1) % heroSlides.length;
+        renderHeroSlideDom(true);
+      }, 5000);
+    }
+    function setHeroSlide(i) {
+      ui.heroSlide = ((i % heroSlides.length) + heroSlides.length) % heroSlides.length;
+      renderHeroSlideDom(true);
+      startHeroAutoSlide();
+    }
     function addHeroSpotToCart() { const s = heroSlides[ui.heroSlide]; addProductToCart(s.prodId, s.vIdx); }
-    function renderHeroSlideDom() {
+    function renderHeroSlideDom(animate = false) {
       const s = heroSlides[ui.heroSlide];
       const img = document.getElementById('hero-bg-img');
       if (!img) return;
-      img.src = s.img;
+      const swapImg = () => {
+        img.src = s.img;
+        img.alt = s.title;
+        img.style.opacity = '1';
+      };
+      if (animate && img.getAttribute('src') !== s.img) {
+        img.style.opacity = '0.25';
+        setTimeout(swapImg, 180);
+      } else {
+        swapImg();
+      }
       document.getElementById('hero-spot-label').textContent = s.label;
       document.getElementById('hero-spot-title').textContent = s.title;
       document.getElementById('hero-spot-sub').textContent = s.sub;
       document.getElementById('hero-spot-price').textContent = s.price;
       document.getElementById('hero-spot-link').href = `#/product/${s.prodId}`;
-      [0, 1].forEach(i => {
+      heroSlides.forEach((_, i) => {
         const d = document.getElementById('hdot-' + i);
         if (d) {
           d.style.width = i === ui.heroSlide ? '20px' : '6px';
@@ -1942,6 +1966,7 @@
         }
       });
     }
+    startHeroAutoSlide();
 
     // BOX BUILDER (HOME — COMPACT HORIZONTAL BUNDLE CONFIGURATOR)
     const boxPool = ['honey-acacia', 'cream-seabuck', 'nuts-mix', 'cream-berry', 'honey-buckwheat', 'cream-choco', 'wax-candle', 'api-extract'];
