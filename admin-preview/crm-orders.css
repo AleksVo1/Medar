@@ -169,3 +169,103 @@
 @container mo (width < 430px) {
   .mo-search { flex-basis: 100%; }
 }
+/* Custom confirmation dialog for order actions (Видати / Скасувати) */
+.mo-confirm-dialog {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: min(calc(100% - 28px), 420px);
+  max-width: none;
+  margin: auto;
+  overflow: visible;
+}
+.mo-confirm-dialog::backdrop {
+  background: rgba(28, 25, 23, 0.44);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.mo-confirm-card {
+  background: #ffffff;
+  border: 1px solid #e4ded3;
+  border-radius: 22px;
+  padding: 26px 24px 22px;
+  text-align: center;
+  color: #1c1917;
+  box-shadow: 0 24px 60px -18px rgba(28, 25, 23, 0.28), 0 4px 14px rgba(28, 25, 23, 0.08);
+  animation: moConfirmIn .18s cubic-bezier(.22, 1, .36, 1);
+}
+@keyframes moConfirmIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.mo-confirm-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: #fdf3e3;
+  color: #a2590a;
+  border: 1px solid #f2d9b1;
+}
+.mo-confirm-dialog[data-tone="danger"] .mo-confirm-icon {
+  background: #fff0ee;
+  color: #b42318;
+  border-color: #f6c1bc;
+}
+.mo-confirm-icon svg { width: 24px; height: 24px; }
+.mo-confirm-title {
+  margin: 0 0 8px;
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #1c1917;
+  overflow-wrap: anywhere;
+}
+.mo-confirm-desc {
+  margin: 0 0 22px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #6e675e;
+}
+.mo-confirm-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.mo-confirm-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background .15s ease, border-color .15s ease, transform .1s ease;
+}
+.mo-confirm-btn:focus-visible { outline: 2px solid #8f4807; outline-offset: 2px; }
+.mo-confirm-btn--ghost {
+  background: #faf7f2;
+  border-color: #e4ded3;
+  color: #1c1917;
+}
+.mo-confirm-btn--ghost:hover { background: #f2ece2; border-color: #d6cfc5; }
+.mo-confirm-btn--primary {
+  background: #1c1917;
+  color: #ffffff;
+}
+.mo-confirm-btn--primary:hover { background: #b86b14; }
+.mo-confirm-btn--danger {
+  background: #b42318;
+  color: #ffffff;
+}
+.mo-confirm-btn--danger:hover { background: #912018; }
+@media (max-width: 440px) {
+  .mo-confirm-card { padding: 22px 18px 18px; }
+  .mo-confirm-actions { grid-template-columns: minmax(0, 1fr); }
+  .mo-confirm-btn--primary, .mo-confirm-btn--danger { order: -1; }
+}
+

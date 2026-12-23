@@ -390,10 +390,67 @@
       feedback.textContent='Не вдалося завантажити замовлення.';
     }finally{if(gen===epoch){lock(false);refreshScope();}}
   }
+  function confirmTransition(action, label){
+    return new Promise(resolve=>{
+      const existing=document.getElementById('mo-confirm-dialog');
+      if(existing)existing.remove();
+      const isCancel=action==='cancel';
+      const dlg=document.createElement('dialog');
+      dlg.id='mo-confirm-dialog';
+      dlg.className='mo-confirm-dialog';
+      dlg.setAttribute('aria-labelledby','mo-confirm-title');
+      dlg.dataset.tone=isCancel?'danger':'issue';
+      const iconWrap=document.createElement('div');
+      iconWrap.className='mo-confirm-icon';
+      iconWrap.setAttribute('aria-hidden','true');
+      iconWrap.innerHTML=isCancel
+        ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>'
+        :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>';
+      const title=document.createElement('h3');
+      title.id='mo-confirm-title';
+      title.className='mo-confirm-title';
+      title.textContent=actionLabel[action]+' · '+label+'?';
+      const desc=document.createElement('p');
+      desc.className='mo-confirm-desc';
+      desc.textContent=isCancel
+        ?'Замовлення буде скасовано, а резерв товарів звільниться.'
+        :'Замовлення буде позначено як видане клієнту.';
+      const btns=document.createElement('div');
+      btns.className='mo-confirm-actions';
+      const noBtn=document.createElement('button');
+      noBtn.type='button';
+      noBtn.className='mo-confirm-btn mo-confirm-btn--ghost';
+      noBtn.textContent='Повернутись';
+      const yesBtn=document.createElement('button');
+      yesBtn.type='button';
+      yesBtn.className='mo-confirm-btn '+(isCancel?'mo-confirm-btn--danger':'mo-confirm-btn--primary');
+      yesBtn.textContent=isCancel?'Скасувати':'Видати';
+      btns.append(noBtn,yesBtn);
+      const body=document.createElement('div');
+      body.className='mo-confirm-card';
+      body.append(iconWrap,title,desc,btns);
+      dlg.append(body);
+      document.body.append(dlg);
+      let settled=false;
+      const done=ok=>{
+        if(settled)return;
+        settled=true;
+        if(dlg.open)dlg.close();
+        dlg.remove();
+        resolve(ok);
+      };
+      noBtn.addEventListener('click',()=>done(false));
+      yesBtn.addEventListener('click',()=>done(true));
+      dlg.addEventListener('cancel',e=>{e.preventDefault();done(false);});
+      dlg.addEventListener('click',e=>{if(e.target===dlg)done(false);});
+      if(typeof dlg.showModal==='function'){dlg.showModal();yesBtn.focus();}
+      else done(window.confirm(actionLabel[action]+' · '+label+'?'));
+    });
+  }
   async function transition(btn){
     const o=rows.get(btn.dataset.id),action=btn.dataset.action;
     if(accessDenied || busy || current?.source!=='pickup' || current.id!==o?.id || !o || !actions[o.state].includes(action))return;
-    if(action!=='ready' && !window.confirm(actionLabel[action]+' · '+MedarOrderLabels.display(o,'pickup')+'?'))return;
+    if(action!=='ready' && !(await confirmTransition(action,MedarOrderLabels.display(o,'pickup'))))return;
     const gen=epoch;lock(true);detailStatus.textContent='…';close.focus({preventScroll:true});let stale=false;
     try{
       const data=await api('order-transition',{body:{id:o.id,revision:o.revision,action}});
