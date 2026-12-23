@@ -159,18 +159,34 @@
   }
   function draw(row) {
     const li = document.createElement('li'), button = document.createElement('button');
-    const topic = document.createElement('strong'), time = document.createElement('time');
+    const avatar = document.createElement('span');
+    const person = document.createElement('span');
+    const topic = document.createElement('strong');
+    const sub = document.createElement('small');
+    const metric = document.createElement('span');
+    const metricLabel = document.createElement('small');
+    const time = document.createElement('time');
     button.type = 'button';
+    button.className = 'mci-entry';
     button.dataset.contactId = row.id;
-    button.setAttribute('aria-controls',card.id);
-    button.setAttribute('aria-expanded','false');
+    button.setAttribute('aria-controls', card.id);
+    button.setAttribute('aria-expanded', 'false');
+    avatar.className = 'mci-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = (String(row.topic || '?').trim()[0] || '?').toUpperCase();
+    person.className = 'mci-person';
     topic.textContent = row.topic;
+    sub.textContent = 'Звернення з сайту';
+    person.append(topic, sub);
+    metric.className = 'mci-metric';
+    metricLabel.textContent = 'Отримано';
     time.dateTime = row.createdAt;
     time.textContent = format.format(Date.parse(row.createdAt));
-    button.append(topic,time);
+    metric.append(metricLabel, time);
+    button.append(avatar, person, metric);
     li.append(button);
     list.append(li);
-    rows.set(row.id,{topic:row.topic,button});
+    rows.set(row.id, { topic: row.topic, button });
   }
   function revoke() {
     const focus = root.contains(document.activeElement);

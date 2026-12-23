@@ -107,9 +107,10 @@
 #crm-pickups .mo-events { display: grid; gap: 6px; margin: 0 0 8px; padding: 0 0 0 16px; font-size: 13px; }
 #crm-pickups #crm-order-detail .mo-facts + h3 { margin-top: 12px; }
 #crm-pickups .crm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-#crm-pickups :is(.crm-actions button,#crm-more,#crm-order-reset) { min-height: 44px; padding: 7px 12px; border-radius: 9px; border: 1px solid var(--mo-line); background: white; font-size: 13px; font-weight: 650; }
-#crm-pickups :is(.crm-actions [data-action=issue],.crm-actions [data-action=ready]) { background: var(--mo-ink); color: white; }
-#crm-pickups :is(.crm-actions [data-action=cancel],.crm-actions [data-local-refund]) { color: #872e1a; }
+#crm-pickups :is(.crm-actions button,#crm-more,#crm-order-reset) { min-height: 44px; padding: 7px 14px; border-radius: 9px; border: 1px solid var(--mo-line); background: white; color: #1c1917; font-size: 13px; font-weight: 650; }
+#crm-pickups :is(.crm-actions button[data-action=issue],.crm-actions button[data-action=ready]) { background: #1c1917 !important; border-color: #1c1917 !important; color: #ffffff !important; }
+#crm-pickups :is(.crm-actions button[data-action=issue],.crm-actions button[data-action=ready]):hover:not(:disabled) { background: #b86b14 !important; border-color: #b86b14 !important; }
+#crm-pickups :is(.crm-actions button[data-action=cancel],.crm-actions button[data-local-refund]) { color: #872e1a; }
 #crm-pickups #crm-order-action-status:not(:empty) { margin-bottom: 9px; }
 .mo-empty { padding: 30px 16px; text-align: center; border: 1px solid var(--mo-line); border-radius: 16px; background: var(--mo-panel); }
 #crm-pickups .mo-empty h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
