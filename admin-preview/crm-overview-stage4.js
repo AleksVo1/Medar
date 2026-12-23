@@ -16,7 +16,7 @@ const svg=(d,cls='')=>{
   s.setAttribute('aria-hidden','true');s.innerHTML=d;return s;
 };
 const own=()=>typeof serverRole==='string'&&serverRole==='owner';
-let pending=null,epoch=0,days=7,lastOv=null,lastVis=null,lastOrders=null,lastInquiries=null;
+let pending=null,epoch=0,days=7,lastOv=null,lastVis=null,lastOrders=null,lastInquiries=null,lastLiveProducts=null;
 
 // Build exact адмін.html layout inside #apanel-overview while keeping existing IDs.
 let period=p('period');
@@ -90,11 +90,10 @@ const chPanel=channelsBody?.closest('.moverview-panel');
 if(chPanel&&!chPanel.dataset.designBuilt){
   chPanel.dataset.designBuilt='1';
   const head=E('div',undefined,'moverview-panel-head');
-  const hLeft=E('div');hLeft.append(chPanel.querySelector('h2'),E('p','Онлайн-магазин і бутік в Одесі','moverview-panel-sub'));
+  const hLeft=E('div');hLeft.append(chPanel.querySelector('h2'),E('p','Онлайн-магазин','moverview-panel-sub'));
   const leg=E('div',undefined,'moverview-legend');
   const l1=E('span');l1.append(E('i',undefined,'is-amber'),document.createTextNode('Онлайн-магазин'));
-  const l2=E('span');l2.append(E('i',undefined,'is-dark'),document.createTextNode('Бутік Одеса'));
-  leg.append(l1,l2);head.append(hLeft,leg);chPanel.prepend(head);
+  leg.append(l1);head.append(hLeft,leg);chPanel.prepend(head);
 }
 const attPanel=attentionBody?.closest('.moverview-panel');
 if(attPanel&&!attPanel.dataset.designBuilt){
@@ -118,10 +117,12 @@ function localStats(){
   const products=(typeof store==='object'&&Array.isArray(store?.products))?store.products:[];
   const validOrders=orders.filter(o=>o.paySt!=='Повернено'&&o.paySt!=='Скасовано');
   const rev=validOrders.reduce((s,o)=>s+(Number(o.total)||0),0);
-  const low=products.reduce((s,pr)=>s+(pr.variants||[]).filter((v,i)=>{
-    const st=typeof getStock==='function'?getStock(pr,i):Number(v.stock||0);
-    return st<5;
-  }).length,0);
+  const low=Array.isArray(lastLiveProducts)
+    ? lastLiveProducts.filter(pr=>Number.isFinite(Number(pr?.availableUnits))&&Number(pr.availableUnits)<5).length
+    : products.reduce((s,pr)=>s+(pr.variants||[]).filter((v,i)=>{
+        const st=typeof getStock==='function'?getStock(pr,i):Number(v.stock||0);
+        return st<5;
+      }).length,0);
   const waiting=orders.filter(o=>o.paySt==='Очікується'||o.st==='Нове').length;
   return {orders,products,validOrders,rev,low,waiting};
 }
@@ -134,10 +135,9 @@ function buildChartSeries(ov, vis, modeDays){
   for(let i=count-1;i>=0;i--){
     const d=new Date(today);d.setDate(today.getDate()-i*stepDays);
     const lbl=String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0');
-    labels.push({lbl,web:0,pos:0});
+    labels.push({lbl,web:0});
   }
   const webTotal=ov?Number(ov.issuedPickupCount||0)+Number(ov.newPickupCount||0)+Number(ov.readyPickupCount||0):0;
-  const posTotal=ov?Number(ov.recordedPosCount||0):0;
   const visArr=Array.isArray(vis?.series)?vis.series:[];
   if(visArr.length){
     if(modeDays===30){
@@ -153,17 +153,16 @@ function buildChartSeries(ov, vis, modeDays){
       });
     }
   }
-  // If we have POS/web counts from overview & no visitor series, distribute clearly
-  if(!visArr.length&&(webTotal>0||posTotal>0)){
+  if(!visArr.length&&webTotal>0){
     const last=labels[labels.length-1];
-    last.web=webTotal;last.pos=posTotal;
+    last.web=webTotal;
   }
   return labels;
 }
 
 function renderStackedChart(series, hasVisitors){
   if(!channelsBody)return;
-  const max=Math.max(4,...series.map(r=>r.web+r.pos));
+  const max=Math.max(4,...series.map(r=>r.web));
   const topTick=Math.ceil(max/4)*4;
   const wrap=E('div',undefined,'moverview-chart');
   const yAxis=E('div',undefined,'moverview-yaxis');
@@ -179,21 +178,14 @@ function renderStackedChart(series, hasVisitors){
   xAxis.style.gridTemplateColumns=`repeat(${series.length},minmax(0,1fr))`;
   for(const r of series){
     const col=E('div',undefined,'moverview-bar-col');
-    const sum=r.web+r.pos;
-    col.title=hasVisitors?`${r.lbl}: ${r.web} унікальних IP`:`${r.lbl}: Онлайн ${r.web} · Бутік ${r.pos}`;
+    const sum=r.web;
+    col.title=hasVisitors?`${r.lbl}: ${r.web} унікальних IP`:`${r.lbl}: Онлайн ${r.web}`;
     if(sum>0){
       const stack=E('div',undefined,'moverview-stack');
       stack.style.height=Math.max(8,Math.round(sum/topTick*100))+'%';
-      if(r.pos>0){
-        const sPos=E('div',undefined,'moverview-seg-pos');
-        sPos.style.height=Math.round(r.pos/sum*100)+'%';
-        stack.append(sPos);
-      }
-      if(r.web>0){
-        const sWeb=E('div',undefined,'moverview-seg-web');
-        sWeb.style.height=Math.round(r.web/sum*100)+'%';
-        stack.append(sWeb);
-      }
+      const sWeb=E('div',undefined,'moverview-seg-web');
+      sWeb.style.height='100%';
+      stack.append(sWeb);
       col.append(stack);
     }else{
       col.append(E('div',undefined,'moverview-seg-empty'));
@@ -314,11 +306,12 @@ async function refresh(){
   const timer=setTimeout(()=>ctl.abort(),6500);
   try{
     const opts={method:'GET',mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',headers:{Accept:'application/json'},signal:ctl.signal};
-    const [ovResp,visResp,ordResp,inqResp]=await Promise.allSettled([
+    const [ovResp,visResp,ordResp,inqResp,catResp]=await Promise.allSettled([
       fetch('/api/medar-cod?action=overview&days='+selected,opts),
       fetch('/api/medar-settings?section=visitors&days='+selected,opts),
       fetch('/api/medar-cod?action=orders',opts),
-      fetch('/api/medar-contact?action=inbox',opts)
+      fetch('/api/medar-contact?action=inbox',opts),
+      fetch('/api/medar-prom-catalog',opts)
     ]);
     if(ownEpoch!==epoch||!visible())return;
     if(ovResp.status==='fulfilled'){
@@ -340,6 +333,10 @@ async function refresh(){
     if(inqResp.status==='fulfilled'&&inqResp.value.status===200&&/^application\/json(?:;|$)/i.test(inqResp.value.headers.get('content-type')||'')){
       const iData=await inqResp.value.json();
       if(Array.isArray(iData?.inquiries))lastInquiries=iData.inquiries;
+    }
+    if(catResp.status==='fulfilled'&&catResp.value.status===200&&/^application\/json(?:;|$)/i.test(catResp.value.headers.get('content-type')||'')){
+      const cData=await catResp.value.json();
+      if(Array.isArray(cData?.products))lastLiveProducts=cData.products;
     }
     if(ownEpoch===epoch&&visible())renderAll();
   }catch{}finally{clearTimeout(timer);if(ownEpoch===epoch){pending=null;pane.removeAttribute('aria-busy');}}

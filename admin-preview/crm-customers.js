@@ -45,9 +45,9 @@
   function drawContact(c){
     const b=el('button');b.type='button';b.dataset.customerId=c.id;b.setAttribute('aria-pressed',String(selected===c.id));
     b.setAttribute('aria-controls',card.id);b.setAttribute('aria-expanded','false');b.className='mc-entry';
-    const avatar=el('span',c.name.trim().split(/\s+/).slice(0,2).map(s=>Array.from(s)[0]).join('').toLocaleUpperCase('uk'),'mc-avatar');avatar.setAttribute('aria-hidden','true');
+    const avatar=el('span',c.phone.slice(-2),'mc-avatar');avatar.setAttribute('aria-hidden','true');
     const person=el('span',undefined,'mc-person'),metric=el('span',undefined,'mc-metric');
-    person.append(el('strong',c.name),el('small','••• '+c.phone.slice(-4)+' · '+dt.format(Date.parse(c.lastOrderAt))));
+    person.append(el('strong',c.phone),el('small',c.name+' · '+dt.format(Date.parse(c.lastOrderAt))));
     metric.append(el('small','Замовлень'),el('strong',String(c.orderCount)));b.append(avatar,person,metric);
     list.append(b);
   }

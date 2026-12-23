@@ -41,7 +41,7 @@ module.exports = function connectPickupOrders(html, enabled, posEnabled=false) {
       <nav class="mo-navigation" aria-label="Замовлення">
         <div class="mo-views">
           <button type="button" id="crm-list-tab" aria-pressed="true"><svg class="mo-icon-svg" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 7l3-4h12l3 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm0 0h18m-6 4a3 3 0 0 1-6 0"/></svg>Замовлення</button>
-          <button type="button" id="crm-stock-tab" aria-pressed="false"><svg class="mo-icon-svg" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 7v5h5m4-5v5l3 2"/></svg>Рух товарів</button>
+          <button type="button" id="crm-stock-tab" aria-pressed="false" hidden><svg class="mo-icon-svg" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 7v5h5m4-5v5l3 2"/></svg>Рух товарів</button>
         </div>
         <div class="mo-modes"><button type="button" id="crm-list-mode" aria-pressed="true">Список</button><button type="button" id="crm-board-mode" aria-pressed="false">Дошка статусів</button></div>
       </nav>
