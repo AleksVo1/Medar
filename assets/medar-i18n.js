@@ -848,11 +848,6 @@
       const rightGroup = searchBtn?.parentElement || storeNav.lastElementChild;
       if (rightGroup) rightGroup.insertBefore(buildSwitcher('medar-lang--nav'), rightGroup.firstChild);
     }
-    // Mobile drawer
-    const mobileNav = document.getElementById('mobile-nav');
-    if (mobileNav && !mobileNav.querySelector('.medar-lang')) {
-      mobileNav.appendChild(buildSwitcher('medar-lang--mobile'));
-    }
     // Checkout navbar
     const coNav = document.getElementById('medar-checkout-nav');
     if (coNav && !coNav.querySelector('.medar-lang')) {
