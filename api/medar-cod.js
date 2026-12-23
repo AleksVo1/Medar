@@ -185,7 +185,7 @@ function handlerFactory(env=process.env,request=fetch) {
         return fail503('order_response_invalid');
       if(useCrm&&!/^M-[1-9][0-9]{0,14}$/.test(order.orderNumber||''))return fail503('pickup_number_invalid');
       if(order.created){
-        await require('../server/medar-telegram').notifyOrder(env,request,{
+        const tg = await require('../server/medar-telegram').notifyOrder(env,request,{
           payment:'cod',
           orderNumber:order.orderNumber||'',
           carrier:data.carrier,
@@ -196,6 +196,7 @@ function handlerFactory(env=process.env,request=fetch) {
           items,
           promoCode:data.promoCode||''
         });
+        res.setHeader('X-Medar-Telegram', tg.ok ? 'sent' : tg.reason || 'failed');
       }
       return send(order.created ? 201 : 200,{id,status:'unpaid',mode:'sandbox',...(useCrm?{orderNumber:order.orderNumber}:{})});
     } catch {

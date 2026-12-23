@@ -11,9 +11,9 @@ const carrierLabel = c => ({
 function tgConfig(env = process.env) {
   const token = String(env.MEDAR_TELEGRAM_BOT_TOKEN || env.TELEGRAM_BOT_TOKEN || '').trim();
   const chatId = String(env.MEDAR_TELEGRAM_CHAT_ID || env.TELEGRAM_CHAT_ID || '').trim();
-  if (!token || !chatId || !/^\d{6,15}:[A-Za-z0-9_-]{20,80}$/.test(token) || !/^-?\d{5,20}$/.test(chatId)) {
-    return null;
-  }
+  if (!token || !chatId) return null;
+  if (!/^\d{6,15}:[A-Za-z0-9_-]{20,80}$/.test(token)) return null;
+  if (!/^(?:-?\d{5,20}|@[A-Za-z0-9_]{5,32})$/.test(chatId)) return null;
   return { token, chatId };
 }
 
