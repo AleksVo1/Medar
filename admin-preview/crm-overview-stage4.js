@@ -1,8 +1,12 @@
 (()=>{
 'use strict';
-const pane=document.querySelector('#apanel-overview[data-overview-stage4]'),model=window.MedarOverviewModel;
-if(!pane||!model||!['owner','seller'].includes(typeof serverRole==='string'&&serverRole))return;
-const K=JSON.parse(pane.dataset.overviewStage4),p=id=>pane.querySelector('#overview-'+id);
+const pane=document.getElementById('apanel-overview'),model=window.MedarOverviewModel||null;
+if(!pane||pane.dataset.designInit==='1'||!['owner','seller'].includes(typeof serverRole==='string'&&serverRole))return;
+pane.dataset.designInit='1';
+const defaultLabels={issued:'Видано самовивозом',recorded:'Записано в касі',fresh:'Нові самовивози',ready:'Готові до видачі',reviews:'Відгуки на перевірці',receipts:'Чеки'};
+let K=defaultLabels;
+try{if(pane.dataset.overviewStage4)K={...defaultLabels,...JSON.parse(pane.dataset.overviewStage4)};}catch{}
+const p=id=>pane.querySelector('#overview-'+id);
 const format=new Intl.NumberFormat('uk-UA');
 const money=n=>format.format(Math.round(Number(n)||0))+' ₴';
 const E=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n;};
@@ -15,7 +19,15 @@ const own=()=>typeof serverRole==='string'&&serverRole==='owner';
 let pending=null,epoch=0,days=7,lastOv=null,lastVis=null;
 
 // Build exact адмін.html layout inside #apanel-overview while keeping existing IDs.
-const period=p('period');
+let period=p('period');
+if(!period){
+  period=E('div',undefined,'moverview-period');period.id='overview-period';
+  period.setAttribute('role','group');period.setAttribute('aria-labelledby','overview-title');
+  for(const [d,lbl] of [[1,'Сьогодні'],[7,'7 днів'],[30,'30 днів']]){
+    const b=E('button',lbl);b.type='button';b.dataset.days=String(d);b.setAttribute('aria-pressed',String(d===7));
+    period.append(b);
+  }
+}
 const heading=pane.querySelector('.moverview-heading');
 if(heading&&!heading.dataset.designBuilt){
   heading.dataset.designBuilt='1';
@@ -36,7 +48,7 @@ if(heading&&!heading.dataset.designBuilt){
   heading.replaceChildren(left,right);
 
   const toolbar=E('div',undefined,'moverview-toolbar');
-  if(period)toolbar.append(period);
+  toolbar.append(period);
   const chips=E('div',undefined,'moverview-chips');
   const ipChip=E('span',undefined,'moverview-chip');ipChip.id='overview-ip-chip';
   ipChip.append(E('i',undefined,'is-blue'),E('span','Унікальні IP: —'));
@@ -299,7 +311,8 @@ async function refresh(){
       const response=ovResp.value;
       if(response.status===401||response.status===403){window.dispatchEvent(new Event('medar:staff-access-denied'));return;}
       if(response.status===200&&/^application\/json(?:;|$)/i.test(response.headers.get('content-type')||'')){
-        const parsed=model.parse(await response.json(),serverRole,selected);
+        const rawOv=await response.json();
+        const parsed=model?model.parse(rawOv,serverRole,selected):rawOv;
         if(parsed)lastOv=parsed;
       }
     }
