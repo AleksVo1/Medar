@@ -1108,6 +1108,16 @@
       el.setAttribute('content', content);
     }
 
+    function setCanonicalUrl(href) {
+      let link = document.head.querySelector('link[rel="canonical"]');
+      if (!link) {
+        link = document.createElement('link');
+        link.setAttribute('rel', 'canonical');
+        document.head.appendChild(link);
+      }
+      link.setAttribute('href', href);
+    }
+
     function toAbsoluteSeoUrl(relPath) {
       if (!relPath) return `${SEO_BASE_URL}assets/hero_macro_acacia.webp`;
       if (/^https?:\/\//i.test(relPath)) return relPath;
@@ -1121,15 +1131,33 @@
 
       let title = 'Медова крамничка «Медар» — Натуральний мед із власної сімейної пасіки в Одесі';
       let desc = 'Натуральний сирий мед із власної сімейної пасіки з 2018 року: акацієвий та гречаний мед, крем-мед, горіхи в меді, подарункові бокси й апітерапія. Крамничка в Одесі та доставка по Україні.';
+      let pageUrl = path === '/' ? SEO_BASE_URL : `${SEO_BASE_URL}#${path}`;
+      let pageImage = `${SEO_BASE_URL}assets/hero_macro_acacia.webp`;
+      let ogType = 'website';
 
       if (path === '/catalog') {
         title = 'Каталог натурального меду, крем-меду та бджолопродуктів | Медар';
         desc = 'Купити натуральний мед із власної сімейної пасіки, крем-мед із ягодами, горіхи в акації, подарункові бокси та продукти апітерапії з доставкою по Україні та самовивозом в Одесі.';
       } else if (path.startsWith('/product/') && prod) {
-        const minPrice = prod.variants?.length ? Math.min(...prod.variants.map(v => Number(v.price) || 0)) : 0;
-        const priceBit = minPrice > 0 ? ` — від ${minPrice} ₴` : '';
-        title = `${prod.name}${priceBit} | Медова крамничка «Медар»`;
-        desc = (prod.desc || prod.sub || desc).slice(0, 160);
+        const meta = window.MedarPublished?.meta?.(prod) || null;
+        const variants = Array.isArray(prod.variants) ? prod.variants : [];
+        const effPrices = variants.map(v => Number(effectiveUnitPrice(prod, v)) || 0).filter(n => n > 0);
+        const minPrice = effPrices.length ? Math.min(...effPrices) : 0;
+        const priceBit = minPrice > 0 ? ` — ${minPrice} ₴` : '';
+        const customTitle = (meta?.title && meta.title !== prod.name) ? meta.title.trim() : '';
+        const customDesc = (meta?.summary || '').trim();
+        title = customTitle
+          ? (customTitle.includes('Медар') ? customTitle : `${customTitle} | Медар`)
+          : `Купити ${prod.name}${priceBit} | Медова крамничка «Медар»`;
+        const plainDesc = String(customDesc || prod.desc || prod.sub || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        desc = (plainDesc || `${prod.name} — натуральна продукція з власної пасіки «Медар» в Одесі з доставкою по Україні.`).slice(0, 160);
+        pageUrl = `${SEO_BASE_URL}#/product/${encodeURIComponent(prod.id)}`;
+        pageImage = toAbsoluteSeoUrl(prod.img);
+        ogType = 'product';
+        if (minPrice > 0) {
+          setMetaTag('property', 'product:price:amount', String(minPrice));
+          setMetaTag('property', 'product:price:currency', 'UAH');
+        }
       } else if (path === '/contacts') {
         title = 'Контакти та крамничка в Одесі | Медова крамничка «Медар»';
         desc = 'Адреса медової крамнички «Медар» в Одесі: просп. Князя Володимира Великого, 137г. Графік роботи Пн–Сб 09:00–18:00, Нд 09:00–17:00, телефони та карта проїзду.';
@@ -1138,7 +1166,7 @@
         desc = 'Умови публічної оферти, оформлення та виконання замовлень у медовій крамничці «Медар» в Одесі та з доставкою по Україні.';
       } else if (path === '/payment-returns') {
         title = 'Оплата, доставка та повернення | Медова крамничка «Медар»';
-        desc = 'Доставка Новою Поштою та Укрпоштою по Україні, безкоштовна доставка від 1 100 ₴, самовивіз в Одесі, оплата карткою онлайн.';
+        desc = `Доставка Новою Поштою та Укрпоштою по Україні, безкоштовна доставка від ${freeShippingLimit().toLocaleString('uk-UA')} ₴, самовивіз в Одесі, оплата карткою онлайн.`;
       } else if (path === '/privacy') {
         title = 'Політика конфіденційності | Медова крамничка «Медар»';
         desc = 'Порядок обробки та захисту персональних даних клієнтів медової крамнички «Медар».';
@@ -1154,20 +1182,25 @@
       }
 
       document.title = title;
+      setCanonicalUrl(pageUrl);
       setMetaTag('name', 'description', desc);
       setMetaTag('name', 'robots', robotsValue);
+      setMetaTag('property', 'og:type', ogType);
+      setMetaTag('property', 'og:url', pageUrl);
       setMetaTag('property', 'og:title', title);
       setMetaTag('property', 'og:description', desc);
+      setMetaTag('property', 'og:image', pageImage);
       setMetaTag('name', 'twitter:title', title);
       setMetaTag('name', 'twitter:description', desc);
+      setMetaTag('name', 'twitter:image', pageImage);
 
       const existingLd = document.getElementById('dynamic-seo-ld');
       if (path.startsWith('/product/') && prod) {
         const variants = Array.isArray(prod.variants) ? prod.variants : [];
-        const prices = variants.map(v => Number(v.price)).filter(n => Number.isFinite(n) && n > 0);
-        const inStock = variants.some(v => (Number(v.stock) || 0) > 0);
+        const prices = variants.map(v => Number(effectiveUnitPrice(prod, v))).filter(n => Number.isFinite(n) && n > 0);
+        const inStock = variants.some((v, i) => canRequest(prod, i, 1) || (Number(v.stock) || 0) > 0);
         const availability = inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
-        const prodUrl = `${SEO_BASE_URL}#/product/${encodeURIComponent(prod.id)}`;
+        const prodUrl = pageUrl;
         const offers = prices.length > 1
           ? {
               '@type': 'AggregateOffer',
@@ -1176,22 +1209,30 @@
               highPrice: Math.max(...prices),
               offerCount: variants.length,
               availability,
-              url: prodUrl
+              itemCondition: 'https://schema.org/NewCondition',
+              url: prodUrl,
+              seller: { '@type': 'Organization', name: 'Медова крамничка «Медар»' }
             }
           : {
               '@type': 'Offer',
               priceCurrency: 'UAH',
               price: prices[0] || 0,
               availability,
-              url: prodUrl
+              itemCondition: 'https://schema.org/NewCondition',
+              url: prodUrl,
+              seller: { '@type': 'Organization', name: 'Медова крамничка «Медар»' }
             };
+        const gallery = Array.isArray(prod.gallery) && prod.gallery.length
+          ? prod.gallery.map(toAbsoluteSeoUrl)
+          : [toAbsoluteSeoUrl(prod.img)];
         const productSchema = {
           '@context': 'https://schema.org',
           '@type': 'Product',
           name: prod.name,
           sku: prod.sku || prod.id,
+          category: prod.catName || 'Натуральний мед',
           description: prod.desc || prod.sub || '',
-          image: toAbsoluteSeoUrl(prod.img),
+          image: gallery,
           url: prodUrl,
           brand: {
             '@type': 'Brand',
@@ -1206,10 +1247,21 @@
             reviewCount: prod.reviewsCount
           };
         }
+        const crumbName = prod.name;
+        const breadcrumbSchema = {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Головна', item: SEO_BASE_URL },
+            { '@type': 'ListItem', position: 2, name: 'Каталог', item: `${SEO_BASE_URL}#/catalog` },
+            ...(prod.cat ? [{ '@type': 'ListItem', position: 3, name: prod.catName || 'Категорія', item: `${SEO_BASE_URL}#/catalog?cat=${encodeURIComponent(prod.cat)}` }] : []),
+            { '@type': 'ListItem', position: prod.cat ? 4 : 3, name: crumbName, item: prodUrl }
+          ]
+        };
         const ldScript = existingLd || document.createElement('script');
         ldScript.id = 'dynamic-seo-ld';
         ldScript.type = 'application/ld+json';
-        ldScript.textContent = JSON.stringify(productSchema);
+        ldScript.textContent = JSON.stringify([productSchema, breadcrumbSchema]);
         if (!existingLd) document.head.appendChild(ldScript);
       } else if (existingLd) {
         existingLd.remove();
