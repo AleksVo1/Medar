@@ -40,10 +40,14 @@
     const hideInquiries = () => {
       pane.hidden = true;
       tabBtn.setAttribute('aria-pressed', 'false');
+      if (oldPane) oldPane.hidden = false;
+      const giftsPane = byId('apanel-gifts');
+      if (giftsPane && document.querySelector('#atab-bom[aria-pressed="true"]')) giftsPane.hidden = false;
     };
     tabBtn.addEventListener('click', () => {
       document.querySelectorAll('#workspace > section, #workspace > div').forEach(el => {
         if (el.id === 'apanel-inquiries') el.hidden = false;
+        else if (el.id === 'apanel-customers') el.classList.add('hidden');
         else if (el.id && el.id.startsWith('apanel-')) {
           if (el.tagName === 'SECTION') el.hidden = true;
           else el.classList.add('hidden');
@@ -70,6 +74,9 @@
     document.addEventListener('click', e => {
       const btn = e.target.closest('button.ms-row');
       if (btn && btn !== tabBtn && !pane.hidden) hideInquiries();
+    });
+    window.addEventListener('hashchange', () => {
+      if (!pane.hidden) hideInquiries();
     });
   }
   pane = pane || oldPane;
