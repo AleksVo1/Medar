@@ -99,6 +99,23 @@ module.exports = function connectInventoryCatalog(panel) {
           </div>
         </div>
         <div id="ep-stock-breakdown" data-stock-review data-shared-edit hidden></div>
+        <div id="ep-ru-block" data-shared-edit class="rounded-2xl border border-[#E4DED3] bg-[#FAF8F5] p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-bold text-[#1C1917]">Російська версія (RU)</span>
+            <button id="ep-ai-ru-btn" type="button" class="px-3 py-1.5 rounded-full bg-white border border-[#D6CFC5] hover:border-[#B86B14] text-[11px] font-bold text-[#1C1917] cursor-pointer transition">Перекласти на RU (ШІ)</button>
+          </div>
+          <div class="space-y-1">
+            <label for="ep-name-ru" class="block text-[11px] font-semibold text-[#52525B]">Назва (RU)</label>
+            <input id="ep-name-ru" type="text" maxlength="300" placeholder="Необов’язково — якщо порожньо, на сайті буде українська"
+              class="w-full rounded-xl bg-white border border-[#E4E4E7] px-3.5 py-2 text-xs focus:outline-none focus:border-[#B86B14]" />
+          </div>
+          <div class="space-y-1">
+            <label for="ep-desc-ru" class="block text-[11px] font-semibold text-[#52525B]">Опис (RU)</label>
+            <textarea id="ep-desc-ru" rows="3" maxlength="12000" placeholder="Опис товару російською…"
+              class="w-full rounded-xl bg-white border border-[#E4E4E7] px-3.5 py-2 text-xs focus:outline-none focus:border-[#B86B14]"></textarea>
+          </div>
+          <p id="ep-ru-status" class="text-[11px] text-[#78716C]" hidden></p>
+        </div>
         <!-- Description & Composition -->`);
   replace('        <!-- Variants (Volumes, Prices, Cost, Stock) -->\n        <div class="space-y-2">', '        <!-- Variants (Volumes, Prices, Cost, Stock) -->\n        <div data-local-edit class="space-y-2">');
   replace('        <label class="flex items-center gap-2"><input id="ep-g"', `        <p id="ep-product-status" data-shared-edit role="status" class="text-[#71717A]" hidden></p>

@@ -871,9 +871,67 @@
     }
   }
 
+  let prodTr = { products: {}, categories: {}, loaded: false };
+  let prodTrPromise = null;
+
+  function loadProductTranslations() {
+    if (prodTrPromise) return prodTrPromise;
+    if (!/^https?:$/i.test(location.protocol) || /(^|\.)github\.io$/.test(location.hostname)) {
+      return Promise.resolve(prodTr);
+    }
+    prodTrPromise = fetch('/api/medar-settings?section=translations', {
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'omit',
+      headers: { Accept: 'application/json' }
+    })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (data && typeof data === 'object') {
+          prodTr = {
+            products: data.products && typeof data.products === 'object' ? data.products : {},
+            categories: data.categories && typeof data.categories === 'object' ? data.categories : {},
+            loaded: true
+          };
+          if (getLang() === 'ru' && applyProductTranslations('ru')) {
+            if (typeof window.renderRoute === 'function') window.renderRoute();
+            applyPage('ru');
+          }
+        }
+        return prodTr;
+      })
+      .catch(() => prodTr);
+    return prodTrPromise;
+  }
+
+  function applyProductTranslations(lang) {
+    const s = (typeof store === 'object' && store) ? store : (typeof window.store === 'object' && window.store ? window.store : null);
+    if (!s || !Array.isArray(s.products)) return false;
+    let changed = false;
+    for (const p of s.products) {
+      if (!p || !p.id) continue;
+      if (p._ukName === undefined) p._ukName = p.name;
+      if (p._ukDesc === undefined) p._ukDesc = p.desc;
+      if (p._ukCatName === undefined) p._ukCatName = p.catName;
+      const tr = prodTr.products[p.id];
+      const catRu = p.cat ? prodTr.categories[p.cat] : '';
+      const nextName = lang === 'ru' && tr?.nameRu ? tr.nameRu : p._ukName;
+      const nextDesc = lang === 'ru' && tr?.descriptionRu ? tr.descriptionRu : p._ukDesc;
+      const nextCatName = lang === 'ru' && catRu ? catRu : p._ukCatName;
+      if (p.name !== nextName) { p.name = nextName; changed = true; }
+      if (p.desc !== nextDesc) { p.desc = nextDesc; changed = true; }
+      if (p.catName !== nextCatName) { p.catName = nextCatName; changed = true; }
+    }
+    return changed;
+  }
+
   function setLang(lang) {
     if (!SUPPORTED.includes(lang)) return;
     try { localStorage.setItem(STORAGE_KEY, lang); } catch {}
+    if (lang === 'ru' && !prodTr.loaded) void loadProductTranslations();
+    if (applyProductTranslations(lang) && typeof window.renderRoute === 'function') {
+      window.renderRoute();
+    }
     applyPage(lang);
   }
 
@@ -882,6 +940,7 @@
     if (!observer) {
       observer = new MutationObserver(() => {
         if (applying || getLang() !== 'ru') return;
+        applyProductTranslations('ru');
         applyPage('ru');
       });
     }
@@ -891,8 +950,12 @@
   function init() {
     mountSwitchers();
     const lang = getLang();
-    if (lang === 'ru') applyPage('ru');
-    else syncSwitchers('uk');
+    if (lang === 'ru') {
+      void loadProductTranslations();
+      applyPage('ru');
+    } else {
+      syncSwitchers('uk');
+    }
     startObserver();
     document.addEventListener('click', () => closeAllMenus());
   }
@@ -903,6 +966,7 @@
   window.MedarI18n = Object.freeze({
     getLang,
     setLang,
+    applyProductTranslations,
     t: str => translateText(String(str ?? ''), getLang())
   });
 })();

@@ -454,6 +454,80 @@ async function saveDiscount(id,pct){
  return false;
 }
 void loadDiscounts();
+let translationsMap={};
+function getSavedTranslation(id){
+ const t=translationsMap?.[id];
+ return {nameRu:typeof t?.nameRu==='string'?t.nameRu:'',descriptionRu:typeof t?.descriptionRu==='string'?t.descriptionRu:''};
+}
+async function loadTranslations(){
+ try{
+  const r=await fetch('/api/medar-settings?section=translations',{method:'GET',cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'}});
+  if(r.ok){
+   const data=await r.json();
+   if(data&&typeof data.products==='object'&&data.products)translationsMap=data.products;
+  }
+ }catch{}
+}
+async function saveTranslation(id,nameRu,descriptionRu){
+ const cleanName=String(nameRu||'').trim();
+ const cleanDesc=String(descriptionRu||'').trim();
+ try{
+  const r=await fetch('/api/medar-settings?section=translations',{
+   method:'PATCH',credentials:'same-origin',
+   headers:{'Content-Type':'application/json',Accept:'application/json'},
+   body:JSON.stringify({productId:id,nameRu:cleanName,descriptionRu:cleanDesc})
+  });
+  if(r.ok){
+   if(cleanName||cleanDesc)translationsMap[id]={nameRu:cleanName,descriptionRu:cleanDesc};
+   else delete translationsMap[id];
+   return true;
+  }
+  const err=await r.json().catch(()=>({}));
+  if(typeof toast==='function'){
+   toast(err?.error==='migration_required'?'Потрібно виконати міграцію 202612230006_product_ru_translations.sql у Supabase.':'Не вдалося зберегти RU-переклад ('+r.status+').','warn');
+  }
+ }catch{
+  if(typeof toast==='function')toast('Помилка мережі при збереженні RU-перекладу.','warn');
+ }
+ return false;
+}
+function bindAiRuButton(){
+ const btn=$('ep-ai-ru-btn');
+ if(!btn||btn.dataset.bound==='1')return;
+ btn.dataset.bound='1';
+ btn.addEventListener('click',async()=>{
+  const name=($('ep-name')?.value||'').trim();
+  const description=($('ep-desc')?.value||'').trim();
+  const statusEl=$('ep-ru-status');
+  if(!name){if(typeof toast==='function')toast('Спочатку вкажіть українську назву товару.','warn');return;}
+  const prev=btn.textContent;
+  btn.disabled=true;btn.textContent='Перекладаємо…';
+  if(statusEl){statusEl.hidden=false;statusEl.textContent='Генерація перекладу…';}
+  try{
+   const r=await fetch('/api/medar-settings?section=translations',{
+    method:'POST',credentials:'same-origin',
+    headers:{'Content-Type':'application/json',Accept:'application/json'},
+    body:JSON.stringify({name,description})
+   });
+   const data=await r.json().catch(()=>({}));
+   if(!r.ok){
+    const msg=data?.error==='not_configured'?'На сервері не налаштовано GEMINI_API_KEY або OPENAI_API_KEY.':'Не вдалося перекласти ('+r.status+').';
+    if(statusEl)statusEl.textContent=msg;
+    if(typeof toast==='function')toast(msg,'warn');
+    return;
+   }
+   if($('ep-name-ru')&&data.nameRu)$('ep-name-ru').value=data.nameRu;
+   if($('ep-desc-ru')&&typeof data.descriptionRu==='string')$('ep-desc-ru').value=data.descriptionRu;
+   if(statusEl)statusEl.textContent='Переклад заповнено. Натисніть «Зберегти», щоб зберегти в БД.';
+   if(typeof toast==='function')toast('RU-переклад готовий! Перевірте та збережіть товар.','ok');
+  }catch{
+   if(statusEl)statusEl.textContent='Помилка мережі при перекладі.';
+  }finally{
+   btn.disabled=false;btn.textContent=prev;
+  }
+ });
+}
+void loadTranslations();
 function open(id){
  const p=catalog.items.get(id);
  if(!p)return false; // Ordinary products continue through the existing editor.
@@ -468,6 +542,11 @@ function open(id){
  gallery.open(p);
  editPrice.value=(p.priceMinor/100).toFixed(2);editPrice.required=true;
  const discField=$('ep-discount');if(discField)discField.value=String(getSavedDiscount(p.id));
+ const tr=getSavedTranslation(p.id);
+ if($('ep-name-ru'))$('ep-name-ru').value=tr.nameRu;
+ if($('ep-desc-ru'))$('ep-desc-ru').value=tr.descriptionRu;
+ const ruStatus=$('ep-ru-status');if(ruStatus){ruStatus.hidden=true;ruStatus.textContent='';}
+ bindAiRuButton();
  inventoryBlock.hidden=!supportsInventory(p);
  stock.disabled=cost.disabled=inventoryBlock.hidden;
  stock.step=p.salesUnit==='piece'?'1':'0.001';
@@ -528,6 +607,10 @@ function save(){
  const discRaw=Number($('ep-discount')?.value||0);
  const discPct=Number.isFinite(discRaw)?Math.max(0,Math.min(99,Math.round(discRaw))):0;
  const discChanged=discPct!==getSavedDiscount(p.id);
+ const prevTr=getSavedTranslation(p.id);
+ const nextNameRu=($('ep-name-ru')?.value||'').trim();
+ const nextDescRu=($('ep-desc-ru')?.value||'').trim();
+ const trChanged=nextNameRu!==prevTr.nameRu||nextDescRu!==prevTr.descriptionRu;
  const snapshot=gallery.snapshot();
  if(!snapshot)return true;
  const imageUrls=snapshot.map(photo=>photo.url||null);
@@ -544,9 +627,13 @@ function save(){
   if(discChanged){
    void saveDiscount(p.id,discPct).then(ok=>{renderAdmin();if(ok)toast(discPct>0?`Акцію −${discPct}% застосовано (ціна в адмінці без змін).`:'Акцію прибрано.','ok');});
   }
+  if(trChanged){
+   void saveTranslation(p.id,nextNameRu,nextDescRu).then(ok=>{if(ok)toast('RU-переклад товару збережено.','ok');});
+  }
   closeEditProductModal();return true;
  }
  if(discChanged)void saveDiscount(p.id,discPct);
+ if(trChanged)void saveTranslation(p.id,nextNameRu,nextDescRu);
  void update(p,next,'PATCH','edit',true,snapshot);
  return true;
 }
