@@ -56,66 +56,176 @@ async function list(more=false){
   }
   next=page.nextBefore;G('more').hidden=next===null;listState.textContent=order.size?'':'—';
 }
-function renderLocalBom(){
- const prods=typeof store==='object'&&Array.isArray(store?.products)?store.products:[];
- const boms=prods.filter(p=>p.isBom);
- rows.replaceChildren();
- if(!boms.length){
-  listState.textContent='Серверний модуль наборів не підключений. У локальному каталозі поки немає BOM-наборів.';
-  return;
- }
- listState.textContent='Локальний режим наборів (із каталогу магазину).';
- for(const p of boms){
-  const comps=Array.isArray(p.bom)?p.bom:[];
-  const calcCap=()=>{
-   if(!comps.length)return 0;
-   return Math.min(...comps.map(c=>{
-    const item=prods.find(x=>x.id===c.prodId||x.id===c.productId);
-    const stock=item?(typeof getStock==='function'?getStock(item,c.vIdx||0):(item.variants?.[c.vIdx||0]?.stock||0)):0;
-    const need=Math.max(1,Number(c.qty||c.quantity)||1);
-    return Math.floor(stock/need);
-   }));
-  };
-  const cap=calcCap();
-  const li=E('li'),b=action('',()=>{
-   const top=heading(p.name);top.append(action(K.close,close));
-   const curCap=calcCap();
-   const info=E('p',`${K.capacity}: ${curCap} шт.`);
-   const ul=E('ul');ul.className='mg-lines';
-   for(const c of comps){
-    const item=prods.find(x=>x.id===c.prodId||x.id===c.productId);
-    const stock=item?(typeof getStock==='function'?getStock(item,c.vIdx||0):(item.variants?.[c.vIdx||0]?.stock||0)):0;
-    const need=Math.max(1,Number(c.qty||c.quantity)||1);
-    const row=E('li'),d=E('div');
-    d.append(E('strong',item?.name||c.prodId||c.productId),E('small',`${K.stock}: ${stock} шт.`));
-    row.append(d,E('span',`${need} шт.`));ul.append(row);
+const GIFT_LS_KEY='medar_custom_gift_sets_v1';
+let localMode=false,localSets=[],localCatalog=[];
+function readLocalSets(){try{const x=JSON.parse(localStorage.getItem(GIFT_LS_KEY)||'[]');return Array.isArray(x)?x:[];}catch{return[];}}
+function writeLocalSets(sets){try{localStorage.setItem(GIFT_LS_KEY,JSON.stringify(sets));}catch{}}
+async function fetchLocalCatalog(){
+ if(localCatalog.length)return localCatalog;
+ try{
+  const r=await fetch('/api/medar-prom-catalog',{cache:'no-store',credentials:'omit',headers:{Accept:'application/json'}});
+  if(r.ok){
+   const data=await r.json();
+   if(Array.isArray(data?.products)&&data.products.length){
+    localCatalog=data.products.map(p=>({id:p.id,name:p.name,priceUah:Math.round((p.priceMinor||0))/100,img:p.imageUrls?.[0]||''}));
+    return localCatalog;
    }
-   const assemble=action('Зібрати 1 набір',()=>{
-    if(calcCap()<1){notice.textContent='Недостатньо залишків складників для збірки.';return;}
-    for(const c of comps){
-     const item=prods.find(x=>x.id===c.prodId||x.id===c.productId);
-     const v=item?.variants?.[c.vIdx||0];
-     if(v&&typeof v.stock==='number')v.stock=Math.max(0,v.stock-Math.max(1,Number(c.qty||c.quantity)||1));
-    }
-    if(p.variants?.[0]&&typeof p.variants[0].stock==='number')p.variants[0].stock+=1;
-    if(typeof MedarStore?.save==='function')MedarStore.save(store);
-    notice.textContent=`Зібрано 1 × «${p.name}».`;
-    renderLocalBom();
-    if(typeof renderAdmin==='function')renderAdmin();
-    b.click();
-   });
-   assemble.className='btn-amber';assemble.disabled=curCap<1;
-   detail.append(info,E('h3',K.composition),ul,assemble);
+  }
+ }catch{}
+ const prods=typeof store==='object'&&Array.isArray(store?.products)?store.products:[];
+ localCatalog=prods.map(p=>({id:p.id,name:p.name,priceUah:Number(p.variants?.[0]?.price)||0,img:p.img||''}));
+ return localCatalog;
+}
+async function persistLocalSets(sets){
+ writeLocalSets(sets);
+ try{
+  const r=await fetch('/api/medar-settings?section=gift-sets',{
+   method:'PATCH',credentials:'same-origin',
+   headers:{'Content-Type':'application/json',Accept:'application/json'},
+   body:JSON.stringify({sets})
   });
-  b.append(E('strong',p.name),E('small',`${K.capacity}: ${cap} шт.`));
+  if(r.ok){
+   const data=await r.json();
+   if(Array.isArray(data?.sets)){localSets=data.sets;writeLocalSets(localSets);}
+   return {ok:true};
+  }
+  const err=await r.json().catch(()=>({}));
+  return {ok:false,error:err?.error||('HTTP '+r.status)};
+ }catch{return {ok:false,error:'network'};}
+}
+function editLocalSet(existing=null){
+ detail.hidden=false;
+ const top=heading(existing?'Редагування набору':'Новий подарунковий набір');
+ top.append(action(K.close,()=>clearCard(true)));
+ const form=E('form');
+ const nameInp=E('input');nameInp.type='text';nameInp.required=true;nameInp.maxLength=160;nameInp.placeholder='Наприклад: Медовий дует «Акація + Горіхи»';nameInp.value=existing?.name||'';
+ const descInp=E('input');descInp.type='text';descInp.maxLength=400;descInp.placeholder='Короткий опис набору для сайту';descInp.value=existing?.description||'';
+ const priceInp=E('input');priceInp.type='number';priceInp.min='0';priceInp.step='1';priceInp.inputMode='numeric';priceInp.value=existing?String(existing.priceUah):'';
+ const pubLbl=E('label');pubLbl.style.cssText='display:flex;align-items:center;gap:.5rem;font-weight:600;cursor:pointer;';
+ const pubCb=E('input');pubCb.type='checkbox';pubCb.checked=existing?existing.published!==false:true;pubCb.style.minHeight='20px';
+ pubLbl.append(pubCb,document.createTextNode('Показувати на сайті (розділ «Подарункові бокси»)'));
+ const chosen=new Map((existing?.items||[]).map(it=>[it.productId,{...it}]));
+ const listUl=E('ul');listUl.className='mg-lines';
+ const sumInfo=E('p');sumInfo.style.fontWeight='700';
+ const picker=E('fieldset'),searchInp=E('input'),sel=E('select'),addBtn=action('Додати товар',addChosen);
+ searchInp.type='search';searchInp.placeholder='Пошук товару в каталозі…';
+ const formStatus=E('p');formStatus.setAttribute('role','status');
+ const submit=E('button',existing?'Зберегти набір':'Створити набір');submit.type='submit';submit.className='btn-amber';
+ let priceTouched=Boolean(existing);
+ priceInp.addEventListener('input',()=>{priceTouched=true;});
+ function updateSum(){
+  const total=Math.round([...chosen.values()].reduce((s,it)=>s+it.priceUah*it.qty,0)*100)/100;
+  const suggested=Math.round(total*0.9);
+  sumInfo.textContent=chosen.size?`Вартість товарів окремо: ${total} ₴ · Рекомендовано (−10%): ${suggested} ₴`:'Додайте товари до набору нижче.';
+  if(!priceTouched&&chosen.size)priceInp.value=String(suggested);
+  submit.disabled=chosen.size===0;
+ }
+ function drawLine(it){
+  const li=E('li'),info=E('div'),qty=E('input');
+  qty.type='number';qty.min='1';qty.max='99';qty.step='1';qty.value=String(it.qty);
+  info.append(E('strong',it.name),E('small',`${it.priceUah} ₴ / шт.`));
+  qty.addEventListener('input',()=>{it.qty=Math.max(1,Math.min(99,Math.round(Number(qty.value)||1)));updateSum();});
+  const rm=action(K.remove,()=>{chosen.delete(it.productId);li.remove();renderSelect();updateSum();});
+  li.append(info,field(K.quantity,qty),rm);
+  listUl.append(li);
+ }
+ function renderSelect(){
+  const q=searchInp.value.trim().toLowerCase();
+  sel.replaceChildren();
+  for(const p of localCatalog){
+   if(chosen.has(p.id))continue;
+   if(q&&!p.name.toLowerCase().includes(q))continue;
+   const opt=E('option',`${p.name} · ${p.priceUah} ₴`);opt.value=p.id;sel.append(opt);
+  }
+  addBtn.disabled=sel.options.length===0;
+ }
+ function addChosen(){
+  const p=localCatalog.find(x=>x.id===sel.value);
+  if(!p||chosen.has(p.id))return;
+  const it={productId:p.id,name:p.name,qty:1,priceUah:p.priceUah,img:p.img||''};
+  chosen.set(it.productId,it);drawLine(it);renderSelect();updateSum();
+ }
+ searchInp.addEventListener('input',renderSelect);
+ for(const it of chosen.values())drawLine(it);
+ picker.append(field('Пошук товару',searchInp),field('Оберіть товар',sel),addBtn);
+ form.append(field('Назва набору',nameInp),field('Короткий опис',descInp),pubLbl,E('h3',K.composition),listUl,sumInfo,field('Ціна набору на сайті (₴)',priceInp),picker,submit,formStatus);
+ detail.append(form);
+ void fetchLocalCatalog().then(()=>{renderSelect();updateSum();});
+ form.addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const name=nameInp.value.trim();
+  if(!name||!chosen.size)return;
+  const items=[...chosen.values()];
+  const retailTotal=Math.round(items.reduce((s,it)=>s+it.priceUah*it.qty,0)*100)/100;
+  const priceUah=Math.max(0,Math.round((Number(priceInp.value)||retailTotal*0.9)*100)/100);
+  const id=existing?.id||('gift-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6));
+  const nextSet={id,name,description:descInp.value.trim(),priceUah,retailTotal,published:pubCb.checked,items};
+  const nextList=existing?localSets.map(x=>x.id===id?nextSet:x):[nextSet,...localSets];
+  localSets=nextList;
+  submit.disabled=true;formStatus.textContent='Зберігаємо…';
+  const res=await persistLocalSets(nextList);
+  submit.disabled=false;
+  renderLocalSets();
+  if(res.ok){notice.textContent=`Набір «${name}» збережено та оновлено для сайту!`;clearCard();}
+  else{
+   notice.textContent=res.error==='migration_required'
+    ?`Локально збережено. Для синхронізації на сайт виконай міграцію 202612230009_gift_sets.sql у Supabase.`
+    :`Локально збережено. Помилка сервера (${res.error}).`;
+   clearCard();
+  }
+ });
+}
+function renderLocalSets(){
+ rows.replaceChildren();
+ G('new').hidden=false;
+ listState.textContent=localSets.length?'': 'Наборів ще немає. Натисніть «Додати», щоб скласти перший набір із товарів.';
+ for(const s of localSets){
+  const li=E('li');
+  const b=action('',()=>{
+   const top=heading(s.name),tools=E('div');tools.className='mg-actions';
+   tools.append(action(K.edit,()=>editLocalSet(s)));
+   const del=action(K.remove,async()=>{
+    if(!window.confirm(`Видалити набір «${s.name}»?`))return;
+    localSets=localSets.filter(x=>x.id!==s.id);
+    await persistLocalSets(localSets);
+    renderLocalSets();clearCard();
+    notice.textContent=`Набір «${s.name}» видалено.`;
+   });
+   del.style.color='#b91c1c';
+   tools.append(del,action(K.close,()=>clearCard(true)));
+   top.append(tools);
+   const meta=E('p',`${s.published!==false?'На сайті':'Приховано'} · ${s.priceUah} ₴`+(s.retailTotal>s.priceUah?` (замість ${s.retailTotal} ₴)`:''));
+   const ul=E('ul');ul.className='mg-lines';
+   for(const it of s.items||[]){
+    const row=E('li'),d=E('div');
+    d.append(E('strong',it.name),E('small',`${it.priceUah} ₴ / шт.`));
+    row.append(d,E('span',`${it.qty} шт.`));ul.append(row);
+   }
+   detail.append(meta,s.description?E('p',s.description):document.createTextNode(''),E('h3',K.composition),ul);
+  });
+  b.append(E('strong',s.name),E('small',`${s.items?.length||0} поз. · ${s.priceUah} ₴ · ${s.published!==false?'На сайті':'Приховано'}`));
   li.append(b);rows.append(li);
  }
+}
+async function loadLocalSets(){
+ localMode=true;
+ localSets=readLocalSets();
+ try{
+  const r=await fetch('/api/medar-settings?section=gift-sets',{cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'}});
+  if(r.ok){
+   const data=await r.json();
+   if(data&&data.persistent&&Array.isArray(data.sets)){localSets=data.sets;writeLocalSets(localSets);}
+  }
+ }catch{}
+ renderLocalSets();
+ void fetchLocalCatalog();
 }
 async function open(){
  reset();if(!show())return;
  const r=await request('status','gift-status');if(!r)return;
  session=r.code===200?model.parseStatus(r.j,serverRole):null;
- if(!session){renderLocalBom();return;}
+ if(!session){await loadLocalSets();return;}
+ localMode=false;
  const curr=session;G('new').hidden=!curr.canWrite;await list();
  if(session===curr&&curr.canWrite&&pending.has(curr.scope))waiting(pending.get(curr.scope));
 }
@@ -234,7 +344,7 @@ function edit(ref=null,savedDraft=null){
     void save({ref,draft,body,scope:session.scope,running:false});
   });
 }
-G('refresh').addEventListener('click',()=>void open());G('more').addEventListener('click',()=>void list(true));G('new').addEventListener('click',()=>edit());
+G('refresh').addEventListener('click',()=>void open());G('more').addEventListener('click',()=>void list(true));G('new').addEventListener('click',()=>localMode?editLocalSet():edit());
 new MutationObserver(()=>{if(show())void open();else reset();}).observe(root,{attributes:true,attributeFilter:['hidden']});
 for(const ev of ['medar:staff-access-denied','medar:staff-logout','pagehide'])window.addEventListener(ev,revoke);
 document.addEventListener('visibilitychange',()=>{if(show())void open();else reset();});

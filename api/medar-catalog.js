@@ -106,6 +106,9 @@ function handlerFactory(env=process.env, request=fetch) {
       if (!owner) return fail(401,'unauthorized');
       if (method==='GET') {
         const status=url.searchParams.get('status')||'pending';
+        if (status==='all') {
+          return send(200,await selectReviews({order:'created_at.desc,id.desc',limit:'100'}));
+        }
         if (!Object.hasOwn(states,status)) return fail(400,'input');
         return send(200,await selectReviews({status:'eq.'+status,order:status==='pending'?'created_at.asc,id.asc':'created_at.desc,id.desc',limit:'100'}));
       }

@@ -97,8 +97,9 @@ function handlerFactory(env=process.env,request=fetch) {
           res.setHeader('Retry-After','30');return out(503,'<!doctype html><meta charset="utf-8"><title>Блог | Медар</title><a href="/blog/">До блогу</a>',pageType);
         }
       }
-      if(!['GET','POST','PATCH'].includes(method)){res.setHeader('Allow','GET, POST, PATCH');return fail(405,'method');}
-      if(method!=='GET'&&(!originsFor(env).has(req.headers.origin)||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')))return fail(403,'origin');
+      if(!['GET','POST','PATCH','DELETE'].includes(method)){res.setHeader('Allow','GET, POST, PATCH, DELETE');return fail(405,'method');}
+      if(method!=='GET'&&method!=='DELETE'&&(!originsFor(env).has(req.headers.origin)||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')))return fail(403,'origin');
+      if(method==='DELETE'&&!originsFor(env).has(req.headers.origin))return fail(403,'origin');
       if(!(await ownerFor(req,res,env,request)))return fail(401,'unauthorized');
       const id=query.get('id');
       if(id&&!idPattern.test(id))return fail(404,'not_found');
@@ -109,6 +110,11 @@ function handlerFactory(env=process.env,request=fetch) {
         }
         const result=await db({select:'id,slug,version,updated_at,published_at,title:draft->>title',limit:'250',order:'updated_at.desc,id.asc'});
         return out(200,{articles:result.map(meta)});
+      }
+      if(method==='DELETE'){
+        if(!id)return fail(400,'input');
+        const deleted=await db({select:'id',id:'eq.'+id},'DELETE');
+        return deleted.length===1?out(200,{deleted:true,id}):fail(404,'not_found');
       }
       let data;try{data=await input(req);}catch{return fail(400,'input');}
       const upload=data.coverUpload===undefined?null:decodeCover(data.coverUpload);
@@ -136,7 +142,7 @@ function handlerFactory(env=process.env,request=fetch) {
         const rows=await save(nextId,{}, {id:nextId,slug:name,draft:patch,updated_at:now});
         return rows.length===1?out(201,{article:editor(rows[0])}):fail(503,'unavailable');
       }
-      if(!id||!Number.isSafeInteger(data.version)||data.version<1||!['save','publish'].includes(data.action))return fail(400,'input');
+      if(!id||!Number.isSafeInteger(data.version)||data.version<1||!['save','publish','unpublish'].includes(data.action))return fail(400,'input');
       const current=(await db({select:fields+',published_image:published->>image',id:'eq.'+id,limit:'1'}))[0];
       if(!current)return fail(404,'not_found');
       if(current.version!==data.version)return fail(409,'conflict');
@@ -149,6 +155,8 @@ function handlerFactory(env=process.env,request=fetch) {
           await covers.get(d.image); // Never replace public content with a missing file.
         }
         update={...update,published:current.draft,published_at:current.published_at||now,published_updated_at:now};
+      } else if(data.action==='unpublish'){
+        update={...update,published:null,published_at:null,published_updated_at:null};
       } else {
         const d=checked(data);
         if(!d)return fail(400,'input');

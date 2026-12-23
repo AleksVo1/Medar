@@ -1108,6 +1108,89 @@
         .catch(() => {});
     })();
 
+    const GIFT_SETS_LS_KEY = 'medar_custom_gift_sets_v1';
+    let serverGiftSets = null;
+    function escGiftHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function getPublishedGiftSets() {
+      let raw = serverGiftSets;
+      if (!Array.isArray(raw)) {
+        try { raw = JSON.parse(localStorage.getItem(GIFT_SETS_LS_KEY) || '[]'); } catch { raw = []; }
+      }
+      if (!Array.isArray(raw)) return [];
+      const q = (ui?.filters?.q || '').trim().toLowerCase();
+      return raw.filter(s => {
+        if (!s || s.published === false || !Array.isArray(s.items) || !s.items.length || !s.name) return false;
+        if (!q) return true;
+        const hay = [s.name, s.description, ...s.items.map(it => it.name)].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+    }
+    function customGiftSetCardHtml(s) {
+      const thumbs = (s.items || []).map(it => it.img).filter(Boolean).slice(0, 3);
+      const media = thumbs.length > 1
+        ? `<div class="grid grid-cols-${Math.min(thumbs.length, 3)} gap-1.5 w-full h-full items-center">${thumbs.map(src => `<img src="${escGiftHtml(src)}" alt="${escGiftHtml(s.name)}" class="w-full h-36 object-contain rounded-xl bg-white/80 p-1.5" loading="lazy" />`).join('')}</div>`
+        : thumbs.length === 1
+          ? `<img src="${escGiftHtml(thumbs[0])}" alt="${escGiftHtml(s.name)}" class="max-h-44 w-full object-contain transition-transform duration-300 group-hover:scale-105" loading="lazy" />`
+          : `<div class="w-20 h-20 rounded-2xl bg-[#FFF6DF] border border-[#E6B84F]/40 flex items-center justify-center text-3xl">🎁</div>`;
+      const retail = Number(s.retailTotal) || 0;
+      const price = Math.round(Number(s.priceUah) || 0);
+      const discount = retail > price && retail > 0 ? Math.round((1 - price / retail) * 100) : 0;
+      const listHtml = s.items.map(it => `<li class="flex items-center justify-between gap-2 text-[11px] text-[#3A3A3C]"><span class="truncate">${escGiftHtml(it.name)}</span><span class="shrink-0 font-bold text-[#6E6E73]">× ${Math.max(1, Math.round(Number(it.qty) || 1))}</span></li>`).join('');
+      return `
+      <article class="group bento-surface rounded-[28px] p-4 flex flex-col gap-3 border border-[#E6B84F]/35 hover:border-[#C98B14]/55 transition-all">
+        <div class="relative rounded-2xl bg-gradient-to-br from-[#FFFBF2] to-[#F7F1E3] p-4 h-48 flex items-center justify-center overflow-hidden">
+          ${media}
+          <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#111113] text-[#F5C65D] text-[10px] font-bold tracking-wide uppercase">Подарунковий набір</span>
+          ${discount > 0 ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#D97706] text-white text-[10px] font-bold">−${discount}%</span>` : ''}
+        </div>
+        <div class="space-y-1.5 flex-1">
+          <h3 class="text-base font-extrabold text-[#111113] leading-snug">${escGiftHtml(s.name)}</h3>
+          ${s.description ? `<p class="text-xs text-[#6E6E73] line-clamp-2">${escGiftHtml(s.description)}</p>` : ''}
+          <ul class="pt-2 mt-2 border-t border-black/5 space-y-1">${listHtml}</ul>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-black/5">
+          <div class="flex flex-col">
+            ${retail > price ? `<span class="text-[11px] text-[#8E8E93] line-through tabular">${Math.round(retail)} ₴</span>` : ''}
+            <span class="text-lg font-extrabold text-[#111113] tabular">${price} ₴</span>
+          </div>
+          <button type="button" onclick="addCustomGiftSetToCart('${escGiftHtml(s.id)}')" class="btn-ink px-4 py-2.5 rounded-full text-xs font-bold cursor-pointer shrink-0">У кошик</button>
+        </div>
+      </article>`;
+    }
+    function addCustomGiftSetToCart(setId) {
+      const s = getPublishedGiftSets().find(x => String(x.id) === String(setId));
+      if (!s) return;
+      const comps = s.items.map(it => ({ prodId: it.productId, productId: it.productId, qty: Math.max(1, Math.round(Number(it.qty) || 1)) }));
+      store.cart.push({
+        type: 'box',
+        title: s.name,
+        sub: s.items.map(it => `${Math.max(1, Math.round(Number(it.qty) || 1))} × ${it.name}`).join(' + '),
+        price: Math.round(Number(s.priceUah) || 0),
+        comps,
+        qty: 1
+      });
+      persist();
+      toast(`Набір «${s.name}» додано у кошик!`, 'cart');
+      if (typeof updateCartBadge === 'function') updateCartBadge();
+    }
+    (function loadServerGiftSets() {
+      if (!/^https?:$/i.test(location.protocol) || /(^|\.)github\.io$/.test(location.hostname)) return;
+      fetch('/api/medar-settings?section=gift-sets', { method: 'GET', cache: 'no-store', credentials: 'omit', headers: { Accept: 'application/json' } })
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (data && data.persistent && Array.isArray(data.sets)) {
+            serverGiftSets = data.sets;
+            try { localStorage.setItem(GIFT_SETS_LS_KEY, JSON.stringify(data.sets)); } catch {}
+            if (typeof renderCatalogGridOnly === 'function' && document.getElementById('catalog-grid')) {
+              renderCatalogGridOnly();
+            }
+          }
+        })
+        .catch(() => {});
+    })();
+
     let renderedRoutePath = null;
 
     const SEO_BASE_URL = 'https://aleksvo1.github.io/Medar/';
@@ -2099,6 +2182,8 @@
 
     function viewCatalog() {
       const list = getFilteredProducts();
+      const giftSets = (ui.filters.cat === 'gifts' || ui.filters.cat === 'all') ? getPublishedGiftSets() : [];
+      const totalCount = list.length + giftSets.length;
       return `
       <section class="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-6">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -2121,6 +2206,7 @@
 
           <!-- Right Filtered Product Grid -->
           <div class="lg:col-span-9 space-y-4">
+            <div id="custom-gift-sets-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 ${giftSets.length ? '' : 'hidden'}">${giftSets.map(customGiftSetCardHtml).join('')}</div>
             <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               ${list.length ? list.map(productCardHtml).join('') : emptyCatalogHtml()}
             </div>
@@ -2162,11 +2248,19 @@
 
     function renderCatalogGridOnly() {
       const list = getFilteredProducts();
+      const giftSets = (ui.filters.cat === 'gifts' || ui.filters.cat === 'all') ? getPublishedGiftSets() : [];
+      const totalCount = list.length + giftSets.length;
+      const gGrid = document.getElementById('custom-gift-sets-grid');
+      if (gGrid) {
+        gGrid.classList.toggle('hidden', !giftSets.length);
+        gGrid.innerHTML = giftSets.map(customGiftSetCardHtml).join('');
+      }
       const grid = document.getElementById('catalog-grid');
       const cnt = document.getElementById('cat-count');
-      if (cnt) cnt.textContent = `Знайдено: ${list.length}`;
-      updateMobileFilterCountUi(list.length);
+      if (cnt) cnt.textContent = `Знайдено: ${totalCount}`;
+      updateMobileFilterCountUi(totalCount);
       if (grid) grid.innerHTML = list.length ? list.map(productCardHtml).join('') : emptyCatalogHtml();
+      if (grid) grid.classList.toggle('hidden', !list.length && giftSets.length > 0);
     }
 
     // =========================================================================

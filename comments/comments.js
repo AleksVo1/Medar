@@ -284,9 +284,11 @@
     // Public builds do not retain even the inactive local token form.
     if (!devAuth) auth.remove();
     else auth.hidden=false;
-    for (const [value,label] of Object.entries(statuses)) {
+    const filterOptions = [['all','Всі'],...Object.entries(statuses)];
+    for (const [value,label] of filterOptions) {
       const x=node('option',label); x.value=value; filter.append(x);
     }
+    filter.value='all';
     let epoch=0, modifying=false, authorized=false;
     const adminUrl=catalog+'?action=moderation';
     const current = version => root.isConnected && version===epoch;
@@ -307,13 +309,20 @@
       try {
         const payload = await api(adminUrl+'&status='+encodeURIComponent(category),{token:testToken});
         const data = rowsFrom(payload);
-        if (!data.every(comment=>comment.status===category)) throw new Error('wrong moderation status');
+        if (category==='all') {
+          if (!data.every(comment=>Object.hasOwn(statuses,comment.status))) throw new Error('wrong moderation status');
+        } else if (!data.every(comment=>comment.status===category)) throw new Error('wrong moderation status');
         if (!current(version)) return;
         authorized=true; filter.disabled=false; disconnect.hidden=!testToken;
         list.replaceChildren(...data.map(comment=>{
           const row=entry(comment,productLabel?.(comment.productId)||comment.productId);
+          if (category==='all') {
+            const stBadge=node('span',statuses[comment.status]||comment.status,'mc-meta');
+            stBadge.style.cssText='display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#f4efe7;color:#57534e;width:max-content;';
+            row.prepend(stBadge);
+          }
           const controls=node('div',null,'mc-row');
-          for (const value of transitions[category]) {
+          for (const value of (transitions[comment.status]||[])) {
             const button=node('button',actions[value],value==='approved'?'btn-amber':'');
             button.type='button'; button.dataset.action=value;
             button.addEventListener('click',()=>change(comment,value));

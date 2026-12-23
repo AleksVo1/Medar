@@ -32,7 +32,7 @@
   function setBusy(value) {
     busy=value;
     picker.disabled=value;
-    for(const id of ['save','publish','new','preview','export']) get(id).disabled=value;
+    for(const id of ['save','publish','unpublish','delete','new','preview','export']) { const b=get(id); if(b) b.disabled=value; }
     for(const name of fields) field(name).disabled=value;
   }
 
@@ -77,6 +77,8 @@
     dirty = !!coverPreview || clean !== JSON.stringify(collect());
     get('state').textContent = dirty ? 'Є зміни' : active?.publishedAt ? 'Опубліковано' : 'Чернетка';
     get('publish').hidden = !serverMode || !active?.version || dirty || conflict;
+    if (get('unpublish')) get('unpublish').hidden = !serverMode || !active?.publishedAt || conflict;
+    if (get('delete')) get('delete').hidden = !active;
   }
 
   function showCover(preview='') {
@@ -299,6 +301,47 @@
     }catch(error) {
       if(error.status===409){conflict=true;changed();}
       message(conflict?'Стаття змінилася в іншій вкладці. Відкрийте її заново.':'Не вдалося опублікувати статтю.',true);
+    }finally{setBusy(false);}
+  });
+  get('unpublish')?.addEventListener('click', async () => {
+    if (busy || !serverMode || !active?.version || !active?.publishedAt || conflict) return;
+    if (!window.confirm('Приховати статтю з сайту? Вона залишиться в чернетках.')) return;
+    setBusy(true);
+    try {
+      const result=await api('&id='+encodeURIComponent(active.id),'PATCH',{action:'unpublish',version:active.version});
+      active=result.article;
+      clean=JSON.stringify(collect());
+      changed();
+      await refresh();
+      if(!conflict) message('Статтю приховано з сайту (переведено в чернетку).');
+    }catch(error) {
+      if(error.status===409){conflict=true;changed();}
+      message(conflict?'Стаття змінилася в іншій вкладці. Відкрийте її заново.':'Не вдалося приховати статтю.',true);
+    }finally{setBusy(false);}
+  });
+  get('delete')?.addEventListener('click', async () => {
+    if (busy || !active) return;
+    if (!window.confirm('Видалити статтю назавжди?')) return;
+    if (!serverMode || active.local) {
+      try {
+        const entries = read().filter(entry => entry.id !== active.id);
+        window.localStorage.setItem(key, JSON.stringify(entries));
+        load(null);
+        render(entries.map(localTag));
+        message('Чернетку видалено.');
+      } catch {
+        message('Не вдалося видалити чернетку.', true);
+      }
+      return;
+    }
+    setBusy(true);
+    try {
+      await api('&id='+encodeURIComponent(active.id),'DELETE');
+      load(null);
+      await refresh();
+      message('Статтю видалено.');
+    }catch {
+      message('Не вдалося видалити статтю.',true);
     }finally{setBusy(false);}
   });
   get('preview').addEventListener('click', () => {
