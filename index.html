@@ -13,11 +13,11 @@
   <meta property="og:title" content="Медова крамничка «Медар» — Натуральний мед та бджолопродукти в Одесі" />
   <meta property="og:description" content="Натуральний сирий мед з 2018 року: акацієвий та гречаний мед, крем-мед, горіхи в меді, подарункові бокси й апітерапія. Доставка по Україні." />
   <meta property="og:url" content="https://aleksvo1.github.io/Medar/" />
-  <meta property="og:image" content="https://aleksvo1.github.io/Medar/assets/hero_macro_acacia.webp" />
+  <meta property="og:image" content="https://aleksvo1.github.io/Medar/assets/hero_featured.webp" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Медова крамничка «Медар» — Натуральний мед в Одесі та по Україні" />
   <meta name="twitter:description" content="Сирий мед, крем-мед, горіхи в акації, подарункові бокси та бджолопродукти. Крамничка в Одесі та швидка доставка по Україні." />
-  <meta name="twitter:image" content="https://aleksvo1.github.io/Medar/assets/hero_macro_acacia.webp" />
+  <meta name="twitter:image" content="https://aleksvo1.github.io/Medar/assets/hero_featured.webp" />
   <link rel="icon" type="image/x-icon" href="./favicon.ico?v=honey3d1" />
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=honey3d1" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=honey3d1" />
@@ -32,7 +32,7 @@
         "description": "Медова крамничка в Одесі. Натуральний сирий мед, повітряний крем-мед, горіхи в меді акації, подарункові бокси та бджолопродукти з 2018 року.",
         "url": "https://aleksvo1.github.io/Medar/",
         "logo": "https://aleksvo1.github.io/Medar/assets/logo_medar.png",
-        "image": "https://aleksvo1.github.io/Medar/assets/hero_macro_acacia.webp",
+        "image": "https://aleksvo1.github.io/Medar/assets/hero_featured.webp",
         "telephone": "+380996235283",
         "priceRange": "₴₴",
         "address": {
@@ -737,7 +737,6 @@
   <script>
     const heroSlides = [
       { img: './assets/hero_featured.webp', label: 'Вибір тижня • Одещина 2026', title: 'Акацієвий мед Медар', sub: 'Рідкий • 350 мл • Не кристалізується', price: '310 ₴', prodId: 'honey-acacia', vIdx: 1 },
-      { img: './assets/hero_macro_acacia.webp', label: 'Свіжий врожай • 2026', title: 'Мед білої акації', sub: 'Ніжний • Прозорий • Природна солодкість', price: '310 ₴', prodId: 'honey-acacia', vIdx: 1 },
       { img: './assets/hero_tabletop.webp', label: 'Подарункова студія • −10%', title: 'Набір «Медові традиції»', sub: 'Горіхи + Крем-мед + Свічка з воску', price: '690 ₴', prodId: 'set-family', vIdx: 0 }
     ];
 
@@ -1217,7 +1216,7 @@
     }
 
     function toAbsoluteSeoUrl(relPath) {
-      if (!relPath) return `${SEO_BASE_URL}assets/hero_macro_acacia.webp`;
+      if (!relPath) return `${SEO_BASE_URL}assets/hero_featured.webp`;
       if (/^https?:\/\//i.test(relPath)) return relPath;
       return `${SEO_BASE_URL}${String(relPath).replace(/^\.\//, '').replace(/^\//, '')}`;
     }
@@ -1230,7 +1229,7 @@
       let title = 'Медова крамничка «Медар» — Натуральний мед та бджолопродукти в Одесі';
       let desc = 'Натуральний сирий мед з 2018 року: акацієвий та гречаний мед, крем-мед, горіхи в меді, подарункові бокси й апітерапія. Крамничка в Одесі та доставка по Україні.';
       let pageUrl = path === '/' ? SEO_BASE_URL : `${SEO_BASE_URL}#${path}`;
-      let pageImage = `${SEO_BASE_URL}assets/hero_macro_acacia.webp`;
+      let pageImage = `${SEO_BASE_URL}assets/hero_featured.webp`;
       let ogType = 'website';
 
       if (path === '/catalog') {
@@ -1626,8 +1625,8 @@
           </div>
 
           <div class="order-1 lg:order-2 lg:col-span-5 relative rounded-[32px] sm:rounded-[36px] overflow-hidden min-h-[360px] sm:min-h-[500px] lg:min-h-full bg-[#E8E2D8] shadow-[0_28px_56px_-28px_rgba(17,17,19,0.22)]">
-            <img id="hero-bg-img" src="./assets/hero_macro_acacia.webp" alt="Мед білої акації Медар"
-              class="absolute inset-0 w-full h-full object-cover object-center transition-all duration-500" />
+            <img id="hero-bg-img" src="./assets/hero_featured.webp" alt="Акацієвий мед Медар"
+              class="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-500" />
             <div class="absolute top-4 right-4 z-10 liquid-glass-pill-dark rounded-full px-2.5 py-1.5 flex items-center gap-2">
               <button onclick="setHeroSlide(0)" id="hdot-0" class="h-1.5 rounded-full transition-all cursor-pointer" aria-label="Слайд 1"></button>
               <button onclick="setHeroSlide(1)" id="hdot-1" class="h-1.5 rounded-full transition-all cursor-pointer" aria-label="Слайд 2"></button>
