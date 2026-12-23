@@ -153,25 +153,25 @@
       background: transparent;
       border: 0;
       box-shadow: none;
-      filter: drop-shadow(0 4px 12px rgba(184, 107, 20, 0.24));
+      mix-blend-mode: multiply;
       transition: transform .25s cubic-bezier(.22, 1, .36, 1), filter .25s ease;
     }
     .medar-status-logo:hover {
-      transform: scale(1.05) translateY(-1px);
-      filter: drop-shadow(0 7px 18px rgba(184, 107, 20, 0.36));
+      transform: scale(1.06) translateY(-1px);
+      filter: brightness(1.06) saturate(1.12);
     }
     .medar-logo-fx {
       background: transparent !important;
       border: 0 !important;
       border-radius: 0 !important;
       box-shadow: none !important;
-      filter: drop-shadow(0 2px 7px rgba(184, 107, 20, 0.22));
+      mix-blend-mode: multiply;
       transition: transform .25s cubic-bezier(.22, 1, .36, 1), filter .25s ease;
     }
     a:hover .medar-logo-fx,
     .medar-logo-fx:hover {
       transform: scale(1.06) translateY(-1px);
-      filter: drop-shadow(0 5px 14px rgba(184, 107, 20, 0.36));
+      filter: brightness(1.06) saturate(1.12);
     }
     .medar-status-badge {
       display: inline-flex; align-items: center; justify-content: center;
@@ -1077,7 +1077,8 @@
     }
 
     function syncBrandLogos() {
-      const url = store.branding?.logoUrl || './assets/logo_medar.png';
+      const saved = String(store.branding?.logoUrl || '').trim();
+      const url = (saved && !/^data:image\//i.test(saved)) ? saved : './assets/logo_medar.png';
       const navImg = document.getElementById('nav-brand-logo');
       const checkoutImg = document.getElementById('checkout-brand-logo');
       if (checkoutImg && checkoutImg.getAttribute('src') !== url) checkoutImg.setAttribute('src', url);
