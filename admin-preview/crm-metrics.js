@@ -21,7 +21,7 @@
       </div>`).join('')+'</div>';
   }
   function paintOverview(countText, scopeText, metrics){
-    if(usesOverviewStage4)return;
+    if(usesOverviewStage4 || document.getElementById('apanel-overview')?.dataset.designInit==='1')return;
     if(overviewCount)overviewCount.textContent=countText;
     if(overviewScope)overviewScope.textContent=scopeText;
     paintChannels(metrics);

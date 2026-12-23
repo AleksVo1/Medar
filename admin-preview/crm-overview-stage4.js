@@ -16,7 +16,7 @@ const svg=(d,cls='')=>{
   s.setAttribute('aria-hidden','true');s.innerHTML=d;return s;
 };
 const own=()=>typeof serverRole==='string'&&serverRole==='owner';
-let pending=null,epoch=0,days=7,lastOv=null,lastVis=null;
+let pending=null,epoch=0,days=7,lastOv=null,lastVis=null,lastOrders=null,lastInquiries=null;
 
 // Build exact адмін.html layout inside #apanel-overview while keeping existing IDs.
 let period=p('period');
@@ -245,20 +245,32 @@ function renderAll(){
       const txt=E('div');txt.append(E('strong',title),E('small',desc));
       btn.append(svg(iconPath),txt);btn.addEventListener('click',onClick);return btn;
     };
-    const freshCnt=ov?(Number(ov.newPickupCount||0)+Number(ov.readyPickupCount||0)):loc.waiting;
+    const liveNew=lastOrders?lastOrders.filter(o=>o.state==='new'||o.state==='ready').length:null;
+    const freshCnt=ov?(Number(ov.newPickupCount||0)+Number(ov.readyPickupCount||0)):(liveNew!==null?liveNew:loc.waiting);
+    const inqCnt=lastInquiries!==null?lastInquiries.length:null;
+    const openTab=id=>{
+      const btn=document.getElementById('atab-'+id);
+      if(btn){btn.click();return;}
+      if(typeof switchAdminTab==='function')switchAdminTab(id);
+    };
     list.append(
       makeAtt('amber','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-        freshCnt>0?`${freshCnt} замовлень потребують уваги`:'Нових замовлень немає',
-        'Перевірити оплату або підготувати до видачі',
-        ()=>{if(typeof switchAdminTab==='function')switchAdminTab('ord');}),
+        freshCnt>0?`${freshCnt} ${freshCnt===1?'замовлення потребує':'замовлень потребують'} уваги`:'Нових замовлень немає',
+        freshCnt>0?'Перевірити оплату або підготувати до видачі':'Усі замовлення опрацьовано',
+        ()=>openTab('ord')),
       makeAtt('green','<path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
         'Поповнити склад',
         loc.low>0?`${loc.low} позицій опустилися нижче мінімуму`:'Усі товари в достатній кількості',
-        ()=>{if(typeof switchAdminTab==='function')switchAdminTab('inv');}),
-      makeAtt('neutral','<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>',
-        'База клієнтів',
-        'Історія замовлень та контакти покупців',
-        ()=>{if(typeof switchAdminTab==='function')switchAdminTab('customers');})
+        ()=>openTab('inv')),
+      inqCnt!==null
+        ? makeAtt('neutral','<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+            inqCnt>0?`${inqCnt} звернень з сайту`:'Звернень з сайту немає',
+            inqCnt>0?'Відкрити список повідомлень клієнтів':'Нові питання з’являться тут',
+            ()=>openTab('inquiries'))
+        : makeAtt('neutral','<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>',
+            'База клієнтів',
+            'Історія замовлень та контакти покупців',
+            ()=>openTab('customers'))
     );
     attentionBody.replaceChildren(list);
   }
@@ -301,11 +313,12 @@ async function refresh(){
   const ownEpoch=epoch,selected=days,ctl=new AbortController();pending=ctl;pane.setAttribute('aria-busy','true');
   const timer=setTimeout(()=>ctl.abort(),6500);
   try{
-    const [ovResp,visResp]=await Promise.allSettled([
-      fetch('/api/medar-cod?action=overview&days='+selected,{method:'GET',mode:'same-origin',
-        credentials:'same-origin',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',headers:{Accept:'application/json'},signal:ctl.signal}),
-      fetch('/api/medar-settings?section=visitors&days='+selected,{method:'GET',mode:'same-origin',
-        credentials:'same-origin',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',headers:{Accept:'application/json'},signal:ctl.signal})
+    const opts={method:'GET',mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',headers:{Accept:'application/json'},signal:ctl.signal};
+    const [ovResp,visResp,ordResp,inqResp]=await Promise.allSettled([
+      fetch('/api/medar-cod?action=overview&days='+selected,opts),
+      fetch('/api/medar-settings?section=visitors&days='+selected,opts),
+      fetch('/api/medar-cod?action=orders',opts),
+      fetch('/api/medar-contact?action=inbox',opts)
     ]);
     if(ownEpoch!==epoch||!visible())return;
     if(ovResp.status==='fulfilled'){
@@ -319,6 +332,14 @@ async function refresh(){
     }
     if(visResp.status==='fulfilled'&&visResp.value.status===200&&/^application\/json(?:;|$)/i.test(visResp.value.headers.get('content-type')||'')){
       lastVis=await visResp.value.json();
+    }
+    if(ordResp.status==='fulfilled'&&ordResp.value.status===200&&/^application\/json(?:;|$)/i.test(ordResp.value.headers.get('content-type')||'')){
+      const oData=await ordResp.value.json();
+      if(Array.isArray(oData?.orders))lastOrders=oData.orders;
+    }
+    if(inqResp.status==='fulfilled'&&inqResp.value.status===200&&/^application\/json(?:;|$)/i.test(inqResp.value.headers.get('content-type')||'')){
+      const iData=await inqResp.value.json();
+      if(Array.isArray(iData?.inquiries))lastInquiries=iData.inquiries;
     }
     if(ownEpoch===epoch&&visible())renderAll();
   }catch{}finally{clearTimeout(timer);if(ownEpoch===epoch){pending=null;pane.removeAttribute('aria-busy');}}
