@@ -212,7 +212,7 @@ function drawStock(node,p,owner,reading=stockReadings(p,owner)){
   pair.append(element('dt','med-stock-name',label),dd);list.append(pair);
  }
  if(owner){add('physical','На складі',physical);add('reserved','Зарезервовано',reserved);}
- add('sellable','Доступно на сайті',sellable);
+ else{add('sellable','На складі',sellable);}
  const caption=element('p','med-stock-note',note);caption.dataset.stockNote='';caption.hidden=!note;
  node.replaceChildren(list,caption);
 }
