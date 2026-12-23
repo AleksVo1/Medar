@@ -300,7 +300,7 @@
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=2" />
-  <script defer src="./assets/medar-i18n.js?v=5"></script>
+  <script defer src="./assets/medar-i18n.js?v=6"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -3618,6 +3618,8 @@
       try {
         if(cod){
           const id=await (shared?window.MedarCardCheckout.startCatalog:window.MedarCardCheckout.startCod)(pendingCheckout.id,items,carrier,fulfillment,promoCode,expectedDiscountMinor);
+          const pickupSlot=carrier==='pickup'?(ui.checkout.pickupSlot||'Сьогодні після 14:00'):'';
+          try{sessionStorage.setItem('medar-last-order-meta',JSON.stringify({id,carrier,pickupSlot}));}catch{}
           if(shared){
             // Never clear an edited cart on another tab or after an unsuccessful request.
             const current=supportedCheckoutItems();
@@ -3633,7 +3635,11 @@
         }
         const {url,id}=await (shared?window.MedarCardCheckout.startCatalogCard:window.MedarCardCheckout.start)(pendingCheckout.id,items,carrier,fulfillment,promoCode,expectedDiscountMinor);
         lastInvoice={url,id};
-        try{sessionStorage.setItem('medar-sandbox-invoice',JSON.stringify(lastInvoice));}catch{}
+        try{
+          sessionStorage.setItem('medar-sandbox-invoice',JSON.stringify(lastInvoice));
+          const pickupSlot=carrier==='pickup'?(ui.checkout.pickupSlot||'Сьогодні після 14:00'):'';
+          sessionStorage.setItem('medar-last-order-meta',JSON.stringify({id,carrier,pickupSlot}));
+        }catch{}
         paymentBusy=false;
         if(parseRoute().path==='/checkout') {
           history.replaceState(null,'','#/order-success?payment='+encodeURIComponent(id));
@@ -3741,11 +3747,29 @@
       };
       const key=meta[state]?state:'error';
       const m=meta[key];
+      let orderMeta=null;
+      try{orderMeta=JSON.parse(sessionStorage.getItem('medar-last-order-meta')||'null');}catch{}
+      const isPickup=Boolean(orderMeta&&orderMeta.carrier==='pickup'&&token&&orderMeta.id===token);
+      const pickupSlot=isPickup?String(orderMeta.pickupSlot||'').trim():'';
+      let infoTitle=m.infoTitle;
+      let hint=m.hint;
+      if(isPickup&&(key==='unpaid'||key==='paid'||key==='pending'||key==='loading')){
+        infoTitle='Самовивіз із крамнички';
+        if(key==='paid'){
+          hint=pickupSlot?'Оплату підтверджено. Заберіть замовлення у зазначений час: '+pickupSlot+'.':'Оплату підтверджено. Заберіть замовлення у зазначений час у крамничці в Одесі.';
+        }else if(key==='unpaid'){
+          hint=pickupSlot?'Заберіть замовлення у зазначений час: '+pickupSlot+'.':'Заберіть замовлення у зазначений час у крамничці в Одесі.';
+        }else if(key==='pending'){
+          hint=pickupSlot?'Після підтвердження оплати заберіть замовлення у зазначений час: '+pickupSlot+'.':'Після підтвердження оплати заберіть замовлення у зазначений час у крамничці в Одесі.';
+        }else{
+          hint=pickupSlot?'Обраний час самовивозу: '+pickupSlot+'.':'';
+        }
+      }
       if(badgeEl){badgeEl.dataset.state=key;badgeEl.textContent=m.badge;}
-      if(infoTitleEl)infoTitleEl.textContent=m.infoTitle;
-      if(hintEl){hintEl.textContent=m.hint;hintEl.hidden=!m.hint;}
+      if(infoTitleEl)infoTitleEl.textContent=infoTitle;
+      if(hintEl){hintEl.textContent=hint;hintEl.hidden=!hint;}
       if(timeline){
-        timeline.hidden=m.stepIdx<0;
+        timeline.hidden=isPickup||m.stepIdx<0;
         timeline.dataset.paid=String(key==='paid');
         [...timeline.querySelectorAll('.medar-tl-step')].forEach((el,i)=>{
           el.dataset.done=String(i<=m.stepIdx);
