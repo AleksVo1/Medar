@@ -122,93 +122,185 @@
   <link rel="stylesheet" href="./comments/comments.css" />
   <style>#checkout-pay-link[hidden]{display:none!important}</style>
   <style id="medar-status-css">
-    .medar-status-page { max-width: 580px; margin: 0 auto; padding: 36px 16px 56px; }
+    .medar-status-page { max-width: 672px; margin: 0 auto; padding: 28px 16px 52px; }
     .medar-status-card {
       background: #ffffff;
       border: 1px solid #EAE3D9;
       border-radius: 28px;
-      padding: 36px 28px 28px;
+      padding: 0;
       text-align: center;
-      box-shadow: 0 18px 46px rgba(28, 25, 23, 0.07), 0 2px 8px rgba(28, 25, 23, 0.03);
+      box-shadow: 0 18px 48px -24px rgba(28, 25, 23, 0.14);
+      overflow: hidden;
+    }
+    .medar-status-hero {
+      padding: 28px 28px 18px;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 14px;
     }
-    .medar-status-icon {
-      width: 68px; height: 68px; border-radius: 999px;
-      border: 1.5px solid #EAE3D9;
-      background: #FAF7F2; color: #B86B14;
-      display: flex; align-items: center; justify-content: center;
+    .medar-status-logo-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
       margin-bottom: 2px;
-      transition: background .25s ease, border-color .25s ease, color .25s ease;
     }
-    .medar-status-icon svg { width: 30px; height: 30px; display: block; }
-    .medar-status-icon[data-state="loading"] svg { animation: medarStatusSpin 0.9s linear infinite; }
-    .medar-status-icon[data-state="paid"] { background: #ECFDF5; border-color: #A7F3D0; color: #059669; }
-    .medar-status-icon[data-state="unpaid"] { background: #FDF3E3; border-color: #F2D3A0; color: #B86B14; }
-    .medar-status-icon[data-state="pending"] { background: #FEF3C7; border-color: #FDE68A; color: #D97706; }
-    .medar-status-icon[data-state="failed"],
-    .medar-status-icon[data-state="error"] { background: #FEF2F2; border-color: #FECACA; color: #DC2626; }
-    .medar-status-icon[data-state="expired"] { background: #F4F4F5; border-color: #E4E4E7; color: #52525B; }
-    .medar-status-icon[data-state="reversed"] { background: #F1F5F9; border-color: #CBD5E1; color: #475569; }
-    @keyframes medarStatusSpin { to { transform: rotate(360deg); } }
+    .medar-status-logo {
+      height: 52px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
     .medar-status-badge {
       display: inline-flex; align-items: center; justify-content: center;
-      padding: 4px 12px; border-radius: 999px;
+      padding: 4px 13px; border-radius: 999px;
       font-size: 11px; font-weight: 700; letter-spacing: .02em;
-      background: #FAF7F2; color: #6B625B; border: 1px solid #EAE3D9;
+      background: #FDF3E3; color: #9A570E; border: 1px solid #F2D9B1;
     }
-    .medar-status-badge[data-state="paid"] { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
-    .medar-status-badge[data-state="unpaid"] { background: #FDF3E3; color: #9A570E; border-color: #F2D3A0; }
-    .medar-status-badge[data-state="pending"] { background: #FEF3C7; color: #92400E; border-color: #FDE68A; }
+    .medar-status-badge[data-state="paid"] { background: #ECFDF5; color: #047857; border-color: #D1FAE5; }
+    .medar-status-badge[data-state="unpaid"] { background: #FDF3E3; color: #9A570E; border-color: #F2D9B1; }
+    .medar-status-badge[data-state="pending"],
+    .medar-status-badge[data-state="loading"] { background: #FEF3C7; color: #92400E; border-color: #FDE68A; }
     .medar-status-badge[data-state="failed"],
     .medar-status-badge[data-state="error"] { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
     .medar-status-badge[data-state="expired"] { background: #F4F4F5; color: #52525B; border-color: #E4E4E7; }
     .medar-status-badge[data-state="reversed"] { background: #F1F5F9; color: #475569; border-color: #CBD5E1; }
-    .medar-status-card h1 { margin: 4px 0 0; font-size: clamp(24px, 4vw, 30px); line-height: 1.15; font-weight: 800; color: #1C1917; letter-spacing: -.02em; }
-    .medar-status-card #checkout-result { margin: 0; font-size: 15px; line-height: 1.5; color: #44403C; max-width: 440px; }
-    .medar-status-hint { margin: 0; font-size: 12.5px; line-height: 1.5; color: #78716C; max-width: 420px; }
+    .medar-status-card h1 {
+      margin: 0;
+      font-size: clamp(23px, 4vw, 28px);
+      line-height: 1.18;
+      font-weight: 800;
+      color: #1C1917;
+      letter-spacing: -.025em;
+    }
+    .medar-status-card #checkout-result {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #57534E;
+      max-width: 440px;
+    }
+    .medar-status-chips {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+      padding-top: 2px;
+    }
     .medar-status-ref {
       display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 14px; border-radius: 999px;
+      padding: 8px 14px; border-radius: 12px;
       background: #FAF7F2; border: 1px solid #EAE3D9;
-      font-size: 11.5px; color: #57534E;
+      font-size: 12px; color: #78716C; cursor: pointer;
+      transition: background .15s ease, border-color .15s ease;
     }
+    .medar-status-ref:hover { background: #F4EFE7; border-color: #D6CFC5; }
     .medar-status-ref[hidden] { display: none !important; }
     .medar-status-ref code { font-family: ui-monospace, SFMono-Regular, monospace; font-weight: 700; color: #1C1917; }
+    .medar-status-ref svg { width: 14px; height: 14px; color: #78716C; flex: none; }
+    .medar-status-timeline {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      padding-top: 6px;
+    }
+    .medar-status-timeline[hidden] { display: none !important; }
+    .medar-tl-step { display: grid; gap: 6px; text-align: center; }
+    .medar-tl-bar { height: 6px; border-radius: 999px; background: #EFEAE2; transition: background .25s ease; }
+    .medar-tl-step[data-done="true"] .medar-tl-bar { background: #B86B14; }
+    .medar-status-timeline[data-paid="true"] .medar-tl-step[data-done="true"] .medar-tl-bar { background: #047857; }
+    .medar-tl-label { font-size: 11px; line-height: 1.25; color: #A8A29E; }
+    .medar-tl-step[data-done="true"] .medar-tl-label { color: #57534E; font-weight: 500; }
+    .medar-tl-step[data-current="true"] .medar-tl-label { color: #1C1917; font-weight: 700; }
+    .medar-status-body {
+      padding: 4px 28px 28px;
+      display: grid;
+      gap: 14px;
+      text-align: left;
+    }
+    .medar-status-info-box {
+      padding: 16px;
+      border-radius: 16px;
+      background: #FAF7F2;
+      border: 1px solid #EAE3D9;
+      display: grid;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .medar-status-info-title {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 700; color: #1C1917; font-size: 12.5px;
+    }
+    .medar-status-info-title svg { width: 16px; height: 16px; color: #B86B14; flex: none; }
+    .medar-status-hint { margin: 0; font-size: 12px; line-height: 1.5; color: #57534E; }
+    .medar-status-info-meta {
+      padding-top: 8px;
+      border-top: 1px solid #EAE3D9;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px;
+      font-size: 11px; color: #6B625B;
+    }
+    .medar-status-info-meta strong { color: #1C1917; font-weight: 600; white-space: nowrap; }
     .medar-status-actions {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
-      width: 100%; margin-top: 8px;
+      display: grid;
+      gap: 10px;
+      width: 100%;
+      padding-top: 2px;
     }
     .medar-status-actions [hidden] { display: none !important; }
-    .medar-status-actions a, .medar-status-actions button {
-      min-height: 44px; padding: 0 20px; border-radius: 999px;
+    .medar-status-primary {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 20px;
+      border-radius: 12px;
+      background: #1C1917;
+      color: #ffffff;
+      border: 0;
       display: inline-flex; align-items: center; justify-content: center;
-      font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer;
-      transition: transform .12s ease, background .15s ease, border-color .15s ease;
+      font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer;
+      transition: background .15s ease;
     }
-    .medar-status-actions .btn-ink { background: #1C1917; color: #fff; border: 1px solid #1C1917; }
-    .medar-status-actions .btn-ink:hover { background: #B86B14; border-color: #B86B14; }
-    .medar-status-actions .btn-glass { background: #FAF7F2; color: #1C1917; border: 1px solid #DCD2C4; }
-    .medar-status-actions .btn-glass:hover { border-color: #B86B14; background: #fff; }
-    .medar-status-help {
-      width: 100%; margin-top: 10px; padding-top: 16px;
-      border-top: 1px solid #F2ECE3; font-size: 12px; color: #78716C;
+    .medar-status-primary:hover { background: #B86B14; }
+    .medar-status-primary--amber { background: #B86B14; }
+    .medar-status-primary--amber:hover { background: #9A570E; }
+    .medar-status-secondary-row {
+      display: flex;
+      gap: 10px;
     }
-    .medar-status-help a { color: #1C1917; font-weight: 700; text-decoration: none; white-space: nowrap; }
-    .medar-status-help a:hover { color: #B86B14; }
-    @media (max-width: 480px) {
-      .medar-status-card { padding: 28px 18px 22px; border-radius: 22px; }
-      .medar-status-actions { flex-direction: column; }
-      .medar-status-actions a, .medar-status-actions button { width: 100%; }
+    .medar-status-secondary {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      background: #FAF7F2;
+      border: 1px solid #EAE3D9;
+      color: #1C1917;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 12.5px; font-weight: 600; text-decoration: none; cursor: pointer;
+      transition: background .15s ease, border-color .15s ease;
+    }
+    .medar-status-secondary:hover:not(:disabled) { background: #F4EFE7; border-color: #DCD2C4; }
+    .medar-status-secondary:disabled { opacity: 0.55; cursor: wait; }
+    .medar-status-secondary--white { background: #ffffff; border-color: #DCD2C4; }
+    .medar-status-secondary svg { width: 14px; height: 14px; flex: none; }
+    .medar-status-help-strip {
+      margin-top: 18px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px;
+      font-size: 12px; color: #6B625B;
+    }
+    .medar-status-help-strip a { color: #1C1917; font-weight: 700; text-decoration: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .medar-status-help-strip a:hover { color: #B86B14; }
+    .medar-status-help-dot { color: #D6CFC5; }
+    @media (max-width: 520px) {
+      .medar-status-hero { padding: 24px 18px 14px; }
+      .medar-status-body { padding: 4px 18px 22px; }
+      .medar-status-secondary-row { flex-direction: column; }
+      .medar-status-help-dot { display: none; }
     }
   </style>
   <script src="./checkout/fulfillment.js"></script>
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=2" />
-  <script defer src="./assets/medar-i18n.js?v=4"></script>
+  <script defer src="./assets/medar-i18n.js?v=5"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -3559,54 +3651,107 @@
         renderPaymentControls(cod?'Не вдалося зберегти замовлення. Спробуйте ще раз.':'Не вдалося відкрити оплату. Спробуйте ще раз.');
       }
     }
+    function copyOrderCode(text) {
+      if (!text) return;
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast('Код операції скопійовано', 'ok')).catch(() => toast(text, 'ok'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch {}
+        ta.remove();
+        toast('Код операції скопійовано', 'ok');
+      }
+    }
     function viewOrderSuccess() {
       return `
       <section class="medar-status-page">
-        <div class="medar-status-card">
-          <div id="checkout-status-icon" class="medar-status-icon" data-state="loading" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9" stroke-linecap="round"/></svg>
-          </div>
-          <span id="checkout-status-badge" class="medar-status-badge" data-state="loading">Перевірка статусу</span>
+        <article class="medar-status-card">
+          <div class="medar-status-hero">
+            <div class="medar-status-logo-wrap">
+              <img src="./assets/logo_medar.png" alt="Медар" class="medar-status-logo" />
+            </div>
+            <span id="checkout-status-badge" class="medar-status-badge" data-state="loading">Перевірка статусу</span>
           <h1 class="section-title text-3xl font-extrabold text-[#111113]">Статус оплати</h1>
           <p id="checkout-result" class="text-sm text-[#52525B]" role="status"></p>
-          <p id="checkout-result-hint" class="medar-status-hint" hidden></p>
-          <div id="checkout-ref-row" class="medar-status-ref" hidden>
-            <span>Код операції:</span>
-            <code id="checkout-ref-code"></code>
+            <div class="medar-status-chips">
+              <button type="button" id="checkout-ref-row" class="medar-status-ref" hidden onclick="copyOrderCode(document.getElementById('checkout-ref-code')?.textContent)">
+                <span>Код операції:</span>
+                <code id="checkout-ref-code"></code>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+            </div>
+            <div id="checkout-timeline" class="medar-status-timeline" data-paid="false">
+              <div class="medar-tl-step" data-done="true" data-current="true"><div class="medar-tl-bar"></div><div class="medar-tl-label">Оформлено</div></div>
+              <div class="medar-tl-step" data-done="false" data-current="false"><div class="medar-tl-bar"></div><div class="medar-tl-label">Оплата / Підтвердження</div></div>
+              <div class="medar-tl-step" data-done="false" data-current="false"><div class="medar-tl-bar"></div><div class="medar-tl-label">Пакування та видача</div></div>
+            </div>
           </div>
-          <div class="medar-status-actions">
+          <div class="medar-status-body">
+            <div class="medar-status-info-box">
+              <div class="medar-status-info-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span id="checkout-info-title">Отримання та оплата</span>
+              </div>
+              <p id="checkout-result-hint" class="medar-status-hint" hidden></p>
+              <div class="medar-status-info-meta">
+                <span>м. Одеса, просп. Князя Володимира Великого, 137г (колишн. Добровольського)</span>
+                <strong>Пн–Сб: 09:00–18:00 · Нд: 09:00–17:00</strong>
+              </div>
+            </div>
+            <div class="medar-status-actions">
             <a id="checkout-pay-link" hidden target="_blank" rel="noopener noreferrer" class="btn-ink px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">До оплати</a>
-            <button id="checkout-refresh" type="button" class="btn-glass px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">Оновити статус</button>
-            <a href="#/catalog" class="btn-glass px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">До каталогу</a>
-            <a href="#/cart" class="btn-ink px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">До кошика</a>
+              <a href="#/catalog" class="medar-status-primary">Продовжити покупки</a>
+              <div class="medar-status-secondary-row">
+                <button id="checkout-refresh" type="button" class="medar-status-secondary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  <span>Оновити статус</span>
+                </button>
+                <a href="#/cart" class="medar-status-secondary medar-status-secondary--white">До кошика</a>
+              </div>
+            </div>
           </div>
-          <div class="medar-status-help">
-            Потрібна допомога? Зателефонуйте нам: <a href="tel:+380996235283">+380 (99) 623-52-83</a>
-          </div>
+        </article>
+        <div class="medar-status-help-strip">
+          <span>Потрібна допомога із замовленням?</span>
+          <a href="tel:+380996235283">+380 (99) 623-52-83</a>
+          <span class="medar-status-help-dot" aria-hidden="true">•</span>
+          <a href="tel:+380974292929">+380 (97) 429-29-29</a>
         </div>
       </section>`;
     }
     function setOrderStatusVisual(state, token) {
-      const iconEl=document.getElementById('checkout-status-icon');
       const badgeEl=document.getElementById('checkout-status-badge');
       const hintEl=document.getElementById('checkout-result-hint');
+      const infoTitleEl=document.getElementById('checkout-info-title');
       const refRow=document.getElementById('checkout-ref-row');
       const refCode=document.getElementById('checkout-ref-code');
+      const timeline=document.getElementById('checkout-timeline');
       const meta={
-        loading:{badge:'Перевірка…',hint:'',svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9" stroke-linecap="round"/></svg>'},
-        paid:{badge:'Оплачено',hint:'Якщо є питання щодо замовлення, збережіть код операції та зверніться до нас.',svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'},
-        unpaid:{badge:'Збережено',hint:'Оплата здійснюється при отриманні. Збережіть код операції для уточнень.',svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>'},
-        pending:{badge:'Очікується підтвердження',hint:'Якщо ви вже оплатили, зачекайте кілька секунд і натисніть «Оновити статус».',svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'},
-        failed:{badge:'Оплата не пройшла',hint:'Спробуйте іншу картку або оберіть післяплату при оформленні замовлення.',svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>'},
-        expired:{badge:'Термін минув',hint:'Поверніться до кошика, щоб сформувати нове посилання на оплату.',svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l-2 2"/></svg>'},
-        reversed:{badge:'Оплату скасовано',hint:'Операцію скасовано. Ви можете оформити замовлення повторно у кошику.',svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>'},
-        error:{badge:'Помилка перевірки',hint:'Перевірте з’єднання з інтернетом та натисніть «Оновити статус».',svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>'}
+        loading:{badge:'Перевірка статусу',infoTitle:'Отримання та оплата',hint:'',stepIdx:0},
+        paid:{badge:'Оплату підтверджено',infoTitle:'Пакування з термозахистом',hint:'Кожну баночку пакуємо в ударостійкий захист. Відправка щодня до 16:00.',stepIdx:2},
+        unpaid:{badge:'Замовлення оформлено',infoTitle:'Отримання та оплата',hint:'Самовивіз із крамнички в Одесі або при отриманні у відділенні перевізника. Кошти зараз не списувались.',stepIdx:1},
+        pending:{badge:'Очікує оплату',infoTitle:'Резерв товарів активний',hint:'Після підтвердження платежу ми автоматично оновимо статус і передамо замовлення на пакування.',stepIdx:0},
+        failed:{badge:'Оплата не пройшла',infoTitle:'Що можна зробити зараз',hint:'Перевірте інтернет-ліміт картки та спробуйте ще раз, або оберіть оплату при отриманні без передоплати.',stepIdx:-1},
+        expired:{badge:'Термін минув',infoTitle:'Що можна зробити зараз',hint:'Поверніться до кошика, щоб сформувати нове посилання на оплату.',stepIdx:-1},
+        reversed:{badge:'Оплату скасовано',infoTitle:'Що можна зробити зараз',hint:'Операцію скасовано. Ви можете оформити замовлення повторно у кошику.',stepIdx:-1},
+        error:{badge:'Помилка перевірки',infoTitle:'Перевірте з’єднання',hint:'Перевірте інтернет та натисніть «Оновити статус» або зв’яжіться з нами за телефонами нижче.',stepIdx:-1}
       };
       const key=meta[state]?state:'error';
       const m=meta[key];
-      if(iconEl){iconEl.dataset.state=key;iconEl.innerHTML=m.svg;}
       if(badgeEl){badgeEl.dataset.state=key;badgeEl.textContent=m.badge;}
+      if(infoTitleEl)infoTitleEl.textContent=m.infoTitle;
       if(hintEl){hintEl.textContent=m.hint;hintEl.hidden=!m.hint;}
+      if(timeline){
+        timeline.hidden=m.stepIdx<0;
+        timeline.dataset.paid=String(key==='paid');
+        [...timeline.querySelectorAll('.medar-tl-step')].forEach((el,i)=>{
+          el.dataset.done=String(i<=m.stepIdx);
+          el.dataset.current=String(i===m.stepIdx);
+        });
+      }
       if(refRow&&refCode){
         const shortRef=token?String(token).slice(-10).toUpperCase():'';
         refRow.hidden=!shortRef;
