@@ -117,13 +117,23 @@ function localStats(){
   const products=(typeof store==='object'&&Array.isArray(store?.products))?store.products:[];
   const validOrders=orders.filter(o=>o.paySt!=='Повернено'&&o.paySt!=='Скасовано');
   const rev=validOrders.reduce((s,o)=>s+(Number(o.total)||0),0);
-  const low=Array.isArray(lastLiveProducts)
-    ? lastLiveProducts.filter(pr=>Number.isSafeInteger(pr?.availableUnits)&&pr.availableUnits<5).length
-    : products.reduce((s,pr)=>s+(pr.variants||[]).filter((v,i)=>{
-        const st=typeof getStock==='function'?getStock(pr,i):Number(v.stock||0);
-        return st<5;
-      }).length,0);
-  if(Array.isArray(lastLiveProducts))window.__medarLiveLowStock=low;
+  let low;
+  if(Array.isArray(lastLiveProducts)){
+    const lowIds=new Set();
+    for(const pr of lastLiveProducts){
+      if(Number.isSafeInteger(pr?.availableUnits)&&pr.availableUnits<5){
+        if(pr.id)lowIds.add(pr.id);
+      }
+    }
+    low=lowIds.size;
+    window.__medarLiveLowStock=low;
+    window.__medarLiveLowIds=lowIds;
+  }else{
+    low=products.reduce((s,pr)=>s+(pr.variants||[]).filter((v,i)=>{
+      const st=typeof getStock==='function'?getStock(pr,i):Number(v.stock||0);
+      return st<5;
+    }).length,0);
+  }
   const waiting=orders.filter(o=>o.paySt==='Очікується'||o.st==='Нове').length;
   return {orders,products,validOrders,rev,low,waiting};
 }

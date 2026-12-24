@@ -13,7 +13,7 @@
   <script src="/shared-data.js"></script>
   <link rel="stylesheet" href="/admin-preview/settings.css?v=batch-3" />
   <link rel="stylesheet" href="/admin-preview/overview.css?v=design-1" />
-  <script defer src="/admin-preview/crm-overview-stage4.js?v=design-5"></script>
+  <script defer src="/admin-preview/crm-overview-stage4.js?v=design-6"></script>
   <script src="/admin-preview/feeds.js"></script>
   <script src="/admin-preview/order-labels.js?v=1"></script>
   <link rel="stylesheet" href="/comments/comments.css" />
@@ -2077,7 +2077,7 @@
 
       const q = (document.getElementById('admin-q')?.value || '').trim().toLowerCase();
       const f = adminUi.filter;
-      const rows = store.products.filter(p => (!q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)) && (f === 'all' || (f === 'bom' && p.isBom) || (f === 'apitherapy' && p.cat === 'apitherapy') || (f === 'low' && p.variants.some((v, i) => getStock(p, i) < 5))));
+      const rows = store.products.filter(p => (!q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)) && (f === 'all' || (f === 'bom' && p.isBom) || (f === 'apitherapy' && p.cat === 'apitherapy') || (f === 'low' && (window.__medarLiveLowIds instanceof Set ? window.__medarLiveLowIds.has(p.id) : p.variants.some((v, i) => getStock(p, i) < 5)))));
 
       document.getElementById('admin-inv-body').innerHTML = rows.map(p => {
         const v = p.variants[0], qty = getStock(p, 0), m = v.cost == null || !v.price ? '—' : Math.round((v.price - v.cost) / v.price * 100) + '%';
