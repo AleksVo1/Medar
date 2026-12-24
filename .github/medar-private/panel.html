@@ -13,7 +13,7 @@
   <script src="/shared-data.js"></script>
   <link rel="stylesheet" href="/admin-preview/settings.css?v=batch-3" />
   <link rel="stylesheet" href="/admin-preview/overview.css?v=design-1" />
-  <script defer src="/admin-preview/crm-overview-stage4.js?v=design-4"></script>
+  <script defer src="/admin-preview/crm-overview-stage4.js?v=design-5"></script>
   <script src="/admin-preview/feeds.js"></script>
   <script src="/admin-preview/order-labels.js?v=1"></script>
   <link rel="stylesheet" href="/comments/comments.css" />
@@ -2052,7 +2052,8 @@
       store.products.forEach(p => { if (p.ch.google) gCnt++; p.variants.forEach((v, i) => { if (getStock(p, i) < 5) low++; }); });
       document.getElementById('kpi-rev').textContent = `${rev.toLocaleString('uk-UA')} ₴`;
       document.getElementById('kpi-ord').textContent = `${store.orders.length} зам.`;
-      document.getElementById('kpi-low').textContent = `${low} позиції`;
+      const effLow = typeof window.__medarLiveLowStock === 'number' ? window.__medarLiveLowStock : low;
+      document.getElementById('kpi-low').textContent = effLow === 0 ? '0' : `${effLow} ${effLow === 1 ? 'позиція' : effLow < 5 ? 'позиції' : 'позицій'}`;
       document.getElementById('kpi-feed').textContent = `Google Safe: ${gCnt} з ${store.products.length}`;
       const tabHeading = {
         pos: ['Каса · Одеса', 'Швидке списання та продажі в бутіку'],
@@ -2065,13 +2066,14 @@
 
       const fDefs = [
         { id: 'all', l: `Усі товари (${store.products.length})` },
-        { id: 'low', l: `Критичні (${low})` },
+        { id: 'low', l: `Критичні (${effLow})` },
         { id: 'bom', l: 'BOM-набори' },
-        { id: 'apitherapy', l: 'Апітерапія (Google ✕)' }
+        { id: 'apitherapy', l: 'Апітерапія' }
       ];
-      document.getElementById('admin-filter-pills').innerHTML = fDefs.map(fd => `
-        <button onclick="setAdminFilter('${fd.id}')" class="px-3 py-1.5 rounded-lg font-semibold cursor-pointer transition ${adminUi.filter === fd.id ? 'bg-[#18181B] text-white' : 'bg-[#F4F3EF] text-[#52525B] hover:bg-[#EAE8E2]'}">${fd.l}</button>
-      `).join('');
+      document.getElementById('admin-filter-pills').innerHTML = fDefs.map(fd => fd.id === 'bom'
+        ? `<button type="button" onclick="document.getElementById('atab-bom')?.click()" class="px-3 py-1.5 rounded-lg font-semibold cursor-pointer transition bg-[#F4F3EF] text-[#52525B] hover:bg-[#EAE8E2]">${fd.l}</button>`
+        : `<button onclick="setAdminFilter('${fd.id}')" class="px-3 py-1.5 rounded-lg font-semibold cursor-pointer transition ${adminUi.filter === fd.id ? 'bg-[#18181B] text-white' : 'bg-[#F4F3EF] text-[#52525B] hover:bg-[#EAE8E2]'}">${fd.l}</button>`
+      ).join('');
 
       const q = (document.getElementById('admin-q')?.value || '').trim().toLowerCase();
       const f = adminUi.filter;
