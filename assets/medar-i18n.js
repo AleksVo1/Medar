@@ -768,7 +768,7 @@
     applying = true;
     observer?.disconnect();
     try {
-      document.documentElement.lang = lang;
+      if (document.documentElement.lang !== lang) document.documentElement.lang = lang;
       if (origTitle === null) origTitle = document.title;
       document.title = lang === 'ru' ? translateText(origTitle, 'ru') : origTitle;
       const meta = document.querySelector('meta[name="description"]');

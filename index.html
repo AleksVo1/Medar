@@ -322,7 +322,7 @@
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=2" />
-  <script defer src="./assets/medar-i18n.js?v=17"></script>
+  <script defer src="./assets/medar-i18n.js?v=18"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -4475,7 +4475,9 @@
         if (/^(#|\/|\.\.?\/|https?:\/\/)/i.test(u)) return u;
         return '';
       }
-      function renderPromoBanner() {
+      let lastBannerLang = document.documentElement.lang || '';
+      let lastBannerKey = '';
+      function renderPromoBanner(force = false) {
         try {
           const s = (typeof store === 'object' && store) || (window.MedarStore?.load ? window.MedarStore.load() : null);
           const b = s?.promoBanner;
@@ -4490,12 +4492,16 @@
           const showDot = b?.showDot !== false;
           const closable = b?.closable !== false;
           const dismissKey = JSON.stringify([badgeRaw, textUk, linkTextRaw]);
+          const renderKey = JSON.stringify([isRu, badge, text, linkText, linkUrl, showDot, closable]);
           let bar = document.getElementById('medar-promo-banner');
           if (!text || sessionStorage.getItem('medar-promo-dismissed') === dismissKey) {
             if (bar) bar.remove();
+            lastBannerKey = '';
             syncPromoBannerOffset(null);
             return;
           }
+          if (!force && bar && lastBannerKey === renderKey) return;
+          lastBannerKey = renderKey;
           if (!bar) {
             bar = document.createElement('div');
             bar.id = 'medar-promo-banner';
@@ -4540,6 +4546,7 @@
             close.onclick = function() {
               try { sessionStorage.setItem('medar-promo-dismissed', dismissKey); } catch {}
               bar.remove();
+              lastBannerKey = '';
               syncPromoBannerOffset(null);
             };
             pill.append(close);
@@ -4548,11 +4555,18 @@
           syncPromoBannerOffset(bar);
         } catch {}
       }
-      renderPromoBanner();
-      window.addEventListener('storage', renderPromoBanner);
+      renderPromoBanner(true);
+      window.addEventListener('storage', () => renderPromoBanner(true));
       window.addEventListener('hashchange', () => syncPromoBannerOffset(document.getElementById('medar-promo-banner')));
       window.addEventListener('resize', () => syncPromoBannerOffset(document.getElementById('medar-promo-banner')));
-      try { new MutationObserver(renderPromoBanner).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch {}
+      try {
+        new MutationObserver(() => {
+          const cur = document.documentElement.lang || '';
+          if (cur === lastBannerLang) return;
+          lastBannerLang = cur;
+          renderPromoBanner();
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+      } catch {}
     })();
   </script>
   <script defer src="./assets/medar-bee-3d.js?v=1"></script>
