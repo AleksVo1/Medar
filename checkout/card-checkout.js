@@ -579,11 +579,11 @@
                   <span><strong class="text-[#1C1917]">Не телефонувати для підтвердження</strong> — надіслати ТТН у Viber / Telegram</span>
                 </label>
                 <label class="flex items-start gap-2.5 cursor-pointer text-xs text-[#44403C]">
-                  <input type="checkbox" ${c.otherRecipient ? 'checked' : ''} onchange="ui.checkout.otherRecipient=this.checked;const box=document.getElementById('checkout-recipient-fields');if(box){box.hidden=!this.checked;for(const el of box.querySelectorAll('input'))el.required=this.checked;}" class="mt-0.5 w-4 h-4 accent-[#1C1917]" />
+                  <input type="checkbox" ${c.otherRecipient ? 'checked' : ''} onchange="ui.checkout.otherRecipient=this.checked;const box=document.getElementById('checkout-recipient-fields');if(box){box.hidden=!this.checked;box.classList.toggle('hidden',!this.checked);box.classList.toggle('grid',this.checked);for(const el of box.querySelectorAll('input'))el.required=this.checked;}" class="mt-0.5 w-4 h-4 accent-[#1C1917]" />
                   <span>Отримувач — інша людина (наприклад, на подарунок)</span>
                 </label>
               </div>
-              <div id="checkout-recipient-fields" ${c.otherRecipient ? '' : 'hidden'} class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#F2ECE3]">
+              <div id="checkout-recipient-fields" ${c.otherRecipient ? '' : 'hidden'} class="${c.otherRecipient ? 'grid' : 'hidden'} grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#F2ECE3]">
                 <input id="checkout-recipient-name" type="text" ${c.otherRecipient ? 'required' : ''} maxlength="120" aria-label="Ім’я отримувача" placeholder="Ім’я отримувача" value="${escapeDeliveryText(c.recName || '')}" oninput="ui.checkout.recName=this.value" class="w-full h-10 rounded-xl bg-white border border-[#DCD2C4] px-3 text-xs focus:outline-none focus:border-[#B86B14]" />
                 <input id="checkout-recipient-phone" type="tel" ${c.otherRecipient ? 'required' : ''} maxlength="24" autocomplete="tel" aria-label="Телефон отримувача" placeholder="Телефон отримувача" value="${escapeDeliveryText(c.recPhone || '')}" oninput="ui.checkout.recPhone=this.value" class="w-full h-10 rounded-xl bg-white border border-[#DCD2C4] px-3 text-xs tabular focus:outline-none focus:border-[#B86B14]" />
               </div>
