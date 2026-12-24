@@ -4462,19 +4462,32 @@
           document.documentElement.style.removeProperty('--promo-banner-h');
           return;
         }
-        const h = Math.ceil(bar.getBoundingClientRect().height || bar.offsetHeight || 34);
-        if (nav) nav.style.top = (16 + h) + 'px';
-        if (cNav) cNav.style.top = h + 'px';
-        document.body.style.paddingTop = h + 'px';
-        document.documentElement.style.setProperty('--promo-banner-h', h + 'px');
+        const rect = bar.getBoundingClientRect();
+        const bottom = Math.ceil(rect.bottom || ((bar.offsetHeight || 40) + 8));
+        if (nav) nav.style.top = (bottom + 12) + 'px';
+        if (cNav) cNav.style.top = (bottom + 8) + 'px';
+        document.body.style.paddingTop = (bottom + 8) + 'px';
+        document.documentElement.style.setProperty('--promo-banner-h', (bottom + 8) + 'px');
+      }
+      function safeBannerHref(url) {
+        const u = String(url || '').trim();
+        if (!u) return '';
+        if (/^(#|\/|\.\.?\/|https?:\/\/)/i.test(u)) return u;
+        return '';
       }
       function renderPromoBanner() {
         try {
           const s = (typeof store === 'object' && store) || (window.MedarStore?.load ? window.MedarStore.load() : null);
           const b = s?.promoBanner;
           const text = b && b.enabled && typeof b.text === 'string' ? b.text.trim() : '';
+          const badge = b && typeof b.badge === 'string' ? b.badge.trim() : '';
+          const linkText = b && typeof b.linkText === 'string' ? b.linkText.trim() : '';
+          const linkUrl = safeBannerHref(b?.linkUrl || (linkText ? '#/catalog' : ''));
+          const showDot = b?.showDot !== false;
+          const closable = b?.closable !== false;
+          const dismissKey = JSON.stringify([badge, text, linkText]);
           let bar = document.getElementById('medar-promo-banner');
-          if (!text || sessionStorage.getItem('medar-promo-dismissed') === text) {
+          if (!text || sessionStorage.getItem('medar-promo-dismissed') === dismissKey) {
             if (bar) bar.remove();
             syncPromoBannerOffset(null);
             return;
@@ -4484,23 +4497,48 @@
             bar.id = 'medar-promo-banner';
             bar.setAttribute('role', 'region');
             bar.setAttribute('aria-label', 'Акція');
-            bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:60;background:#1C1917;color:#FAF7F2;font-size:12px;font-weight:700;padding:8px 40px 8px 14px;text-align:center;letter-spacing:.01em;';
-            const span = document.createElement('span');
-            span.id = 'medar-promo-banner-text';
+            bar.style.cssText = 'position:fixed;top:8px;left:12px;right:12px;z-index:60;display:flex;justify-content:center;pointer-events:none;';
+            document.body.prepend(bar);
+          }
+          const pill = document.createElement('div');
+          pill.style.cssText = 'pointer-events:auto;position:relative;width:100%;max-width:1280px;background:#1C1917;color:#FAF7F2;border-radius:999px;padding:9px ' + (closable ? '42px' : '18px') + ' 9px 18px;box-shadow:0 12px 30px -16px rgba(28,25,23,0.55);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;line-height:1.35;text-align:center;letter-spacing:.005em;';
+          if (showDot) {
+            const dot = document.createElement('span');
+            dot.setAttribute('aria-hidden', 'true');
+            dot.style.cssText = 'width:8px;height:8px;border-radius:999px;background:#F5B335;display:inline-block;flex-shrink:0;box-shadow:0 0 0 3px rgba(245,179,53,.18);';
+            pill.append(dot);
+          }
+          if (badge) {
+            const bEl = document.createElement('span');
+            bEl.textContent = badge;
+            bEl.style.cssText = 'background:#F5B335;color:#1C1917;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 9px;border-radius:999px;line-height:1.4;flex-shrink:0;';
+            pill.append(bEl);
+          }
+          const tEl = document.createElement('span');
+          tEl.textContent = text;
+          tEl.style.cssText = 'font-weight:600;';
+          pill.append(tEl);
+          if (linkText && linkUrl) {
+            const aEl = document.createElement('a');
+            aEl.href = linkUrl;
+            aEl.textContent = linkText;
+            aEl.style.cssText = 'color:#FCD34D;font-weight:700;text-decoration:underline;text-underline-offset:3px;flex-shrink:0;';
+            pill.append(aEl);
+          }
+          if (closable) {
             const close = document.createElement('button');
             close.type = 'button';
             close.setAttribute('aria-label', 'Закрити');
             close.textContent = '×';
-            close.style.cssText = 'position:absolute;right:10px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:16px;line-height:1;cursor:pointer;';
+            close.style.cssText = 'position:absolute;right:10px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:999px;border:0;background:transparent;color:rgba(255,255,255,.78);font-size:17px;line-height:1;cursor:pointer;';
             close.onclick = function() {
-              try { sessionStorage.setItem('medar-promo-dismissed', span.textContent); } catch {}
+              try { sessionStorage.setItem('medar-promo-dismissed', dismissKey); } catch {}
               bar.remove();
               syncPromoBannerOffset(null);
             };
-            bar.append(span, close);
-            document.body.prepend(bar);
+            pill.append(close);
           }
-          bar.querySelector('#medar-promo-banner-text').textContent = text;
+          bar.replaceChildren(pill);
           syncPromoBannerOffset(bar);
         } catch {}
       }

@@ -616,13 +616,43 @@
             </form>
           </section>
           <section id="settings-banner" role="tabpanel" aria-labelledby="settings-tab-banner" hidden>
-            <form id="promo-banner-form" class="settings-card">
-              <div class="row"><h2>Акція (текст вгорі сайту)</h2></div>
-              <fieldset id="promo-banner-fields" aria-label="Акція">
-                <label class="setting-switch">Показувати банер на сайті <input type="checkbox" id="promo-banner-enabled" role="switch"></label>
-                <label style="display:grid;gap:.3rem;font-weight:600;margin-top:.6rem">Текст акції
-                  <input type="text" id="promo-banner-text" maxlength="160" placeholder="Наприклад: Весняна акція −15% на весь мед до кінця тижня!" style="width:100%;max-width:34rem;border:1px solid #d4d4d8;border-radius:.65rem;padding:.55rem .7rem;color:#111113;background:white" />
+            <form id="promo-banner-form" class="settings-card" style="gap:1rem">
+              <div class="row" style="align-items:center">
+                <h2>Налаштування вмісту плашки</h2>
+                <span style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:700;background:#FFF7E6;color:#B45309;border:1px solid #F5D08A">Сучасний UI</span>
+              </div>
+              <div id="promo-banner-preview-wrap" style="padding:10px 12px;border-radius:16px;background:#FAF6EE;border:1px dashed #E5D9C4">
+                <div id="promo-banner-preview" style="background:#1C1917;color:#FAF7F2;border-radius:999px;padding:9px 40px 9px 18px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;position:relative;box-shadow:0 10px 24px -14px rgba(28,25,23,.5)"></div>
+              </div>
+              <fieldset id="promo-banner-fields" aria-label="Акція" style="display:grid;gap:.85rem">
+                <label class="setting-switch">Показувати плашку вгорі сайту <input type="checkbox" id="promo-banner-enabled" role="switch"></label>
+                <div style="display:grid;gap:.45rem">
+                  <span style="font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#71717A">Швидкі сценарії для Медар</span>
+                  <div style="display:flex;flex-wrap:wrap;gap:.45rem">
+                    <button type="button" data-banner-preset="holiday" style="padding:6px 12px;border-radius:999px;border:1px solid #E4E4E7;background:#fff;color:#18181B;font-size:12px;font-weight:600;cursor:pointer">Святковий графік</button>
+                    <button type="button" data-banner-preset="shipping" style="padding:6px 12px;border-radius:999px;border:1px solid #E4E4E7;background:#fff;color:#18181B;font-size:12px;font-weight:600;cursor:pointer">Безкоштовна доставка</button>
+                    <button type="button" data-banner-preset="boxes" style="padding:6px 12px;border-radius:999px;border:1px solid #E4E4E7;background:#fff;color:#18181B;font-size:12px;font-weight:600;cursor:pointer">Бокси</button>
+                    <button type="button" data-banner-preset="tech" style="padding:6px 12px;border-radius:999px;border:1px solid #E4E4E7;background:#fff;color:#18181B;font-size:12px;font-weight:600;cursor:pointer">Технічне оновлення</button>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem">
+                  <label style="display:grid;gap:.3rem;font-size:12px;font-weight:600;color:#27272A">Бейдж (опційно)
+                    <input type="text" id="promo-banner-badge" maxlength="24" placeholder="ВАЖЛИВО" style="width:100%;border:1px solid #D4D4D8;border-radius:999px;padding:.55rem .9rem;color:#111113;background:#fff;font-size:13px" />
+                  </label>
+                  <label style="display:grid;gap:.3rem;font-size:12px;font-weight:600;color:#27272A">Текст посилання (опційно)
+                    <input type="text" id="promo-banner-link-text" maxlength="40" placeholder="Детальніше →" style="width:100%;border:1px solid #D4D4D8;border-radius:999px;padding:.55rem .9rem;color:#111113;background:#fff;font-size:13px" />
+                  </label>
+                  <label style="display:grid;gap:.3rem;font-size:12px;font-weight:600;color:#27272A">URL посилання (опційно)
+                    <input type="text" id="promo-banner-link-url" maxlength="240" placeholder="#/catalog" style="width:100%;border:1px solid #D4D4D8;border-radius:999px;padding:.55rem .9rem;color:#111113;background:#fff;font-size:13px" />
+                  </label>
+                </div>
+                <label style="display:grid;gap:.3rem;font-size:12px;font-weight:600;color:#27272A">Основний текст оголошення
+                  <input type="text" id="promo-banner-text" maxlength="200" placeholder="Святковий графік: замовлення після 30 грудня відправимо 2 січня" style="width:100%;border:1px solid #D4D4D8;border-radius:999px;padding:.6rem .95rem;color:#111113;background:#fff;font-size:13px" />
                 </label>
+                <div style="display:flex;flex-wrap:wrap;gap:1.25rem;align-items:center;font-size:13px;font-weight:500;color:#18181B">
+                  <label style="display:inline-flex;align-items:center;gap:.45rem;cursor:pointer"><input type="checkbox" id="promo-banner-closable" checked style="width:16px;height:16px;accent-color:#1D4ED8"> Кнопка закриття (×)</label>
+                  <label style="display:inline-flex;align-items:center;gap:.45rem;cursor:pointer"><input type="checkbox" id="promo-banner-dot" checked style="width:16px;height:16px;accent-color:#1D4ED8"> Іконка / індикатор</label>
+                </div>
               </fieldset>
               <div class="row settings-actions">
                 <output id="promo-banner-status" class="notice" aria-live="polite"></output>

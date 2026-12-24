@@ -359,21 +359,96 @@
   promoForm.addEventListener('submit',e=>{e.preventDefault();loadPromo(true);});
   if(promoDelete)promoDelete.addEventListener('click',()=>{if(confirm('Видалити збережений промокод?'))loadPromo(true,true);});
   byId('promo-reload').addEventListener('click',()=>loadPromo());
-  const bannerForm=byId('promo-banner-form'),bannerEn=byId('promo-banner-enabled'),bannerTxt=byId('promo-banner-text'),bannerSt=byId('promo-banner-status');
+  const bannerForm=byId('promo-banner-form'),bannerEn=byId('promo-banner-enabled'),bannerTxt=byId('promo-banner-text'),
+    bannerBadge=byId('promo-banner-badge'),bannerLinkTxt=byId('promo-banner-link-text'),bannerLinkUrl=byId('promo-banner-link-url'),
+    bannerClosable=byId('promo-banner-closable'),bannerDot=byId('promo-banner-dot'),bannerPreview=byId('promo-banner-preview'),
+    bannerSt=byId('promo-banner-status');
+  const bannerPresets={
+    holiday:{badge:'ВАЖЛИВО',text:'Святковий графік: замовлення після 30 грудня відправимо 2 січня',linkText:'Детальніше →',linkUrl:'#/contacts',closable:true,showDot:true},
+    shipping:{badge:'АКЦІЯ',text:'Безкоштовна доставка Новою Поштою та Укрпоштою при замовленні від 1 100 ₴',linkText:'До каталогу →',linkUrl:'#/catalog',closable:true,showDot:true},
+    boxes:{badge:'ХІТ',text:'Зберіть подарунковий бокс з улюблених сортів меду та крем-меду',linkText:'Обрати бокс →',linkUrl:'#/catalog?cat=gifts',closable:true,showDot:true},
+    tech:{badge:'ІНФО',text:'Оновлюємо каталог та ціни — оформлення замовлень працює у звичайному режимі',linkText:'Перейти в каталог →',linkUrl:'#/catalog',closable:true,showDot:true}
+  };
+  function currentBannerDraft(){
+    return {
+      enabled:Boolean(bannerEn?.checked),
+      badge:String(bannerBadge?.value||'').trim().slice(0,24),
+      text:String(bannerTxt?.value||'').trim().slice(0,200),
+      linkText:String(bannerLinkTxt?.value||'').trim().slice(0,40),
+      linkUrl:String(bannerLinkUrl?.value||'').trim().slice(0,240),
+      closable:bannerClosable?Boolean(bannerClosable.checked):true,
+      showDot:bannerDot?Boolean(bannerDot.checked):true
+    };
+  }
+  function renderBannerPreview(){
+    if(!bannerPreview)return;
+    const d=currentBannerDraft();
+    bannerPreview.replaceChildren();
+    if(d.showDot){
+      const dot=document.createElement('span');
+      dot.style.cssText='width:8px;height:8px;border-radius:999px;background:#F5B335;display:inline-block;flex-shrink:0;';
+      bannerPreview.append(dot);
+    }
+    if(d.badge){
+      const b=document.createElement('span');
+      b.textContent=d.badge;
+      b.style.cssText='background:#F5B335;color:#1C1917;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 9px;border-radius:999px;line-height:1.4;flex-shrink:0;';
+      bannerPreview.append(b);
+    }
+    const t=document.createElement('span');
+    t.textContent=d.text||'Введіть текст оголошення…';
+    t.style.cssText='font-weight:600;opacity:'+(d.text?'1':'.55')+';';
+    bannerPreview.append(t);
+    if(d.linkText){
+      const l=document.createElement('span');
+      l.textContent=d.linkText;
+      l.style.cssText='color:#FCD34D;font-weight:700;text-decoration:underline;text-underline-offset:3px;flex-shrink:0;';
+      bannerPreview.append(l);
+    }
+    if(d.closable){
+      const x=document.createElement('span');
+      x.textContent='×';
+      x.style.cssText='position:absolute;right:14px;top:50%;transform:translateY(-50%);opacity:.72;font-size:16px;line-height:1;';
+      bannerPreview.append(x);
+    }
+    bannerPreview.style.opacity=d.enabled?'1':'.5';
+  }
   function loadBanner(){
     if(!bannerForm)return;
-    const b=(typeof store==='object'&&store?.promoBanner)||{enabled:false,text:''};
+    const b=(typeof store==='object'&&store?.promoBanner)||{enabled:false,badge:'',text:'',linkText:'',linkUrl:'',closable:true,showDot:true};
     if(bannerEn)bannerEn.checked=Boolean(b.enabled);
+    if(bannerBadge)bannerBadge.value=typeof b.badge==='string'?b.badge:'';
     if(bannerTxt)bannerTxt.value=typeof b.text==='string'?b.text:'';
+    if(bannerLinkTxt)bannerLinkTxt.value=typeof b.linkText==='string'?b.linkText:'';
+    if(bannerLinkUrl)bannerLinkUrl.value=typeof b.linkUrl==='string'?b.linkUrl:'';
+    if(bannerClosable)bannerClosable.checked=b.closable!==false;
+    if(bannerDot)bannerDot.checked=b.showDot!==false;
+    renderBannerPreview();
   }
   if(bannerForm){
     loadBanner();
+    bannerForm.addEventListener('input',renderBannerPreview);
+    bannerForm.addEventListener('change',renderBannerPreview);
+    bannerForm.querySelectorAll('[data-banner-preset]').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const p=bannerPresets[btn.dataset.bannerPreset];if(!p)return;
+        if(bannerBadge)bannerBadge.value=p.badge;
+        if(bannerTxt)bannerTxt.value=p.text;
+        if(bannerLinkTxt)bannerLinkTxt.value=p.linkText;
+        if(bannerLinkUrl)bannerLinkUrl.value=p.linkUrl;
+        if(bannerClosable)bannerClosable.checked=p.closable;
+        if(bannerDot)bannerDot.checked=p.showDot;
+        if(bannerEn)bannerEn.checked=true;
+        renderBannerPreview();
+      });
+    });
     bannerForm.addEventListener('submit',e=>{
       e.preventDefault();
       if(typeof store!=='object'||!store)return;
-      store.promoBanner={enabled:Boolean(bannerEn?.checked),text:String(bannerTxt?.value||'').trim().slice(0,160)};
+      store.promoBanner=currentBannerDraft();
       if(typeof persist==='function')persist();
       else if(typeof MedarStore?.save==='function')MedarStore.save(store);
+      try{sessionStorage.removeItem('medar-promo-dismissed');}catch{}
       if(bannerSt)bannerSt.textContent=store.promoBanner.enabled&&store.promoBanner.text?'Банер акції збережено!':'Банер вимкнено.';
     });
   }
