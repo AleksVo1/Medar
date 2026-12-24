@@ -325,7 +325,7 @@
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=3" />
-  <script defer src="./assets/medar-i18n.js?v=23"></script>
+  <script defer src="./assets/medar-i18n.js?v=24"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -2947,10 +2947,10 @@
     // =========================================================================
     function viewCart() {
       if (!store.cart.length) {
-        return `<section class="max-w-[800px] mx-auto px-4 sm:px-6 py-16 text-center space-y-5">
-          <div class="bento-surface rounded-[36px] p-12 space-y-4">
+        return `<section class="mx-auto px-4 sm:px-6 text-center space-y-5" style="max-width:760px;padding:48px 16px 64px;">
+          <div class="bento-surface rounded-[36px] space-y-4" style="padding:clamp(32px,6vw,56px) clamp(20px,5vw,48px);">
             <h1 class="section-title text-3xl font-extrabold text-[#111113]">Ваш кошик порожній</h1>
-            <p class="text-sm text-[#52525B]">Оберіть улюблений сорт меду, крем-мед або зберіть власний подарунковий бокс зі знижкою −10%.</p>
+            <p class="text-sm text-[#52525B]">Оберіть улюблений сорт меду, крем-мед або подарунковий бокс.</p>
             <div class="flex flex-wrap justify-center gap-3 pt-2">
               <a href="#/catalog" class="btn-ink px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">Перейти в каталог</a>
               <a href="#/" class="btn-glass px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">На головну</a>
@@ -3550,8 +3550,8 @@
       // Retire stale presentation-only selection without touching old orders or cart lines.
       delete ui.checkout.giftWrap;
       if (!store.cart.length) {
-        return `<section class="max-w-[760px] mx-auto px-4 sm:px-6 py-16 text-center">
-          <div class="medar-co-card p-10 sm:p-12 space-y-4">
+        return `<section class="mx-auto px-4 sm:px-6 text-center" style="max-width:760px;padding:48px 16px 64px;">
+          <div class="medar-co-card space-y-4" style="padding:clamp(32px,6vw,56px) clamp(20px,5vw,48px);">
             <h1 tabindex="-1" class="section-title text-3xl font-extrabold text-[#1C1917]">Кошик порожній</h1>
             <p class="text-sm text-[#6B625B]">Додайте хоча б один товар перед оформленням замовлення.</p>
             <a href="#/catalog" class="inline-block px-6 py-3.5 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-sm font-bold transition">До каталогу</a>
