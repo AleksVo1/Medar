@@ -42,23 +42,23 @@
     },
     {
       "source": "/catalog",
-      "destination": "/api/medar-seo-pages?view=catalog"
+      "destination": "/api/medar-blog?view=catalog"
     },
     {
       "source": "/catalog/",
-      "destination": "/api/medar-seo-pages?view=catalog"
+      "destination": "/api/medar-blog?view=catalog"
     },
     {
       "source": "/product/:id",
-      "destination": "/api/medar-seo-pages?view=product&id=:id"
+      "destination": "/api/medar-blog?view=product&id=:id"
     },
     {
       "source": "/product/:id/",
-      "destination": "/api/medar-seo-pages?view=product&id=:id"
+      "destination": "/api/medar-blog?view=product&id=:id"
     },
     {
       "source": "/sitemap-products.xml",
-      "destination": "/api/medar-seo-pages?view=sitemap"
+      "destination": "/api/medar-blog?view=sitemap-products"
     },
     {
       "source": "/sitemap.xml",

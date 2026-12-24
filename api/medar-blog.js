@@ -35,6 +35,12 @@ function handlerFactory(env=process.env,request=fetch) {
   return async (req,res)=>{
     const incoming = new URL(req.url,'http://localhost');
     const query=incoming.searchParams;
+    const seoView=query.get('view');
+    if (['catalog','product','sitemap-products'].includes(seoView) ||
+        /^\/(?:catalog|product)(?:\/|$)/.test(incoming.pathname) ||
+        incoming.pathname==='/sitemap-products.xml') {
+      return require('../server/medar-seo-pages').handlerFactory(env,request)(req,res);
+    }
     const pathArticle=/^\/blog\/articles\/([^/]+)(?:\/index\.html|\/)?$/.exec(incoming.pathname);
     const pathList=/^\/blog(?:\/index\.html|\/)?$/.test(incoming.pathname);
     const route=pathArticle?'article':pathList?'list':incoming.pathname==='/sitemap.xml'?'sitemap':query.get('view');

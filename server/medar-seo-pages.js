@@ -1,7 +1,7 @@
 'use strict';
 
-const {product, projectList, productId, match} = require('../server/medar-prom-catalog-projection');
-const {renderCatalog, renderProduct, renderNotFound} = require('../server/medar-product-view');
+const {product, projectList, productId, match} = require('./medar-prom-catalog-projection');
+const {renderCatalog, renderProduct, renderNotFound, getOrigin} = require('./medar-product-view');
 
 async function fetchPublishedCatalog(env, request = fetch) {
   const url = env.SUPABASE_URL?.replace(/\/$/, '');
@@ -45,7 +45,7 @@ function handlerFactory(env = process.env, request = fetch) {
     const query = incoming.searchParams;
     const productMatch = /^\/product\/([^/]+)(?:\/index\.html|\/)?$/.exec(incoming.pathname);
     const catalogMatch = /^\/catalog(?:\/index\.html|\/)?$/.test(incoming.pathname);
-    const sitemapMatch = incoming.pathname === '/sitemap-products.xml';
+    const sitemapMatch = incoming.pathname === '/sitemap-products.xml' || query.get('view') === 'sitemap-products';
     const view = sitemapMatch ? 'sitemap' : productMatch ? 'product' : catalogMatch ? 'catalog' : query.get('view');
     const id = productMatch?.[1] || query.get('id') || '';
 
@@ -66,7 +66,6 @@ function handlerFactory(env = process.env, request = fetch) {
 
       const catalog = await fetchPublishedCatalog(env, request);
       if (view === 'sitemap') {
-        const {getOrigin} = require('../server/medar-product-view');
         const origin = getOrigin(env);
         const escXml = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
         const urls = ['/catalog/', ...(catalog?.products || []).map(p => `/product/${p.id}/`)];

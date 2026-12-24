@@ -2,7 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {handlerFactory} = require('../api/medar-seo-pages');
+const {handlerFactory} = require('../server/medar-seo-pages');
+const blogHandlerFactory = require('../api/medar-blog').handlerFactory;
 const {sitemap} = require('../server/medar-blog-view');
 
 const env = {
@@ -126,4 +127,9 @@ test('sitemap-products.xml includes /catalog/ and valid product URLs', async () 
   assert.match(blogXml, /\/catalog\/<\/loc>/);
   assert.match(blogXml, /\/bdzhilka\/<\/loc>/);
   assert.match(blogXml, /\/blog\/articles\/chomu-med-krystalizuietsia\/<\/loc>/);
+
+  const delegated = mockRes();
+  await blogHandlerFactory(env, mockFetch)({method: 'GET', url: '/api/medar-blog?view=sitemap-products'}, delegated);
+  assert.equal(delegated.statusCode, 200);
+  assert.match(delegated.body, /https:\/\/medar\.ua\/product\/prom-12345\/<\/loc>/);
 });
