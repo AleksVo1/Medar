@@ -719,6 +719,13 @@
 
   function getLang() {
     try {
+      const q = new URLSearchParams(location.search).get('lang');
+      if (SUPPORTED.includes(q)) {
+        try { localStorage.setItem(STORAGE_KEY, q); } catch {}
+        return q;
+      }
+    } catch {}
+    try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (SUPPORTED.includes(saved)) return saved;
     } catch {}

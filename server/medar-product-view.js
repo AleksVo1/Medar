@@ -113,6 +113,7 @@ const COPY = {
 
 const normLang = lang => (lang === 'ru' ? 'ru' : 'uk');
 const prefix = lang => (normLang(lang) === 'ru' ? '/ru' : '');
+const spaHash = (lang, route) => (normLang(lang) === 'ru' ? '/?lang=ru#' : '/#') + route;
 
 const plainText = (value, maxLen = 160) => {
   const clean = String(value ?? '')
@@ -204,8 +205,8 @@ const shell = ({origin, lang = 'uk', ukPath, ruPath, title, description, canonic
       <nav class="hidden md:flex items-center gap-1.5 text-[13px] font-semibold text-[#52525B]" aria-label="${esc(t.navAria)}">
         <a href="${base || '/'}" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">${esc(t.navHome)}</a>
         <a href="${base}/catalog/" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">${esc(t.navCatalog)}</a>
-        <a href="/#/catalog?cat=gifts" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">${esc(t.navBoxes)}</a>
-        <a href="/#/contacts" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">${esc(t.navContacts)}</a>
+        <a href="${spaHash(l, '/catalog?cat=gifts')}" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">${esc(t.navBoxes)}</a>
+        <a href="${spaHash(l, '/contacts')}" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">${esc(t.navContacts)}</a>
         <a href="/blog/" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">${esc(t.navBlog)}</a>
       </nav>
       <div class="flex items-center gap-2">
@@ -213,7 +214,7 @@ const shell = ({origin, lang = 'uk', ukPath, ruPath, title, description, canonic
           <a href="${esc(ukPath)}" class="px-2 py-1 rounded-full ${l === 'uk' ? 'bg-[#111113] text-white' : 'text-[#52525B] hover:text-[#111113]'}">UA</a>
           <a href="${esc(ruPath)}" class="px-2 py-1 rounded-full ${l === 'ru' ? 'bg-[#111113] text-white' : 'text-[#52525B] hover:text-[#111113]'}">RU</a>
         </div>` : ''}
-        <a href="/#/cart" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#111113] text-white text-xs font-semibold hover:opacity-90 transition">
+        <a href="${spaHash(l, '/cart')}" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#111113] text-white text-xs font-semibold hover:opacity-90 transition">
           ${esc(t.navCart)}
         </a>
       </div>
@@ -336,7 +337,7 @@ function renderHomeRu(env) {
           <a href="/ru/catalog/" class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#111113] text-white text-sm font-bold hover:opacity-90 transition">
             Перейти в каталог →
           </a>
-          <a href="/#/catalog?cat=gifts" class="inline-flex items-center justify-center px-5 py-3 rounded-full bg-white border border-black/[0.12] text-sm font-semibold hover:bg-black/[0.03] transition">
+          <a href="${spaHash('ru', '/catalog?cat=gifts')}" class="inline-flex items-center justify-center px-5 py-3 rounded-full bg-white border border-black/[0.12] text-sm font-semibold hover:bg-black/[0.03] transition">
             Подарочные боксы −10%
           </a>
         </div>
@@ -362,7 +363,7 @@ function renderHomeRu(env) {
       <div class="bg-white border border-black/[0.07] rounded-[24px] p-6 space-y-2">
         <h2 class="text-lg font-extrabold">Лавка и самовывоз в Одессе</h2>
         <p class="text-sm text-[#52525B]">просп. Князя Владимира Великого, 137г. Самовывоз за 15 минут после оформления заказа.</p>
-        <a href="/#/contacts" class="inline-block text-xs font-bold text-[#B45309] hover:underline pt-1">Контакты и график →</a>
+        <a href="${spaHash('ru', '/contacts')}" class="inline-block text-xs font-bold text-[#B45309] hover:underline pt-1">Контакты и график →</a>
       </div>
     </section>
   `;
@@ -447,9 +448,9 @@ function renderCatalog({categories = [], products = []} = {}, env, lang = 'uk') 
     <div class="mb-8 space-y-2">
       <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">${esc(t.catalogHeading)}</h1>
       <p class="text-sm sm:text-base text-[#52525B] max-w-2xl">${esc(t.catalogIntro)}</p>
-      <p class="text-xs"><a href="/#/catalog" class="font-semibold text-[#B45309] hover:underline">${esc(t.catalogInteractive)}</a></p>
+      <p class="text-xs"><a href="${spaHash(l, '/catalog')}" class="font-semibold text-[#B45309] hover:underline">${esc(t.catalogInteractive)}</a></p>
     </div>
-    ${products.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">${cards}</div>` : `<div class="bg-white border border-black/[0.07] rounded-[24px] p-8 text-center text-sm text-[#52525B]">${esc(t.catalogEmpty)} <a href="/#/catalog" class="underline font-semibold text-[#111113]">${esc(t.catalogEmptyLink)}</a></div>`}
+    ${products.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">${cards}</div>` : `<div class="bg-white border border-black/[0.07] rounded-[24px] p-8 text-center text-sm text-[#52525B]">${esc(t.catalogEmpty)} <a href="${spaHash(l, '/catalog')}" class="underline font-semibold text-[#111113]">${esc(t.catalogEmptyLink)}</a></div>`}
   `;
 
   return shell({origin, lang: l, ukPath, ruPath, title: t.catalogTitle, description: t.catalogDesc, canonical, ogImage: `${origin}/assets/hero_featured.webp`, jsonLd, body});
@@ -578,7 +579,7 @@ function renderProduct(rawProduct, {categories = [], related = []} = {}, env, la
           ${available ? t.inStock : t.outOfStock}
         </p>
         <div class="flex flex-wrap gap-3 pt-1">
-          <a href="/#/product/${esc(product.id)}" class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#111113] text-white text-sm font-bold hover:opacity-90 transition">
+          <a href="${spaHash(l, '/product/' + esc(product.id))}" class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#111113] text-white text-sm font-bold hover:opacity-90 transition">
             ${esc(available ? t.buy : t.openInShop)}
           </a>
           <a href="${base}/catalog/" class="inline-flex items-center justify-center px-5 py-3 rounded-full bg-white border border-black/[0.12] text-sm font-semibold hover:bg-black/[0.03] transition">
