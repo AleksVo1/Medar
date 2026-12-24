@@ -263,13 +263,13 @@
       }
     }
   }
-  function hide() {reset();root.open = false;}
+  function hide() {reset();if (!standalone) root.open = false;}
   root.addEventListener('toggle', () => {
     if (available()) void loadList();
     else if (visible() && revoked) status.textContent = issue;
     else reset();
   });
-  customers.addEventListener('toggle', () => {if (!customers.open) hide();});
+  customers.addEventListener('toggle', () => {if (!standalone && !customers.open) hide();});
   refresh.addEventListener('click', () => void loadList());
   more.addEventListener('click', () => void loadList(true));
   list.addEventListener('click', event => {
@@ -285,6 +285,9 @@
   window.addEventListener('medar:staff-access-denied',revoke);
   window.addEventListener('medar:staff-logout',hide);
   window.addEventListener('pagehide',hide);
-  document.addEventListener('visibilitychange', () => {if (document.hidden) hide();});
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hide();
+    else if (standalone && available()) { root.open = true; void loadList(); }
+  });
   renderControls();
 })();

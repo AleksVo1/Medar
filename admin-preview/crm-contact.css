@@ -25,7 +25,7 @@
   list-style: none;
   cursor: pointer;
 }
-#apanel-inquiries #crm-contact-inbox[open] > summary:not(:focus-visible) { display: none; }
+#apanel-inquiries #crm-contact-inbox > summary:not(:focus-visible) { display: none; }
 #crm-contact-inbox > summary::-webkit-details-marker { display: none; }
 .mci-standalone > summary:focus-visible,
 #crm-contact-inbox :is(summary, button):focus-visible {

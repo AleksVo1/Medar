@@ -38,5 +38,5 @@ module.exports = function connectContactInbox(html, enabled) {
       <details id="crm-customers" class="mci-standalone">
         <summary class="font-extrabold">Клієнти</summary>` + section + '\n      </details>');
   }
-  return html.replace('</head>', '<link rel="stylesheet" href="/admin-preview/crm-contact.css?v=2"><script defer src="/admin-preview/crm-contact.js?v=1"></script></head>');
+  return html.replace('</head>', '<link rel="stylesheet" href="/admin-preview/crm-contact.css?v=3"><script defer src="/admin-preview/crm-contact.js?v=1"></script></head>');
 };
