@@ -322,7 +322,7 @@
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=2" />
-  <script defer src="./assets/medar-i18n.js?v=13"></script>
+  <script defer src="./assets/medar-i18n.js?v=14"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -578,7 +578,7 @@
       <div class="blog-nav-links hidden md:flex items-center gap-1.5 text-[13px] font-semibold text-[#52525B]">
         <a href="#/" data-nav="home" class="nav-link px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Головна</a>
         <a href="#/catalog" data-nav="catalog" class="nav-link px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Каталог</a>
-        <a href="#/catalog?cat=gifts" data-nav="gifts" class="nav-link px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Бокси −10%</a>
+        <a href="#/catalog?cat=gifts" data-nav="gifts" class="nav-link px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Бокси</a>
         <a href="#/catalog?cat=apitherapy" data-nav="apitherapy" class="nav-link px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Апітерапія</a>
         <a href="#/contacts" data-nav="contacts" class="nav-link px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Контакти</a>
         <a href="./blog/" class="nav-link px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Блог</a>
@@ -1162,18 +1162,27 @@
     function addCustomGiftSetToCart(setId) {
       const s = getPublishedGiftSets().find(x => String(x.id) === String(setId));
       if (!s) return;
-      const comps = s.items.map(it => ({ prodId: it.productId, productId: it.productId, qty: Math.max(1, Math.round(Number(it.qty) || 1)) }));
-      store.cart.push({
-        type: 'box',
-        title: s.name,
-        sub: s.items.map(it => `${Math.max(1, Math.round(Number(it.qty) || 1))} × ${it.name}`).join(' + '),
-        price: Math.round(Number(s.priceUah) || 0),
-        comps,
-        qty: 1
-      });
-      persist();
-      toast(`Набір «${s.name}» додано у кошик!`, 'cart');
-      if (typeof updateCartBadge === 'function') updateCartBadge();
+      const missing = [];
+      let added = 0;
+      for (const it of s.items) {
+        const qty = Math.max(1, Math.round(Number(it.qty) || 1));
+        const prod = getP(it.productId);
+        if (prod && addProductToCart(it.productId, 0, qty, true)) {
+          added++;
+        } else {
+          missing.push(it.name || it.productId);
+        }
+      }
+      if (!added) {
+        toast(`Товарів із набору немає в наявності: ${missing.join(', ')}`, 'warn');
+        return;
+      }
+      updateNavCartCount();
+      if (missing.length) {
+        toast(`Товарів із набору немає в наявності: ${missing.join(', ')}`, 'warn');
+      } else {
+        toast(`Набір «${s.name}» додано у кошик!`, 'cart');
+      }
     }
     (function loadServerGiftSets() {
       if (!/^https?:$/i.test(location.protocol) || /(^|\.)github\.io$/.test(location.hostname)) return;
@@ -2231,7 +2240,7 @@
           <!-- Right Filtered Product Grid -->
           <div class="lg:col-span-9 space-y-4">
             <div id="custom-gift-sets-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 ${giftSets.length ? '' : 'hidden'}">${giftSets.map(customGiftSetCardHtml).join('')}</div>
-            <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 ${!list.length && giftSets.length ? 'hidden' : ''}">
               ${list.length ? list.map(productCardHtml).join('') : emptyCatalogHtml()}
             </div>
           </div>
