@@ -41,6 +41,26 @@
       "destination": "/api/medar-blog?view=article&slug=:slug"
     },
     {
+      "source": "/catalog",
+      "destination": "/api/medar-seo-pages?view=catalog"
+    },
+    {
+      "source": "/catalog/",
+      "destination": "/api/medar-seo-pages?view=catalog"
+    },
+    {
+      "source": "/product/:id",
+      "destination": "/api/medar-seo-pages?view=product&id=:id"
+    },
+    {
+      "source": "/product/:id/",
+      "destination": "/api/medar-seo-pages?view=product&id=:id"
+    },
+    {
+      "source": "/sitemap-products.xml",
+      "destination": "/api/medar-seo-pages?view=sitemap"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/medar-blog?view=sitemap"
     }

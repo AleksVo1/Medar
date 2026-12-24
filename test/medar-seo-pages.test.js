@@ -1,0 +1,129 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {handlerFactory} = require('../api/medar-seo-pages');
+const {sitemap} = require('../server/medar-blog-view');
+
+const env = {
+  SUPABASE_URL: 'https://demo.supabase.co',
+  MEDAR_DB_SECRET_KEY: 'sb_secret_test',
+  SITE_URL: 'https://medar.ua/'
+};
+
+const sampleCatalog = {
+  categories: [{id: '10', parentId: null, name: 'Натуральний мед'}],
+  products: [
+    {
+      id: 'prom-12345',
+      sku: 'MED-001',
+      categoryId: '10',
+      name: 'Акацієвий мед <script>alert(1)</script>',
+      description: 'Рідкий мед білої акації без цукру.',
+      priceMinor: 31000,
+      salesUnit: 'piece',
+      declaredSalesUnit: '350 мл',
+      imageUrls: ['https://images.prom.ua/example_acacia.webp'],
+      characteristics: [{name: 'Вологість', unit: '%', value: '17.2'}],
+      seoTitleUk: 'Акацієвий мед 350 мл | Медар',
+      seoDescriptionUk: 'Купити сирий акацієвий мед 350 мл з доставкою по Україні.',
+      availableUnits: 5
+    },
+    {
+      id: 'nuts-mix',
+      sku: 'MED-002',
+      categoryId: '10',
+      name: 'Горіхи в меді',
+      description: 'Асорті горіхів у меді акації.',
+      priceMinor: 42550,
+      salesUnit: 'piece',
+      declaredSalesUnit: 'шт.',
+      imageUrls: [],
+      characteristics: [],
+      seoTitleUk: null,
+      seoDescriptionUk: null,
+      availableUnits: 0
+    }
+  ]
+};
+
+function mockRes() {
+  const headers = new Map();
+  let body = '';
+  return {
+    statusCode: 0,
+    headers,
+    setHeader(k, v) { headers.set(k.toLowerCase(), v); },
+    end(chunk = '') { body += chunk; return body; },
+    get body() { return body; }
+  };
+}
+
+const mockFetch = () => Promise.resolve({
+  ok: true,
+  json: async () => sampleCatalog
+});
+
+test('catalog page renders SSR HTML with ItemList JSON-LD and normalized SITE_URL', async () => {
+  const handler = handlerFactory(env, mockFetch);
+  const res = mockRes();
+  await handler({method: 'GET', url: '/catalog/'}, res);
+  assert.equal(res.statusCode, 200);
+  assert.match(res.body, /<link rel="canonical" href="https:\/\/medar\.ua\/catalog\/"/);
+  assert.match(res.body, /"@type":"ItemList"/);
+  assert.match(res.body, /href="\/product\/prom-12345\/"/);
+  assert.match(res.body, /310 ₴/);
+  assert.doesNotMatch(res.body, /<script>alert\(1\)<\/script>/);
+});
+
+test('product page renders Product + Offer JSON-LD, specs table, and XSS-safe output', async () => {
+  const handler = handlerFactory(env, mockFetch);
+  const res = mockRes();
+  await handler({method: 'GET', url: '/product/prom-12345/'}, res);
+  assert.equal(res.statusCode, 200);
+  assert.match(res.body, /<title>Акацієвий мед 350 мл \| Медар<\/title>/);
+  assert.match(res.body, /<link rel="canonical" href="https:\/\/medar\.ua\/product\/prom-12345\/"/);
+  assert.match(res.body, /"priceCurrency":"UAH"/);
+  assert.match(res.body, /"price":"310"/);
+  assert.match(res.body, /"availability":"https:\/\/schema\.org\/InStock"/);
+  assert.match(res.body, /Вологість/);
+  assert.match(res.body, /17\.2 %/);
+  assert.match(res.body, /href="\/#\/product\/prom-12345"/);
+  assert.doesNotMatch(res.body, /<script>alert\(1\)<\/script>/);
+});
+
+test('out-of-stock product marks OutOfStock and formats fractional price', async () => {
+  const handler = handlerFactory(env, mockFetch);
+  const res = mockRes();
+  await handler({method: 'GET', url: '/product/nuts-mix/'}, res);
+  assert.equal(res.statusCode, 200);
+  assert.match(res.body, /"price":"425\.50"/);
+  assert.match(res.body, /"availability":"https:\/\/schema\.org\/OutOfStock"/);
+});
+
+test('invalid or unknown product id returns 404', async () => {
+  const handler = handlerFactory(env, mockFetch);
+  const bad = mockRes();
+  await handler({method: 'GET', url: '/product/../../etc/passwd'}, bad);
+  assert.equal(bad.statusCode, 404);
+
+  const missing = mockRes();
+  await handler({method: 'GET', url: '/product/prom-999999/'}, missing);
+  assert.equal(missing.statusCode, 404);
+});
+
+test('sitemap-products.xml includes /catalog/ and valid product URLs', async () => {
+  const handler = handlerFactory(env, mockFetch);
+  const res = mockRes();
+  await handler({method: 'GET', url: '/sitemap-products.xml'}, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers.get('content-type'), 'application/xml; charset=utf-8');
+  assert.match(res.body, /https:\/\/medar\.ua\/catalog\/<\/loc>/);
+  assert.match(res.body, /https:\/\/medar\.ua\/product\/prom-12345\/<\/loc>/);
+  assert.match(res.body, /https:\/\/medar\.ua\/product\/nuts-mix\/<\/loc>/);
+
+  const blogXml = sitemap([{slug: 'chomu-med-krystalizuietsia', published_updated_at: '2026-12-24'}]);
+  assert.match(blogXml, /\/catalog\/<\/loc>/);
+  assert.match(blogXml, /\/bdzhilka\/<\/loc>/);
+  assert.match(blogXml, /\/blog\/articles\/chomu-med-krystalizuietsia\/<\/loc>/);
+});
