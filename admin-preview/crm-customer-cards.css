@@ -1,57 +1,157 @@
-/* The private Customers screen: single-column directory, selected detail inline. */
-#apanel-customers{--mc-line:#e6dfd2;--mc-muted:#6c655b;--mc-gold:#bd710f;--mc-cream:#faf8f4;--mc-ink:#211f1b}
+/* Medar 2026 Master-Detail Redesign for Clients (#apanel-customers) */
+#apanel-customers{--mc-line:#e7e5e4;--mc-muted:#78716c;--mc-gold:#C88122;--mc-cream:#FAF8F4;--mc-ink:#1E1A17}
 #apanel-customers #crm-customers{box-sizing:border-box;background:transparent;border:0;border-radius:0;margin:0;padding:0;color:var(--mc-ink);min-width:0}
 #apanel-customers #crm-customers>summary{cursor:pointer;width:max-content;font-size:.82rem;color:var(--mc-muted);font-weight:600}
 #apanel-customers #crm-customers[open]>summary{margin-bottom:.5rem}
-/* Keep the summary as a reopen control after the privacy lifecycle closes the directory. */
 .ms-admin #apanel-customers #crm-customers[open]:has(:is(#s2-directory,#crm-customer-directory))>summary:not(:focus-visible){display:none}
 #apanel-customers .mc-sr{position:absolute;height:1px;width:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 #apanel-customers .mc-search{display:block;position:relative;flex:1;min-width:0}
-#apanel-customers .mc-search:before{content:"";position:absolute;width:12px;height:12px;border:1.7px solid #81776a;border-radius:50%;left:13px;top:calc(50% - 8px);pointer-events:none}
-#apanel-customers .mc-search:after{content:"";position:absolute;background:#81776a;width:6px;height:1.7px;transform:rotate(48deg);left:23px;top:calc(50% + 4px);pointer-events:none}
-#apanel-customers #crm-customers .mc-search input{width:100%;box-sizing:border-box;border:1px solid var(--mc-line);border-radius:11px;padding:.55rem .8rem .55rem 2.25rem;min-height:42px;color:inherit;background:white;font-size:1rem}
-#apanel-customers .mc-toolbar,#s2-directory .s2-tools,#s2-directory .s2-tools form,#s2-directory [data-card-tools]{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;min-width:0}
-#apanel-customers .mc-toolbar .mc-search{max-width:28rem}
-#s2-directory .s2-tools{margin-bottom:1rem}
-#s2-directory .s2-tools form{flex:1 1 18rem;max-width:27rem;margin-inline-end:auto}
-#s2-directory [role=group]{display:flex;padding:.2rem;border-radius:10px;background:#eae6de}
-#apanel-customers #crm-customers button:not(.mc-entry),#s2-directory input,#s2-directory textarea{font:inherit;color:inherit;border:1px solid var(--mc-line);background:#fff;border-radius:9px;padding:.45rem .75rem;min-height:40px;max-width:100%;box-sizing:border-box}
-#apanel-customers #crm-customers #s2-directory [data-source]{border-color:transparent;background:transparent;color:var(--mc-muted)}
-#apanel-customers #crm-customers #s2-directory [data-source][aria-pressed=true]{background:white;color:var(--mc-ink);box-shadow:0 1px 4px #36250222}
-#apanel-customers #s2-directory [data-new]{background:#a5610b;color:#fff;border-color:#a5610b;font-weight:650}
-#apanel-customers #crm-customers :is(button,input,textarea,summary):focus-visible{outline:2px solid #945811;outline-offset:3px}
-#apanel-customers .s2-columns,#apanel-customers .crm-customer-columns{display:block;min-width:0;margin-top:12px}
-#apanel-customers #s2-directory [data-list],#apanel-customers #crm-customer-list{display:grid;gap:9px;min-width:0;margin-block:.5rem}
-#apanel-customers #crm-customers button.mc-entry{box-sizing:border-box;min-width:0;width:100%;margin:0;text-align:start;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px clamp(12px,2vw,22px);border:1px solid var(--mc-line);border-radius:15px;background:#fff;color:var(--mc-ink);font:inherit;box-shadow:0 1px 2px #382f1a08;cursor:pointer}
-#apanel-customers #crm-customers button.mc-entry:hover{border-color:#cdbb9d}
-#apanel-customers #crm-customers button.mc-entry[aria-expanded=true]{border-color:#d7b277;border-radius:15px 15px 0 0}
-#apanel-customers .mc-avatar{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:#faebcc;color:#854903;font-weight:750;line-height:1}
+#apanel-customers .mc-search:before{content:"";position:absolute;width:12px;height:12px;border:1.7px solid #81776a;border-radius:50%;left:12px;top:calc(50% - 7px);pointer-events:none}
+#apanel-customers .mc-search:after{content:"";position:absolute;background:#81776a;width:5px;height:1.7px;transform:rotate(48deg);left:22px;top:calc(50% + 4px);pointer-events:none}
+#apanel-customers #crm-customers .mc-search input{width:100%;box-sizing:border-box;border:1px solid #e7e5e4;border-radius:12px;padding:.45rem .8rem .45rem 2.2rem;min-height:38px;color:inherit;background:#fff;font-size:12.5px}
+#apanel-customers .mc-toolbar,#s2-directory .s2-tools,#s2-directory .s2-tools form,#s2-directory [data-card-tools]{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+#apanel-customers .mc-toolbar .mc-search{max-width:24rem}
+#s2-directory .s2-tools{margin-bottom:12px}
+#s2-directory .s2-tools form{flex:1 1 16rem;max-width:26rem;margin-inline-end:auto}
+#s2-directory [role=group]{display:inline-flex;padding:3px;border-radius:999px;background:#fff;border:1px solid #e7e5e4}
+#apanel-customers #crm-customers button:not(.mc-entry),#s2-directory input,#s2-directory textarea{font:inherit;color:inherit;border:1px solid var(--mc-line);background:#fff;border-radius:999px;padding:6px 13px;min-height:34px;font-size:12px;max-width:100%;box-sizing:border-box;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+#apanel-customers #crm-customers button:not(.mc-entry):hover{border-color:#C88122;background:#fffbeb}
+#s2-directory textarea,#s2-directory input:not([type=checkbox]){border-radius:10px;cursor:text}
+#apanel-customers #crm-customers #s2-directory [data-source]{border-color:transparent;background:transparent;color:#57534e;font-weight:600;padding:4px 10px;min-height:28px;font-size:11px}
+#apanel-customers #crm-customers #s2-directory [data-source][aria-pressed=true]{background:#1E1A17;color:#fff;box-shadow:none}
+#apanel-customers #s2-directory [data-new]{background:#C88122;color:#fff;border-color:#C88122;font-weight:700}
+#apanel-customers #s2-directory [data-new]:hover{background:#B4721B;border-color:#B4721B}
+#apanel-customers #crm-customers :is(button,input,textarea,summary):focus-visible{outline:2px solid #C88122;outline-offset:2px}
+
+/* 2-Column Master-Detail Layout */
+#apanel-customers .s2-columns,#apanel-customers .crm-customer-columns{
+  display:grid;
+  grid-template-columns:minmax(270px,320px) minmax(0,1fr);
+  gap:16px;
+  align-items:start;
+  min-width:0;
+  margin-top:12px;
+}
+#apanel-customers .s2-columns:not(:has([data-card]:not([hidden]))),
+#apanel-customers .crm-customer-columns:not(:has(#crm-customer-card:not([hidden]))){
+  grid-template-columns:minmax(0,1fr);
+}
+#apanel-customers #s2-directory [data-list],#apanel-customers #crm-customer-list{
+  display:grid;
+  gap:6px;
+  min-width:0;
+  margin:0;
+  padding:12px;
+  background:#fff;
+  border:1px solid rgba(214,211,209,.9);
+  border-radius:16px;
+  box-shadow:0 1px 3px rgba(28,25,23,.05);
+  max-height:560px;
+  overflow-y:auto;
+}
+#apanel-customers #crm-customers button.mc-entry{
+  box-sizing:border-box;
+  min-width:0;
+  width:100%;
+  margin:0;
+  text-align:start;
+  display:grid;
+  grid-template-columns:36px minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+  padding:10px;
+  border:1px solid rgba(231,229,228,.9);
+  border-radius:12px;
+  background:#fff;
+  color:var(--mc-ink);
+  font:inherit;
+  box-shadow:none;
+  cursor:pointer;
+  transition:border-color .15s ease,background .15s ease;
+}
+#apanel-customers #crm-customers button.mc-entry:hover{border-color:#d6d3d1;background:#fafaf9}
+#apanel-customers #crm-customers button.mc-entry[aria-expanded=true]{
+  border-color:#C88122;
+  background:rgba(255,251,235,.72);
+  box-shadow:0 0 0 1px rgba(200,129,34,.25);
+  border-radius:12px;
+}
+#apanel-customers .mc-avatar{
+  width:36px;height:36px;display:grid;place-items:center;border-radius:50%;
+  background:#fef3c7;color:#78350f;font-weight:800;font-size:12px;line-height:1;
+}
 #apanel-customers .mc-person,#apanel-customers .mc-metric{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
-#apanel-customers .mc-person small,#apanel-customers .mc-metric small{color:var(--mc-muted);font-size:.8rem;line-height:1.35}
-#apanel-customers .mc-person strong{font-size:1rem;font-weight:700}
+#apanel-customers .mc-person small,#apanel-customers .mc-metric small{color:var(--mc-muted);font-size:10.5px;line-height:1.3}
+#apanel-customers .mc-person strong{font-size:12.5px;font-weight:700;color:#1E1A17;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #apanel-customers .mc-metric{text-align:end;font-variant-numeric:tabular-nums}
-#apanel-customers .mc-metric small,#apanel-customers #crm-customers h4{text-transform:uppercase;letter-spacing:.04em;font-size:.7rem;font-weight:700;color:var(--mc-muted)}
-#apanel-customers #crm-customer-card:not([hidden]),#apanel-customers #s2-directory [data-card]:not([hidden]){box-sizing:border-box;min-width:0;max-width:100%;padding:clamp(14px,2vw,20px);border:1px solid var(--mc-line);border-radius:15px;background:#fff;overflow-wrap:anywhere}
-#apanel-customers .mc-entry+[data-card]:not([hidden]),#apanel-customers .mc-entry+#crm-customer-card:not([hidden]){margin-top:-10px!important;border-color:#d7b277!important;border-top-color:var(--mc-line)!important;border-radius:0 0 15px 15px!important;background:#fcfbf8!important}
-#apanel-customers .mc-detail-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:16px;margin-top:14px}
-#apanel-customers #crm-customer-card .crm-head,#s2-directory [data-card-tools]{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
-#apanel-customers #crm-customer-card h3,#s2-directory [data-card-tools] h3{margin-inline-end:auto;font-weight:700}
-#apanel-customers #crm-customer-card h4,#apanel-customers #s2-directory h4{margin:0 0 .5rem}
-#apanel-customers #crm-customer-phone,#apanel-customers #s2-directory [data-card]>p{color:var(--mc-muted);font-size:.875rem}
-#apanel-customers #crm-customer-history article,#apanel-customers [data-notes] article,#apanel-customers [data-history] article{padding:.7rem;border:1px solid var(--mc-line);border-radius:9px;background:white;margin-top:.4rem;overflow-wrap:anywhere}
-#apanel-customers [data-card] article small{display:block;color:var(--mc-muted)}
-#apanel-customers #s2-directory [data-notes]:not(:empty,:has(article)){padding:.75rem;border:1px solid var(--mc-line);border-radius:10px;background:white}
+#apanel-customers .mc-metric small,#apanel-customers #crm-customers h4{
+  text-transform:uppercase;letter-spacing:.05em;font-size:9.5px;font-weight:700;color:#a8a29e;
+}
+#apanel-customers .mc-metric strong{font-size:13.5px;font-weight:800;color:#1E1A17}
+
+/* Right Column: Client Profile + Compact Order History */
+#apanel-customers #crm-customer-card:not([hidden]),#apanel-customers #s2-directory [data-card]:not([hidden]){
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+  padding:0;
+  margin:0!important;
+  border:1px solid rgba(214,211,209,.9)!important;
+  border-radius:16px!important;
+  background:#fff!important;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  box-shadow:0 1px 3px rgba(28,25,23,.05);
+}
+#apanel-customers #crm-customer-card .crm-head,#s2-directory [data-card-tools]{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:12px 16px;
+  background:rgba(250,250,249,.8);
+  border-bottom:1px solid #f5f5f4;
+}
+#apanel-customers #crm-customer-card h3,#s2-directory [data-card-tools] h3{
+  margin:0 auto 0 0;font-size:14px;font-weight:800;color:#1E1A17;
+}
+#apanel-customers #crm-customer-phone,#apanel-customers #s2-directory [data-card]>p{
+  color:var(--mc-muted);font-size:12.5px;margin:0;padding:10px 16px 0;
+}
+#apanel-customers .mc-detail-groups{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+  margin:0;
+  padding:14px 16px;
+}
+#apanel-customers #crm-customer-card h4,#apanel-customers #s2-directory h4{margin:0 0 8px}
+#apanel-customers #crm-customer-history article,#apanel-customers [data-notes] article,#apanel-customers [data-history] article{
+  padding:10px 12px;
+  border:1px solid rgba(231,229,228,.9);
+  border-radius:12px;
+  background:#FAF8F4;
+  margin-top:6px;
+  font-size:12.5px;
+  overflow-wrap:anywhere;
+  transition:border-color .15s ease,background .15s ease;
+}
+#apanel-customers #crm-customer-history article:hover,#apanel-customers [data-history] article:hover{
+  background:rgba(255,251,235,.55);
+  border-color:#d6d3d1;
+}
+#apanel-customers [data-card] article small{display:block;color:#78716c;font-size:11px;margin-top:2px}
+#apanel-customers #s2-directory [data-notes]:not(:empty,:has(article)){padding:10px 12px;border:1px solid var(--mc-line);border-radius:12px;background:#FAF8F4}
 #apanel-customers #s2-directory [data-card] :is(input,textarea){scroll-margin-block:90px 24px}
-#s2-directory form label:not(.mc-search),#s2-directory [data-card] form{display:grid;gap:.4rem}
+#s2-directory form label:not(.mc-search),#s2-directory [data-card] form{display:grid;gap:6px;padding:0 16px 14px}
 #apanel-customers [role=status]:empty{display:none}
 #apanel-customers #crm-customers [hidden]{display:none!important}
-#apanel-customers #crm-contact-inbox{margin-top:20px}
-@media(max-width:40rem){
- #apanel-customers #crm-customers button.mc-entry{grid-template-columns:32px minmax(0,1fr) auto;gap:8px;padding:12px 9px}
- #apanel-customers .mc-avatar{width:32px;height:32px;font-size:.8rem}
- #apanel-customers .mc-person strong{font-size:.9rem}
- #apanel-customers #s2-directory .s2-tools form{flex-basis:100%;max-width:none}
- #apanel-customers #crm-customers #s2-directory .s2-tools button{font-size:.85rem;padding-inline:.375rem;min-height:44px}
- #apanel-customers #s2-directory [data-refresh]{margin-inline-start:auto}
- #apanel-customers .mc-detail-groups{grid-template-columns:minmax(0,1fr)}
+#apanel-customers #crm-contact-inbox{margin-top:18px}
+
+@media(max-width:767px){
+  #apanel-customers .s2-columns,#apanel-customers .crm-customer-columns{
+    grid-template-columns:minmax(0,1fr);
+  }
+  #apanel-customers #crm-customers button.mc-entry{grid-template-columns:32px minmax(0,1fr) auto;gap:8px;padding:10px}
+  #apanel-customers .mc-avatar{width:32px;height:32px;font-size:11px}
+  #apanel-customers #s2-directory .s2-tools form{flex-basis:100%;max-width:none}
+  #apanel-customers #s2-directory [data-refresh]{margin-inline-start:auto}
+  #apanel-customers #s2-directory [data-list],#apanel-customers #crm-customer-list{max-height:360px}
 }
