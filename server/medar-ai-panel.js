@@ -42,7 +42,7 @@ const entries = [
     "    }\n\n    renderAdmin();\n",
     152,
     "a54eadcb93d4f99dca42870a4ad5fe6f6e825e20ec134c06fd82ad4ffc098255",
-    "    }\n\n    renderAdmin();\n    void refreshAiSettings(false);\n  </script>\n  <script src=\"/admin-preview/settings.js?v=banner-2\"></script>\n  <script src=\"/admin-preview/integrated.js\" defer></script>\n"
+    "    }\n\n    renderAdmin();\n    void refreshAiSettings(false);\n  </script>\n  <script src=\"/admin-preview/settings.js?v=banner-3\"></script>\n  <script src=\"/admin-preview/integrated.js\" defer></script>\n"
   ]
 ];
 module.exports = function connectMedarAi(panel) {

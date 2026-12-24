@@ -361,13 +361,14 @@
   byId('promo-reload').addEventListener('click',()=>loadPromo());
   const bannerForm=byId('promo-banner-form'),bannerEn=byId('promo-banner-enabled'),bannerTxt=byId('promo-banner-text'),
     bannerBadge=byId('promo-banner-badge'),bannerLinkTxt=byId('promo-banner-link-text'),bannerLinkUrl=byId('promo-banner-link-url'),
+    bannerBadgeRu=byId('promo-banner-badge-ru'),bannerLinkTxtRu=byId('promo-banner-link-text-ru'),bannerTxtRu=byId('promo-banner-text-ru'),
     bannerClosable=byId('promo-banner-closable'),bannerDot=byId('promo-banner-dot'),bannerPreview=byId('promo-banner-preview'),
     bannerSt=byId('promo-banner-status');
   const bannerPresets={
-    holiday:{badge:'ВАЖЛИВО',text:'Святковий графік: замовлення після 30 грудня відправимо 2 січня',linkText:'Детальніше →',linkUrl:'#/contacts',closable:true,showDot:true},
-    shipping:{badge:'АКЦІЯ',text:'Безкоштовна доставка Новою Поштою та Укрпоштою при замовленні від 1 100 ₴',linkText:'До каталогу →',linkUrl:'#/catalog',closable:true,showDot:true},
-    boxes:{badge:'ХІТ',text:'Зберіть подарунковий бокс з улюблених сортів меду та крем-меду',linkText:'Обрати бокс →',linkUrl:'#/catalog?cat=gifts',closable:true,showDot:true},
-    tech:{badge:'ІНФО',text:'Оновлюємо каталог та ціни — оформлення замовлень працює у звичайному режимі',linkText:'Перейти в каталог →',linkUrl:'#/catalog',closable:true,showDot:true}
+    holiday:{badge:'ВАЖЛИВО',text:'Святковий графік: замовлення після 30 грудня відправимо 2 січня',linkText:'Детальніше →',linkUrl:'#/contacts',badgeRu:'ВАЖНО',textRu:'Праздничный график: заказы после 30 декабря отправим 2 января',linkTextRu:'Подробнее →',closable:true,showDot:true},
+    shipping:{badge:'АКЦІЯ',text:'Безкоштовна доставка Новою Поштою та Укрпоштою при замовленні від 1 100 ₴',linkText:'До каталогу →',linkUrl:'#/catalog',badgeRu:'АКЦИЯ',textRu:'Бесплатная доставка Новой Почтой и Укрпочтой при заказе от 1 100 ₴',linkTextRu:'В каталог →',closable:true,showDot:true},
+    boxes:{badge:'ХІТ',text:'Зберіть подарунковий бокс з улюблених сортів меду та крем-меду',linkText:'Обрати бокс →',linkUrl:'#/catalog?cat=gifts',badgeRu:'ХИТ',textRu:'Соберите подарочный бокс из любимых сортов мёда и крем-мёда',linkTextRu:'Выбрать бокс →',closable:true,showDot:true},
+    tech:{badge:'ІНФО',text:'Оновлюємо каталог та ціни — оформлення замовлень працює у звичайному режимі',linkText:'Перейти в каталог →',linkUrl:'#/catalog',badgeRu:'ИНФО',textRu:'Обновляем каталог и цены — оформление заказов работает в обычном режиме',linkTextRu:'Перейти в каталог →',closable:true,showDot:true}
   };
   function currentBannerDraft(){
     return {
@@ -376,6 +377,9 @@
       text:String(bannerTxt?.value||'').trim().slice(0,200),
       linkText:String(bannerLinkTxt?.value||'').trim().slice(0,40),
       linkUrl:String(bannerLinkUrl?.value||'').trim().slice(0,240),
+      badgeRu:String(bannerBadgeRu?.value||'').trim().slice(0,24),
+      textRu:String(bannerTxtRu?.value||'').trim().slice(0,200),
+      linkTextRu:String(bannerLinkTxtRu?.value||'').trim().slice(0,40),
       closable:bannerClosable?Boolean(bannerClosable.checked):true,
       showDot:bannerDot?Boolean(bannerDot.checked):true
     };
@@ -415,12 +419,15 @@
   }
   function loadBanner(){
     if(!bannerForm)return;
-    const b=(typeof store==='object'&&store?.promoBanner)||{enabled:false,badge:'',text:'',linkText:'',linkUrl:'',closable:true,showDot:true};
+    const b=(typeof store==='object'&&store?.promoBanner)||{enabled:false,badge:'',text:'',linkText:'',linkUrl:'',badgeRu:'',textRu:'',linkTextRu:'',closable:true,showDot:true};
     if(bannerEn)bannerEn.checked=Boolean(b.enabled);
     if(bannerBadge)bannerBadge.value=typeof b.badge==='string'?b.badge:'';
     if(bannerTxt)bannerTxt.value=typeof b.text==='string'?b.text:'';
     if(bannerLinkTxt)bannerLinkTxt.value=typeof b.linkText==='string'?b.linkText:'';
     if(bannerLinkUrl)bannerLinkUrl.value=typeof b.linkUrl==='string'?b.linkUrl:'';
+    if(bannerBadgeRu)bannerBadgeRu.value=typeof b.badgeRu==='string'?b.badgeRu:'';
+    if(bannerTxtRu)bannerTxtRu.value=typeof b.textRu==='string'?b.textRu:'';
+    if(bannerLinkTxtRu)bannerLinkTxtRu.value=typeof b.linkTextRu==='string'?b.linkTextRu:'';
     if(bannerClosable)bannerClosable.checked=b.closable!==false;
     if(bannerDot)bannerDot.checked=b.showDot!==false;
     renderBannerPreview();
@@ -436,6 +443,9 @@
         if(bannerTxt)bannerTxt.value=p.text;
         if(bannerLinkTxt)bannerLinkTxt.value=p.linkText;
         if(bannerLinkUrl)bannerLinkUrl.value=p.linkUrl;
+        if(bannerBadgeRu)bannerBadgeRu.value=p.badgeRu||'';
+        if(bannerTxtRu)bannerTxtRu.value=p.textRu||'';
+        if(bannerLinkTxtRu)bannerLinkTxtRu.value=p.linkTextRu||'';
         if(bannerClosable)bannerClosable.checked=p.closable;
         if(bannerDot)bannerDot.checked=p.showDot;
         if(bannerEn)bannerEn.checked=true;
