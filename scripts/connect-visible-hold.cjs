@@ -2,12 +2,12 @@
 // Apply narrowly checked replacements to the Vercel checkout, keeping the
 // shared design document and the standalone GitHub Pages source unchanged.
 module.exports = function connectVisibleHold(swap) {
-  const icon='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>';
+  const icon='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>';
   const timer=(id,heading)=>`<span id="${id}" data-med-hold role="timer" aria-labelledby="${heading}" aria-live="off" hidden>${icon}<time></time></span>`;
-  const basketTimer=scope=>`<div data-basket-hold class="mt-3 flex flex-wrap items-center gap-2.5" hidden>
+  const basketTimer=scope=>`<div data-basket-hold class="mt-2 inline-flex flex-wrap items-center gap-2" hidden>
               ${timer(scope+'-hold',scope+'-hold-title')}
-              <a hidden class="btn-ink px-5 py-3 rounded-full text-sm font-bold">До оплати</a>
-              <button type="button" data-draft-renew hidden class="btn-glass px-5 py-3 rounded-full text-sm font-bold">Оновити</button>
+              <a hidden class="btn-ink px-3.5 py-1.5 rounded-full text-xs font-bold">До оплати</a>
+              <button type="button" data-draft-renew hidden class="btn-glass px-3.5 py-1.5 rounded-full text-xs font-bold">Оновити</button>
             </div>`;
   for(const [scope,title] of [['cart','Ваш кошик'],['order','Оформлення замовлення']]){
     const heading='<h1 class="display-title text-3xl sm:text-4xl font-extrabold text-[#111113]">'+title+'</h1>';
@@ -27,7 +27,8 @@ module.exports = function connectVisibleHold(swap) {
   swap(`  <style>#checkout-pay-link[hidden]{display:none!important}</style>
 `,
        `  <style>#checkout-pay-link[hidden],[data-med-hold][hidden],[data-basket-hold][hidden],[data-basket-hold] a[hidden],[data-draft-renew][hidden]{display:none!important}
-    [data-med-hold]{display:inline-flex;align-items:center;justify-content:center;gap:.65rem;background:#fff1cd;color:#4c3005;border:1px solid #edcf83;border-radius:999px;padding:.55rem 1.1rem;line-height:1.15;font-weight:800;font-size:clamp(1.65rem,4vw,2.35rem);font-variant-numeric:tabular-nums}</style>
+    [data-med-hold]{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:#fffbeb;color:#92400e;border:1px solid #fde68a;border-radius:999px;padding:4px 10px;line-height:1.15;font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    #checkout-hold[data-med-hold]{padding:6px 13px;font-size:14px;gap:6px}</style>
 `);
   swap('    let lastInvoice=null;', '    let lastInvoice=null, freshlyPrepared=null, stopDraftUi;');
   swap(`    function renderRoute() {

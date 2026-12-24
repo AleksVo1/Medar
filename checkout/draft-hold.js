@@ -55,9 +55,10 @@
     discarded=discarded.then(()=>api('draft-release',{id:value.id}).catch(()=>{}));
   }
   function cartChanged(cart){
-    if(row && row.snapshot!==signature(normalize(cart))){
-      if(!normalize(cart) && row.id!==submitted)discard(row);
-      save(null);listener?.();
+    const nextSnap=signature(normalize(cart));
+    if(row && row.snapshot!==nextSnap){
+      if(row.id!==submitted && row.state!=='converted')discard(row);
+      save(null);listener?.(true);
     }
   }
   function deadline(data,previous){
@@ -163,14 +164,15 @@
     renew?.addEventListener('click',restart);
     // Route redraws cannot restart the lease. The persisted requestId resolves an
     // ambiguous response, and stored server metadata survives reload and sleep.
-    listener=paint;
+    const onChange=restartNeeded=>{paint();if(restartNeeded&&!stopped&&normalize(getCart()))void sync();};
+    listener=onChange;
     paint();void sync();
     window.addEventListener('focus',sync);
     const poll=setInterval(()=>{if(row?.state==='held')void sync();},30000);
     return ()=>{
       stopped=true;clearInterval(poll);window.removeEventListener('focus',sync);
       renew?.removeEventListener('click',restart);
-      if(listener===paint)listener=null;
+      if(listener===onChange)listener=null;
     };
   }
   window.MedarDraftHold=Object.freeze({mount,cartChanged,canUse,checkoutReady,restrict,begin,end});
