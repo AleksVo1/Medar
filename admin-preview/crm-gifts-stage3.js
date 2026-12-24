@@ -95,32 +95,105 @@ async function persistLocalSets(sets){
   return {ok:false,error:err?.error||('HTTP '+r.status)};
  }catch{return {ok:false,error:'network'};}
 }
+const BOX_STYLES=[
+ {id:'kraft',label:'Крафт + стрічка',img:'/assets/gift_box_kraft.webp'},
+ {id:'wood',label:'Дерев’яна скринька',img:'/assets/gift_box_wood.webp'},
+ {id:'espresso',label:'Преміум еспресо',img:'/assets/gift_box_espresso.webp'},
+ {id:'vector',label:'CSS / SVG',img:''}
+];
+const posLabel=n=>`${n} ${n===1?'позиція':n<5?'позиції':'позицій'}`;
+function buildGiftPreviewCard(s){
+ const card=E('article');card.className='gift-card';
+ const box=BOX_STYLES.find(b=>b.id===s.boxStyle)||BOX_STYLES[0];
+ const media=E('div');media.className='gift-card__media'+(box.id==='vector'?' gift-card__media--vector':'');
+ if(box.img){const im=E('img');im.src=box.img;im.alt=s.name||'';media.append(im);}else{media.textContent='🎁';}
+ const badges=E('div');badges.className='gift-card__badges';
+ const bDark=E('span',s.badge||'ПОДАРУНКОВИЙ НАБІР');bDark.className='gift-badge gift-badge--dark';badges.append(bDark);
+ const retail=Math.round(Number(s.retailTotal)||0),price=Math.round(Number(s.priceUah)||0);
+ const disc=retail>price&&retail>0?Math.round((1-price/retail)*100):0;
+ if(disc>0){const bAmb=E('span',`−${disc}%`);bAmb.className='gift-badge gift-badge--amber';badges.append(bAmb);}
+ media.append(badges);
+ const totalUnits=(s.items||[]).reduce((sum,it)=>sum+Math.max(1,Math.round(Number(it.qty)||1)),0);
+ if(totalUnits>0){const cnt=E('span',posLabel(totalUnits));cnt.className='gift-card__count';media.append(cnt);}
+ const body=E('div');body.className='gift-card__body';
+ const title=E('h3',s.name||'Назва набору');title.className='gift-card__title';body.append(title);
+ if(s.description){const desc=E('p',s.description);desc.className='gift-card__desc';body.append(desc);}
+ const boxWrap=E('div');boxWrap.className='gift-card__box';
+ const head=E('div');head.className='gift-card__box-head';
+ head.append(E('span','У складі набору'));
+ if(s.showGiftBox!==false){const w=E('span','🎁 + подарункова коробка');w.className='gift-card__wrap';head.append(w);}
+ boxWrap.append(head);
+ const ul=E('ul');ul.className='gift-card__list';
+ for(const it of s.items||[]){
+  const li=E('li'),nm=E('span',it.name),qty=Math.max(1,Math.round(Number(it.qty)||1));
+  const pill=E('b',s.showItemPrices?`${qty} × ${Math.round(it.priceUah)} ₴`:`× ${qty}`);
+  li.append(nm,pill);ul.append(li);
+ }
+ boxWrap.append(ul);body.append(boxWrap);
+ const foot=E('div');foot.className='gift-card__footer';
+ const priceBox=E('div');priceBox.className='gift-card__price';
+ if(retail>price){
+  const old=E('div');old.className='gift-card__old';
+  const st=E('s',`${retail} ₴`),em=E('em',`−${retail-price} ₴`);
+  old.append(st,em);priceBox.append(old);
+ }
+ priceBox.append(E('strong',`${price} ₴`));
+ const cta=E('button','У кошик');cta.type='button';cta.className='gift-card__cta';cta.disabled=true;
+ foot.append(priceBox,cta);body.append(foot);
+ card.append(media,body);
+ return card;
+}
 function editLocalSet(existing=null){
  detail.hidden=false;
  const top=heading(existing?'Редагування набору':'Новий подарунковий набір');
  top.append(action(K.close,()=>clearCard(true)));
+ const previewWrap=E('div');previewWrap.className='mg-preview-wrap';
  const form=E('form');
- const nameInp=E('input');nameInp.type='text';nameInp.required=true;nameInp.maxLength=160;nameInp.placeholder='Наприклад: Медовий дует «Акація + Горіхи»';nameInp.value=existing?.name||'';
+ const nameInp=E('input');nameInp.type='text';nameInp.required=true;nameInp.maxLength=160;nameInp.placeholder='Наприклад: Мікс меду';nameInp.value=existing?.name||'';
+ const badgeInp=E('input');badgeInp.type='text';badgeInp.maxLength=40;badgeInp.placeholder='ПОДАРУНКОВИЙ НАБІР';badgeInp.value=existing?.badge||'';
  const descInp=E('input');descInp.type='text';descInp.maxLength=400;descInp.placeholder='Короткий опис набору для сайту';descInp.value=existing?.description||'';
+ const nameRuInp=E('input');nameRuInp.type='text';nameRuInp.maxLength=160;nameRuInp.placeholder='Например: Микс мёда';nameRuInp.value=existing?.nameRu||'';
+ const badgeRuInp=E('input');badgeRuInp.type='text';badgeRuInp.maxLength=40;badgeRuInp.placeholder='ПОДАРОЧНЫЙ НАБОР';badgeRuInp.value=existing?.badgeRu||'';
+ const descRuInp=E('input');descRuInp.type='text';descRuInp.maxLength=400;descRuInp.placeholder='Краткое описание набора';descRuInp.value=existing?.descriptionRu||'';
  const priceInp=E('input');priceInp.type='number';priceInp.min='0';priceInp.step='1';priceInp.inputMode='numeric';priceInp.value=existing?String(existing.priceUah):'';
- const pubLbl=E('label');pubLbl.style.cssText='display:flex;align-items:center;gap:.5rem;font-weight:600;cursor:pointer;';
- const pubCb=E('input');pubCb.type='checkbox';pubCb.checked=existing?existing.published!==false:true;pubCb.style.minHeight='20px';
- pubLbl.append(pubCb,document.createTextNode('Показувати на сайті (розділ «Подарункові бокси»)'));
+ let boxStyle=['kraft','wood','espresso','vector'].includes(existing?.boxStyle)?existing.boxStyle:'kraft';
+ const boxGrid=E('div');boxGrid.className='mg-box-grid';
+ function drawBoxPicker(){
+  boxGrid.replaceChildren();
+  for(const bs of BOX_STYLES){
+   const b=E('button');b.type='button';b.className='mg-box-btn';b.setAttribute('aria-pressed',String(boxStyle===bs.id));
+   if(bs.img){const im=E('img');im.src=bs.img;im.alt='';b.append(im);}else{const v=E('span','🎁');v.className='mg-box-vec';b.append(v);}
+   b.append(E('span',bs.label));
+   b.addEventListener('click',()=>{boxStyle=bs.id;drawBoxPicker();updatePreview();});
+   boxGrid.append(b);
+  }
+ }
+ const pubLbl=E('label');pubLbl.className='mg-check';const pubCb=E('input');pubCb.type='checkbox';pubCb.checked=existing?existing.published!==false:true;pubLbl.append(pubCb,document.createTextNode('Показувати на сайті (розділ «Бокси»)'));
+ const wrapLbl=E('label');wrapLbl.className='mg-check';const wrapCb=E('input');wrapCb.type='checkbox';wrapCb.checked=existing?existing.showGiftBox!==false:true;wrapLbl.append(wrapCb,document.createTextNode('Показати «Подарункове пакування»'));
+ const itemPriceLbl=E('label');itemPriceLbl.className='mg-check';const itemPriceCb=E('input');itemPriceCb.type='checkbox';itemPriceCb.checked=existing?.showItemPrices===true;itemPriceLbl.append(itemPriceCb,document.createTextNode('Показувати ціну кожного товару'));
  const chosen=new Map((existing?.items||[]).map(it=>[it.productId,{...it}]));
  const listUl=E('ul');listUl.className='mg-lines';
  const sumInfo=E('p');sumInfo.style.fontWeight='700';
- const picker=E('fieldset'),searchInp=E('input'),sel=E('select'),addBtn=action('Додати товар',addChosen);
+ const picker=E('fieldset'),searchInp=E('input'),sel=E('select'),addBtn=action('+ Додати товар',addChosen);
  searchInp.type='search';searchInp.placeholder='Пошук товару в каталозі…';
  const formStatus=E('p');formStatus.setAttribute('role','status');
  const submit=E('button',existing?'Зберегти набір':'Створити набір');submit.type='submit';submit.className='btn-amber';
  let priceTouched=Boolean(existing);
- priceInp.addEventListener('input',()=>{priceTouched=true;});
+ function currentDraft(){
+  const items=[...chosen.values()];
+  const retailTotal=Math.round(items.reduce((s,it)=>s+it.priceUah*it.qty,0)*100)/100;
+  const priceUah=Math.max(0,Math.round((Number(priceInp.value)||retailTotal*0.9)*100)/100);
+  return {name:nameInp.value.trim(),badge:badgeInp.value.trim(),description:descInp.value.trim(),nameRu:nameRuInp.value.trim(),badgeRu:badgeRuInp.value.trim(),descriptionRu:descRuInp.value.trim(),boxStyle,showGiftBox:wrapCb.checked,showItemPrices:itemPriceCb.checked,published:pubCb.checked,priceUah,retailTotal,items};
+ }
+ function updatePreview(){previewWrap.replaceChildren(buildGiftPreviewCard(currentDraft()));}
+ priceInp.addEventListener('input',()=>{priceTouched=true;updatePreview();});
  function updateSum(){
   const total=Math.round([...chosen.values()].reduce((s,it)=>s+it.priceUah*it.qty,0)*100)/100;
   const suggested=Math.round(total*0.9);
   sumInfo.textContent=chosen.size?`Вартість товарів окремо: ${total} ₴ · Рекомендовано (−10%): ${suggested} ₴`:'Додайте товари до набору нижче.';
   if(!priceTouched&&chosen.size)priceInp.value=String(suggested);
   submit.disabled=chosen.size===0;
+  updatePreview();
  }
  function drawLine(it){
   const li=E('li'),info=E('div'),qty=E('input');
@@ -148,27 +221,35 @@ function editLocalSet(existing=null){
   chosen.set(it.productId,it);drawLine(it);renderSelect();updateSum();
  }
  searchInp.addEventListener('input',renderSelect);
+ for(const inp of [nameInp,badgeInp,descInp,wrapCb,itemPriceCb,pubCb]){inp.addEventListener('input',updatePreview);inp.addEventListener('change',updatePreview);}
  for(const it of chosen.values())drawLine(it);
+ drawBoxPicker();
+ const metaTwo=E('div');metaTwo.className='mg-two';
+ metaTwo.append(field('Назва набору',nameInp),field('Бейдж набору (опційно)',badgeInp));
+ const ruBox=E('div');ruBox.className='mg-ru-box';
+ const ruTwo=E('div');ruTwo.className='mg-two';
+ ruTwo.append(field('Назва (RU)',nameRuInp),field('Бейдж (RU)',badgeRuInp));
+ ruBox.append(E('span','Російська версія (RU, опційно)'),ruTwo,field('Короткий опис (RU)',descRuInp));
+ const toggles=E('div');toggles.style.cssText='display:flex;flex-wrap:wrap;gap:.6rem 1.25rem;align-items:center;';
+ toggles.append(pubLbl,wrapLbl,itemPriceLbl);
  picker.append(field('Пошук товару',searchInp),field('Оберіть товар',sel),addBtn);
- form.append(field('Назва набору',nameInp),field('Короткий опис',descInp),pubLbl,E('h3',K.composition),listUl,sumInfo,field('Ціна набору на сайті (₴)',priceInp),picker,submit,formStatus);
- detail.append(form);
+ form.append(E('h3','Універсальне зображення коробки'),boxGrid,metaTwo,field('Короткий опис',descInp),ruBox,E('h3',K.composition),listUl,sumInfo,field('Ціна набору на сайті (₴)',priceInp),toggles,picker,submit,formStatus);
+ detail.append(previewWrap,form);
+ updatePreview();
  void fetchLocalCatalog().then(()=>{renderSelect();updateSum();});
  form.addEventListener('submit',async ev=>{
   ev.preventDefault();
-  const name=nameInp.value.trim();
-  if(!name||!chosen.size)return;
-  const items=[...chosen.values()];
-  const retailTotal=Math.round(items.reduce((s,it)=>s+it.priceUah*it.qty,0)*100)/100;
-  const priceUah=Math.max(0,Math.round((Number(priceInp.value)||retailTotal*0.9)*100)/100);
+  const d=currentDraft();
+  if(!d.name||!d.items.length)return;
   const id=existing?.id||('gift-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6));
-  const nextSet={id,name,description:descInp.value.trim(),priceUah,retailTotal,published:pubCb.checked,items};
+  const nextSet={id,...d};
   const nextList=existing?localSets.map(x=>x.id===id?nextSet:x):[nextSet,...localSets];
   localSets=nextList;
   submit.disabled=true;formStatus.textContent='Зберігаємо…';
   const res=await persistLocalSets(nextList);
   submit.disabled=false;
   renderLocalSets();
-  if(res.ok){notice.textContent=`Набір «${name}» збережено та оновлено для сайту!`;clearCard();}
+  if(res.ok){notice.textContent=`Набір «${d.name}» збережено та оновлено для сайту!`;clearCard();}
   else{
    notice.textContent=res.error==='migration_required'
     ?`Локально збережено. Для синхронізації на сайт виконай міграцію 202612230009_gift_sets.sql у Supabase.`
@@ -196,14 +277,9 @@ function renderLocalSets(){
    del.style.color='#b91c1c';
    tools.append(del,action(K.close,()=>clearCard(true)));
    top.append(tools);
+   const wrap=E('div');wrap.className='mg-preview-wrap';wrap.append(buildGiftPreviewCard(s));
    const meta=E('p',`${s.published!==false?'На сайті':'Приховано'} · ${s.priceUah} ₴`+(s.retailTotal>s.priceUah?` (замість ${s.retailTotal} ₴)`:''));
-   const ul=E('ul');ul.className='mg-lines';
-   for(const it of s.items||[]){
-    const row=E('li'),d=E('div');
-    d.append(E('strong',it.name),E('small',`${it.priceUah} ₴ / шт.`));
-    row.append(d,E('span',`${it.qty} шт.`));ul.append(row);
-   }
-   detail.append(meta,s.description?E('p',s.description):document.createTextNode(''),E('h3',K.composition),ul);
+   detail.append(wrap,meta);
   });
   b.append(E('strong',s.name),E('small',`${s.items?.length||0} поз. · ${s.priceUah} ₴ · ${s.published!==false?'На сайті':'Приховано'}`));
   li.append(b);rows.append(li);

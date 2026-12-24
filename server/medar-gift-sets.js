@@ -36,10 +36,18 @@ function sanitizeSets(raw) {
     const priceUah = Number.isFinite(priceRaw) && priceRaw >= 0
       ? Math.round(priceRaw * 100) / 100
       : Math.round(retailTotal * 0.9);
+    const boxStyle = ['kraft', 'wood', 'espresso', 'vector'].includes(s.boxStyle) ? s.boxStyle : 'kraft';
     out.push({
       id: s.id,
       name,
       description: cleanStr(s.description, 600),
+      badge: cleanStr(s.badge, 40),
+      nameRu: cleanStr(s.nameRu, 160),
+      descriptionRu: cleanStr(s.descriptionRu, 600),
+      badgeRu: cleanStr(s.badgeRu, 40),
+      boxStyle,
+      showGiftBox: s.showGiftBox !== false,
+      showItemPrices: s.showItemPrices === true,
       priceUah,
       retailTotal,
       published: s.published !== false,

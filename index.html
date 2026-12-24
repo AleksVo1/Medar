@@ -556,6 +556,34 @@
     @media (prefers-reduced-motion: reduce) {
       .medar-bees { display: none; }
     }
+    .gift-card { background:#fff; border-radius:24px; padding:14px; border:1px solid rgba(120,53,15,.1); box-shadow:0 12px 34px -10px rgba(45,31,18,.12), 0 2px 6px rgba(45,31,18,.04); display:flex; flex-direction:column; gap:12px; width:100%; transition:border-color .2s ease, transform .2s ease; }
+    .gift-card:hover { border-color:rgba(201,110,24,.45); transform:translateY(-2px); }
+    .gift-card__media { position:relative; aspect-ratio:16/10; border-radius:16px; overflow:hidden; background:#efe4d1; }
+    .gift-card__media img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .3s ease; }
+    .gift-card:hover .gift-card__media img { transform:scale(1.03); }
+    .gift-card__media--vector { background-color:#f2e4cb; background-image:radial-gradient(circle at 20% 20%,rgba(255,255,255,.65) 0%,transparent 55%),radial-gradient(circle at 85% 80%,rgba(201,110,24,.18) 0%,transparent 50%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='70' viewBox='0 0 40 70'%3E%3Cpath d='M20 47L0 35L0 12L20 0L40 12L40 35L20 47L20 70' fill='none' stroke='%23c96e18' stroke-opacity='0.14' stroke-width='1'/%3E%3C/svg%3E"); display:flex; align-items:center; justify-content:center; font-size:44px; }
+    .gift-card__badges { position:absolute; top:10px; left:10px; right:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .gift-badge { font-size:10px; font-weight:700; padding:4px 10px; border-radius:999px; line-height:1.2; }
+    .gift-badge--dark { background:rgba(30,26,23,.88); color:#f7c76e; text-transform:uppercase; letter-spacing:.05em; }
+    .gift-badge--amber { background:#c96e18; color:#fff; font-size:11.5px; font-weight:800; }
+    .gift-card__count { position:absolute; left:10px; bottom:10px; background:rgba(255,255,255,.92); color:#1e1a17; font-size:11px; font-weight:600; padding:3px 10px; border-radius:999px; backdrop-filter:blur(6px); }
+    .gift-card__body { display:flex; flex-direction:column; gap:10px; flex:1; }
+    .gift-card__title { margin:0; font-size:clamp(17px,4vw,19px); font-weight:800; color:#1e1a17; line-height:1.25; }
+    .gift-card__desc { margin:0; font-size:12px; color:#78716c; line-height:1.45; }
+    .gift-card__box { background:#faf6ee; border:1px solid rgba(120,53,15,.06); border-radius:16px; padding:10px 12px; }
+    .gift-card__box-head { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:10px; font-weight:700; text-transform:uppercase; color:#78716c; margin-bottom:8px; letter-spacing:.03em; }
+    .gift-card__wrap { color:#92400e; text-transform:none; letter-spacing:0; font-weight:600; }
+    .gift-card__list { list-style:none; margin:0; padding:0; display:grid; gap:6px; font-size:12px; color:#1e1a17; }
+    .gift-card__list li { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .gift-card__list li span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .gift-card__list b { background:#fff; padding:2px 8px; border-radius:999px; font-size:11px; color:#57534e; flex-shrink:0; font-weight:700; }
+    .gift-card__footer { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; padding-top:4px; margin-top:auto; }
+    .gift-card__old { display:flex; align-items:center; gap:6px; font-size:12px; color:#a8a29e; }
+    .gift-card__old em { font-style:normal; font-weight:700; color:#065f46; background:#d1fae5; padding:1px 6px; border-radius:6px; font-size:10px; }
+    .gift-card__price strong { font-size:clamp(20px,5vw,23px); font-weight:800; color:#1e1a17; line-height:1.1; display:block; }
+    .gift-card__cta { background:#1e1a17; color:#fff; border:0; border-radius:999px; padding:11px 18px; font-weight:600; font-size:13px; cursor:pointer; white-space:nowrap; transition:background .15s ease; }
+    .gift-card__cta:hover { background:#c96e18; }
+    @media (max-width:420px) { .gift-card { padding:12px; border-radius:20px; } .gift-card__media { aspect-ratio:16/9; } }
   </style>
 </head>
 <body>
@@ -1169,34 +1197,53 @@
       });
     }
     function customGiftSetCardHtml(s) {
-      const thumbs = (s.items || []).map(it => it.img).filter(Boolean).slice(0, 3);
-      const media = thumbs.length > 1
-        ? `<div class="grid grid-cols-${Math.min(thumbs.length, 3)} gap-1.5 w-full h-full items-center">${thumbs.map(src => `<img src="${escGiftHtml(src)}" alt="${escGiftHtml(s.name)}" class="w-full h-36 object-contain rounded-xl bg-white/80 p-1.5" loading="lazy" />`).join('')}</div>`
-        : thumbs.length === 1
-          ? `<img src="${escGiftHtml(thumbs[0])}" alt="${escGiftHtml(s.name)}" class="max-h-44 w-full object-contain transition-transform duration-300 group-hover:scale-105" loading="lazy" />`
-          : `<div class="w-20 h-20 rounded-2xl bg-[#FFF6DF] border border-[#E6B84F]/40 flex items-center justify-center text-3xl">🎁</div>`;
-      const retail = Number(s.retailTotal) || 0;
+      const isRu = document.documentElement.lang === 'ru' || (typeof window.MedarI18n?.getLang === 'function' && window.MedarI18n.getLang() === 'ru');
+      const boxStyle = ['kraft', 'wood', 'espresso', 'vector'].includes(s.boxStyle) ? s.boxStyle : 'kraft';
+      const title = (isRu && s.nameRu) ? s.nameRu : s.name;
+      const desc = (isRu && s.descriptionRu) ? s.descriptionRu : (s.description || '');
+      const badgeText = (isRu && s.badgeRu) ? s.badgeRu : (s.badge || (isRu ? 'ПОДАРОЧНЫЙ НАБОР' : 'ПОДАРУНКОВИЙ НАБІР'));
+      const retail = Math.round(Number(s.retailTotal) || 0);
       const price = Math.round(Number(s.priceUah) || 0);
+      const savings = retail > price ? retail - price : 0;
       const discount = retail > price && retail > 0 ? Math.round((1 - price / retail) * 100) : 0;
-      const listHtml = s.items.map(it => `<li class="flex items-center justify-between gap-2 text-[11px] text-[#3A3A3C]"><span class="truncate">${escGiftHtml(it.name)}</span><span class="shrink-0 font-bold text-[#6E6E73]">× ${Math.max(1, Math.round(Number(it.qty) || 1))}</span></li>`).join('');
+      const totalUnits = (s.items || []).reduce((sum, it) => sum + Math.max(1, Math.round(Number(it.qty) || 1)), 0);
+      const countLabel = isRu
+        ? `${totalUnits} ${totalUnits === 1 ? 'позиция' : totalUnits < 5 ? 'позиции' : 'позиций'}`
+        : `${totalUnits} ${totalUnits === 1 ? 'позиція' : totalUnits < 5 ? 'позиції' : 'позицій'}`;
+      const media = boxStyle === 'vector'
+        ? `<div class="gift-card__media gift-card__media--vector">🎁`
+        : `<div class="gift-card__media"><img src="./assets/gift_box_${boxStyle}.webp" alt="${escGiftHtml(title)}" loading="lazy" />`;
+      const listHtml = (s.items || []).map(it => {
+        const qty = Math.max(1, Math.round(Number(it.qty) || 1));
+        const pill = s.showItemPrices ? `${qty} × ${Math.round(Number(it.priceUah) || 0)} ₴` : `× ${qty}`;
+        return `<li><span>${escGiftHtml(it.name)}</span><b>${pill}</b></li>`;
+      }).join('');
       return `
-      <article class="group bento-surface rounded-[28px] p-4 flex flex-col gap-3 border border-[#E6B84F]/35 hover:border-[#C98B14]/55 transition-all">
-        <div class="relative rounded-2xl bg-gradient-to-br from-[#FFFBF2] to-[#F7F1E3] p-4 h-48 flex items-center justify-center overflow-hidden">
-          ${media}
-          <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#111113] text-[#F5C65D] text-[10px] font-bold tracking-wide uppercase">Подарунковий набір</span>
-          ${discount > 0 ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#D97706] text-white text-[10px] font-bold">−${discount}%</span>` : ''}
-        </div>
-        <div class="space-y-1.5 flex-1">
-          <h3 class="text-base font-extrabold text-[#111113] leading-snug">${escGiftHtml(s.name)}</h3>
-          ${s.description ? `<p class="text-xs text-[#6E6E73] line-clamp-2">${escGiftHtml(s.description)}</p>` : ''}
-          <ul class="pt-2 mt-2 border-t border-black/5 space-y-1">${listHtml}</ul>
-        </div>
-        <div class="flex items-center justify-between gap-2 pt-2 border-t border-black/5">
-          <div class="flex flex-col">
-            ${retail > price ? `<span class="text-[11px] text-[#8E8E93] line-through tabular">${Math.round(retail)} ₴</span>` : ''}
-            <span class="text-lg font-extrabold text-[#111113] tabular">${price} ₴</span>
+      <article class="gift-card">
+        ${media}
+          <div class="gift-card__badges">
+            <span class="gift-badge gift-badge--dark">${escGiftHtml(badgeText)}</span>
+            ${discount > 0 ? `<span class="gift-badge gift-badge--amber">−${discount}%</span>` : ''}
           </div>
-          <button type="button" onclick="addCustomGiftSetToCart('${escGiftHtml(s.id)}')" class="btn-ink px-4 py-2.5 rounded-full text-xs font-bold cursor-pointer shrink-0">У кошик</button>
+          ${totalUnits > 0 ? `<span class="gift-card__count">${countLabel}</span>` : ''}
+        </div>
+        <div class="gift-card__body">
+          <h3 class="gift-card__title">${escGiftHtml(title)}</h3>
+          ${desc ? `<p class="gift-card__desc">${escGiftHtml(desc)}</p>` : ''}
+          <div class="gift-card__box">
+            <div class="gift-card__box-head">
+              <span>${isRu ? 'В составе набора' : 'У складі набору'}</span>
+              ${s.showGiftBox !== false ? `<span class="gift-card__wrap">🎁 ${isRu ? '+ подарочная коробка' : '+ подарункова коробка'}</span>` : ''}
+            </div>
+            <ul class="gift-card__list">${listHtml}</ul>
+          </div>
+          <div class="gift-card__footer">
+            <div class="gift-card__price">
+              ${savings > 0 ? `<div class="gift-card__old"><s>${retail} ₴</s> <em>−${savings} ₴</em></div>` : ''}
+              <strong>${price} ₴</strong>
+            </div>
+            <button type="button" onclick="addCustomGiftSetToCart('${escGiftHtml(s.id)}')" class="gift-card__cta">${isRu ? 'В корзину' : 'У кошик'}</button>
+          </div>
         </div>
       </article>`;
     }
