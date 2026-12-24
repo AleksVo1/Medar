@@ -154,6 +154,16 @@
   box-shadow: none;
   background: #FAF7F2;
 }
+/* Keep navbar (and its language dropdown) above mobile dropdown sheet */
+.liquid-glass-nav {
+  position: relative;
+  z-index: 60;
+}
+#mobile-nav,
+#blog-mobile-nav {
+  position: relative;
+  z-index: 30;
+}
 @media (max-width: 639px) {
   .medar-lang--nav .medar-lang__trigger {
     height: 34px;
