@@ -322,7 +322,7 @@
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=2" />
-  <script defer src="./assets/medar-i18n.js?v=15"></script>
+  <script defer src="./assets/medar-i18n.js?v=16"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -2885,7 +2885,7 @@
         </section>`;
       }
 
-      const { subtotal, discount, afterDiscount } = cartTotals();
+      const { subtotal, discount, promoDiscount, giftDiscount, afterDiscount } = cartTotals();
       const limit = freeShippingLimit();
       const rem = limit > 0 ? Math.max(0, Math.round((limit - afterDiscount)*100)/100) : 0;
       const pct = limit > 0 ? Math.min(100, Math.round(afterDiscount / limit * 100)) : 100;
@@ -3002,7 +3002,8 @@
 
             <div class="space-y-2.5 pt-2 border-t border-black/[0.06] text-sm">
               <div class="flex justify-between text-[#52525B]"><span>Товари</span><span class="font-bold text-[#111113] tabular">${subtotal} ₴</span></div>
-              ${discount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка −${ui.promoPercent}%</span><span class="font-bold tabular">−${discount} ₴</span></div>` : ''}
+              ${giftDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за набором</span><span class="font-bold tabular">−${giftDiscount} ₴</span></div>` : ''}
+              ${promoDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за промокодом${ui.promoPercent ? ` (−${ui.promoPercent}%)` : ''}</span><span class="font-bold tabular">−${promoDiscount} ₴</span></div>` : ''}
               <div class="flex justify-between text-[#52525B]"><span>Доставка</span><span class="font-semibold text-[#111113]">${rem === 0 ? 'Безкоштовно' : 'За тарифами НП / УП'}</span></div>
               <div class="flex justify-between text-xl font-extrabold text-[#111113] pt-3 border-t border-black/[0.06] tabular">
                 <span>До сплати</span><span>${afterDiscount} ₴</span>
@@ -3480,7 +3481,7 @@
       }
 
       const c = {...ui.checkout,payment:checkoutPayment()};
-      const { subtotal, discount, afterDiscount } = cartTotals();
+      const { subtotal, discount, promoDiscount, giftDiscount, afterDiscount } = cartTotals();
       const deliveryFee = getDeliveryFee(afterDiscount);
       const grandTotal = afterDiscount + deliveryFee;
       const totalItemsCount = store.cart.reduce((s, it) => s + (Number(it.qty) || 1), 0);
@@ -3745,7 +3746,8 @@
 
             <div class="space-y-2 pt-3 border-t border-[#EAE3D9] text-xs sm:text-sm">
               <div class="flex justify-between text-[#57534E]"><span>Товари</span><span class="font-bold text-[#1C1917] tabular">${subtotal} ₴</span></div>
-              ${discount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за промокодом</span><span class="font-bold tabular">−${discount} ₴</span></div>` : ''}
+              ${giftDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за набором</span><span class="font-bold tabular">−${giftDiscount} ₴</span></div>` : ''}
+              ${promoDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за промокодом</span><span class="font-bold tabular">−${promoDiscount} ₴</span></div>` : ''}
               <div class="flex justify-between text-[#57534E]">
                 <span>Доставка (${c.carrier === 'novaposhta' ? 'Нова Пошта' : c.carrier === 'ukrposhta' ? 'Укрпошта' : 'Самовивіз'})</span>
                 <span class="font-bold ${deliveryFee === 0 ? 'text-[#047857]' : 'text-[#1C1917]'} tabular">${deliveryFee === 0 ? 'Безкоштовно' : `~${deliveryFee} ₴`}</span>
@@ -4450,6 +4452,17 @@
           fetch('/api/medar-settings?section=visitors', { method: 'POST', mode: 'same-origin', credentials: 'same-origin', keepalive: true }).catch(()=>{});
         }
       } catch {}
+      function syncPromoBannerOffset(bar) {
+        const nav = document.getElementById('medar-store-nav');
+        if (!bar || !bar.isConnected) {
+          if (nav) nav.style.top = '';
+          document.body.style.paddingTop = '';
+          return;
+        }
+        const h = Math.ceil(bar.getBoundingClientRect().height || bar.offsetHeight || 34);
+        if (nav) nav.style.top = (16 + h) + 'px';
+        document.body.style.paddingTop = h + 'px';
+      }
       function renderPromoBanner() {
         try {
           const s = (typeof store === 'object' && store) || (window.MedarStore?.load ? window.MedarStore.load() : null);
@@ -4458,6 +4471,7 @@
           let bar = document.getElementById('medar-promo-banner');
           if (!text || sessionStorage.getItem('medar-promo-dismissed') === text) {
             if (bar) bar.remove();
+            syncPromoBannerOffset(null);
             return;
           }
           if (!bar) {
@@ -4465,7 +4479,7 @@
             bar.id = 'medar-promo-banner';
             bar.setAttribute('role', 'region');
             bar.setAttribute('aria-label', 'Акція');
-            bar.style.cssText = 'position:relative;z-index:60;background:#1C1917;color:#FAF7F2;font-size:12px;font-weight:700;padding:8px 40px 8px 14px;text-align:center;letter-spacing:.01em;';
+            bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:60;background:#1C1917;color:#FAF7F2;font-size:12px;font-weight:700;padding:8px 40px 8px 14px;text-align:center;letter-spacing:.01em;';
             const span = document.createElement('span');
             span.id = 'medar-promo-banner-text';
             const close = document.createElement('button');
@@ -4476,15 +4490,18 @@
             close.onclick = function() {
               try { sessionStorage.setItem('medar-promo-dismissed', span.textContent); } catch {}
               bar.remove();
+              syncPromoBannerOffset(null);
             };
             bar.append(span, close);
             document.body.prepend(bar);
           }
           bar.querySelector('#medar-promo-banner-text').textContent = text;
+          syncPromoBannerOffset(bar);
         } catch {}
       }
       renderPromoBanner();
       window.addEventListener('storage', renderPromoBanner);
+      window.addEventListener('resize', () => syncPromoBannerOffset(document.getElementById('medar-promo-banner')));
     })();
   </script>
   <script defer src="./assets/medar-bee-3d.js?v=1"></script>
