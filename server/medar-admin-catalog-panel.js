@@ -9,6 +9,27 @@ module.exports = function connectInventoryCatalog(panel) {
     panel = panel.slice(0, i) + to + panel.slice(i + from.length);
   }
   replace('              <div id="admin-filter-pills" class="flex flex-wrap gap-1.5 text-xs"></div>\n            </div>', `              <div id="admin-filter-pills" class="flex flex-wrap gap-1.5 text-xs"></div>
+              <span id="admin-inv-shown" class="text-[11px] font-semibold text-[#71717A]"></span>
+            </div>
+            <div class="px-4 py-2.5 border-b border-[#F0ECE6] bg-[#FAF9F6]/60 flex flex-wrap items-center gap-2">
+              <input id="admin-inv-search" type="search" placeholder="Пошук за назвою, SKU або групою..."
+                oninput="const q=document.getElementById('admin-q');if(q)q.value=this.value;renderAdmin()"
+                class="text-xs rounded-xl px-3 py-2 border border-[#E4E4E7] bg-white flex-1 min-w-[180px] focus:outline-none focus:border-[#C87A14]" />
+              <select id="admin-inv-group" aria-label="Фільтр по групах" onchange="renderAdmin()"
+                class="text-xs rounded-xl px-3 py-2 border border-[#E4E4E7] bg-white text-[#18181B] min-w-[160px] max-w-[260px] focus:outline-none focus:border-[#C87A14]">
+                <option value="">Усі групи</option>
+              </select>
+              <select id="admin-inv-sort" aria-label="Сортування товарів" onchange="renderAdmin()"
+                class="text-xs rounded-xl px-3 py-2 border border-[#E4E4E7] bg-white text-[#18181B] min-w-[170px] focus:outline-none focus:border-[#C87A14]">
+                <option value="default">Сортування: за замовчуванням</option>
+                <option value="name-asc">Назва: А → Я</option>
+                <option value="name-desc">Назва: Я → А</option>
+                <option value="price-asc">Ціна: спочатку дешевші</option>
+                <option value="price-desc">Ціна: спочатку дорожчі</option>
+                <option value="stock-asc">Залишок: спочатку менше</option>
+                <option value="stock-desc">Залишок: спочатку більше</option>
+                <option value="sku-asc">SKU: А → Я</option>
+              </select>
             </div>
             <div id="admin-catalog-status" class="px-4 text-xs text-[#71717A]" hidden>
               <span id="admin-catalog-message" role="status"></span>

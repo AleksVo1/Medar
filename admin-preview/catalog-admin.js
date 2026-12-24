@@ -342,13 +342,64 @@ function isLowStock(p){
  const milli=typeof p.stockQuantityMilli==='number'?p.stockQuantityMilli:warehouse.get(p.id);
  return typeof milli==='number'?milli<5000:false;
 }
+function syncGroupFilterOptions(){
+ const sel=$('admin-inv-group');
+ if(!sel)return;
+ const prev=sel.value;
+ const entries=[...catalog.categories.values()].sort((a,b)=>a.label.localeCompare(b.label,'uk'));
+ const frag=document.createDocumentFragment();
+ const allOpt=document.createElement('option');allOpt.value='';allOpt.textContent='Усі групи';frag.append(allOpt);
+ for(const cat of entries){
+  const opt=document.createElement('option');opt.value=cat.id;opt.textContent=cat.label;frag.append(opt);
+ }
+ sel.replaceChildren(frag);
+ sel.value=catalog.categories.has(prev)?prev:'';
+}
+function inCategoryBranch(catId,targetId){
+ let cur=catId;const seen=new Set();
+ while(cur&&!seen.has(cur)){
+  if(cur===targetId)return true;
+  seen.add(cur);
+  cur=catalog.categories.get(cur)?.parentId||null;
+ }
+ return false;
+}
+function stockSortValue(p){
+ const reading=stockReadings(p,catalog.owner&&serverRole==='owner');
+ if(typeof reading.sellable==='number')return reading.sellable;
+ if(typeof reading.physical==='number')return reading.physical;
+ const milli=typeof p.stockQuantityMilli==='number'?p.stockQuantityMilli:warehouse.get(p.id);
+ return typeof milli==='number'?milli/1000:-1;
+}
 function appendRows(container,query,filter,owner){
- if(filter!=='all'&&filter!=='apitherapy'&&filter!=='low'){watchOwnerRows(container);return;}
- const fragment=document.createDocumentFragment();
+ syncGroupFilterOptions();
+ const inlineQ=($('admin-inv-search')?.value||'').trim().toLowerCase();
+ const q=inlineQ||(query||'').trim().toLowerCase();
+ const topQ=$('admin-q');if(topQ&&document.activeElement===$('admin-inv-search')&&topQ.value!==$('admin-inv-search').value)topQ.value=$('admin-inv-search').value;
+ const invQ=$('admin-inv-search');if(invQ&&document.activeElement===topQ&&invQ.value!==topQ.value)invQ.value=topQ.value;
+ const group=$('admin-inv-group')?.value||'';
+ const sortMode=$('admin-inv-sort')?.value||'default';
+ const shownEl=$('admin-inv-shown');
+ if(filter!=='all'&&filter!=='apitherapy'&&filter!=='low'){if(shownEl)shownEl.textContent='';watchOwnerRows(container);return;}
+ const list=[];
  for(const p of catalog.items.values()){
-  if(!visible(p)||(query&&!p.search.includes(query))||
+  const catLabel=(catalog.categories.get(p.categoryId)?.label||'').toLowerCase();
+  if(!visible(p)||(q&&!p.search.includes(q)&&!catLabel.includes(q))||
+     (group&&!inCategoryBranch(p.categoryId,group))||
      (filter==='apitherapy'&&!catalog.categories.get(p.categoryId)?.apitherapy)||
      (filter==='low'&&!isLowStock(p)))continue;
+  list.push(p);
+ }
+ if(sortMode==='name-asc')list.sort((a,b)=>a.name.localeCompare(b.name,'uk'));
+ else if(sortMode==='name-desc')list.sort((a,b)=>b.name.localeCompare(a.name,'uk'));
+ else if(sortMode==='price-asc')list.sort((a,b)=>(a.priceMinor||0)-(b.priceMinor||0));
+ else if(sortMode==='price-desc')list.sort((a,b)=>(b.priceMinor||0)-(a.priceMinor||0));
+ else if(sortMode==='stock-asc')list.sort((a,b)=>stockSortValue(a)-stockSortValue(b));
+ else if(sortMode==='stock-desc')list.sort((a,b)=>stockSortValue(b)-stockSortValue(a));
+ else if(sortMode==='sku-asc')list.sort((a,b)=>(a.sku||'').localeCompare(b.sku||'','uk'));
+ if(shownEl)shownEl.textContent=`Показано: ${list.length}`;
+ const fragment=document.createDocumentFragment();
+ for(const p of list){
   const canEdit=owner&&allowedRevision(p.revision);
   const row=element('tr','hover:bg-[#FAF9F6]');row.setAttribute('role','row');row.dataset.publishedId=p.id;
   const heading=row.insertCell();heading.setAttribute('role','cell');heading.className='py-3 px-4';
