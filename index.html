@@ -3028,11 +3028,13 @@
                       <img src="${cp.img}" alt="${cp.name}" class="max-h-10 w-auto object-contain" />
                     </a>
                     <div class="min-w-0 flex-1">
-                      <a href="#/product/${cp.id}" class="block text-xs font-bold text-[#111113] hover:text-[#B45309] truncate">${cp.name}</a>
-                      <div class="text-[11px] text-[#6E6E73] truncate">${cp.variants[vi].label}</div>
-                      <div class="text-xs font-extrabold tabular text-[#B45309]">${cp.variants[vi].price} ₴</div>
+                      <a href="#/product/${cp.id}" class="block text-xs font-bold text-[#111113] hover:text-[#B45309] leading-snug" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${cp.name}</a>
+                      <div class="text-[11px] text-[#6E6E73] truncate mt-0.5">${cp.variants[vi].label}</div>
                     </div>
-                    <button onclick="addProductToCart('${cp.id}',${vi});renderRoute()" class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer" title="Додати">+</button>
+                    <div class="flex flex-col items-end gap-1 shrink-0">
+                      <div class="text-xs font-extrabold tabular text-[#B45309] whitespace-nowrap">${cp.variants[vi].price} ₴</div>
+                      <button onclick="addProductToCart('${cp.id}',${vi});renderRoute()" class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer" title="Додати">+</button>
+                    </div>
                   </div>`).join('')}
               </div>
             </div>` : ''}
@@ -3762,14 +3764,14 @@
                 <div class="text-[11px] font-bold uppercase tracking-wider text-[#B86B14]">Додати до замовлення</div>
                 <div class="medar-upsell-strip pb-1">
                   ${upsellItems.map(up => `
-                    <div class="shrink-0 w-[220px] flex items-center gap-2.5 p-2 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9]">
-                      <img src="${up.img}" alt="" referrerpolicy="no-referrer" class="w-10 h-10 rounded-lg object-cover shrink-0 bg-white" />
+                    <div class="shrink-0 w-[235px] flex items-center gap-2.5 p-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9]">
+                      <img src="${up.img}" alt="" referrerpolicy="no-referrer" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-white" />
                       <div class="flex-1 min-w-0">
-                        <div class="text-[11px] font-bold text-[#1C1917] truncate">${up.name}</div>
-                        <div class="flex items-center justify-between mt-1">
-                          <span class="text-xs font-bold text-[#1C1917] tabular">${up.variants[0].price} ₴</span>
-                          <button type="button" onclick="addProductToCart('${up.id}', 0, 1);renderRoute()" class="px-2 py-0.5 rounded-lg bg-[#1C1917] hover:bg-[#B86B14] text-white text-[11px] font-semibold cursor-pointer transition">+ Додати</button>
-                        </div>
+                        <div class="text-[11px] font-bold text-[#1C1917] leading-snug" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${up.name}</div>
+                      </div>
+                      <div class="flex flex-col items-end gap-1 shrink-0">
+                        <span class="text-xs font-extrabold text-[#1C1917] tabular whitespace-nowrap">${up.variants[0].price} ₴</span>
+                        <button type="button" onclick="addProductToCart('${up.id}', 0, 1);renderRoute()" aria-label="Додати ${up.name}" title="Додати" class="w-7 h-7 rounded-full bg-[#1C1917] hover:bg-[#B86B14] text-white text-base font-bold flex items-center justify-center leading-none cursor-pointer transition">+</button>
                       </div>
                     </div>`).join('')}
                 </div>

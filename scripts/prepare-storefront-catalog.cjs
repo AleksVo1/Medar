@@ -116,7 +116,7 @@ swap("      const total=section.querySelector('[data-catalog-count]');\n      if
 swap('<button onclick="addHeroSpotToCart()" class="btn-ink w-10 h-10 rounded-full flex items-center justify-center text-lg font-medium cursor-pointer" title="Додати у кошик">+</button>',
      '<button type="button" onclick="addHeroSpotToCart()" class="btn-ink medar-mini-add rounded-full cursor-pointer" title="Додати у кошик">Додати</button>');
 swap('class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer" title="Додати">+</button>',
-     'class="btn-ink medar-mini-add rounded-full cursor-pointer" title="Додати">Додати</button>');
+     'class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer flex items-center justify-center leading-none" title="Додати">+</button>');
 require('./connect-repeat-order.cjs')(swap);
 require('./connect-restock.cjs')(swap);
 fs.writeFileSync(target,html);
