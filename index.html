@@ -21,6 +21,7 @@
   <link rel="icon" type="image/x-icon" href="./favicon.ico?v=honey3d1" />
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=honey3d1" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=honey3d1" />
+  <link rel="preload" as="image" href="./assets/hero_featured.webp" fetchpriority="high" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -656,7 +657,18 @@
   </header>
 
   <!-- DYNAMIC PAGE VIEWPORT -->
-  <main id="app-main" class="min-h-[82vh]" style="padding-top:88px;"></main>
+  <main id="app-main" class="min-h-[82vh]" style="padding-top:88px;">
+    <section class="max-w-[960px] mx-auto px-4 sm:px-6 py-12 space-y-4">
+      <h1 class="display-title text-3xl sm:text-5xl font-extrabold text-[#111113]">Медова крамничка «Медар» — натуральний мед в Одесі та по Україні</h1>
+      <p class="text-base text-[#52525B] leading-relaxed">Сирий натуральний мед без цукру, нагрівання та ультрафільтрації з 2018 року: акацієвий і гречаний мед, повітряний крем-мед, горіхи в меді, подарункові бокси та бджолопродукти.</p>
+      <ul class="text-sm text-[#52525B] space-y-1">
+        <li><strong>Доставка:</strong> Нова Пошта та Укрпошта по Україні (відправка в день замовлення до 16:00, безкоштовно від 1 100 ₴).</li>
+        <li><strong>Самовивіз в Одесі:</strong> просп. Князя Володимира Великого, 137г (Пн–Сб 09:00–18:00, Нд 09:00–17:00).</li>
+        <li><strong>Телефон:</strong> <a href="tel:+380996235283">+380 99 623 52 83</a></li>
+      </ul>
+      <p class="text-sm"><a href="./blog/">Читати блог про натуральний мед і карпатські трави →</a></p>
+    </section>
+  </main>
 
   <!-- PURE CUSTOMER ARCHITECTURAL FOOTER (ZERO ADMIN LINKS!) -->
   <footer class="max-w-[1320px] mx-auto px-4 sm:px-6 pt-12 pb-12 mt-14 border-t border-black/[0.07] text-xs text-[#6E6E73]">
@@ -1727,6 +1739,7 @@
 
           <div class="order-1 lg:order-2 lg:col-span-5 relative rounded-[32px] sm:rounded-[36px] overflow-hidden min-h-[360px] sm:min-h-[500px] lg:min-h-full bg-[#E8E2D8] shadow-[0_28px_56px_-28px_rgba(17,17,19,0.22)]">
             <img id="hero-bg-img" src="./assets/hero_featured.webp" alt="Акацієвий мед Медар"
+              fetchpriority="high" decoding="sync"
               class="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-500" />
             <div class="absolute top-4 right-4 z-10 liquid-glass-pill-dark rounded-full px-2.5 py-1.5 flex items-center gap-2">
               <button onclick="setHeroSlide(0)" id="hdot-0" class="h-1.5 rounded-full transition-all cursor-pointer" aria-label="Слайд 1"></button>
