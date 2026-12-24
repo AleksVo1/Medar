@@ -1006,6 +1006,43 @@
       return Number(v.price) || 0;
     }
 
+    function computeGiftSetDiscountMinor() {
+      const sets = getPublishedGiftSets();
+      if (!sets.length || !store.cart.length) return 0;
+      const rem = new Map();
+      const unitPrices = new Map();
+      for (const item of store.cart) {
+        if (item.type !== 'prod') continue;
+        const prod = getP(item.prodId);
+        const unit = effectiveUnitPrice(prod, prod?.variants[item.vIdx]);
+        const unitMinor = Math.round(unit * 100);
+        if (!item.prodId || item.qty < 1 || unitMinor < 0) continue;
+        rem.set(item.prodId, (rem.get(item.prodId) || 0) + item.qty);
+        unitPrices.set(item.prodId, unitMinor);
+      }
+      let totalDiscountMinor = 0;
+      for (const s of sets) {
+        const setPriceMinor = Math.round(Number(s.priceUah) * 100);
+        if (!Number.isFinite(setPriceMinor) || setPriceMinor < 0) continue;
+        for (let guard = 0; guard < 50; guard++) {
+          let possible = true, retailMinor = 0;
+          for (const it of s.items) {
+            const need = Math.max(1, Math.round(Number(it.qty) || 1));
+            const have = rem.get(it.productId) || 0;
+            if (!unitPrices.has(it.productId) || have < need) { possible = false; break; }
+            retailMinor += need * unitPrices.get(it.productId);
+          }
+          if (!possible || retailMinor <= setPriceMinor) break;
+          totalDiscountMinor += retailMinor - setPriceMinor;
+          for (const it of s.items) {
+            const need = Math.max(1, Math.round(Number(it.qty) || 1));
+            rem.set(it.productId, rem.get(it.productId) - need);
+          }
+        }
+      }
+      return Math.max(0, totalDiscountMinor);
+    }
+
     function cartTotals() {
       let qty = 0, subtotalMinor = 0;
       store.cart.forEach(item => {
@@ -1015,10 +1052,14 @@
         subtotalMinor += Math.round(unit * 100) * item.qty;
       });
       const subtotal=subtotalMinor/100;
+      const giftDiscountMinor = Math.min(Math.max(0, subtotalMinor - 1), computeGiftSetDiscountMinor());
       const discountMinor = ui.promoApplied ? Math.max(0,Math.min(subtotalMinor-1,Math.round(subtotalMinor*ui.promoPercent/100))) : 0;
-      const discount = discountMinor/100;
-      const afterDiscount = Math.max(0,subtotalMinor-discountMinor)/100;
-      return { qty, subtotal, discount, afterDiscount };
+      const combinedMinor = Math.min(Math.max(0, subtotalMinor - 1), discountMinor + giftDiscountMinor);
+      const discount = combinedMinor/100;
+      const promoDiscount = discountMinor/100;
+      const giftDiscount = giftDiscountMinor/100;
+      const afterDiscount = Math.max(0,subtotalMinor-combinedMinor)/100;
+      return { qty, subtotal, discount, promoDiscount, giftDiscount, afterDiscount };
     }
 
     function updateNavCartCount() {
@@ -2994,7 +3035,7 @@
     }
     function removeCartItem(i) { store.cart.splice(i, 1); persist(); renderRoute(); }
     let promoRequest = 0;
-    window.MedarPromo = {code:()=>ui.promoApplied?ui.promoCode:'',minor:()=>Math.round(cartTotals().discount*100)};
+    window.MedarPromo = {code:()=>ui.promoApplied?ui.promoCode:'',minor:()=>Math.round(cartTotals().promoDiscount*100)};
     function focusStorefrontControl(input) {
       if(!input?.isConnected || input.disabled || !input.getClientRects().length)return;
       input.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
