@@ -4529,8 +4529,8 @@
             const close = document.createElement('button');
             close.type = 'button';
             close.setAttribute('aria-label', 'Закрити');
-            close.textContent = '×';
-            close.style.cssText = 'position:absolute;right:10px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:999px;border:0;background:transparent;color:rgba(255,255,255,.78);font-size:17px;line-height:1;cursor:pointer;';
+            close.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 3.5L10.5 10.5M10.5 3.5L3.5 10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+            close.style.cssText = 'position:absolute;right:10px;top:50%;transform:translateY(-50%);width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:0;background:transparent;color:rgba(255,255,255,.78);cursor:pointer;';
             close.onclick = function() {
               try { sessionStorage.setItem('medar-promo-dismissed', dismissKey); } catch {}
               bar.remove();

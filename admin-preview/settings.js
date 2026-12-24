@@ -407,8 +407,8 @@
     }
     if(d.closable){
       const x=document.createElement('span');
-      x.textContent='×';
-      x.style.cssText='position:absolute;right:14px;top:50%;transform:translateY(-50%);opacity:.72;font-size:16px;line-height:1;';
+      x.innerHTML='<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3.5 3.5L10.5 10.5M10.5 3.5L3.5 10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+      x.style.cssText='position:absolute;right:10px;top:50%;transform:translateY(-50%);width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;opacity:.72;';
       bannerPreview.append(x);
     }
     bannerPreview.style.opacity=d.enabled?'1':'.5';
