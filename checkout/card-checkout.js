@@ -478,21 +478,22 @@
     const contactKeys=['name','phone','email','recName','recPhone'];
     const contactKey=k=>contactKeys.includes(k);
     const attempted={delivery:false,contact:false};
+    let paymentRevealed=false;
     const controls=(form, keys)=>[...new Set(keys.flatMap(k=>{
       const selector=selectors(k);return selector?[...form.querySelectorAll(selector)]:[];
     }))];
     function sync(focus=false){
       const r=result(), del=r.errors.filter(k=>!contactKey(k)), con=r.errors.filter(contactKey);
       const prevStep=c.step;
-      if(del.length)c.step=1;
+      if(del.length){c.step=1;paymentRevealed=false;}
       else if(con.length)c.step=2;
-      else c.step=3;
+      else {c.step=3;paymentRevealed=true;}
       if(c.step===3 && prevStep<3 && c.carrier==='pickup')void refreshCheckoutAvailability();
       const form=document.getElementById('checkout-form');
       if(!form)return r;
       const contact=document.getElementById('checkout-contact-step'), payment=document.getElementById('checkout-payment-step');
       if(contact){contact.hidden=c.step<2;contact.disabled=c.step<2;}
-      if(payment)payment.hidden=c.step<3;
+      if(payment)payment.hidden=c.step<3 && !(paymentRevealed && !del.length);
       for(const [scope,errors] of [['delivery',del],['contact',con]]) {
         const region=document.getElementById(scope+'-errors');
         if(!region)continue;
@@ -574,15 +575,14 @@
                   <span><strong class="text-[#1C1917]">Не телефонувати для підтвердження</strong> — надіслати ТТН у Viber / Telegram</span>
                 </label>
                 <label class="flex items-start gap-2.5 cursor-pointer text-xs text-[#44403C]">
-                  <input type="checkbox" ${c.otherRecipient ? 'checked' : ''} onchange="ui.checkout.otherRecipient=this.checked;renderRoute()" class="mt-0.5 w-4 h-4 accent-[#1C1917]" />
+                  <input type="checkbox" ${c.otherRecipient ? 'checked' : ''} onchange="ui.checkout.otherRecipient=this.checked;const box=document.getElementById('checkout-recipient-fields');if(box){box.hidden=!this.checked;for(const el of box.querySelectorAll('input'))el.required=this.checked;}" class="mt-0.5 w-4 h-4 accent-[#1C1917]" />
                   <span>Отримувач — інша людина (наприклад, на подарунок)</span>
                 </label>
               </div>
-              ${c.otherRecipient ? `
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#F2ECE3]">
-                <input id="checkout-recipient-name" type="text" required maxlength="120" aria-label="Ім’я отримувача" placeholder="Ім’я отримувача" value="${escapeDeliveryText(c.recName || '')}" oninput="ui.checkout.recName=this.value" class="w-full h-10 rounded-xl bg-white border border-[#DCD2C4] px-3 text-xs focus:outline-none focus:border-[#B86B14]" />
-                <input id="checkout-recipient-phone" type="tel" required maxlength="24" autocomplete="tel" aria-label="Телефон отримувача" placeholder="Телефон отримувача" value="${escapeDeliveryText(c.recPhone || '')}" oninput="ui.checkout.recPhone=this.value" class="w-full h-10 rounded-xl bg-white border border-[#DCD2C4] px-3 text-xs tabular focus:outline-none focus:border-[#B86B14]" />
-              </div>` : ''}
+              <div id="checkout-recipient-fields" ${c.otherRecipient ? '' : 'hidden'} class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#F2ECE3]">
+                <input id="checkout-recipient-name" type="text" ${c.otherRecipient ? 'required' : ''} maxlength="120" aria-label="Ім’я отримувача" placeholder="Ім’я отримувача" value="${escapeDeliveryText(c.recName || '')}" oninput="ui.checkout.recName=this.value" class="w-full h-10 rounded-xl bg-white border border-[#DCD2C4] px-3 text-xs focus:outline-none focus:border-[#B86B14]" />
+                <input id="checkout-recipient-phone" type="tel" ${c.otherRecipient ? 'required' : ''} maxlength="24" autocomplete="tel" aria-label="Телефон отримувача" placeholder="Телефон отримувача" value="${escapeDeliveryText(c.recPhone || '')}" oninput="ui.checkout.recPhone=this.value" class="w-full h-10 rounded-xl bg-white border border-[#DCD2C4] px-3 text-xs tabular focus:outline-none focus:border-[#B86B14]" />
+              </div>
               <p id="contact-errors" class="text-xs text-[#B42318]" role="alert"></p>
               <button type="button" hidden class="h-10 px-6 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-xs font-bold cursor-pointer transition" id="checkout-next-contact" onclick="MedarCheckoutSteps.next('contact')">Далі</button>
             </fieldset>
