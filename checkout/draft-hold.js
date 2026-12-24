@@ -89,10 +89,23 @@
     const items=normalize(cart);
     return config?.enabled===true && Boolean(items);
   }
-  function mount(container,getCart,clock,stopClock,update){
+  function mount(container,getCart,clock,stopClock,update,onExpire){
     if(!container)return;
     const badge=container.querySelector('[role=timer]'),renew=container.querySelector('[data-draft-renew]');
-    let stopped=false,checking=false;
+    let stopped=false,checking=false,expiring=false;
+    const expireNow=()=>{
+      if(expiring||!row||row.id===submitted||row.state==='converted')return false;
+      expiring=true;
+      if(typeof onExpire==='function'){
+        save(null);
+        stopClock();container.hidden=true;
+        onExpire();
+        return true;
+      }
+      save({...row,state:'expired'});
+      expiring=false;
+      return false;
+    };
     const paint=()=>{
       if(stopped||!container.isConnected)return;
       const same=row && row.snapshot===signature(normalize(getCart()));
@@ -102,7 +115,7 @@
       if(usable){
         container.hidden=false;
         clock(elapsed?{...row,localEnd:Date.now()}:row,null,badge,()=>{
-          if(row?.state==='held'){save({...row,state:'expired'});paint();}
+          if(row?.state==='held' && !expireNow())paint();
         });
       }else{
         stopClock();container.hidden=true;
@@ -121,8 +134,9 @@
         if(!settings.enabled)return;
         if(!settings.available)return;
         cartChanged(getCart());
-        if(row?.state==='expired'||row?.state==='released'||row?.state==='converted')return;
-        if(row?.id && row.localEnd<=Date.now()){save({...row,state:'expired'});paint();return;}
+        if(row?.state==='converted')return;
+        if(row?.state==='expired'||row?.state==='released'){if(expireNow())return;return;}
+        if(row?.id && row.localEnd<=Date.now()){if(!expireNow())paint();return;}
         if(!row && signature(normalize(getCart()))===snapshot)save({snapshot,requestId:crypto.randomUUID(),state:'new'});
         const before=row;
         if(!before || before.snapshot!==snapshot || before.id===submitted)return;
@@ -138,16 +152,19 @@
               const timing=deadline(data,before);
               if(!['held','released','converted','expired'].includes(data.state))return;
               save({...row,...timing,state:data.state});
+              if(data.state==='expired'||data.state==='released'){expireNow();return;}
             }else{
               const data=await api('draft-reserve',{requestId:before.requestId,clientId:cartClient(),items});
               const timing=deadline(data);
               if(!token.test(data?.id||'') || !timing)return;
               const next={...before,...timing,id:data.id,state:timing.localEnd>Date.now()?'held':'expired'};
-              if(row?.requestId===before.requestId)save(next);else if(!row)discard(next);
+              if(row?.requestId===before.requestId){save(next);if(next.state==='expired')expireNow();}
+              else if(!row)discard(next);
             }
           }catch(error){
-            if(row===before && error.message==='conflict' && before.id)
-              save({...row,state:'expired'});
+            if(row===before && error.message==='conflict' && before.id){
+              save({...row,state:'expired'});expireNow();
+            }
           }
         })();
         busy=pending;

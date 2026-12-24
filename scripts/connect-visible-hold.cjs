@@ -3,9 +3,11 @@
 // shared design document and the standalone GitHub Pages source unchanged.
 module.exports = function connectVisibleHold(swap) {
   const icon='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>';
+  const infoText='Товари зарезервовано на 15 хвилин. Якщо не завершити оформлення, вони автоматично видаляться з кошика, щоб повернутися на склад.';
+  const infoBtn=`<span class="medar-hold-info"><button type="button" class="medar-hold-info__btn" aria-label="${infoText}" onclick="const t=this.nextElementSibling;if(t)t.toggleAttribute('data-open')">i</button><span class="medar-hold-info__tip" role="tooltip">${infoText}</span></span>`;
   const timer=(id,heading)=>`<span id="${id}" data-med-hold role="timer" aria-labelledby="${heading}" aria-live="off" hidden>${icon}<time></time></span>`;
   const basketTimer=scope=>`<div data-basket-hold class="mt-2 inline-flex flex-wrap items-center gap-2" hidden>
-              ${timer(scope+'-hold',scope+'-hold-title')}
+              ${timer(scope+'-hold',scope+'-hold-title')}${infoBtn}
               <a hidden class="btn-ink px-3.5 py-1.5 rounded-full text-xs font-bold">До оплати</a>
               <button type="button" data-draft-renew hidden class="btn-glass px-3.5 py-1.5 rounded-full text-xs font-bold">Оновити</button>
             </div>`;
@@ -17,10 +19,11 @@ module.exports = function connectVisibleHold(swap) {
        '    function persist() { window.MedarDraftHold?.cartChanged(store.cart); window.MedarCardCheckout?.currentBasketHold?.(store.cart); MedarStore.save(store); updateNavCartCount(); }');
   swap('      updateRouteSeo(path, activeProduct);',`      if(path==='/cart' || path==='/checkout'){
         const slot=main.querySelector('[data-basket-hold]'),svc=window.MedarCardCheckout;
+        const onHoldExpire=()=>{if(!store.cart.length)return;store.cart=[];persist();if(typeof toast==='function')toast('Час резерву (15 хв) вичерпано — товари видалено з кошика.','err');renderRoute();};
         if(svc?.currentBasketHold(store.cart)){
           if(path==='/cart' || checkoutPayment()==='card')svc.mountBasketHold(slot,()=>store.cart);
         }else if(slot && sharedCartKind()==='shared' && svc){
-          stopDraftUi=window.MedarDraftHold?.mount(slot,()=>store.cart,svc.showHoldClock,svc.stopHoldClock,renderPaymentControls);
+          stopDraftUi=window.MedarDraftHold?.mount(slot,()=>store.cart,svc.showHoldClock,svc.stopHoldClock,renderPaymentControls,onHoldExpire);
         }
       }
       updateRouteSeo(path, activeProduct);`);
@@ -28,7 +31,12 @@ module.exports = function connectVisibleHold(swap) {
 `,
        `  <style>#checkout-pay-link[hidden],[data-med-hold][hidden],[data-basket-hold][hidden],[data-basket-hold] a[hidden],[data-draft-renew][hidden]{display:none!important}
     [data-med-hold]{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:#fffbeb;color:#92400e;border:1px solid #fde68a;border-radius:999px;padding:4px 10px;line-height:1.15;font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
-    #checkout-hold[data-med-hold]{padding:6px 13px;font-size:14px;gap:6px}</style>
+    #checkout-hold[data-med-hold]{padding:6px 13px;font-size:14px;gap:6px}
+    .medar-hold-info{position:relative;display:inline-flex;align-items:center}
+    .medar-hold-info__btn{width:19px;height:19px;border-radius:999px;border:1px solid #d6d3d1;background:#fff;color:#78716c;font-size:11px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:border-color .15s,color .15s}
+    .medar-hold-info__btn:hover,.medar-hold-info__btn:focus-visible{border-color:#b45309;color:#92400e;outline:none}
+    .medar-hold-info__tip{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:50;width:min(260px,78vw);padding:8px 10px;border-radius:10px;background:#1c1917;color:#fafaf9;font-size:11.5px;font-weight:500;line-height:1.45;box-shadow:0 10px 24px -8px rgba(0,0,0,.35)}
+    .medar-hold-info:hover .medar-hold-info__tip,.medar-hold-info__btn:focus-visible+.medar-hold-info__tip,.medar-hold-info__tip[data-open]{display:block}</style>
 `);
   swap('    let lastInvoice=null;', '    let lastInvoice=null, freshlyPrepared=null, stopDraftUi;');
   swap(`    function renderRoute() {

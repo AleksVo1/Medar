@@ -1,7 +1,7 @@
 'use strict';
 // Scope the flow to the existing Vercel catalog; standalone HTML keeps its former contract.
 module.exports=function(swap){
- const asset='  <script src="./checkout/draft-hold.js?v=2"></script>';
+ const asset='  <script src="./checkout/draft-hold.js?v=3"></script>';
  swap(asset,asset+'\n  <script src="./checkout/repeat-order.js?v=1"></script>');
  swap("const noindexPaths = ['/cart', '/checkout', '/order-success'];","const noindexPaths = ['/cart', '/checkout', '/order-success','/repeat'];");
  const route="      } else if (path === '/order-success') {\n        main.innerHTML = viewOrderSuccess();";
