@@ -76,6 +76,16 @@
     }
     .float-toast { animation: floatPop 0.95s ease-out forwards; pointer-events: none; }
     @media (max-width: 639px) {
+      #hud > div:nth-child(2) > div > div:first-child { font-size: 8px; letter-spacing: 0; }
+      #hud > div:nth-child(3) > .w-px { display: none; }
+      #hudLives { font-size: 12px; white-space: nowrap; }
+      #hud > .glass { backdrop-filter: none; -webkit-backdrop-filter: none; }
+      #hudBoostBadge, #hudShieldBadge, #hudComboWrap {
+        position: fixed; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); pointer-events: none;
+      }
+      #hudBoostBadge { right: 16px; }
+      #hudShieldBadge { right: 98px; }
+      #hudComboWrap { left: 16px; padding: 3px 8px; background: #fffdf8; border-radius: 10px; }
       #scenarioBanner { top: calc(11rem + env(safe-area-inset-top, 0px)); }
       #hud:not(.hidden) { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 8px; }
       #hud > div:first-child { grid-column: 1 / -1; min-width: 0; padding: 8px 12px; }
@@ -83,18 +93,17 @@
       #hud > div:nth-child(3) { justify-self: end; padding: 6px 8px; gap: 5px; }
       .tour-pill { min-height: 36px; }
     }
+    @media (max-width: 374px) {
+      #hud > div:nth-child(2), #hud > div:nth-child(3) { gap: 3px; padding-inline: 4px; }
+      #selQuality { width: 64px; }
+      #hudLives { font-size: 10px; }
+    }
     #hud { padding-top: env(safe-area-inset-top, 0px); }
     #bottomHud { padding-bottom: env(safe-area-inset-bottom, 0px); }
-    .joy-base {
-      width: 112px; height: 112px; border-radius: 9999px;
-      background: rgba(28, 25, 23, 0.34); border: 2px solid rgba(255, 253, 248, 0.32);
-      position: relative; touch-action: none;
-    }
-    .joy-knob {
-      width: 46px; height: 46px; border-radius: 9999px;
-      background: rgba(254, 240, 138, 0.90); border: 2px solid #B86B14;
-      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-      pointer-events: none;
+    #game-canvas { touch-action: none; }
+    @media (pointer: coarse) {
+      #btnDash { min-height: 52px; touch-action: none; }
+      #bottomHud > div:first-child { display: none; }
     }
   </style>
 </head>
@@ -166,11 +175,7 @@
     <div class="glass-dark rounded-xl px-3 py-1.5 text-[11px] hidden sm:block">
       <span class="font-bold text-amber-300">WASD / Стрілки</span> або <span class="font-bold text-amber-300">миша/палець</span> — політ · <span class="font-bold text-amber-300">Пробіл</span> — медовий ривок
     </div>
-    <div id="mobileJoyWrap" class="hidden pointer-events-auto">
-      <div id="mobileJoyBase" class="joy-base" aria-label="Джойстик польоту">
-        <div id="mobileJoyKnob" class="joy-knob"></div>
-      </div>
-    </div>
+    <div id="touchHint" class="hidden glass-dark rounded-xl px-3 py-2 text-xs">Веди пальцем, щоб керувати польотом</div>
     <button id="btnDash" type="button" class="pointer-events-auto ml-auto glass rounded-2xl px-4 py-2 flex items-center gap-2.5 active:scale-95 transition">
       <span class="text-sm">⚡</span>
       <div class="text-left">
@@ -604,34 +609,6 @@
       applyQualityTier(perfState.tier);
       const selQualityEl = document.getElementById('selQuality');
       if (selQualityEl) selQualityEl.addEventListener('change', (e) => applyQualityTier(e.target.value));
-
-      const joyInput = { x: 0, y: 0, active: false };
-      if (isMobileDevice) {
-        const jWrap = document.getElementById('mobileJoyWrap');
-        const jBase = document.getElementById('mobileJoyBase');
-        const jKnob = document.getElementById('mobileJoyKnob');
-        if (jWrap && jBase && jKnob) {
-          jWrap.classList.remove('hidden');
-          let joyId = null;
-          const moveJoy = (cx, cy) => {
-            const r = jBase.getBoundingClientRect();
-            const maxR = r.width * 0.42;
-            const dx = cx - (r.left + r.width * 0.5);
-            const dy = cy - (r.top + r.height * 0.5);
-            const d = Math.hypot(dx, dy);
-            const cl = Math.min(maxR, d);
-            const ang = Math.atan2(dy, dx);
-            const ox = Math.cos(ang) * cl, oy = Math.sin(ang) * cl;
-            jKnob.style.transform = 'translate(calc(-50% + ' + ox + 'px), calc(-50% + ' + oy + 'px))';
-            joyInput.x = ox / maxR; joyInput.y = -oy / maxR;
-          };
-          jBase.addEventListener('pointerdown', (ev) => { joyId = ev.pointerId; joyInput.active = true; jBase.setPointerCapture(ev.pointerId); moveJoy(ev.clientX, ev.clientY); });
-          jBase.addEventListener('pointermove', (ev) => { if (ev.pointerId === joyId) moveJoy(ev.clientX, ev.clientY); });
-          const endJoy = (ev) => { if (ev.pointerId !== joyId) return; joyId = null; joyInput.active = false; joyInput.x = 0; joyInput.y = 0; jKnob.style.transform = 'translate(-50%, -50%)'; };
-          jBase.addEventListener('pointerup', endJoy);
-          jBase.addEventListener('pointercancel', endJoy);
-        }
-      }
 
       const fillLight = new pc.Entity('FillLight');
       fillLight.addComponent('light', { type: 'directional', color: hexColor('#93C5FD'), intensity: 0.72, castShadows: false });
@@ -3193,7 +3170,7 @@
         state.gustTimer = 0; state.gustActive = false; state.gustDir = 1; state.eventTimer = 0; state.creamStabilizeTimer = 0;
         waveCounter = 0;
         scenicAccum = 0; waveAccum = 0; trailAccum = 0; shakeTime = 0;
-        pointerActive = false;
+        steering = null;
         Object.keys(keys).forEach(key => { keys[key] = false; });
         trailPool.forEach(p => { p.life = 0; p.ent.enabled = false; });
         burstPool.forEach(p => { p.life = 0; p.ent.enabled = false; });
@@ -3337,6 +3314,7 @@
       });
       document.getElementById('btnPause').addEventListener('click', () => {
         if (state.mode === 'playing') {
+          steering = null;
           state.mode = 'paused';
           selectedMenuTour = state.tourIdx;
           tourGrid.querySelectorAll('button').forEach((el, j) => el.classList.toggle('active', j === selectedMenuTour));
@@ -3371,7 +3349,14 @@
         sfxDash(); triggerVignette('rgba(250, 204, 21, 0.55)'); emitBurst(state.beeX, state.beeY, 0.4, 10, false);
         showToast('⚡ Медовий ривок!', 'bg-amber-400 text-[#1C1917]');
       }
-      document.getElementById('btnDash').addEventListener('click', triggerDash);
+      const dashButton = document.getElementById('btnDash');
+      // A second finger may not generate a click while steering.
+      dashButton.addEventListener('pointerdown', e => {
+        if (e.button === 0) { e.preventDefault(); triggerDash(); }
+      });
+      dashButton.addEventListener('click', e => {
+        if (e.detail === 0) triggerDash(); // Keyboard and assistive technology
+      });
 
       // Keyboard & Smooth Pointer/Touch Flight Controls
       const keys = {};
@@ -3387,11 +3372,13 @@
       window.addEventListener('keyup', e => { keys[e.code] = false; });
       window.addEventListener('blur', () => {
         Object.keys(keys).forEach(key => { keys[key] = false; });
-        pointerActive = false;
+        steering = null;
         if (state.mode === 'playing') document.getElementById('btnPause').click();
       });
 
-      let pointerActive = false;
+      let steering = null;
+      const touchHint = document.getElementById('touchHint');
+      if (isMobileDevice) touchHint.classList.remove('hidden');
       function setTargetFromPointer(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
         const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
@@ -3399,10 +3386,32 @@
         state.targetX = Math.max(-5.2, Math.min(5.2, nx * 6.2));
         state.targetY = Math.max(1.0, Math.min(5.2, 2.6 + ny * 2.4));
       }
-      canvas.addEventListener('pointerdown', e => { if (state.mode === 'playing') { pointerActive = true; canvas.setPointerCapture(e.pointerId); setTargetFromPointer(e.clientX, e.clientY); } });
-      canvas.addEventListener('pointermove', e => { if (pointerActive && state.mode === 'playing') setTargetFromPointer(e.clientX, e.clientY); });
-      canvas.addEventListener('pointerup', () => { pointerActive = false; });
-      canvas.addEventListener('pointercancel', () => { pointerActive = false; });
+      canvas.addEventListener('pointerdown', e => {
+        if (state.mode !== 'playing' || steering) return;
+        canvas.setPointerCapture(e.pointerId);
+        const touch = e.pointerType === 'touch';
+        // Calibrate to a thumb swipe, independent of device pixel density.
+        const span = pc.math.clamp(Math.min(canvas.clientWidth, canvas.clientHeight) * .55, 150, 260);
+        steering = { id: e.pointerId, touch, x: e.clientX, y: e.clientY, span };
+        if (!touch) setTargetFromPointer(e.clientX, e.clientY);
+      });
+      canvas.addEventListener('pointermove', e => {
+        if (steering?.id !== e.pointerId || state.mode !== 'playing') return;
+        if (!steering.touch) return setTargetFromPointer(e.clientX, e.clientY);
+        const dx = e.clientX - steering.x, dy = e.clientY - steering.y;
+        if (dx*dx + dy*dy < 4) return;
+        touchHint.classList.add('hidden');
+        steering.x = e.clientX;
+        steering.y = e.clientY;
+        state.targetX = pc.math.clamp(state.targetX + dx * 10.4 / steering.span, -5.2, 5.2);
+        state.targetY = pc.math.clamp(state.targetY - dy * 6.4 / steering.span, 1, 5.2);
+      });
+      function endSteering(e) {
+        if (steering?.id === e.pointerId) steering = null;
+      }
+      for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        canvas.addEventListener(name, endSteering);
+      }
 
       // Initial Menu Preview Scene
       updateMenuBrief(0);
@@ -3458,10 +3467,6 @@
           // Player Keyboard Steering + Crosswind
           const steerSpeed = 10.5;
           updateFrameStats();
-          if (joyInput.active) {
-            state.targetX += joyInput.x * steerSpeed * safeDt;
-            state.targetY += joyInput.y * 7.8 * safeDt;
-          }
           const gp = navigator.getGamepads ? navigator.getGamepads()[0] : null;
           if (gp) {
             if (Math.abs(gp.axes[0]) > 0.16) state.targetX += gp.axes[0] * steerSpeed * safeDt;
