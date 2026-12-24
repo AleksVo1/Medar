@@ -874,7 +874,15 @@
     if (coNav && !coNav.querySelector('.medar-lang')) {
       const cartLink = coNav.querySelector('a[href="#/cart"]');
       const holder = cartLink?.parentElement;
-      if (holder) holder.insertBefore(buildSwitcher('medar-lang--nav'), cartLink);
+      if (holder && holder.classList.contains('justify-between')) {
+        const group = document.createElement('div');
+        group.className = 'flex items-center gap-2 shrink-0';
+        holder.insertBefore(group, cartLink);
+        group.appendChild(buildSwitcher('medar-lang--nav'));
+        group.appendChild(cartLink);
+      } else if (holder) {
+        holder.insertBefore(buildSwitcher('medar-lang--nav'), cartLink);
+      }
     }
     // Blog standalone pages header
     const blogNav = document.querySelector('nav.liquid-glass-nav');
