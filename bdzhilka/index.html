@@ -2,9 +2,12 @@
 <html lang="uk">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='48'%3E%F0%9F%90%9D%3C/text%3E%3C/svg%3E" />
   <title>Бджілка Медар · 10 турів медового польоту</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/playcanvas@2.24.3/build/playcanvas.min.js"
           onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/playcanvas/2.24.4/playcanvas.min.js';document.head.appendChild(s);"></script>
@@ -14,36 +17,50 @@
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: #1C1917; color: #1C1917; user-select: none; touch-action: none;
+      -webkit-font-smoothing: antialiased;
     }
     #game-canvas { width: 100%; height: 100%; display: block; outline: none; }
     .glass {
-      background: rgba(255, 253, 248, 0.90);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(234, 227, 217, 0.94);
-      box-shadow: 0 14px 36px -12px rgba(28, 25, 23, 0.24);
+      background: rgba(255, 253, 248, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(184, 107, 20, 0.22);
+      box-shadow: 0 12px 32px -8px rgba(28, 25, 23, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.85);
     }
     .glass-dark {
-      background: rgba(28, 25, 23, 0.78);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 247, 237, 0.16);
+      background: rgba(28, 25, 23, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.45);
       color: #FAF7F2;
     }
     .btn-honey {
-      background: linear-gradient(135deg, #D97706 0%, #B86B14 100%);
+      background: linear-gradient(135deg, #E28714 0%, #B86B14 100%);
       color: #FFFFFF;
-      box-shadow: 0 10px 24px -8px rgba(184, 107, 20, 0.55);
-      transition: transform 0.14s ease, filter 0.14s ease;
+      border: 1px solid rgba(255, 247, 237, 0.22);
+      box-shadow: 0 10px 24px -6px rgba(184, 107, 20, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
     }
-    .btn-honey:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-honey:hover { filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 14px 28px -6px rgba(184, 107, 20, 0.62); }
     .btn-honey:active { transform: translateY(1px); }
     .tour-pill {
-      background: #FFFFFF; border: 1px solid #EAE3D9; color: #1C1917;
+      background: #FFFFFF; border: 1.5px solid #EAE3D9; color: #1C1917;
       transition: all 0.14s ease;
     }
-    .tour-pill:hover { border-color: #B86B14; background: #FFFBF2; }
-    .tour-pill.active { background: #1C1917; color: #FAF7F2; border-color: #1C1917; }
+    .tour-pill:hover { border-color: #D97706; background: #FFFBF2; }
+    .tour-pill.active {
+      background: #1C1917; color: #FAF7F2; border-color: #1C1917;
+      box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.65);
+    }
+    .tour-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 18px; height: 18px; border-radius: 6px; font-size: 10px; font-weight: 800;
+      background: #FAF3E4; color: #9A570E; flex-shrink: 0;
+    }
+    .tour-pill.active .tour-num { background: #D97706; color: #FFFFFF; }
+    .dash-ready { border-color: rgba(217, 119, 6, 0.65) !important; box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28), 0 12px 24px -8px rgba(184, 107, 20, 0.38) !important; }
+    .dash-charging { opacity: 0.72; }
     @keyframes floatPop {
       0% { opacity: 0; transform: translate(-50%, 6px) scale(0.85); }
       20% { opacity: 1; transform: translate(-50%, -8px) scale(1.05); }
@@ -51,11 +68,24 @@
     }
     .float-toast { animation: floatPop 0.95s ease-out forwards; pointer-events: none; }
     @media (max-width: 639px) {
-      #hud:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-      #hud > div:first-child { min-width: 0; }
-      #hud > div:nth-child(2) { justify-self: start; }
-      #hud > div:nth-child(3) { justify-self: end; }
-      .tour-pill { min-height: 58px; }
+      #hud:not(.hidden) { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 8px; }
+      #hud > div:first-child { grid-column: 1 / -1; min-width: 0; padding: 8px 12px; }
+      #hud > div:nth-child(2) { justify-self: start; padding: 6px 10px; gap: 10px; }
+      #hud > div:nth-child(3) { justify-self: end; padding: 6px 8px; gap: 5px; }
+      .tour-pill { min-height: 36px; }
+    }
+    #hud { padding-top: env(safe-area-inset-top, 0px); }
+    #bottomHud { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .joy-base {
+      width: 112px; height: 112px; border-radius: 9999px;
+      background: rgba(28, 25, 23, 0.34); border: 2px solid rgba(255, 253, 248, 0.32);
+      position: relative; touch-action: none;
+    }
+    .joy-knob {
+      width: 46px; height: 46px; border-radius: 9999px;
+      background: rgba(254, 240, 138, 0.90); border: 2px solid #B86B14;
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      pointer-events: none;
     }
   </style>
 </head>
@@ -74,6 +104,10 @@
       <div class="w-full h-2 bg-[#EAE3D9] rounded-full overflow-hidden mt-1.5">
         <div id="hudProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-[#B86B14] rounded-full transition-all duration-100" style="width: 0%"></div>
       </div>
+      <div id="hudMissionRow" class="mt-1.5 pt-1.5 border-t border-[#EAE3D9]/80 flex items-center justify-between gap-2 text-[10px]">
+        <span id="hudMissionText" class="font-bold text-[#6B625B] truncate">🎯 Місія туру</span>
+        <span id="hudMissionProg" class="font-extrabold text-[#9A570E] tabular-nums shrink-0">0/12</span>
+      </div>
     </div>
 
     <!-- Center: Score, Jars & Combo -->
@@ -87,6 +121,13 @@
         <div class="text-[10px] font-bold uppercase tracking-wider text-[#6B625B]">Баночки</div>
         <div id="hudJars" class="text-base sm:text-lg font-black text-[#B86B14] tabular-nums">0</div>
       </div>
+      <div class="hidden sm:flex items-center gap-1.5 pl-2 border-l border-[#EAE3D9]">
+        <span id="hudVarietyDot" class="w-3 h-3 rounded-full border border-black/15 shrink-0" style="background:#F5E29C"></span>
+        <div class="text-left leading-tight">
+          <div class="text-[9px] font-bold uppercase tracking-wider text-[#6B625B]">Сорт туру</div>
+          <div id="hudVarietyName" class="text-[11px] font-extrabold text-[#1C1917] whitespace-nowrap">Акацієвий</div>
+        </div>
+      </div>
       <div id="hudComboWrap" class="hidden pl-2 border-l border-[#EAE3D9] text-center">
         <div class="text-[10px] font-bold uppercase tracking-wider text-amber-600">Комбо</div>
         <div id="hudCombo" class="text-base sm:text-lg font-black text-amber-600">x2</div>
@@ -99,6 +140,13 @@
       <div id="hudShieldBadge" class="hidden px-2 py-0.5 rounded-lg bg-sky-100 text-sky-800 text-[10px] font-extrabold">🛡️ ЩИТ</div>
       <div id="hudBoostBadge" class="hidden px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-extrabold">⚡ РИВОК</div>
       <div class="w-px h-5 bg-[#EAE3D9] mx-0.5"></div>
+      <span id="hudPerfBadge" class="hidden"></span>
+      <select id="selQuality" title="Якість графіки" aria-label="Якість графіки" class="h-8 rounded-xl bg-white border border-[#EAE3D9] px-1.5 text-[11px] font-bold text-[#1C1917] cursor-pointer hover:border-[#B86B14]">
+        <option value="low">Низька</option>
+        <option value="medium">Середня</option>
+        <option value="high">Висока</option>
+        <option value="ultra">Ультра</option>
+      </select>
       <button id="btnAudio" type="button" class="w-8 h-8 rounded-xl bg-white border border-[#EAE3D9] flex items-center justify-center text-sm hover:border-[#B86B14]" title="Звук" aria-label="Вимкнути звук" aria-pressed="true">🔊</button>
       <button id="btnPause" type="button" class="w-8 h-8 rounded-xl bg-white border border-[#EAE3D9] flex items-center justify-center text-xs font-black hover:border-[#B86B14]" title="Пауза" aria-label="Пауза">☰</button>
     </div>
@@ -108,6 +156,11 @@
   <div id="bottomHud" class="hidden fixed inset-x-0 bottom-3 sm:bottom-4 z-20 px-4 pointer-events-none flex items-end justify-between gap-3">
     <div class="glass-dark rounded-xl px-3 py-1.5 text-[11px] hidden sm:block">
       <span class="font-bold text-amber-300">WASD / Стрілки</span> або <span class="font-bold text-amber-300">миша/палець</span> — політ · <span class="font-bold text-amber-300">Пробіл</span> — медовий ривок
+    </div>
+    <div id="mobileJoyWrap" class="hidden pointer-events-auto">
+      <div id="mobileJoyBase" class="joy-base" aria-label="Джойстик польоту">
+        <div id="mobileJoyKnob" class="joy-knob"></div>
+      </div>
     </div>
     <button id="btnDash" type="button" class="pointer-events-auto ml-auto glass rounded-2xl px-4 py-2 flex items-center gap-2.5 active:scale-95 transition">
       <span class="text-sm">⚡</span>
@@ -122,35 +175,40 @@
 
   <!-- Floating Pickup Feedback Toast Container -->
   <div id="vfxVignette" class="fixed inset-0 z-10 pointer-events-none transition-opacity duration-150 opacity-0" style="box-shadow: inset 0 0 90px 24px rgba(245, 158, 11, 0.55);"></div>
+  <div id="scenarioBanner" class="hidden fixed left-1/2 top-32 sm:top-24 -translate-x-1/2 z-30 pointer-events-none max-w-sm w-[88%] transition-all duration-300">
+    <div class="glass-dark rounded-2xl px-4 py-2.5 text-center shadow-2xl border border-amber-400/35">
+      <div id="scenBannerTag" class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Акт I · Сценарій</div>
+      <div id="scenBannerTitle" class="text-sm sm:text-base font-black text-white mt-0.5">Пробудження пасіки</div>
+      <div id="scenBannerDesc" class="text-[11px] text-amber-100/90 mt-0.5 leading-snug"></div>
+    </div>
+  </div>
   <div id="toastLayer" class="fixed inset-0 z-30 pointer-events-none overflow-hidden"></div>
 
-  <!-- Main Title & 10-Tour Selector Overlay -->
-  <div id="menuOverlay" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-stone-950/35 backdrop-blur-[3px]">
-    <div class="glass rounded-3xl p-5 sm:p-7 max-w-xl w-full max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2">
-          <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-[#9A570E] text-[10px] font-extrabold uppercase tracking-wider">Бджілка Медар · 3D</span>
-          <span class="text-[11px] font-bold text-[#6B625B]">10 унікальних турів</span>
+  <!-- Compact 10-Tour Menu Overlay -->
+  <div id="menuOverlay" class="fixed inset-0 z-40 flex items-center justify-center p-3 bg-stone-950/35 backdrop-blur-[3px]">
+    <div class="glass rounded-3xl p-4 sm:p-5 max-w-lg w-full max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-2 py-0.5 rounded-lg bg-amber-100 text-[#9A570E] text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap">🍯 Бджілка Медар</span>
+          <h1 class="text-lg sm:text-xl font-black text-[#1C1917] leading-tight truncate">Медовий політ</h1>
         </div>
-        <div class="flex items-center gap-2">
-          <a href="../" class="text-xs font-bold px-2.5 py-1 rounded-lg border border-[#EAE3D9] text-[#6B625B] hover:border-[#B86B14] hover:text-[#1C1917] transition">← На сайт</a>
-          <button id="btnCloseMenu" type="button" class="hidden text-xs font-bold px-2.5 py-1 rounded-lg border border-[#EAE3D9] hover:border-[#B86B14]">Продовжити ✕</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <a href="../" class="text-xs font-bold px-2.5 py-1 rounded-lg border border-[#EAE3D9] text-[#6B625B] hover:border-[#B86B14] hover:text-[#1C1917] transition whitespace-nowrap">← На сайт</a>
+          <button id="btnCloseMenu" type="button" class="hidden text-xs font-bold px-2.5 py-1 rounded-lg border border-[#EAE3D9] hover:border-[#B86B14]">✕</button>
         </div>
       </div>
 
-      <h1 class="text-2xl sm:text-3xl font-black text-[#1C1917] mt-3 leading-tight">Медовий політ: 10 турів</h1>
-      <p class="text-xs sm:text-sm text-[#6B625B] mt-1.5 leading-relaxed">
-        Пролетіть крізь 10 мальовничих українських біомів від весняної пасіки до святкового Ярмарку «Медар». Збирайте нектар, соти та баночки меду, активуйте щит-росу й обминайте шершнів, павутину, дим і грозові блискавки.
-      </p>
+      <div id="tourGrid" class="grid grid-cols-2 gap-1.5 mt-3"></div>
 
-      <div class="mt-4">
-        <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#6B625B] mb-2">Оберіть стартовий тур</div>
-        <div id="tourGrid" class="grid grid-cols-2 gap-1.5"></div>
+      <div id="tourBriefCard" class="mt-2.5 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D9] px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span id="briefVarietyDot" class="w-3 h-3 rounded-full border border-black/20 shrink-0" style="background:#F5E29C"></span>
+          <span id="briefVarietyText" class="font-bold text-[#1C1917] truncate">Акацієвий мед</span>
+        </div>
+        <span id="briefMissionPill" class="px-2 py-0.5 rounded-md bg-amber-100 text-[#9A570E] text-[10px] font-extrabold shrink-0">🎯 12</span>
       </div>
 
-      <div class="mt-5 flex flex-wrap items-center gap-2.5">
-        <button id="btnStartGame" type="button" class="btn-honey flex-1 rounded-2xl px-5 py-3 text-sm font-black tracking-wide">Почати політ</button>
-      </div>
+      <button id="btnStartGame" type="button" class="btn-honey w-full mt-3 rounded-2xl px-4 py-2.5 text-sm font-black tracking-wide">Почати політ</button>
     </div>
   </div>
 
@@ -161,6 +219,7 @@
       <div id="resBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-[#9A570E] text-[10px] font-extrabold uppercase tracking-wider">Тур пройдено</div>
       <h2 id="resTitle" class="text-xl sm:text-2xl font-black text-[#1C1917] mt-2">Весняна акацієва пасіка</h2>
       <p id="resSubtitle" class="text-xs sm:text-sm text-[#6B625B] mt-1.5"></p>
+      <div id="resMissionBadge" class="hidden mt-2.5 inline-block px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold"></div>
 
       <div class="grid grid-cols-3 gap-2 mt-4">
         <div class="rounded-2xl bg-[#FAF7F2] border border-[#EAE3D9] p-2.5">
@@ -192,7 +251,7 @@
       if (b) { b.textContent = 'Помилка: ' + (e.message || e); b.classList.remove('hidden'); }
     });
 
-    window.addEventListener('load', function () {
+    window.addEventListener('load', async function () {
       if (typeof pc === 'undefined') {
         const b = document.getElementById('errBanner');
         b.textContent = 'Не вдалося завантажити PlayCanvas CDN. Перевірте інтернет.';
@@ -201,19 +260,196 @@
       }
 
       // =========================================================================
+      // 1A. 10 AUTHENTIC UKRAINIAN HONEY VARIETIES (Botanical Color + Gameplay Perk)
+      // =========================================================================
+      const HONEY_VARIETIES = {
+        acacia: {
+          id: 'acacia', name: 'Акацієвий мед', short: 'Акацієвий',
+          labelTitle: 'АКАЦІЄВИЙ МЕД', labelNote: 'НІЖНИЙ ВЕСНЯНИЙ · ОДЕСА',
+          color: '#F6E5A2', emissive: '#D4A820', emissiveI: 0.36, gloss: 0.98, accent: '#C89B2B',
+          points: 200, effect: 'combo_extend',
+          taste: 'Світло-солом’яний, прозорий, ніжний', perk: 'подовжує таймер комбо до 4.8 с'
+        },
+        sunflower: {
+          id: 'sunflower', name: 'Соняшниковий мед', short: 'Соняшниковий',
+          labelTitle: 'СОНЯШНИКОВИЙ МЕД', labelNote: 'СТЕПОВИЙ ВРОЖАЙ · УКРАЇНА',
+          color: '#FACC15', emissive: '#D97706', emissiveI: 0.45, gloss: 0.94, accent: '#D97706',
+          points: 220, effect: 'dash_charge',
+          taste: 'Яскраво-жовтий, густий, сонячний', perk: '+45% заряду Медового ривку'
+        },
+        linden: {
+          id: 'linden', name: 'Липовий мед', short: 'Липовий',
+          labelTitle: 'ЛИПОВИЙ МЕД', labelNote: 'АРОМАТНИЙ ЦВІТ · КЛАСИКА',
+          color: '#DEC94E', emissive: '#8E9B1B', emissiveI: 0.38, gloss: 0.96, accent: '#65A30D',
+          points: 240, effect: 'shield_or_bonus',
+          taste: 'Золотистий із легким липовим полиском', perk: 'активує Щит-росу (або +60 очок)'
+        },
+        meadow: {
+          id: 'meadow', name: 'Лугове різнотрав’я', short: 'Різнотрав’я',
+          labelTitle: 'ЛУГОВЕ РІЗНОТРАВ’Я', labelNote: 'ПОЛЬОВІ КВІТИ · ЯРМАРОК',
+          color: '#E08E1B', emissive: '#B45309', emissiveI: 0.44, gloss: 0.96, accent: '#B86B14',
+          points: 240, effect: 'combo_plus2',
+          taste: 'Класичний теплий бурштин, духмяний', perk: 'одразу +2 до множника комбо'
+        },
+        buckwheat: {
+          id: 'buckwheat', name: 'Гречаний мед', short: 'Гречаний',
+          labelTitle: 'ГРЕЧАНИЙ МЕД', labelNote: 'ТЕМНИЙ ТЕРПКИЙ · АНТИОКСИДАНТ',
+          color: '#63290E', emissive: '#8A3412', emissiveI: 0.48, gloss: 0.94, accent: '#7C2D12',
+          points: 280, effect: 'mini_dash',
+          taste: 'Темно-коричневий, пряний, карамельний', perk: 'миттєвий ривок 1.6 с крізь дим'
+        },
+        mountain: {
+          id: 'mountain', name: 'Гірський мед', short: 'Гірський',
+          labelTitle: 'ГІРСЬКИЙ МЕД', labelNote: 'КАРПАТСЬКІ ПОЛОНИНИ',
+          color: '#B85A14', emissive: '#92400E', emissiveI: 0.46, gloss: 0.95, accent: '#1D4ED8',
+          points: 280, effect: 'heal_or_bonus',
+          taste: 'Мідно-бурштиновий, насичений травами', perk: 'відновлює +1 ❤️ життя (або +120 очок)'
+        },
+        pine_honeydew: {
+          id: 'pine_honeydew', name: 'Хвойний падевий мед', short: 'Падевий',
+          labelTitle: 'ХВОЙНИЙ ПАДЕВИЙ', labelNote: 'РІДКІСНИЙ СМЕРЕКОВИЙ',
+          color: '#2F4F24', emissive: '#3F6B1E', emissiveI: 0.45, gloss: 0.96, accent: '#15803D',
+          points: 300, effect: 'shield_and_dash',
+          taste: 'Темно-смарагдово-бронзовий, смолистий', perk: 'Щит-роса + 30% заряду ривку'
+        },
+        cream: {
+          id: 'cream', name: 'Крем-мед (збитий)', short: 'Крем-мед',
+          labelTitle: 'КРЕМ-МЕД ЗБИТИЙ', labelNote: 'НІЖНИЙ ПЕРЛИННИЙ · ЗИМА',
+          color: '#FAF0D7', emissive: '#D8C496', emissiveI: 0.34, gloss: 0.70, accent: '#0284C7',
+          points: 300, effect: 'ice_stabilize',
+          taste: 'Перлинно-вершковий, шовковисто-ніжний', perk: 'знімає крижаний дрифт на 3.5 с'
+        },
+        chestnut: {
+          id: 'chestnut', name: 'Каштановий мед', short: 'Каштановий',
+          labelTitle: 'КАШТАНОВИЙ МЕД', labelNote: 'БЛАГОРОДНИЙ ТЕМНИЙ',
+          color: '#4F1B12', emissive: '#88231A', emissiveI: 0.52, gloss: 0.95, accent: '#4338CA',
+          points: 320, effect: 'full_dash',
+          taste: 'Глибокий рубіново-коньячний, виразний', perk: 'повний 100% заряд Медового ривку'
+        },
+        royal_fair: {
+          id: 'royal_fair', name: 'Царський мед «Медар»', short: 'Царський',
+          labelTitle: 'ЦАРСЬКИЙ МЕД', labelNote: 'СВЯТКОВИЙ ЯРМАРОК · ОДЕСА',
+          color: '#F59E0B', emissive: '#FBBF24', emissiveI: 0.62, gloss: 0.99, accent: '#9333EA',
+          points: 400, effect: 'royal_feast',
+          taste: 'Сяючий золотий резерв + асорті сортів', perk: '+400 очок, +2 комбо та +50% ривку'
+        }
+      };
+      const TOUR_VARIETY_IDS = ['acacia', 'sunflower', 'linden', 'meadow', 'buckwheat', 'mountain', 'pine_honeydew', 'cream', 'chestnut', 'royal_fair'];
+
+      // =========================================================================
       // 1. 10 DISTINCT BIOME TOURS CONFIGURATION (No Promo Codes!)
       // =========================================================================
       const TOURS = [
-        { id: 1,  name: 'Весняна акацієва пасіка', season: 'spring', treeStyle: 'deciduous', road: 'spring', sky: '#D9EEFB', fog: '#E8F4FA', sun: '#FFF5DB', sunI: 2.25, amb: [0.46, 0.48, 0.42], speed: 15.5, length: 320, weather: 'petals',  wind: 0.0, hazards: ['web'],                            decor: ['hive', 'flower'],                 desc: 'Весняний ранок: квітучі акації, вулики та білі пелюстки.' },
-        { id: 2,  name: 'Соняшникова долина',      season: 'summer', treeStyle: 'sunfield',  road: 'summer', sky: '#C4E5FA', fog: '#E6F2FA', sun: '#FFF0B8', sunI: 2.45, amb: [0.50, 0.47, 0.36], speed: 17.0, length: 360, weather: 'clear',   wind: 0.0, hazards: ['web', 'hornet'],                  decor: ['windmill', 'sunflower', 'hive'],  desc: 'Щільні поля високих соняшників, вітряки й перші шершні.' },
-        { id: 3,  name: 'Річкова переправа',       season: 'summer', treeStyle: 'riverbank', road: 'river',  sky: '#B5E2FA', fog: '#D4EFFC', sun: '#FFF7E0', sunI: 2.35, amb: [0.42, 0.50, 0.52], speed: 18.0, length: 390, weather: 'breeze',  wind: 1.4, hazards: ['web', 'hornet'],                  decor: ['lily', 'cattail', 'bridgepost'],  desc: 'Політ над бірюзовою річкою, дерев’яним містком і лататтям.' },
-        { id: 4,  name: 'Старий ярмарковий шлях',  season: 'autumn', treeStyle: 'deciduous', road: 'autumn', sky: '#F8D4AC', fog: '#F6DCBE', sun: '#FFAD55', sunI: 2.50, amb: [0.50, 0.38, 0.28], speed: 19.0, length: 420, weather: 'leaves',  wind: 0.8, hazards: ['hornet', 'web', 'smoker'],        decor: ['cart', 'fence', 'windmill'],      desc: 'Осіння бруківка, золоті дерева, тин і візки з діжками меду.' },
-        { id: 5,  name: 'Пасіка в диму',           season: 'autumn', treeStyle: 'deciduous', road: 'autumn', sky: '#DEC6A8', fog: '#D9C2A6', sun: '#FFA447', sunI: 2.05, amb: [0.46, 0.40, 0.34], speed: 20.0, length: 440, weather: 'clear',   wind: 0.5, hazards: ['smoker', 'smoker', 'hornet'],     decor: ['cart', 'fence'],                  desc: 'Осіння пасіка в серпанку, димарі та шершні.' },
-        { id: 6,  name: 'Грозовий перевал',        season: 'summer', treeStyle: 'spruce',    road: 'autumn', sky: '#2A364F', fog: '#374561', sun: '#94A3B8', sunI: 1.25, amb: [0.22, 0.26, 0.36], speed: 21.0, length: 460, weather: 'storm',   wind: 2.2, hazards: ['hornet', 'cone', 'web'],          decor: ['cabin', 'fence'],                 desc: 'Темні грозові хмари, злива, спалахи блискавок і сильний вітер!' },
-        { id: 7,  name: 'Карпатський смерековий ліс', season: 'summer', treeStyle: 'spruce', road: 'summer', sky: '#AED9EE', fog: '#CDE6F2', sun: '#FFF3D4', sunI: 2.25, amb: [0.36, 0.45, 0.40], speed: 22.0, length: 490, weather: 'clear',   wind: 0.7, hazards: ['cone', 'web', 'hornet'],          decor: ['cabin', 'hive'],                  desc: 'Високі карпатські смереки, колиби зі зрубу й падаючі шишки.' },
-        { id: 8,  name: 'Зимовий переліт',         season: 'winter', treeStyle: 'snowpine',  road: 'winter', sky: '#C8DFF4', fog: '#E2EEF9', sun: '#EDF6FF', sunI: 2.20, amb: [0.56, 0.60, 0.68], speed: 23.0, length: 510, weather: 'snow',    wind: 1.9, hazards: ['cone', 'hornet', 'smoker'],       decor: ['cabin', 'windmill', 'fence'],     desc: 'Засніжена траса, засніжені ялини, хуртовина й крижаний вітер.' },
-        { id: 9,  name: 'Нічні сутінки та світлячки', season: 'autumn', treeStyle: 'spruce', road: 'night',  sky: '#141936', fog: '#1E254D', sun: '#818CF8', sunI: 1.15, amb: [0.16, 0.19, 0.34], speed: 24.0, length: 540, weather: 'firefly', wind: 1.1, hazards: ['hornet', 'smoker', 'cone', 'web'],decor: ['lantern', 'cabin', 'hive'],       desc: 'Нічний політ поміж золотих ліхтарів, теплих вікон і світлячків.' },
-        { id: 10, name: 'Великий Ярмарок «Медар»', season: 'spring', treeStyle: 'deciduous', road: 'fair',   sky: '#FCD8A4', fog: '#FDE4BE', sun: '#FFBD59', sunI: 2.65, amb: [0.54, 0.45, 0.34], speed: 25.0, length: 580, weather: 'petals',  wind: 0.9, hazards: ['hornet', 'smoker', 'web', 'cone'],decor: ['lantern', 'windmill', 'cart', 'sunflower'], desc: 'Святковий золотий ярмарок із арками, ліхтарями й фінішною брамою!' }
+        {
+          id: 1, name: 'Весняна акацієва пасіка', season: 'spring', treeStyle: 'deciduous', road: 'spring',
+          sky: '#D9EEFB', fog: '#E8F4FA', sun: '#FFF5DB', sunI: 2.25, amb: [0.46, 0.48, 0.42],
+          speed: 15.5, length: 320, weather: 'petals', wind: 0.0, hazards: ['web'], decor: ['hive', 'flower'],
+          chapter: 'Акт I · Пробудження пасіки',
+          scenario: 'Перший теплий ранок сезону: молода бджілка-розвідниця вилітає з одеської пасіки зібрати найніжніший акацієвий взяток.',
+          mechanic: '🌸 Квітковий серпантин — плавні хвилі нектару; на 50% траси починається «Цвітіння акації» з подвійними стрічками.',
+          mechanicId: 'acacia_serpentine',
+          missionLabel: 'Зібрати нектар', missionType: 'nectar', missionTarget: 12, missionBonus: 250,
+          midEventDist: 0.50, midEventTitle: '🌸 Цвітіння акації!', midEventDesc: 'Подвійний потік нектару — тримай комбо!'
+        },
+        {
+          id: 2, name: 'Соняшникова долина', season: 'summer', treeStyle: 'sunfield', road: 'summer',
+          sky: '#C4E5FA', fog: '#E6F2FA', sun: '#FFF0B8', sunI: 2.45, amb: [0.50, 0.47, 0.36],
+          speed: 17.0, length: 360, weather: 'clear', wind: 0.0, hazards: ['web', 'hornet'], decor: ['windmill', 'sunflower', 'hive'],
+          chapter: 'Акт II · Золотий лабіринт',
+          scenario: 'Безкрає поле соняшників нагріло повітря до термічних потоків — але патрулі шершнів уже чатують на здобич.',
+          mechanic: '☀️ Сонячні терміки — теплий потік підіймає вгору до золотих арок, а на 45% атакують парні шершні-розвідники.',
+          mechanicId: 'sunflower_thermal',
+          missionLabel: 'Досягти комбо', missionType: 'combo', missionTarget: 4, missionBonus: 300,
+          midEventDist: 0.45, midEventTitle: '🐝 Патруль розвідників!', midEventDesc: 'Парні шершні йдуть зигзагом — тримай висоту!'
+        },
+        {
+          id: 3, name: 'Річкова переправа', season: 'summer', treeStyle: 'riverbank', road: 'river',
+          sky: '#B5E2FA', fog: '#D4EFFC', sun: '#FFF7E0', sunI: 2.35, amb: [0.42, 0.50, 0.52],
+          speed: 18.0, length: 390, weather: 'breeze', wind: 1.6, hazards: ['web', 'hornet'], decor: ['lily', 'cattail', 'bridgepost'],
+          chapter: 'Акт III · Поромники на течії',
+          scenario: 'Шлях до ярмарку перетинає широка річка: поривчастий бриз гойдає місток, а медові баночки летять над самою водою.',
+          mechanic: '🌬️ Змінний річковий бриз — вітер міняє напрямок кожні 4 с; пірнай низько над водою за баночками, поки шершні зверху.',
+          mechanicId: 'river_skimmer',
+          missionLabel: 'Баночки над річкою', missionType: 'jars', missionTarget: 2, missionBonus: 350,
+          midEventDist: 0.50, midEventTitle: '🌊 Річковий бриз посилився!', midEventDesc: 'Баночки низько над водою — пірнай обережно!'
+        },
+        {
+          id: 4, name: 'Старий ярмарковий шлях', season: 'autumn', treeStyle: 'deciduous', road: 'autumn',
+          sky: '#F8D4AC', fog: '#F6DCBE', sun: '#FFAD55', sunI: 2.50, amb: [0.50, 0.38, 0.28],
+          speed: 19.0, length: 420, weather: 'leaves', wind: 0.8, hazards: ['hornet', 'web', 'smoker'], decor: ['cart', 'fence', 'windmill'],
+          chapter: 'Акт IV · Караван купців',
+          scenario: 'Осіння бруківка веде повз купецькі вози: застояне павутиння перекриває вузькі ворота, тож час прориватися ривком!',
+          mechanic: '⚡ Таранний прорив — вузькі ворота з павутиння з зарядкою ривку перед ними; на 55% — «Ярмарковий обоз» баночок.',
+          mechanicId: 'merchant_gate',
+          missionLabel: 'Пробити ривком', missionType: 'dashBreaks', missionTarget: 2, missionBonus: 350,
+          midEventDist: 0.55, midEventTitle: '🛒 Ярмарковий обоз!', midEventDesc: 'Тисни Пробіл — пробивай перешкоди й хапай баночки!'
+        },
+        {
+          id: 5, name: 'Пасіка в диму', season: 'autumn', treeStyle: 'deciduous', road: 'autumn',
+          sky: '#DEC6A8', fog: '#D9C2A6', sun: '#FFA447', sunI: 2.05, amb: [0.46, 0.40, 0.34],
+          speed: 20.0, length: 440, weather: 'clear', wind: 0.5, hazards: ['smoker', 'smoker', 'hornet'], decor: ['cart', 'fence'],
+          chapter: 'Акт V · Завіса пасічника',
+          scenario: 'Осінній збір меду в розпалі — пасічники розпалили димарі вздовж усієї траси, затягнувши нижній ешелон димом.',
+          mechanic: '💨 Димарна завіса — тримай верхній ешелон над димом і пірнай униз лише за сотами; на 50% — подвійні димарі + щити.',
+          mechanicId: 'smoke_canopy',
+          missionLabel: 'Нектар крізь дим', missionType: 'nectar', missionTarget: 15, missionBonus: 400,
+          midEventDist: 0.50, midEventTitle: '💨 Подвійне обкурювання!', midEventDesc: 'Тримайся вище диму й хапай щит-росу!'
+        },
+        {
+          id: 6, name: 'Грозовий перевал', season: 'summer', treeStyle: 'spruce', road: 'autumn',
+          sky: '#2A364F', fog: '#374561', sun: '#94A3B8', sunI: 1.25, amb: [0.22, 0.26, 0.36],
+          speed: 21.0, length: 460, weather: 'storm', wind: 2.2, hazards: ['hornet', 'cone', 'web'], decor: ['cabin', 'fence'],
+          chapter: 'Акт VI · Око бурі',
+          scenario: 'На гірському перевалі насувається карпатська гроза: шквали збивають із курсу, а блискавки освітлюють мокрі смереки.',
+          mechanic: '⛈️ Цикл шквалів — кожні 5 с налітає шквал із прискоренням і шишками, а в «оці бурі» між ними чекають баночки й щити.',
+          mechanicId: 'storm_squall',
+          missionLabel: 'Зберегти життя', missionType: 'lives', missionTarget: 2, missionBonus: 450,
+          midEventDist: 0.48, midEventTitle: '⛈️ Пік грозового фронту!', midEventDesc: 'Лови затишшя між шквалами й бережи крила!'
+        },
+        {
+          id: 7, name: 'Карпатський смерековий ліс', season: 'summer', treeStyle: 'spruce', road: 'summer',
+          sky: '#AED9EE', fog: '#CDE6F2', sun: '#FFF3D4', sunI: 2.25, amb: [0.36, 0.45, 0.40],
+          speed: 22.0, length: 490, weather: 'clear', wind: 0.7, hazards: ['cone', 'web', 'hornet'], decor: ['cabin', 'hive'],
+          chapter: 'Акт VII · Смерековий каньйон',
+          scenario: 'Після грози сонце пробиває хмари над віковічними карпатськими смереками — та мокрі шишки зриваються прямо з верховіть!',
+          mechanic: '🌲 Карпатський шишкопад — на 40% та 72% з верховіть сиплеться шахова хвиля шишок; між ними — лісові медові баночки.',
+          mechanicId: 'pinecone_cascade',
+          missionLabel: 'Лісові баночки', missionType: 'jars', missionTarget: 3, missionBonus: 450,
+          midEventDist: 0.40, midEventTitle: '🌲 Карпатський шишкопад!', midEventDesc: 'Увага вгору — шишки сипляться з верховіть!'
+        },
+        {
+          id: 8, name: 'Зимовий переліт', season: 'winter', treeStyle: 'snowpine', road: 'winter',
+          sky: '#C8DFF4', fog: '#E2EEF9', sun: '#EDF6FF', sunI: 2.20, amb: [0.56, 0.60, 0.68],
+          speed: 23.0, length: 510, weather: 'snow', wind: 1.9, hazards: ['cone', 'hornet', 'smoker'], decor: ['cabin', 'windmill', 'fence'],
+          chapter: 'Акт VIII · Крижаний занос',
+          scenario: 'Високогірний перевал засипало снігом: крижаний вітер створює інерцію польоту, і кожен поворот потребує точного розрахунку.',
+          mechanic: '❄️ Крижаний дрифт — керування має плавну інерцію на льоду; «Медовий ривок» миттєво стабілізує політ!',
+          mechanicId: 'ice_drift',
+          missionLabel: 'Зимові баночки', missionType: 'jars', missionTarget: 2, missionBonus: 500,
+          midEventDist: 0.52, midEventTitle: '❄️ Заметіль на перевалі!', midEventDesc: 'Закладай маневр завчасно — крижаний дрифт!'
+        },
+        {
+          id: 9, name: 'Нічні сутінки та світлячки', season: 'autumn', treeStyle: 'spruce', road: 'night',
+          sky: '#141936', fog: '#1E254D', sun: '#818CF8', sunI: 1.15, amb: [0.16, 0.19, 0.34],
+          speed: 24.0, length: 540, weather: 'firefly', wind: 1.1, hazards: ['hornet', 'smoker', 'cone', 'web'], decor: ['lantern', 'cabin', 'hive'],
+          chapter: 'Акт IX · Стежка світлячків',
+          scenario: 'Ніч опустилася на шлях перед самим ярмарком — лише живі вогники світлячків підсвічують безпечну траєкторію крізь темряву.',
+          mechanic: '✨ Світловий коридор — тримайся звивистої лінії нектару поміж темних загроз і отримуй x2 заряд Медового ривку!',
+          mechanicId: 'firefly_corridor',
+          missionLabel: 'Нектар у темряві', missionType: 'nectar', missionTarget: 20, missionBonus: 550,
+          midEventDist: 0.50, midEventTitle: '✨ Танець світлячків!', midEventDesc: 'Тримайся світлової лінії — енергія ривку x2!'
+        },
+        {
+          id: 10, name: 'Великий Ярмарок «Медар»', season: 'spring', treeStyle: 'deciduous', road: 'fair',
+          sky: '#FCD8A4', fog: '#FDE4BE', sun: '#FFBD59', sunI: 2.65, amb: [0.54, 0.45, 0.34],
+          speed: 25.0, length: 580, weather: 'petals', wind: 0.9, hazards: ['hornet', 'smoker', 'web', 'cone'], decor: ['lantern', 'windmill', 'cart', 'sunflower'],
+          chapter: 'Фінал · Тріумф на Ярмарку «Медар»',
+          scenario: 'Святкові прапорці й аромат свіжого меду! Попереду 3-актний гала-спринт: розгін, ройовий штурм шершнів і Золотий коридор до фінішу.',
+          mechanic: '🏆 3-актний фінал — 0–35% розгін, 35–70% «Ройовий штурм шершнів», 70–100% «Золотий коридор Чемпіона» з подвійними баночками!',
+          mechanicId: 'fair_finale',
+          missionLabel: 'Ярмаркові баночки', missionType: 'jars', missionTarget: 4, missionBonus: 750,
+          midEventDist: 0.35, midEventTitle: '⚔️ Акт 2: Ройовий штурм!', midEventDesc: 'Елітні шершні перекрили шлях — проривайся ривком!'
+        }
       ];
 
       // =========================================================================
@@ -251,11 +487,24 @@
       // 3. PLAYCANVAS 2.24.3 ENGINE SETUP (Zero Errors!)
       // =========================================================================
       const canvas = document.getElementById('game-canvas');
-      const app = new pc.Application(canvas, {
-        graphicsDeviceOptions: { antialias: true, alpha: false, powerPreference: 'high-performance' }
-      });
+      let app = null;
+      try {
+        if (typeof pc.createGraphicsDevice === 'function') {
+          const device = await pc.createGraphicsDevice(canvas, {
+            deviceTypes: ['webgpu', 'webgl2'],
+            antialias: true, alpha: false, powerPreference: 'high-performance'
+          });
+          app = new pc.Application(canvas, { graphicsDevice: device });
+        }
+      } catch (gpuErr) {
+        console.warn('WebGPU init fallback to WebGL2:', gpuErr);
+      }
+      if (!app) {
+        app = new pc.Application(canvas, {
+          graphicsDeviceOptions: { antialias: true, alpha: false, powerPreference: 'high-performance' }
+        });
+      }
       app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
-      app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
       app.setCanvasResolution(pc.RESOLUTION_AUTO);
       window.addEventListener('resize', () => app.resizeCanvas());
       app.start();
@@ -282,6 +531,66 @@
       });
       sunLight.setEulerAngles(48, 36, 0);
       app.root.addChild(sunLight);
+
+      // PlayCanvas v2.24+ Reverse-Z Depth + QualityManager (Desktop 60+ FPS / Mobile Thermal-Safe 30-60 FPS)
+      if (camera.camera && 'reverseZ' in camera.camera) {
+        camera.camera.reverseZ = true;
+      }
+      const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
+      const QUALITY_TIERS = {
+        low:    { dpr: 1.0,  scale: 0.78, shadows: false, shadowRes: 512,  shadowDist: 22 },
+        medium: { dpr: 1.35, scale: 0.88, shadows: true,  shadowRes: 1024, shadowDist: 30 },
+        high:   { dpr: 1.75, scale: 1.0,  shadows: true,  shadowRes: 2048, shadowDist: 42 },
+        ultra:  { dpr: 2.0,  scale: 1.0,  shadows: true,  shadowRes: 2048, shadowDist: 54 }
+      };
+      const perfState = {
+        tier: isMobileDevice ? (dev.isWebGPU ? 'medium' : 'low') : (dev.isWebGPU ? 'ultra' : 'high'),
+        dynScale: 1.0, fps: 60, frames: 0, accum: 0, lowStreak: 0
+      };
+      function applyQualityTier(tierName) {
+        const q = QUALITY_TIERS[tierName] || QUALITY_TIERS.high;
+        perfState.tier = tierName;
+        perfState.dynScale = q.scale;
+        dev.maxPixelRatio = Math.max(0.65, Math.min(window.devicePixelRatio || 1, q.dpr) * perfState.dynScale);
+        if (sunLight.light) {
+          sunLight.light.castShadows = q.shadows;
+          sunLight.light.shadowResolution = q.shadowRes;
+          sunLight.light.shadowDistance = q.shadowDist;
+        }
+        const sel = document.getElementById('selQuality');
+        if (sel && sel.value !== tierName) sel.value = tierName;
+      }
+      applyQualityTier(perfState.tier);
+      const selQualityEl = document.getElementById('selQuality');
+      if (selQualityEl) selQualityEl.addEventListener('change', (e) => applyQualityTier(e.target.value));
+
+      const joyInput = { x: 0, y: 0, active: false };
+      if (isMobileDevice) {
+        const jWrap = document.getElementById('mobileJoyWrap');
+        const jBase = document.getElementById('mobileJoyBase');
+        const jKnob = document.getElementById('mobileJoyKnob');
+        if (jWrap && jBase && jKnob) {
+          jWrap.classList.remove('hidden');
+          let joyId = null;
+          const moveJoy = (cx, cy) => {
+            const r = jBase.getBoundingClientRect();
+            const maxR = r.width * 0.42;
+            const dx = cx - (r.left + r.width * 0.5);
+            const dy = cy - (r.top + r.height * 0.5);
+            const d = Math.hypot(dx, dy);
+            const cl = Math.min(maxR, d);
+            const ang = Math.atan2(dy, dx);
+            const ox = Math.cos(ang) * cl, oy = Math.sin(ang) * cl;
+            jKnob.style.transform = 'translate(calc(-50% + ' + ox + 'px), calc(-50% + ' + oy + 'px))';
+            joyInput.x = ox / maxR; joyInput.y = -oy / maxR;
+          };
+          jBase.addEventListener('pointerdown', (ev) => { joyId = ev.pointerId; joyInput.active = true; jBase.setPointerCapture(ev.pointerId); moveJoy(ev.clientX, ev.clientY); });
+          jBase.addEventListener('pointermove', (ev) => { if (ev.pointerId === joyId) moveJoy(ev.clientX, ev.clientY); });
+          const endJoy = (ev) => { if (ev.pointerId !== joyId) return; joyId = null; joyInput.active = false; joyInput.x = 0; joyInput.y = 0; jKnob.style.transform = 'translate(-50%, -50%)'; };
+          jBase.addEventListener('pointerup', endJoy);
+          jBase.addEventListener('pointercancel', endJoy);
+        }
+      }
 
       const fillLight = new pc.Entity('FillLight');
       fillLight.addComponent('light', { type: 'directional', color: hexColor('#93C5FD'), intensity: 0.72, castShadows: false });
@@ -576,60 +885,121 @@
       }
 
       function makeSpruceBoughTex(snowy) {
-        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-        const x = c.getContext('2d'); x.clearRect(0, 0, 256, 256);
-        const greens = ['#0C2814', '#143B1D', '#1E5227', '#296831', '#387B3B'];
-        function drawNeedleRow(x0, y0, x1, y1, nLen, count) {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+        const x = c.getContext('2d'); x.clearRect(0, 0, 512, 512);
+        const shadowGreens = ['#07190C', '#0C2613', '#12361B'];
+        const midGreens = ['#174420', '#1F5628', '#286930', '#337B39'];
+        const tipGreens = ['#458D42', '#5AA34E', '#6FB55C'];
+
+        function drawNeedleShoot(x0, y0, x1, y1, nLen, count, depthTone) {
           const dx = x1 - x0, dy = y1 - y0, ang = Math.atan2(dy, dx);
-          x.strokeStyle = '#4A2C1A'; x.lineWidth = Math.max(1.5, nLen * 0.14); x.lineCap = 'round';
+          // Rich woody spruce twig with subtle bark highlight
+          x.lineCap = 'round';
+          x.strokeStyle = '#3C2212'; x.lineWidth = Math.max(2.6, nLen * 0.14);
           x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke();
+          x.strokeStyle = '#6A3F24'; x.lineWidth = Math.max(1.1, nLen * 0.055);
+          x.beginPath(); x.moveTo(x0, y0 - 0.8); x.lineTo(x1, y1 - 0.8); x.stroke();
+
+          // Layer 1: Dark inner shadow needles for 3D botanical volume
           for (let i = 0; i <= count; i++) {
             const t = i / count, px = x0 + dx * t, py = y0 + dy * t;
-            const taper = 0.42 + 0.58 * Math.sin(Math.min(1, t * 0.92 + 0.08) * Math.PI);
-            const len = nLen * taper;
+            const taper = 0.38 + 0.62 * Math.sin(Math.min(1, t * 0.90 + 0.10) * Math.PI);
+            const len = nLen * taper * (0.90 + ((i * 13) % 5) * 0.045);
             [-1, 1].forEach(s => {
-              const a = ang + s * (0.68 + ((i * 7) % 5) * 0.05);
-              x.strokeStyle = greens[(i + (s > 0 ? 1 : 0)) % greens.length];
-              x.lineWidth = 3.1;
+              const a = ang + s * (0.62 + ((i * 7 + (s > 0 ? 3 : 0)) % 7) * 0.042);
+              x.strokeStyle = shadowGreens[(i + (s > 0 ? 1 : 0)) % shadowGreens.length];
+              x.lineWidth = 4.6;
               x.beginPath(); x.moveTo(px, py);
-              x.lineTo(px + Math.cos(a) * len, py + Math.sin(a) * len);
+              x.lineTo(px + Math.cos(a) * len * 0.92, py + Math.sin(a) * len * 0.92);
               x.stroke();
-              if (t > 0.55) {
-                x.strokeStyle = '#4A8C43'; x.lineWidth = 1.4;
-                x.beginPath(); x.moveTo(px + Math.cos(a) * len * 0.65, py + Math.sin(a) * len * 0.65);
-                x.lineTo(px + Math.cos(a) * len * 1.05, py + Math.sin(a) * len * 1.05);
+            });
+          }
+
+          // Layer 2: Crisp individual evergreen needles + sunlit fresh tips
+          for (let i = 0; i <= count; i++) {
+            const t = i / count, px = x0 + dx * t, py = y0 + dy * t;
+            const taper = 0.36 + 0.64 * Math.sin(Math.min(1, t * 0.92 + 0.08) * Math.PI);
+            const len = nLen * taper * (0.92 + ((i * 11) % 4) * 0.05);
+            [-1, 1].forEach(s => {
+              const jitter = ((i * 17 + (s > 0 ? 5 : 2)) % 9 - 4) * 0.025;
+              const a = ang + s * (0.56 + ((i * 5) % 6) * 0.045) + jitter;
+              const ex = px + Math.cos(a) * len, ey = py + Math.sin(a) * len;
+              x.strokeStyle = midGreens[(i + depthTone + (s > 0 ? 1 : 0)) % midGreens.length];
+              x.lineWidth = 3.1;
+              x.beginPath(); x.moveTo(px, py); x.lineTo(ex, ey); x.stroke();
+              if (t > 0.42) {
+                x.strokeStyle = tipGreens[(i + (s > 0 ? 1 : 0)) % tipGreens.length];
+                x.lineWidth = 1.65;
+                x.beginPath();
+                x.moveTo(px + Math.cos(a) * len * 0.56, py + Math.sin(a) * len * 0.56);
+                x.lineTo(px + Math.cos(a) * len * 1.04, py + Math.sin(a) * len * 1.04);
                 x.stroke();
               }
             });
           }
+
+          // Fresh apical needle rosette at the shoot tip
+          for (let k = -2; k <= 2; k++) {
+            const a = ang + k * 0.24;
+            x.strokeStyle = tipGreens[(k + 3) % tipGreens.length];
+            x.lineWidth = 2.0;
+            x.beginPath(); x.moveTo(x1, y1);
+            x.lineTo(x1 + Math.cos(a) * nLen * 0.55, y1 + Math.sin(a) * nLen * 0.55);
+            x.stroke();
+          }
         }
-        // Central spruce twig + 6 pairs of angled lateral shoots
-        drawNeedleRow(128, 246, 128, 18, 22, 26);
+
+        // Main central spruce axis
+        drawNeedleShoot(256, 494, 256, 26, 42, 40, 0);
+
+        // 9 pairs of curved botanical lateral shoots + secondary sub-twigs
         const branches = [
-          [220, 74, -0.78, 18, 14], [190, 88, -0.72, 18, 15],
-          [158, 86, -0.66, 17, 14], [126, 76, -0.62, 16, 13],
-          [94,  62, -0.58, 15, 11], [62,  44, -0.54, 13, 9]
+          [452, 138, -0.82, 34, 22], [406, 168, -0.76, 35, 24],
+          [358, 178, -0.71, 34, 24], [308, 172, -0.66, 33, 22],
+          [258, 154, -0.62, 31, 20], [210, 132, -0.58, 29, 18],
+          [164, 108, -0.54, 27, 16], [120,  82, -0.50, 24, 14],
+          [78,   54, -0.46, 20, 11]
         ];
-        branches.forEach(b => {
+        branches.forEach((b, idx) => {
           [-1, 1].forEach(s => {
-            const bx1 = 128 + s * Math.cos(b[2]) * b[1];
+            const bx1 = 256 + s * Math.cos(b[2]) * b[1];
             const by1 = b[0] + Math.sin(b[2]) * b[1];
-            drawNeedleRow(128, b[0], bx1, by1, b[3], b[4]);
+            drawNeedleShoot(256, b[0], bx1, by1, b[3], b[4], idx % 3);
+            // Secondary fork twigs on lower & mid shoots for rich lacy silhouette
+            if (idx < 6) {
+              const mx = 256 + s * Math.cos(b[2]) * b[1] * 0.52;
+              const my = b[0] + Math.sin(b[2]) * b[1] * 0.52;
+              const subAng = b[2] - 0.34;
+              const subLen = b[1] * 0.44;
+              drawNeedleShoot(mx, my, mx + s * Math.cos(subAng) * subLen, my + Math.sin(subAng) * subLen, b[3] * 0.72, 11, (idx + 1) % 3);
+            }
           });
         });
+
+        // Subtle small reddish-brown young spruce buds along mature boughs
+        if (!snowy) {
+          [[222, 336], [290, 318], [202, 248], [310, 232]].forEach(([cx, cy]) => {
+            x.fillStyle = '#6B3E20';
+            x.beginPath(); x.ellipse(cx, cy, 5.5, 9.5, 0.25, 0, Math.PI * 2); x.fill();
+            x.fillStyle = '#925B34';
+            x.beginPath(); x.ellipse(cx - 1.5, cy - 2, 2.2, 4.5, 0.25, 0, Math.PI * 2); x.fill();
+          });
+        }
+
         if (snowy) {
-          // Realistic heavy snow drifts sitting on top of the evergreen needles
-          const puffs = [
-            [128, 42, 22, 16], [104, 72, 28, 16], [152, 72, 28, 16],
-            [88, 108, 36, 18], [168, 108, 36, 18], [128, 102, 32, 18],
-            [74, 148, 40, 20], [182, 148, 40, 20], [128, 146, 36, 20],
-            [78, 188, 38, 18], [178, 188, 38, 18], [128, 190, 34, 18]
+          // Sculpted sunlit snowdrifts with soft icy-blue underside shadows hugging the boughs
+          const drifts = [
+            [256, 74, 42, 26], [212, 134, 54, 28], [300, 134, 54, 28],
+            [176, 206, 68, 32], [336, 206, 68, 32], [256, 198, 62, 32],
+            [148, 288, 78, 36], [364, 288, 78, 36], [256, 284, 70, 36],
+            [156, 372, 74, 34], [356, 372, 74, 34], [256, 378, 68, 34]
           ];
-          puffs.forEach(p => {
-            const sg = x.createRadialGradient(p[0], p[1] - 3, 2, p[0], p[1], p[2]);
-            sg.addColorStop(0, 'rgba(255,255,255,0.96)');
-            sg.addColorStop(0.62, 'rgba(232,242,252,0.88)');
-            sg.addColorStop(1, 'rgba(203,218,236,0)');
+          drifts.forEach(p => {
+            const sg = x.createRadialGradient(p[0], p[1] - 8, 4, p[0], p[1] + 4, p[2]);
+            sg.addColorStop(0, 'rgba(255,255,255,0.98)');
+            sg.addColorStop(0.55, 'rgba(234,244,255,0.92)');
+            sg.addColorStop(0.84, 'rgba(196,218,242,0.72)');
+            sg.addColorStop(1, 'rgba(180,204,232,0)');
             x.fillStyle = sg;
             x.beginPath(); x.ellipse(p[0], p[1], p[2], p[3], 0, 0, Math.PI * 2); x.fill();
           });
@@ -739,12 +1109,21 @@
       const stoneMat = makeMat({ diffuse: '#FFFFFF', diffuseMap: makeStoneTex(), tiling: [2, 1.5], gloss: 0.16 });
       const hiveTrimMat = makeMat({ diffuse: '#FEF3C7', gloss: 0.22 });
       const metalMat = makeMat({ diffuse: '#64605C', metalness: 0.8, gloss: 0.72 });
-      const brassMat = makeMat({ diffuse: '#C2803E', metalness: 0.85, gloss: 0.76 });
+      const brassMat = makeMat({ diffuse: '#C88842', metalness: 0.86, gloss: 0.78, clearCoat: 0.3 });
+      const leatherMat = makeMat({ diffuse: '#5C3018', gloss: 0.28 });
+      const emberMat = makeMat({ diffuse: '#FF6B1A', emissive: '#EA580C', emissiveIntensity: 2.2, gloss: 0.6 });
+      const waxCapMat = makeMat({ diffuse: '#FEF3C7', emissive: '#FDE68A', emissiveIntensity: 0.16, gloss: 0.35 });
+      const bannerRedMat = makeMat({ diffuse: '#DC2626', gloss: 0.25, cull: pc.CULLFACE_NONE });
+      const bannerTealMat = makeMat({ diffuse: '#0D9488', gloss: 0.25, cull: pc.CULLFACE_NONE });
+      const bannerGoldMat = makeMat({ diffuse: '#F59E0B', gloss: 0.28, cull: pc.CULLFACE_NONE });
+      const ringGlowMat = makeMat({ diffuse: '#E0F2FE', emissive: '#38BDF8', emissiveIntensity: 1.35, gloss: 0.9, blend: pc.BLEND_ADDITIVEALPHA, opacity: 0.65, depthWrite: false });
+      const boostRingMat = makeMat({ diffuse: '#FEF08A', emissive: '#F59E0B', emissiveIntensity: 1.5, gloss: 0.9, blend: pc.BLEND_ADDITIVEALPHA, opacity: 0.72, depthWrite: false });
       const chitinMat = makeMat({ diffuse: '#140F0C', metalness: 0.14, gloss: 0.8, clearCoat: 0.82 });
       const honeyAmberMat = makeMat({ diffuse: '#D97706', emissive: '#B45309', emissiveIntensity: 0.42, metalness: 0.08, gloss: 0.96, clearCoat: 1.0 });
       const honeyBrightMat = makeMat({ diffuse: '#FBBF24', emissive: '#F59E0B', emissiveIntensity: 0.65, metalness: 0.1, gloss: 0.98, clearCoat: 1.0 });
-      const goldLidMat = makeMat({ diffuse: '#D4AF37', metalness: 0.88, gloss: 0.84, clearCoat: 0.5 });
-      const glassMat = makeMat({ diffuse: '#FFFDF7', metalness: 0.12, gloss: 0.98, clearCoat: 1.0, blend: pc.BLEND_NORMAL, opacity: 0.26, depthWrite: false });
+      const goldLidMat = makeMat({ diffuse: '#E2B84A', emissive: '#784A0C', emissiveIntensity: 0.16, metalness: 0.86, gloss: 0.86, clearCoat: 0.65 });
+      const jarTwineMat = makeMat({ diffuse: '#C8A26E', gloss: 0.14 });
+      const glassMat = makeMat({ diffuse: '#FFFDF8', emissive: '#FEF3C7', emissiveIntensity: 0.10, metalness: 0.14, gloss: 0.99, clearCoat: 1.0, blend: pc.BLEND_NORMAL, opacity: 0.34, depthWrite: false });
       const pollenMat = makeMat({ diffuse: '#FACC15', emissive: '#F59E0B', emissiveIntensity: 0.65, gloss: 0.65 });
       const dewShieldMat = makeMat({ diffuse: '#7DD3FC', emissive: '#38BDF8', emissiveIntensity: 0.72, metalness: 0.15, gloss: 0.98, clearCoat: 1.0, blend: pc.BLEND_NORMAL, opacity: 0.72 });
       const warmWinMat = makeMat({ diffuse: '#FEF08A', emissive: '#F59E0B', emissiveIntensity: 1.4, gloss: 0.9 });
@@ -765,8 +1144,8 @@
         autumn: makeMat({ diffuse: '#F8E6D6', useVertexColor:true, diffuseMap: makeLeafSprigTex('autumn'), alphaTest: 0.27, gloss: 0.28, cull: pc.CULLFACE_NONE }),
         winter: makeMat({ diffuse: '#F2F7FC', useVertexColor:true, diffuseMap: makeLeafSprigTex('winter'), alphaTest: 0.38, emissive: '#93C5FD', emissiveIntensity: 0.12, gloss: 0.62, cull: pc.CULLFACE_NONE })
       };
-      const spruceBoughMat = makeMat({ diffuse: '#F0FAF0', useVertexColor:true, diffuseMap: makeSpruceBoughTex(false), alphaTest: 0.24, gloss: 0.24, cull: pc.CULLFACE_NONE });
-      const spruceSnowBoughMat = makeMat({ diffuse: '#F5FAFF', useVertexColor:true, diffuseMap: makeSpruceBoughTex(true), alphaTest: 0.24, emissive: '#93C5FD', emissiveIntensity: 0.14, gloss: 0.56, cull: pc.CULLFACE_NONE });
+      const spruceBoughMat = makeMat({ diffuse: '#F2FBF0', useVertexColor:true, diffuseMap: makeSpruceBoughTex(false), alphaTest: 0.34, gloss: 0.34, cull: pc.CULLFACE_NONE });
+      const spruceSnowBoughMat = makeMat({ diffuse: '#F7FBFF', useVertexColor:true, diffuseMap: makeSpruceBoughTex(true), alphaTest: 0.34, emissive: '#93C5FD', emissiveIntensity: 0.16, gloss: 0.62, cull: pc.CULLFACE_NONE });
 
       const ROAD_MATS = {
         spring: makeMat({  diffuse: '#FFFFFF', diffuseMap: makeRoadTex('spring'), tiling: [1, 14], gloss: 0.16 }),
@@ -795,13 +1174,90 @@
       const beeWingMat = makeMat({ diffuse: '#BCBDBA', diffuseMap: wingTex, emissive: '#E0F2FE', emissiveIntensity: 0.06, blend: pc.BLEND_NORMAL, opacity: 0.78, opacityFromDiffuse: true, depthWrite: false, cull: pc.CULLFACE_NONE });
       const hornetWingMat = makeMat({ diffuse: '#FDE68A', diffuseMap: wingTex, emissive: '#B45309', emissiveIntensity: 0.14, blend: pc.BLEND_NORMAL, opacity: 0.62, opacityFromDiffuse: true, depthWrite: false, cull: pc.CULLFACE_NONE });
 
-      // Jar Label & Finish Arch Sign Textures (flipY: true so Ukrainian text is 100% upright!)
-      const jarLblC = document.createElement('canvas'); jarLblC.width = 256; jarLblC.height = 128;
-      const jlx = jarLblC.getContext('2d'); jlx.fillStyle = '#FAF7F2'; jlx.fillRect(0, 0, 256, 128);
-      jlx.strokeStyle = '#B86B14'; jlx.lineWidth = 6; jlx.strokeRect(6, 6, 244, 116);
-      jlx.fillStyle = '#1C1917'; jlx.font = 'italic bold 42px Georgia, serif'; jlx.textAlign = 'center'; jlx.fillText('Медар™', 128, 74);
-      jlx.fillStyle = '#B86B14'; jlx.font = 'bold 14px Inter, sans-serif'; jlx.fillText('НАТУРАЛЬНИЙ МЕД', 128, 102);
-      const jarLblMat = makeMat({ diffuse: '#FFFFFF', diffuseMap: canvasToTex(jarLblC, false, false), gloss: 0.24 });
+      // Per-Variety Cached Artisanal «Медар™» Jar Labels + Botanical Honey & Nectar Materials
+      const honeyAssetCache = new Map();
+      function getHoneyAssets(varId) {
+        const key = HONEY_VARIETIES[varId] ? varId : 'meadow';
+        if (honeyAssetCache.has(key)) return honeyAssetCache.get(key);
+        const v = HONEY_VARIETIES[key];
+        const honeyMat = makeMat({
+          diffuse: v.color, emissive: v.emissive, emissiveIntensity: v.emissiveI,
+          metalness: 0.08, gloss: v.gloss, clearCoat: v.id === 'cream' ? 0.35 : 1.0
+        });
+        const dropMat = makeMat({
+          diffuse: v.color, emissive: v.emissive, emissiveIntensity: Math.min(0.85, v.emissiveI + 0.24),
+          metalness: 0.1, gloss: 0.98, clearCoat: 1.0
+        });
+        const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
+        const jlx = c.getContext('2d');
+        const paperG = jlx.createLinearGradient(0, 0, 0, 256);
+        paperG.addColorStop(0, '#FDF9F1'); paperG.addColorStop(0.5, '#FAF3E4'); paperG.addColorStop(1, '#F3E7D2');
+        jlx.fillStyle = paperG; jlx.fillRect(0, 0, 1024, 256);
+        // Subtle honeycomb watermark
+        jlx.strokeStyle = 'rgba(184, 107, 20, 0.14)'; jlx.lineWidth = 2;
+        for (let hx = 16; hx < 1024; hx += 44) {
+          for (let hy = 22; hy < 240; hy += 38) {
+            const ox = (Math.floor(hy / 38) % 2) * 22;
+            jlx.beginPath();
+            for (let s = 0; s < 6; s++) {
+              const a = (s * Math.PI) / 3 + Math.PI / 6;
+              const px = hx + ox + Math.cos(a) * 14, py = hy + Math.sin(a) * 14;
+              if (s === 0) jlx.moveTo(px, py); else jlx.lineTo(px, py);
+            }
+            jlx.closePath(); jlx.stroke();
+          }
+        }
+        // Variety-colored craft borders top & bottom
+        jlx.fillStyle = v.accent; jlx.fillRect(0, 0, 1024, 14); jlx.fillRect(0, 242, 1024, 14);
+        jlx.fillStyle = '#D4AF37'; jlx.fillRect(0, 18, 1024, 5); jlx.fillRect(0, 233, 1024, 5);
+        // Dual front & back Medar emblems showing exact honey variety
+        [256, 768].forEach(cx => {
+          jlx.fillStyle = 'rgba(255, 253, 248, 0.95)';
+          jlx.strokeStyle = v.accent; jlx.lineWidth = 5;
+          const rr = (rx, ry, rw, rh, rad) => {
+            jlx.beginPath(); jlx.moveTo(rx + rad, ry);
+            jlx.arcTo(rx + rw, ry, rx + rw, ry + rh, rad); jlx.arcTo(rx + rw, ry + rh, rx, ry + rh, rad);
+            jlx.arcTo(rx, ry + rh, rx, ry, rad); jlx.arcTo(rx, ry, rx + rw, ry, rad); jlx.closePath();
+          };
+          rr(cx - 204, 34, 408, 188, 22); jlx.fill(); jlx.stroke();
+          jlx.strokeStyle = '#EAB308'; jlx.lineWidth = 2;
+          rr(cx - 194, 44, 388, 168, 16); jlx.stroke();
+          // Color swatch drop accent
+          jlx.fillStyle = v.color; jlx.strokeStyle = v.accent; jlx.lineWidth = 2.5;
+          jlx.beginPath(); jlx.arc(cx - 154, 104, 18, 0, Math.PI * 2); jlx.fill(); jlx.stroke();
+          jlx.beginPath(); jlx.arc(cx + 154, 104, 18, 0, Math.PI * 2); jlx.fill(); jlx.stroke();
+          jlx.fillStyle = '#1C1917'; jlx.font = 'italic bold 60px Georgia, serif'; jlx.textAlign = 'center';
+          jlx.fillText('Медар™', cx, 118);
+          jlx.fillStyle = v.accent; jlx.font = '900 22px Inter, sans-serif';
+          jlx.fillText(v.labelTitle, cx, 162);
+          jlx.fillStyle = '#6B625B'; jlx.font = 'bold 14px Inter, sans-serif';
+          jlx.fillText('✦  ' + v.labelNote + '  ✦', cx, 194);
+        });
+        const labelMat = makeMat({ diffuse: '#FFFFFF', diffuseMap: canvasToTex(c, true, false), gloss: 0.26 });
+        const pack = { honeyMat, dropMat, labelMat, variety: v };
+        honeyAssetCache.set(key, pack);
+        return pack;
+      }
+
+      function buildCurvedWrapLabelMesh(r, yBot, yTop, segs) {
+        const pos = [], norm = [], uvs = [], idx = [];
+        for (let s = 0; s <= segs; s++) {
+          const u = s / segs;
+          const a = (u - 0.25) * Math.PI * 2;
+          const sx = Math.sin(a), cz = Math.cos(a);
+          // Bottom vertex (v = 1 for flipY: false)
+          pos.push(sx * r, yBot, cz * r); norm.push(sx, 0, cz); uvs.push(u, 1);
+          // Top vertex (v = 0 for flipY: false)
+          pos.push(sx * r, yTop, cz * r); norm.push(sx, 0, cz); uvs.push(u, 0);
+        }
+        for (let s = 0; s < segs; s++) {
+          const i0 = s * 2, i1 = i0 + 1, i2 = i0 + 2, i3 = i0 + 3;
+          idx.push(i0, i2, i1, i2, i3, i1);
+        }
+        const m = new pc.Mesh(dev);
+        m.setPositions(pos); m.setNormals(norm); m.setUvs(0, uvs); m.setIndices(idx); m.update();
+        return m;
+      }
 
       const archSignC = document.createElement('canvas'); archSignC.width = 512; archSignC.height = 160;
       const asx = archSignC.getContext('2d'); asx.fillStyle = '#9A570E'; asx.fillRect(0, 0, 512, 160);
@@ -813,9 +1269,23 @@
       const meshWingR = keepMesh(buildCurvedWingMesh(1.54, 0.71, true));
       const meshWingL = keepMesh(buildCurvedWingMesh(1.54, 0.71, false));
       const meshDrop = keepMesh(buildLatheMesh([[0.005, -0.45], [0.22, -0.40], [0.38, -0.18], [0.40, 0.04], [0.28, 0.36], [0.06, 0.74], [0.005, 0.85]], 18));
-      const meshJarHoney = keepMesh(buildLatheMesh([[0.01, 0.06], [0.46, 0.08], [0.54, 0.18], [0.54, 0.94], [0.42, 1.12], [0.01, 1.125]], 20));
-      const meshJarGlass = keepMesh(buildLatheMesh([[0.01, 0.0], [0.50, 0.02], [0.59, 0.12], [0.60, 0.96], [0.46, 1.20], [0.44, 1.32]], 20));
-      const meshJarLid = keepMesh(buildLatheMesh([[0.43, 1.30], [0.47, 1.31], [0.47, 1.48], [0.42, 1.51], [0.01, 1.515]], 20));
+      // Cohesive High-Detail Artisanal Medar Honey Jar (Zero Floating Lid / Zero Detached Label!)
+      const meshJarHoney = keepMesh(buildLatheMesh([
+        [0.01, 0.08], [0.48, 0.09], [0.555, 0.17], [0.56, 0.92],
+        [0.52, 1.03], [0.445, 1.14], [0.435, 1.19], [0.24, 1.175], [0.01, 1.17]
+      ], 28));
+      const meshJarGlass = keepMesh(buildLatheMesh([
+        [0.01, 0.0], [0.48, 0.01], [0.56, 0.05], [0.60, 0.14],
+        [0.60, 0.93], [0.56, 1.04], [0.475, 1.14], [0.465, 1.24], [0.44, 1.25]
+      ], 28));
+      const meshJarNeckWrap = keepMesh(buildLatheMesh([
+        [0.472, 1.13], [0.492, 1.15], [0.488, 1.175], [0.496, 1.195], [0.486, 1.22], [0.472, 1.23]
+      ], 28));
+      const meshJarLid = keepMesh(buildLatheMesh([
+        [0.465, 1.205], [0.508, 1.215], [0.508, 1.255], [0.496, 1.265],
+        [0.496, 1.375], [0.462, 1.405], [0.36, 1.412], [0.32, 1.402], [0.01, 1.402]
+      ], 28));
+      const meshJarLabel = keepMesh(buildCurvedWrapLabelMesh(0.606, 0.28, 0.80, 32));
 
 
       // Pre-built Seamless Connected Spider Leg Meshes (4 left + 4 right, 0 knee gaps!)
@@ -831,6 +1301,8 @@
         });
       });
       const meshOakBarrel = keepMesh(buildLatheMesh([[0.01, 0], [0.32, 0.02], [0.44, 0.44], [0.32, 0.86], [0.01, 0.88]], 16));
+      const meshAuraRing = keepMesh(pc.Mesh.fromGeometry(dev, new pc.TorusGeometry({ tubeRadius: 0.032, ringRadius: 0.72, segments: 24, sides: 8 })));
+      const meshBoostRing = keepMesh(pc.Mesh.fromGeometry(dev, new pc.TorusGeometry({ tubeRadius: 0.045, ringRadius: 0.56, segments: 22, sides: 8 })));
       const meshMillTower = keepMesh(buildLatheMesh([[0.82, 0.64], [0.54, 2.75]], 8));
       const meshWheelRim = keepMesh((function () {
         const pts = []; for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI * 2; pts.push([Math.cos(a) * 0.38, Math.sin(a) * 0.38, 0]); }
@@ -1442,29 +1914,71 @@
             normals.push(normal.x,normal.y,normal.z);
           });
         }
-        const height=pine?7.7:6.4, lean=(random()-.5)*(pine?.42:1.35);
-        const trunk=t=>vec(lean*t*t+.09*sin(t*9),height*t,.09*sin(12*t));
-        for(let k=0;k<9;k++){
-          const radius=t=>(pine?.29:.41)*(1-t)**.82+.022+.23*Math.exp(-t*26);
-          limb(trunk(k/9),trunk((k+1)/9),radius(k/9),radius((k+1)/9));
+        const height=pine?9.2:6.4, lean=(random()-.5)*(pine?.34:1.35);
+        const trunk=t=>vec(lean*t*t+.07*sin(t*8),height*t,.07*sin(11*t));
+        for(let k=0;k<11;k++){
+          const radius=t=>(pine?.31:.41)*(1-t)**.86+.020+.26*Math.exp(-t*24);
+          limb(trunk(k/11),trunk((k+1)/11),radius(k/11),radius((k+1)/11));
         }
-        for(let k=0;k<7;k++)limb(trunk(.09),vec(cos(k*.9)*1.04,-.07,sin(k*.9)*1.04),.19,.035);
+        const rootCnt=pine?8:7;
+        for(let k=0;k<rootCnt;k++){
+          const ra=k*(tau/rootCnt)+random()*.28;
+          limb(trunk(.085),vec(cos(ra)*1.12,-.09,sin(ra)*1.12),.21,.032);
+        }
         if(pine){
-          for(let k=0;k<105;k++){
-            const t=.14+k*.00815,a=k*2.4+random()*.38;
-            const len=(.24+2.57*(1-t)**.81)*(.7+.4*random());
-            const root=trunk(t), drop=len*(.47-.65*t+random()*.18);
-            const tip=vec(root.x+cos(a)*len,root.y-drop,root.z+sin(a)*len);
-            limb(root,tip,.052*(1.2-t),.008);
-            for(let j=0;j<5;j++){
-              const q=j*.18, start=vec(0,0,0).lerp(root,tip,q);
-              const size=(1.1-.5*q)*len*.78;
-              spray(start,a+(j%2?1:-1)*(.42+random()*.5),size,size*.91,
-                size*(.56*t-.64),-size*.12,(random()-.5)*1.5,.75+.24*t);
-            }
-            spray(tip,a,len*.32,len*.41,.12,-.07,0,.97);
+          // Dry dead lower branch stubs (signature realistic detail of tall Carpathian spruces)
+          for(let d=0;d<6;d++){
+            const dt=.085+d*.012, da=d*2.15+random()*.5, dl=.38+random()*.36;
+            const dr=trunk(dt);
+            limb(dr,vec(dr.x+cos(da)*dl,dr.y-.16-random()*.12,dr.z+sin(da)*dl),.034,.009);
           }
-          for(let j=0;j<12;j++)spray(trunk(.9),j*2.4,.45,.48,1.13,-.18,j,.96);
+          // 14 botanical radial whorls with catenary droop + sunlit upturned tips
+          const whorls=14;
+          for(let w=0;w<whorls;w++){
+            const wt=.16+(w/(whorls-1))*.78;
+            const boughsInWhorl=w<5?7:w<10?6:5;
+            const whorlRot=w*1.18;
+            for(let b=0;b<boughsInWhorl;b++){
+              const t=Math.min(.95,wt+(random()-.5)*.024);
+              const a=whorlRot+b*(tau/boughsInWhorl)+(random()-.5)*.34;
+              const profile=Math.pow(1-t,.76);
+              const len=(.34+2.85*profile)*(.82+.32*random());
+              const root=trunk(t);
+              const sag=len*(.44-.56*t+random()*.08);
+              const mid=vec(root.x+cos(a)*len*.62,root.y-sag*.82,root.z+sin(a)*len*.62);
+              const tipRise=len*(.11+.14*t);
+              const tip=vec(root.x+cos(a)*len,mid.y+tipRise,root.z+sin(a)*len);
+              limb(root,mid,.056*(1.15-t),.022*(1.1-t));
+              limb(mid,tip,.022*(1.1-t),.007);
+
+              // Lush layered V-angled side sprays + upper crown spray with depth AO
+              const spraysPerBough=w<9?5:4;
+              for(let j=0;j<spraysPerBough;j++){
+                const q=.14+j*(.72/spraysPerBough);
+                const start=q<.62?vec(0,0,0).lerp(root,mid,q/.62):vec(0,0,0).lerp(mid,tip,(q-.62)/.38);
+                const size=(1.08-.46*q)*len*.76;
+                const ao=.56+.22*q+.22*t;
+                const sgn=j%2?1:-1;
+                spray(start,a+sgn*(.46+random()*.32),size,size*.88,
+                  size*(.22*t-.38)+q*.14,-size*.14,sgn*(.38+random()*.42),ao);
+              }
+              // Upturned sunlit terminal needle shoot
+              spray(tip,a,len*.38,len*.44,.22+.08*t,-.06,(random()-.5)*.3,.96);
+
+              // 3D hanging Carpathian spruce cones on mature mid-upper boughs (zero extra draw calls)
+              if(w>=5&&w<=11&&b%2===0&&random()<.55){
+                const cp=vec(0,0,0).lerp(mid,tip,.35);
+                limb(cp,vec(cp.x,cp.y-.28,cp.z),.048,.014);
+              }
+            }
+          }
+          // Sharp conical apical spire leader at treetop (t = 0.94..1.05)
+          const topBase=trunk(.93), topPeak=vec(topBase.x,height*1.04,topBase.z);
+          limb(topBase,topPeak,.032,.006);
+          for(let j=0;j<10;j++){
+            const st=.92+j*.011;
+            spray(trunk(Math.min(.99,st)),j*2.4,.36*(1.05-j*.06),.38*(1.05-j*.06),.72,-.10,j*.4,.95);
+          }
         }else{
           for(let k=0;k<15;k++){
             const a=k*2.4, v=k/15, root=trunk(.29+v*.59);
@@ -1869,128 +2383,241 @@
 
       function spawnRiverLily(x, z) {
         const e = new pc.Entity('Lily'); e.setPosition(x, 0.06, z);
-        const pad = addMesh('Pad', geoCyl, stemMat, e, false); pad.setLocalScale(1.45, 0.06, 1.45);
-        addMesh('Water lily',lilyBloom,plantMat,e,false);
+        // Sculpted layered lily pad with raised rim + secondary small pad + detailed blossom
+        const pad = addMesh('Pad', geoCyl, stemMat, e, false); pad.setLocalScale(1.52, 0.05, 1.52);
+        const rim = addMesh('PadRim', meshAuraRing, stemMat, e, false); rim.setLocalPosition(0, 0.03, 0); rim.setLocalScale(1.02, 0.35, 1.02);
+        const subPad = addMesh('Pad2', geoCyl, stemMat, e, false); subPad.setLocalPosition(0.95, -0.01, 0.55); subPad.setLocalScale(0.86, 0.04, 0.86);
+        addMesh('Water lily', lilyBloom, plantMat, e, false);
         dynamicRoot.addChild(e); return e;
       }
 
       function spawnCattailCluster(x, z) {
         const e = new pc.Entity('Cattails'); e.setPosition(x, 0, z);
-        for (let i = 0; i < 3; i++) {
-          const ox = (i - 1) * 0.35, oz = (i % 2) * 0.3;
-          const st = addMesh('St', geoCyl, stemMat, e, false); st.setLocalPosition(ox, 1.1, oz); st.setLocalScale(0.08, 2.2, 0.08);
-          const hd = addMesh('Hd', geoCyl, barkMat, e, false); hd.setLocalPosition(ox, 1.95, oz); hd.setLocalScale(0.22, 0.65, 0.22);
+        for (let i = 0; i < 4; i++) {
+          const a = i * 1.55, ox = Math.cos(a) * 0.36, oz = Math.sin(a) * 0.36;
+          const h = 1.9 + (i % 3) * 0.35;
+          const st = addMesh('St', geoCyl, stemMat, e, false); st.setLocalPosition(ox, h * 0.5, oz); st.setLocalEulerAngles((i - 1.5) * 3, 0, (i % 2 ? 4 : -4)); st.setLocalScale(0.07, h, 0.07);
+          const hd = addMesh('Hd', geoCyl, leatherMat, e, false); hd.setLocalPosition(ox, h * 0.84, oz); hd.setLocalScale(0.20, 0.62, 0.20);
+          const tip = addMesh('Tp', geoCone, barkMat, e, false); tip.setLocalPosition(ox, h * 0.84 + 0.42, oz); tip.setLocalScale(0.05, 0.32, 0.05);
+          // Arching reed sword-leaves around the base
+          const lf = addMesh('Lf', geoBox, stemMat, e, false); lf.setLocalPosition(ox * 1.3, 0.72, oz * 1.3); lf.setLocalEulerAngles(14, a * 57, (i % 2 ? 18 : -18)); lf.setLocalScale(0.07, 1.55, 0.02);
         }
         dynamicRoot.addChild(e); return e;
       }
 
       function spawnBridgePost(x, z) {
         const e = new pc.Entity('BridgeRail'); e.setPosition(x, 0, z);
-        const p = addMesh('BP', geoCyl, barkMat, e, true); p.setLocalPosition(0, 0.85, 0); p.setLocalScale(0.26, 1.7, 0.26);
-        const rl = addMesh('BR', geoBox, plankMat, e, false); rl.setLocalPosition(0, 1.35, 0); rl.setLocalScale(0.14, 0.16, 14.0);
+        const base = addMesh('BB', geoBox, stoneMat, e, true); base.setLocalPosition(0, 0.14, 0); base.setLocalScale(0.42, 0.28, 0.42);
+        const p = addMesh('BP', geoBox, barkMat, e, true); p.setLocalPosition(0, 0.92, 0); p.setLocalScale(0.24, 1.65, 0.24);
+        const cap = addMesh('BC', geoCone, plankMat, e, false); cap.setLocalPosition(0, 1.82, 0); cap.setLocalScale(0.32, 0.18, 0.32);
+        const rlTop = addMesh('BR1', geoBox, plankMat, e, false); rlTop.setLocalPosition(0, 1.46, 0); rlTop.setLocalScale(0.16, 0.14, 14.0);
+        const rlMid = addMesh('BR2', geoBox, plankMat, e, false); rlMid.setLocalPosition(0, 0.82, 0); rlMid.setLocalScale(0.11, 0.10, 14.0);
+        const brace = addMesh('BBr', geoBox, barkMat, e, false); brace.setLocalPosition(0, 0.55, 0.45); brace.setLocalEulerAngles(42, 0, 0); brace.setLocalScale(0.10, 0.10, 0.85);
         dynamicRoot.addChild(e); return e;
       }
 
       const lanternGlow=makeMat({diffuse:'#000000',emissive:'#FF9F32',emissiveIntensity:1.5,diffuseMap:sunHaloTex,opacityFromDiffuse:true,blend:pc.BLEND_ADDITIVEALPHA,opacity:.68,cull:pc.CULLFACE_NONE});
       function spawnLanternPost(x, z) {
         const e = new pc.Entity('LanternPost'); e.setPosition(x, 0, z);
-        const p = addMesh('LP', geoCyl, barkMat, e, true); p.setLocalPosition(0, 2.2, 0); p.setLocalScale(0.24, 4.4, 0.24);
-        const arm = addMesh('LA', geoBox, barkMat, e, false); arm.setLocalPosition(x < 0 ? 0.55 : -0.55, 4.2, 0); arm.setLocalScale(1.2, 0.14, 0.14);
-        const gl = addMesh('LG', geoSphereLow, warmWinMat, e, false); gl.setLocalPosition(x < 0 ? 1.05 : -1.05, 3.85, 0); gl.setLocalScale(0.49, 0.68, 0.49);
-        const lx=x<0?1.05:-1.05;
-        const cap=addMesh('LanternCap',geoCone,chitinMat,e,false);
-        cap.setLocalPosition(lx,4.15,0); cap.setLocalScale(.78,.32,.78);
-        const glow=addMesh('Glow',geoBillboard,lanternGlow,e,false);
-        glow.setLocalPosition(lx,3.85,.26); glow.setLocalScale(3,3,1);
-        const pool=addMesh('LightPool',geoBillboard,lanternGlow,e,false);
-        pool.setLocalPosition(lx,.04,0); pool.setLocalEulerAngles(-90,0,0); pool.setLocalScale(7,7,1);
+        const dir = x < 0 ? 1 : -1;
+        // Stone plinth + chamfered timber post + wrought-iron diagonal scroll bracket
+        const plinth = addMesh('LPl', geoBox, stoneMat, e, true); plinth.setLocalPosition(0, 0.28, 0); plinth.setLocalScale(0.56, 0.56, 0.56);
+        const p = addMesh('LP', geoCyl, barkMat, e, true); p.setLocalPosition(0, 2.35, 0); p.setLocalScale(0.23, 4.3, 0.23);
+        const collar = addMesh('LCo', geoCyl, metalMat, e, false); collar.setLocalPosition(0, 4.48, 0); collar.setLocalScale(0.30, 0.16, 0.30);
+        const arm = addMesh('LA', geoBox, metalMat, e, false); arm.setLocalPosition(dir * 0.58, 4.26, 0); arm.setLocalScale(1.26, 0.10, 0.10);
+        const strut = addMesh('LS', geoBox, metalMat, e, false); strut.setLocalPosition(dir * 0.38, 3.92, 0); strut.setLocalEulerAngles(0, 0, dir * 42); strut.setLocalScale(0.92, 0.07, 0.07);
+        const lx = dir * 1.08;
+        // Hanging chain + wrought-iron hexagonal lantern cage + glowing flame core
+        const chain = addMesh('LCh', geoCyl, metalMat, e, false); chain.setLocalPosition(lx, 4.14, 0); chain.setLocalScale(0.035, 0.22, 0.035);
+        const cap = addMesh('LanternCap', geoCone, chitinMat, e, false); cap.setLocalPosition(lx, 4.02, 0); cap.setLocalScale(0.76, 0.30, 0.76);
+        const baseCup = addMesh('LBase', geoCone, chitinMat, e, false); baseCup.setLocalPosition(lx, 3.44, 0); baseCup.setLocalEulerAngles(180, 0, 0); baseCup.setLocalScale(0.54, 0.18, 0.54);
+        const gl = addMesh('LG', geoHex, warmWinMat, e, false); gl.setLocalPosition(lx, 3.74, 0); gl.setLocalScale(0.42, 0.52, 0.42);
+        for (let k = 0; k < 4; k++) {
+          const ka = k * 1.57 + 0.78;
+          const rib = addMesh('LRib', geoCyl, chitinMat, e, false); rib.setLocalPosition(lx + Math.cos(ka) * 0.24, 3.74, Math.sin(ka) * 0.24); rib.setLocalScale(0.03, 0.54, 0.03);
+        }
+        const glow = addMesh('Glow', geoBillboard, lanternGlow, e, false);
+        glow.setLocalPosition(lx, 3.74, 0.26); glow.setLocalScale(3.1, 3.1, 1);
+        const pool = addMesh('LightPool', geoBillboard, lanternGlow, e, false);
+        pool.setLocalPosition(lx, 0.04, 0); pool.setLocalEulerAngles(-90, 0, 0); pool.setLocalScale(7.2, 7.2, 1);
         dynamicRoot.addChild(e); return e;
       }
 
       function spawnFence(x, z) {
         const e = new pc.Entity('Fence'); e.setPosition(x, 0, z);
-        [-2.5, 2.5].forEach(fz => { const p = addMesh('FP', geoCyl, barkMat, e, true); p.setLocalPosition(0, 0.7, fz); p.setLocalScale(0.22, 1.4, 0.22); });
-        [0.52, 1.02].forEach(fy => { const r = addMesh('FR', geoBox, barkMat, e, false); r.setLocalPosition(0, fy, 0); r.setLocalScale(0.10, 0.14, 5.6); });
+        [-2.6, 0, 2.6].forEach(fz => {
+          const p = addMesh('FP', geoCyl, barkMat, e, true); p.setLocalPosition(0, 0.72, fz); p.setLocalScale(0.20, 1.44, 0.20);
+          const pt = addMesh('FPt', geoCone, plankMat, e, false); pt.setLocalPosition(0, 1.52, fz); pt.setLocalScale(0.20, 0.22, 0.20);
+        });
+        [0.36, 0.76, 1.14].forEach(fy => {
+          const r = addMesh('FR', geoBox, plankMat, e, false); r.setLocalPosition(0, fy, 0); r.setLocalScale(0.09, 0.11, 5.6);
+        });
+        const diag = addMesh('FD', geoBox, barkMat, e, false); diag.setLocalPosition(0, 0.76, 1.3); diag.setLocalEulerAngles(24, 0, 0); diag.setLocalScale(0.07, 0.09, 2.7);
         dynamicRoot.addChild(e); return e;
       }
 
       function spawnCart(x, z) {
-        const e = new pc.Entity('Cart'); e.setPosition(x, 0, z); e.setLocalEulerAngles(0, x < 0 ? 25 : -25, 0); e.setLocalScale(1.3, 1.3, 1.3);
-        const bd = addMesh('B', geoBox, plankMat, e, true); bd.setLocalPosition(0, 0.48, 0); bd.setLocalScale(1.56, 0.12, 1.02);
-        [-0.48, 0.48].forEach(sz => {
-          const sr = addMesh('SR', geoBox, barkMat, e, false); sr.setLocalPosition(0, 0.74, sz); sr.setLocalScale(1.48, 0.06, 0.06);
-          const sh = addMesh('Sh', geoBox, barkMat, e, false); sh.setLocalPosition(1.12, 0.44, sz * 0.7); sh.setLocalScale(0.86, 0.06, 0.06);
+        const e = new pc.Entity('Cart'); e.setPosition(x, 0, z); e.setLocalEulerAngles(0, x < 0 ? 25 : -25, 0); e.setLocalScale(1.32, 1.32, 1.32);
+        // Timber flatbed + slatted side rails + corner stakes + shafts
+        const bd = addMesh('B', geoBox, plankMat, e, true); bd.setLocalPosition(0, 0.48, 0); bd.setLocalScale(1.74, 0.12, 1.10);
+        const axle = addMesh('Ax', geoCyl, metalMat, e, false); axle.setLocalPosition(-0.06, 0.40, 0); axle.setLocalEulerAngles(90, 0, 0); axle.setLocalScale(0.08, 1.32, 0.08);
+        [-0.52, 0.52].forEach(sz => {
+          const sr1 = addMesh('SR1', geoBox, plankMat, e, false); sr1.setLocalPosition(0, 0.70, sz); sr1.setLocalScale(1.66, 0.06, 0.05);
+          const sr2 = addMesh('SR2', geoBox, barkMat, e, false); sr2.setLocalPosition(0, 0.90, sz); sr2.setLocalScale(1.66, 0.06, 0.06);
+          [-0.78, 0, 0.78].forEach(sx => {
+            const st = addMesh('St', geoBox, barkMat, e, false); st.setLocalPosition(sx, 0.70, sz); st.setLocalScale(0.06, 0.48, 0.06);
+          });
+          const sh = addMesh('Sh', geoBox, barkMat, e, false); sh.setLocalPosition(1.24, 0.44, sz * 0.65); sh.setLocalScale(0.95, 0.06, 0.06);
         });
-        [-0.58, 0.58].forEach(wz => {
+        // 8-spoke wooden wheels with iron hubcaps
+        [-0.64, 0.64].forEach(wz => {
           const wh = new pc.Entity('Wh'); wh.setLocalPosition(-0.06, 0.40, wz); e.addChild(wh);
           addMesh('WR', meshWheelRim, barkMat, wh, true);
-          for (let k = 0; k < 4; k++) { const sp = addMesh('Spk', geoCyl, barkMat, wh, false); sp.setLocalEulerAngles(0, 0, k * 45); sp.setLocalScale(0.032, 0.72, 0.032); }
+          const hub = addMesh('Hub', geoCyl, metalMat, wh, false); hub.setLocalEulerAngles(90, 0, 0); hub.setLocalScale(0.18, 0.14, 0.18);
+          for (let k = 0; k < 4; k++) { const sp = addMesh('Spk', geoCyl, plankMat, wh, false); sp.setLocalEulerAngles(0, 0, k * 45); sp.setLocalScale(0.032, 0.74, 0.032); }
         });
-        const bar = addMesh('Bar', meshOakBarrel, plankMat, e, true); bar.setLocalPosition(-0.15, 0.52, 0);
-        [0.68, 1.18].forEach(hy => { const hp = addMesh('Hp', geoCyl, metalMat, e, false); hp.setLocalPosition(-0.15, hy, 0); hp.setLocalScale(0.84, 0.05, 0.84); });
-        const topH = addMesh('TH', geoCyl, honeyBrightMat, e, false); topH.setLocalPosition(-0.15, 1.40, 0); topH.setLocalScale(0.54, 0.03, 0.54);
+        // Oak honey barrel with iron hoops + overflowing golden honey + wooden crate with 2 Medar jars!
+        const bar = addMesh('Bar', meshOakBarrel, plankMat, e, true); bar.setLocalPosition(-0.34, 0.52, -0.04);
+        [0.68, 0.94, 1.20].forEach(hy => { const hp = addMesh('Hp', geoCyl, metalMat, e, false); hp.setLocalPosition(-0.34, hy, -0.04); hp.setLocalScale(0.84, 0.045, 0.84); });
+        const topH = addMesh('TH', geoCyl, honeyBrightMat, e, false); topH.setLocalPosition(-0.34, 1.40, -0.04); topH.setLocalScale(0.54, 0.03, 0.54);
+        const crate = addMesh('Cr', geoBox, plankMat, e, true); crate.setLocalPosition(0.42, 0.68, 0.02); crate.setLocalScale(0.56, 0.30, 0.72);
+        const hpPack = getHoneyAssets(TOUR_VARIETY_IDS[state.tourIdx] || 'meadow');
+        [-0.17, 0.19].forEach(jz => {
+          const mj = new pc.Entity('MJ'); mj.setLocalPosition(0.42, 0.82, jz); mj.setLocalScale(0.24, 0.24, 0.24); e.addChild(mj);
+          addMesh('MJH', meshJarHoney, hpPack.honeyMat, mj, false);
+          addMesh('MJL', meshJarLid, goldLidMat, mj, false);
+        });
         dynamicRoot.addChild(e); return e;
       }
 
       function spawnFinishArch(z) {
         const e = new pc.Entity('FinishArch'); e.setPosition(0, 0, z);
         [-6.4, 6.4].forEach(ax => {
-          const ft = addMesh('AF', geoBox, stoneMat, e, true); ft.setLocalPosition(ax, 0.6, 0); ft.setLocalScale(1.2, 1.2, 1.2);
-          const pt = addMesh('AP', geoCyl, barkMat, e, true); pt.setLocalPosition(ax, 4.4, 0); pt.setLocalScale(0.55, 7.6, 0.55);
-          const lt = addMesh('AL', geoSphereLow, warmWinMat, e, false); lt.setLocalPosition(ax * 0.82, 5.4, 0.35); lt.setLocalScale(0.55, 0.72, 0.55);
+          const dir = ax < 0 ? 1 : -1;
+          const ft = addMesh('AF', geoBox, stoneMat, e, true); ft.setLocalPosition(ax, 0.65, 0); ft.setLocalScale(1.38, 1.3, 1.38);
+          const plinthCap = addMesh('AFC', geoBox, plankMat, e, false); plinthCap.setLocalPosition(ax, 1.34, 0); plinthCap.setLocalScale(1.52, 0.14, 1.52);
+          const pt = addMesh('AP', geoCyl, barkMat, e, true); pt.setLocalPosition(ax, 4.5, 0); pt.setLocalScale(0.56, 7.6, 0.56);
+          const brace = addMesh('ABr', geoBox, barkMat, e, false); brace.setLocalPosition(ax + dir * 0.95, 6.75, 0); brace.setLocalEulerAngles(0, 0, dir * 42); brace.setLocalScale(2.1, 0.26, 0.26);
+          // Wrought-iron hanging lantern on each pillar with warm halo
+          const lx = ax * 0.82;
+          const lCap = addMesh('ALC', geoCone, chitinMat, e, false); lCap.setLocalPosition(lx, 5.82, 0.35); lCap.setLocalScale(0.75, 0.28, 0.75);
+          const lt = addMesh('AL', geoHex, warmWinMat, e, false); lt.setLocalPosition(lx, 5.45, 0.35); lt.setLocalScale(0.48, 0.62, 0.48);
+          const gl = addMesh('ALG', geoBillboard, lanternGlow, e, false); gl.setLocalPosition(lx, 5.45, 0.62); gl.setLocalScale(3.6, 3.6, 1);
         });
-        const bm = addMesh('AB', geoBox, plankMat, e, true); bm.setLocalPosition(0, 7.8, 0); bm.setLocalScale(14.2, 0.62, 0.68);
+        const bm = addMesh('AB', geoBox, plankMat, e, true); bm.setLocalPosition(0, 7.8, 0); bm.setLocalScale(14.6, 0.66, 0.74);
+        const ridge = addMesh('ARdg', geoBox, brassMat, e, false); ridge.setLocalPosition(0, 9.18, 0); ridge.setLocalScale(15.2, 0.18, 0.22);
         [-1, 1].forEach(s => {
-          const rf = addMesh('AR', geoBox, shingleMat, e, true); rf.setLocalPosition(0, 8.65, s * 0.65); rf.setLocalEulerAngles(s * 28, 0, 0); rf.setLocalScale(15.0, 0.22, 1.8);
+          const rf = addMesh('AR', geoBox, shingleMat, e, true); rf.setLocalPosition(0, 8.65, s * 0.65); rf.setLocalEulerAngles(s * 28, 0, 0); rf.setLocalScale(15.2, 0.22, 1.9);
         });
-        const sg = addMesh('AS', geoBox, archSignMat, e, true); sg.setLocalPosition(0, 6.55, 0.15); sg.setLocalScale(8.6, 2.2, 0.18);
+        // Gold-framed Signboard + Festive Fair Bunting Flags
+        const sgFrame = addMesh('ASF', geoBox, goldLidMat, e, false); sgFrame.setLocalPosition(0, 6.55, 0.10); sgFrame.setLocalScale(8.88, 2.46, 0.14);
+        const sg = addMesh('AS', geoBox, archSignMat, e, true); sg.setLocalPosition(0, 6.55, 0.18); sg.setLocalScale(8.56, 2.16, 0.14);
+        const flagMats = [bannerRedMat, bannerGoldMat, bannerTealMat];
+        for (let fi = 0; fi < 11; fi++) {
+          const fx = -5.0 + fi * 1.0;
+          const sag = Math.cos(((fi - 5) / 5) * 1.35) * 0.38;
+          const fl = addMesh('AFg', geoCone, flagMats[fi % 3], e, false);
+          fl.setLocalPosition(fx, 5.22 - sag, 0.25); fl.setLocalEulerAngles(180, 0, 0); fl.setLocalScale(0.42, 0.56, 0.06);
+        }
         dynamicRoot.addChild(e); return e;
       }
 
       // --- Gameplay Collectibles & Hazards Factories ---
-      function spawnCollectible(kind, x, y, z) {
+      function pickTourHoneyVariety(kind) {
+        const baseId = TOUR_VARIETY_IDS[state.tourIdx] || 'meadow';
+        // On Tour 10 (Grand Medar Fair), showcase both Royal Fair Honey AND assorted regional varieties!
+        if (state.tourIdx === 9 && kind === 'jar' && Math.random() < 0.55) {
+          return TOUR_VARIETY_IDS[Math.floor(Math.random() * 9)];
+        }
+        return baseId;
+      }
+
+      function spawnCollectible(kind, x, y, z, forcedVarId) {
         const e = new pc.Entity('Col_' + kind); e.setPosition(x, y, z);
+        const varId = forcedVarId || pickTourHoneyVariety(kind);
+        const hPack = getHoneyAssets(varId);
         if (kind === 'nectar') {
-          const d = addMesh('ND', meshDrop, honeyBrightMat, e, false); d.setLocalScale(0.95, 0.95, 0.95);
+          // Layered honey drop: glowing variety core + glossy transparent glaze + subtle golden halo
+          const d = addMesh('ND', meshDrop, hPack.dropMat, e, false); d.setLocalScale(0.92, 0.96, 0.92);
+          const glz = addMesh('NG', meshDrop, glassMat, e, false); glz.setLocalScale(1.06, 1.08, 1.06);
+          const spec = addMesh('NS', geoSphereLow, hiveTrimMat, e, false); spec.setLocalPosition(-0.14, 0.12, 0.22); spec.setLocalScale(0.11, 0.18, 0.08);
         } else if (kind === 'comb') {
-          [[0, 0], [0.28, 0], [-0.28, 0], [0.14, 0.25], [-0.14, 0.25], [0.14, -0.25], [-0.14, -0.25]].forEach(p => {
-            const c = addMesh('HC', geoHex, pollenMat, e, false); c.setLocalPosition(p[0], p[1], 0); c.setLocalEulerAngles(90, 30, 0);
-            const f = addMesh('HF', geoHex, honeyAmberMat, e, false); f.setLocalPosition(p[0], p[1], 0); f.setLocalEulerAngles(90, 30, 0); f.setLocalScale(0.78, 1.06, 0.78);
+          // Artisanal mini wooden hive frame with top ears + honey-filled & wax-capped hexagonal cells!
+          const topBar = addMesh('CT', geoBox, plankMat, e, false); topBar.setLocalPosition(0, 0.44, 0); topBar.setLocalScale(1.26, 0.09, 0.18);
+          const botBar = addMesh('CB', geoBox, plankMat, e, false); botBar.setLocalPosition(0, -0.44, 0); botBar.setLocalScale(0.96, 0.07, 0.16);
+          [-0.46, 0.46].forEach(sx => {
+            const sd = addMesh('CS', geoBox, plankMat, e, false); sd.setLocalPosition(sx, 0, 0); sd.setLocalScale(0.07, 0.88, 0.16);
+          });
+          [[0, 0], [0.27, 0], [-0.27, 0], [0.135, 0.23], [-0.135, 0.23], [0.135, -0.23], [-0.135, -0.23]].forEach((p, idx) => {
+            const c = addMesh('HC', geoHex, pollenMat, e, false); c.setLocalPosition(p[0], p[1], 0); c.setLocalEulerAngles(90, 30, 0); c.setLocalScale(0.96, 0.96, 0.96);
+            const f = addMesh('HF', geoHex, idx % 3 === 1 ? waxCapMat : hPack.honeyMat, e, false);
+            f.setLocalPosition(p[0], p[1], 0); f.setLocalEulerAngles(90, 30, 0); f.setLocalScale(0.76, 1.08, 0.76);
           });
         } else if (kind === 'jar') {
-          const jg = new pc.Entity('JG'); jg.setLocalPosition(0, -0.65, 0); jg.setLocalScale(0.85, 0.85, 0.85); e.addChild(jg);
-          addMesh('JH', meshJarHoney, honeyAmberMat, jg, false);
+          const jg = new pc.Entity('JG'); jg.setLocalPosition(0, -0.62, 0); jg.setLocalScale(0.88, 0.88, 0.88); e.addChild(jg);
+          addMesh('JH', meshJarHoney, hPack.honeyMat, jg, false);
           addMesh('JGl', meshJarGlass, glassMat, jg, false);
+          addMesh('JTw', meshJarNeckWrap, jarTwineMat, jg, false);
           addMesh('JLid', meshJarLid, goldLidMat, jg, false);
-          const lb = addMesh('JLb', geoBox, jarLblMat, jg, false); lb.setLocalPosition(0, 0.56, 0.60); lb.setLocalScale(0.68, 0.42, 0.04);
+          addMesh('JLb', meshJarLabel, hPack.labelMat, jg, false);
         } else if (kind === 'shield') {
-          const s = addMesh('Sh', geoSphere, dewShieldMat, e, false); s.setLocalScale(1.15, 1.15, 1.15);
+          // Crystal Dew Shield: inner radiant core + translucent dew bubble + dual orbital rings
+          const core = addMesh('ShC', geoSphereLow, warmWinMat, e, false); core.setLocalScale(0.46, 0.46, 0.46);
+          const s = addMesh('Sh', geoSphere, dewShieldMat, e, false); s.setLocalScale(1.12, 1.12, 1.12);
+          const r1 = addMesh('ShR1', meshAuraRing, ringGlowMat, e, false); r1.setLocalEulerAngles(35, 20, 0);
+          const r2 = addMesh('ShR2', meshAuraRing, ringGlowMat, e, false); r2.setLocalEulerAngles(-42, 70, 30);
         } else if (kind === 'boost') {
-          for (let i = 0; i < 6; i++) {
-            const a = (i / 6) * Math.PI * 2;
-            const m = addMesh('Sw', geoSphereLow, pollenMat, e, false); m.setLocalPosition(Math.cos(a) * 0.48, (i - 2.5) * 0.16, Math.sin(a) * 0.48); m.setLocalScale(0.24, 0.24, 0.24);
+          // Golden Pollen Vortex: glowing amber core + dual tilted vortex rings + 8 orbiting pollen sparks
+          const core = addMesh('BCore', geoSphereLow, honeyBrightMat, e, false); core.setLocalScale(0.44, 0.44, 0.44);
+          const br1 = addMesh('BR1', meshBoostRing, boostRingMat, e, false); br1.setLocalEulerAngles(25, 0, 18);
+          const br2 = addMesh('BR2', meshBoostRing, boostRingMat, e, false); br2.setLocalEulerAngles(-35, 65, -22);
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            const m = addMesh('Sw', geoSphereLow, pollenMat, e, false);
+            m.setLocalPosition(Math.cos(a) * 0.56, Math.sin(a * 2) * 0.24, Math.sin(a) * 0.56);
+            m.setLocalScale(0.18, 0.18, 0.18);
           }
         }
         dynamicRoot.addChild(e);
-        return { kind, ent: e, baseY: y, ph: Math.random() * 6.28, taken: false, rad: kind === 'jar' ? 1.25 : 1.05 };
+        return { kind, varietyId: varId, ent: e, baseY: y, ph: Math.random() * 6.28, taken: false, rad: kind === 'jar' ? 1.25 : 1.05 };
       }
 
       function spawnHazard(kind, x, y, z) {
         const e = new pc.Entity('Haz_' + kind); e.setPosition(x, y, z);
         let wings = null, smokeList = null, rad = 1.05;
         if (kind === 'hornet') {
-          // Approved Connected Anatomical Hornet facing player (+Z)!
-          const hg = new pc.Entity('HG'); hg.setLocalEulerAngles(0, 180, 0); hg.setLocalScale(0.9, 0.9, 0.9); e.addChild(hg);
+          // Studio-Grade Anatomical Hornet (compound eyes, antennae, mandibles, 6 legs, dual wings)
+          const hg = new pc.Entity('HG'); hg.setLocalEulerAngles(0, 180, 0); hg.setLocalScale(0.92, 0.92, 0.92); e.addChild(hg);
           const th = addMesh('HT', geoSphere, hornetRustMat, hg, true); th.setLocalScale(0.58, 0.52, 0.78);
+          const collar = addMesh('HCol', geoSphere, chitinMat, hg, false); collar.setLocalPosition(0, 0.04, -0.26); collar.setLocalScale(0.44, 0.40, 0.22);
           const nk = addMesh('HN', geoCyl, chitinMat, hg, false); nk.setLocalPosition(0, 0.01, -0.36); nk.setLocalEulerAngles(90, 0, 0); nk.setLocalScale(0.19, 0.18, 0.19);
           const ws = addMesh('HW', geoCyl, chitinMat, hg, false); ws.setLocalPosition(0, 0.02, 0.42); ws.setLocalEulerAngles(84, 0, 0); ws.setLocalScale(0.10, 0.28, 0.10);
-          const hd = addMesh('HH', geoSphere, pollenMat, hg, false); hd.setLocalPosition(0, 0, -0.45); hd.setLocalScale(0.44, 0.46, 0.34);
+          const hd = addMesh('HH', geoSphere, pollenMat, hg, false); hd.setLocalPosition(0, 0, -0.46); hd.setLocalScale(0.44, 0.46, 0.34);
+          // Compound dark eyes + antennae + mandibles
+          [-1, 1].forEach(s => {
+            const eye = addMesh('HEye', geoSphereLow, chitinMat, hg, false);
+            eye.setLocalPosition(s * 0.17, 0.05, -0.54); eye.setLocalScale(0.14, 0.24, 0.13);
+            const ant1 = addMesh('HAnt1', geoCyl, chitinMat, hg, false);
+            ant1.setLocalPosition(s * 0.09, 0.18, -0.60); ant1.setLocalEulerAngles(-48, s * 18, s * 24); ant1.setLocalScale(0.024, 0.28, 0.024);
+            const ant2 = addMesh('HAnt2', geoCyl, hornetRustMat, hg, false);
+            ant2.setLocalPosition(s * 0.18, 0.24, -0.74); ant2.setLocalEulerAngles(-75, s * 32, s * 12); ant2.setLocalScale(0.020, 0.24, 0.020);
+            const mand = addMesh('HMand', geoCone, chitinMat, hg, false);
+            mand.setLocalPosition(s * 0.07, -0.18, -0.58); mand.setLocalEulerAngles(155, 0, -s * 22); mand.setLocalScale(0.07, 0.14, 0.05);
+            // 3 pairs of tucked flying hornet legs
+            [-0.14, 0.04, 0.22].forEach((lz, li) => {
+              const leg = addMesh('HLeg', geoCyl, chitinMat, hg, false);
+              leg.setLocalPosition(s * (0.18 + li * 0.03), -0.26 - li * 0.04, lz);
+              leg.setLocalEulerAngles(28 + li * 16, 0, s * 18); leg.setLocalScale(0.03, 0.34 + li * 0.06, 0.03);
+            });
+          });
           const ab = addMesh('HA', meshHornetAbd, hornetAbdMat, hg, true); ab.setLocalPosition(0, 0.02, 0.46); ab.setLocalEulerAngles(104, 0, 0);
-          const st = addMesh('HS', geoCone, chitinMat, ab, false); st.setLocalPosition(0, 1.42, 0); st.setLocalScale(0.045, 0.24, 0.045);
+          const st = addMesh('HS', geoCone, chitinMat, ab, false); st.setLocalPosition(0, 1.42, 0); st.setLocalScale(0.048, 0.26, 0.048);
           wings = [];
           [-1, 1].forEach(s => {
             const wp = new pc.Entity('HWing'); wp.setLocalPosition(s * 0.18, 0.22, -0.04); hg.addChild(wp);
             addMesh('HWM', s === 1 ? meshWingR : meshWingL, hornetWingMat, wp, false);
+            const hw = addMesh('HWM2', s === 1 ? meshWingR : meshWingL, hornetWingMat, wp, false);
+            hw.setLocalPosition(0, -0.02, 0.16); hw.setLocalScale(0.68, 0.68, 0.68);
             wings.push({ ent: wp, side: s });
           });
           rad = 1.15;
@@ -2034,27 +2661,54 @@
           wings = { spRoot, spLegs };
           rad = 1.38;
         } else if (kind === 'smoker') {
+          // Authentic Beekeeper's Brass Smoker: riveted cylinder, heat guard, wooden-leather bellows, hinged nozzle & glowing ember!
           e.setPosition(x, 0, z);
-          const can = addMesh('SC', geoCyl, brassMat, e, true); can.setLocalPosition(0, 0.75, 0); can.setLocalScale(0.95, 1.5, 0.95);
-          const noz = addMesh('SN', geoCone, brassMat, e, true); noz.setLocalPosition(0, 1.8, 0); noz.setLocalScale(0.92, 0.72, 0.92);
+          const baseRim = addMesh('SBR', geoCyl, metalMat, e, false); baseRim.setLocalPosition(0, 0.06, 0); baseRim.setLocalScale(1.04, 0.12, 1.04);
+          const can = addMesh('SC', geoCyl, brassMat, e, true); can.setLocalPosition(0, 0.80, 0); can.setLocalScale(0.94, 1.48, 0.94);
+          [0.36, 1.24].forEach(ry => {
+            const band = addMesh('SB', geoCyl, metalMat, e, false); band.setLocalPosition(0, ry, 0); band.setLocalScale(0.99, 0.07, 0.99);
+          });
+          // Protective wire heat-guard rings around firebox
+          for (let g = 0; g < 4; g++) {
+            const ga = g * 1.57 + 0.78;
+            const bar = addMesh('SG', geoCyl, metalMat, e, false); bar.setLocalPosition(Math.cos(ga) * 0.54, 0.80, Math.sin(ga) * 0.54); bar.setLocalScale(0.035, 1.28, 0.035);
+          }
+          // Hinged conical brass nozzle + glowing ember inside the spout
+          const noz = addMesh('SN', geoCone, brassMat, e, true); noz.setLocalPosition(0, 1.88, 0); noz.setLocalScale(0.94, 0.74, 0.94);
+          const spout = addMesh('SSp', geoCyl, metalMat, e, false); spout.setLocalPosition(0, 2.22, 0); spout.setLocalScale(0.24, 0.16, 0.24);
+          const ember = addMesh('SEm', geoSphereLow, emberMat, e, false); ember.setLocalPosition(0, 2.26, 0); ember.setLocalScale(0.18, 0.10, 0.18);
+          // Wooden & leather bellows mounted on side
+          const belIn = addMesh('SBi', geoBox, plankMat, e, true); belIn.setLocalPosition(0.58, 0.72, 0); belIn.setLocalScale(0.08, 1.12, 0.62);
+          const belBag = addMesh('SBb', geoBox, leatherMat, e, false); belBag.setLocalPosition(0.76, 0.72, 0); belBag.setLocalEulerAngles(0, 0, -10); belBag.setLocalScale(0.32, 0.96, 0.52);
+          const belOut = addMesh('SBo', geoBox, plankMat, e, true); belOut.setLocalPosition(0.96, 0.72, 0); belOut.setLocalEulerAngles(0, 0, -18); belOut.setLocalScale(0.08, 1.12, 0.62);
           smokeList = [];
           for (let i = 0; i < 5; i++) {
             const sm = addMesh('Sm', geoBillboard, smokeMat, e, false);
-            sm.setLocalPosition(0, 2.3 + i * 0.75, 0); sm.setLocalScale(1.4 + i * 0.35, 1.4 + i * 0.35, 1);
+            sm.setLocalPosition(0, 2.35 + i * 0.75, 0); sm.setLocalScale(1.4 + i * 0.35, 1.4 + i * 0.35, 1);
             smokeList.push({ ent: sm, t: i / 5 });
           }
           y = 2.6; rad = 1.35;
         } else if (kind === 'cone') {
-          // Layered Botanical 3D Pinecone with Pine Needles!
-          const cn = addMesh('PC', geoSphere, barkMat, e, true); cn.setLocalScale(0.58, 0.92, 0.58);
-          for (let k = 0; k < 10; k++) {
-            const a = k * 2.4, t2 = (k + 0.5) / 10;
-            const sc = addMesh('PSc', geoSphereLow, shingleMat, e, false);
-            sc.setLocalPosition(Math.cos(a) * 0.24, (t2 - 0.5) * 0.72, Math.sin(a) * 0.24); sc.setLocalScale(0.24, 0.14, 0.28);
+          // Botanical 24-Scale Phyllotactic Carpathian Pinecone + Woody Stalk + Spruce Needle Tuft!
+          const cn = addMesh('PC', geoSphere, leatherMat, e, true); cn.setLocalScale(0.46, 0.96, 0.46);
+          const stalk = addMesh('PSt', geoCyl, barkMat, e, false); stalk.setLocalPosition(0, 0.56, 0); stalk.setLocalScale(0.08, 0.26, 0.08);
+          for (let k = 0; k < 24; k++) {
+            const t2 = (k + 0.5) / 24;
+            const a = k * 2.39996; // Golden angle 137.5° phyllotaxis
+            const env = Math.sin(t2 * Math.PI);
+            const r = 0.09 + env * 0.22;
+            const yPos = (t2 - 0.5) * 0.88;
+            const sc = addMesh('PSc', geoCone, k % 2 === 0 ? shingleMat : barkMat, e, false);
+            sc.setLocalPosition(Math.cos(a) * r, yPos, Math.sin(a) * r);
+            sc.setLocalEulerAngles(118 - t2 * 38, -a * 57.3 + 90, 0);
+            const sz = 0.14 + env * 0.13;
+            sc.setLocalScale(sz, sz * 1.45, sz * 0.55);
           }
-          for (let k = 0; k < 6; k++) {
+          for (let k = 0; k < 8; k++) {
+            const ka = k * 0.785;
             const nd = addMesh('PN', geoCyl, pineMidMat, e, false);
-            nd.setLocalPosition(Math.cos(k) * 0.18, 0.52, Math.sin(k) * 0.18); nd.setLocalEulerAngles(35, k * 60, 25); nd.setLocalScale(0.03, 0.55, 0.03);
+            nd.setLocalPosition(Math.cos(ka) * 0.16, 0.56, Math.sin(ka) * 0.16);
+            nd.setLocalEulerAngles(40, k * 45, 22); nd.setLocalScale(0.025, 0.52, 0.025);
           }
           rad = 0.95;
         }
@@ -2086,7 +2740,17 @@
         beeX: 0, beeY: 2.4, targetX: 0, targetY: 2.4,
         velX: 0, velY: 0,
         spawnCursorZ: -26,
-        decorCursorZ: -16
+        decorCursorZ: -16,
+        dashBreaks: 0,
+        maxCombo: 0,
+        missionDone: false,
+        midEventFired: false,
+        lateEventFired: false,
+        gustTimer: 0,
+        gustActive: false,
+        gustDir: 1,
+        eventTimer: 0,
+        creamStabilizeTimer: 0
       };
 
       let activeCollectibles = [], activeHazards = [], activeProps = [], activeWindmills = [], finishArchEnt = null;
@@ -2105,20 +2769,88 @@
         setTimeout(() => el.remove(), 980);
       }
 
+      let scenBannerHideTimer = null;
+      function showScenarioBanner(tag, title, desc, durationMs) {
+        const el = document.getElementById('scenarioBanner');
+        if (!el) return;
+        document.getElementById('scenBannerTag').textContent = tag;
+        document.getElementById('scenBannerTitle').textContent = title;
+        document.getElementById('scenBannerDesc').textContent = desc || '';
+        el.classList.remove('hidden');
+        if (scenBannerHideTimer) clearTimeout(scenBannerHideTimer);
+        scenBannerHideTimer = setTimeout(() => el.classList.add('hidden'), durationMs || 3200);
+      }
+
+      function getMissionValue(tour) {
+        if (tour.missionType === 'nectar') return state.tourNectar;
+        if (tour.missionType === 'jars') return state.tourJars;
+        if (tour.missionType === 'combo') return state.maxCombo;
+        if (tour.missionType === 'dashBreaks') return state.dashBreaks;
+        if (tour.missionType === 'lives') return state.lives;
+        return 0;
+      }
+
+      function checkTourMission(tour) {
+        if (state.missionDone || tour.missionType === 'lives') return;
+        if (getMissionValue(tour) >= tour.missionTarget) {
+          state.missionDone = true;
+          state.score += tour.missionBonus;
+          sfxWin();
+          showToast('🎯 Місію виконано! +' + tour.missionBonus, 'bg-emerald-500 text-white');
+        }
+      }
+
+      function updateMenuBrief(tourIdx) {
+        const t = TOURS[tourIdx] || TOURS[0];
+        const v = HONEY_VARIETIES[TOUR_VARIETY_IDS[tourIdx] || 'meadow'];
+        const pill = document.getElementById('briefMissionPill');
+        if (pill) pill.textContent = '🎯 ' + t.missionLabel + ': ' + t.missionTarget;
+        const vDot = document.getElementById('briefVarietyDot');
+        const vTxt = document.getElementById('briefVarietyText');
+        if (v && vDot && vTxt) {
+          vDot.style.background = v.color;
+          vTxt.textContent = v.name;
+        }
+      }
+
       function updateHUD() {
         const tour = TOURS[state.tourIdx];
         document.getElementById('hudTourBadge').textContent = 'Тур ' + tour.id + ' / 10';
         document.getElementById('hudTourName').textContent = tour.name;
         document.getElementById('hudDistText').textContent = Math.floor(state.dist) + ' / ' + tour.length + ' м';
         document.getElementById('hudProgressBar').style.width = Math.min(100, (state.dist / tour.length) * 100) + '%';
+        const mVal = getMissionValue(tour);
+        const mOk = tour.missionType === 'lives' ? state.lives >= tour.missionTarget : (state.missionDone || mVal >= tour.missionTarget);
+        const mTxt = document.getElementById('hudMissionText');
+        const mPrg = document.getElementById('hudMissionProg');
+        if (mTxt && mPrg) {
+          let extra = '';
+          if (tour.mechanicId === 'river_skimmer') extra = state.gustDir > 0 ? ' · 🌬️→' : ' · ←🌬️';
+          else if (tour.mechanicId === 'storm_squall' && state.gustActive) extra = ' · ⛈️ ШКВАЛ';
+          else if (tour.mechanicId === 'ice_drift') extra = state.boostTimer > 0 ? ' · 🔥 Стабільно' : ' · ❄️ Дрифт';
+          mTxt.textContent = (mOk && tour.missionType !== 'lives' ? '✅ ' : '🎯 ') + tour.missionLabel + extra;
+          mPrg.textContent = tour.missionType === 'lives'
+            ? (mOk ? '≥' + tour.missionTarget + ' ❤️' : 'Втрачено')
+            : (mOk ? 'Виконано!' : Math.min(mVal, tour.missionTarget) + '/' + tour.missionTarget);
+          mPrg.className = 'font-extrabold tabular-nums shrink-0 ' + (mOk ? 'text-emerald-600' : 'text-[#9A570E]');
+        }
         document.getElementById('hudScore').textContent = state.score;
         document.getElementById('hudJars').textContent = state.totalJars;
+        const tv = HONEY_VARIETIES[TOUR_VARIETY_IDS[state.tourIdx] || 'meadow'];
+        const hvd = document.getElementById('hudVarietyDot');
+        const hvn = document.getElementById('hudVarietyName');
+        if (tv && hvd && hvn) { hvd.style.background = tv.color; hvn.textContent = tv.short; }
         document.getElementById('hudLives').textContent = '❤️'.repeat(Math.max(0, state.lives)) + '🖤'.repeat(Math.max(0, 3 - state.lives));
         document.getElementById('hudShieldBadge').classList.toggle('hidden', !state.shield);
         document.getElementById('hudBoostBadge').classList.toggle('hidden', state.boostTimer <= 0);
         document.getElementById('hudComboWrap').classList.toggle('hidden', state.combo < 2);
         if (state.combo >= 2) document.getElementById('hudCombo').textContent = 'x' + Math.min(5, state.combo);
         document.getElementById('dashMeter').style.width = Math.floor(state.dashEnergy) + '%';
+        const dashBtn = document.getElementById('btnDash');
+        if (dashBtn) {
+          dashBtn.classList.toggle('dash-ready', state.dashEnergy >= 35);
+          dashBtn.classList.toggle('dash-charging', state.dashEnergy < 35);
+        }
       }
 
       function applyTourEnvironment(tour) {
@@ -2233,32 +2965,164 @@
         });
       }
 
+      let waveCounter = 0;
       function populateGameplayWave(z, tour) {
-        // Spawn a rewarding arc of nectar/comb/jar + 1-2 biome hazards
-        const laneX = (Math.random() - 0.5) * 8.4;
-        const laneY = 1.6 + Math.random() * 2.8;
-        const roll = Math.random();
-        if (roll < 0.16) {
-          activeCollectibles.push(spawnCollectible('jar', laneX, laneY, z));
-        } else if (roll < 0.28) {
-          activeCollectibles.push(spawnCollectible(Math.random() < 0.5 ? 'shield' : 'boost', laneX, laneY, z));
-        } else if (roll < 0.55) {
-          activeCollectibles.push(spawnCollectible('comb', laneX, laneY, z));
-          activeCollectibles.push(spawnCollectible('nectar', laneX, laneY + 0.3, z - 3.2));
-        } else {
-          for (let k = 0; k < 3; k++) {
-            activeCollectibles.push(spawnCollectible('nectar', laneX + (k - 1) * 0.7, laneY + Math.sin(k * 1.1) * 0.4, z - k * 2.8));
+        waveCounter++;
+        const mech = tour.mechanicId;
+        const prog = state.dist / Math.max(1, tour.length);
+        const laneX = (Math.random() - 0.5) * 8.0;
+        const laneY = 1.7 + Math.random() * 2.6;
+
+        // 1) TOUR 1: Acacia Serpentine — smooth nectar ribbons + Acacia Bloom double stream
+        if (mech === 'acacia_serpentine') {
+          const ribX = Math.sin(waveCounter * 0.85) * 3.4;
+          const cnt = state.eventTimer > 0 ? 5 : 4;
+          for (let k = 0; k < cnt; k++) {
+            activeCollectibles.push(spawnCollectible('nectar', ribX + Math.sin(k * 0.7) * 0.85, 2.1 + Math.cos(k * 0.8) * 0.45, z - k * 2.5));
           }
+          if (waveCounter % 3 === 0) activeCollectibles.push(spawnCollectible('jar', -ribX * 0.6, 2.5, z - 6));
+          activeHazards.push(spawnHazard('web', ribX > 0 ? -3.4 : 3.4, 2.3, z - 7));
+          return;
         }
 
-        // Spawn 1 or 2 hazards depending on tour difficulty
-        const hazCount = tour.id >= 5 && Math.random() < 0.5 ? 2 : 1;
-        for (let h = 0; h < hazCount; h++) {
-          const kind = tour.hazards[Math.floor(Math.random() * tour.hazards.length)];
-          let hx2 = (Math.random() - 0.5) * 9.0;
-          if (Math.abs(hx2 - laneX) < 2.2) hx2 = laneX > 0 ? laneX - 3.6 : laneX + 3.6;
-          const hy2 = kind === 'cone' ? 7.8 : (1.5 + Math.random() * 2.8);
-          activeHazards.push(spawnHazard(kind, hx2, hy2, z - 6 - h * 5.5));
+        // 2) TOUR 2: Sunflower Thermal — high golden arcs + twin hornet patrols
+        if (mech === 'sunflower_thermal') {
+          const highY = 3.6 + Math.random() * 0.9;
+          for (let k = 0; k < 3; k++) {
+            activeCollectibles.push(spawnCollectible(k === 1 ? 'comb' : 'nectar', laneX + (k - 1) * 1.1, highY - Math.abs(k - 1) * 0.45, z - k * 2.6));
+          }
+          if (waveCounter % 4 === 0) activeCollectibles.push(spawnCollectible('jar', -laneX * 0.5, 4.1, z - 5));
+          if (state.eventTimer > 0) {
+            activeHazards.push(spawnHazard('hornet', -2.6, 2.5, z - 6));
+            activeHazards.push(spawnHazard('hornet', 2.6, 3.3, z - 9));
+          } else {
+            activeHazards.push(spawnHazard(waveCounter % 2 === 0 ? 'hornet' : 'web', laneX > 0 ? laneX - 3.6 : laneX + 3.6, 2.2 + Math.random() * 1.6, z - 6));
+          }
+          return;
+        }
+
+        // 3) TOUR 3: River Skimmer — low water-skimming jars beneath high-altitude hornets
+        if (mech === 'river_skimmer') {
+          if (waveCounter % 2 === 0) {
+            activeCollectibles.push(spawnCollectible('jar', laneX * 0.85, 1.25 + Math.random() * 0.35, z));
+            activeCollectibles.push(spawnCollectible('nectar', laneX * 0.85, 1.35, z - 3.2));
+          } else {
+            for (let k = 0; k < 3; k++) {
+              activeCollectibles.push(spawnCollectible('nectar', laneX + (k - 1) * 0.9, 1.35 + k * 0.15, z - k * 2.5));
+            }
+          }
+          activeHazards.push(spawnHazard('hornet', laneX * 0.6, 3.6 + Math.random() * 0.8, z - 4));
+          if (waveCounter % 3 === 0) activeHazards.push(spawnHazard('web', laneX > 0 ? -3.3 : 3.3, 2.0, z - 9));
+          return;
+        }
+
+        // 4) TOUR 4: Merchant Gate — dash-breakable gates + Fair Convoy jar line
+        if (mech === 'merchant_gate') {
+          if (state.eventTimer > 0) {
+            activeCollectibles.push(spawnCollectible('boost', 0, 2.6, z));
+            activeCollectibles.push(spawnCollectible('jar', -2.2, 2.4, z - 4));
+            activeCollectibles.push(spawnCollectible('jar', 2.2, 2.4, z - 8));
+            activeHazards.push(spawnHazard('web', 0, 2.4, z - 6));
+          } else {
+            activeCollectibles.push(spawnCollectible(waveCounter % 3 === 0 ? 'boost' : 'comb', laneX, 2.4, z));
+            activeHazards.push(spawnHazard('web', laneX, 2.4, z - 6.5));
+            activeHazards.push(spawnHazard(waveCounter % 2 === 0 ? 'smoker' : 'hornet', laneX > 0 ? -3.5 : 3.5, 2.5, z - 10));
+          }
+          return;
+        }
+
+        // 5) TOUR 5: Smoke Canopy — dense low smokers forcing high-altitude flight + dive combs
+        if (mech === 'smoke_canopy') {
+          activeHazards.push(spawnHazard('smoker', laneX, 0, z - 4));
+          if (state.eventTimer > 0 || waveCounter % 2 === 0) {
+            activeHazards.push(spawnHazard('smoker', laneX > 0 ? laneX - 3.8 : laneX + 3.8, 0, z - 8));
+          }
+          // High safe nectar ribbon + risky low reward
+          for (let k = 0; k < 3; k++) {
+            activeCollectibles.push(spawnCollectible('nectar', laneX + (k - 1) * 1.0, 4.15, z - k * 2.6));
+          }
+          if (waveCounter % 3 === 0) {
+            activeCollectibles.push(spawnCollectible(state.eventTimer > 0 ? 'shield' : 'comb', laneX > 0 ? -2.8 : 2.8, 1.7, z - 2));
+          }
+          return;
+        }
+
+        // 6) TOUR 6: Storm Squall — squall cone bursts vs calm-eye jar/shield windows
+        if (mech === 'storm_squall') {
+          if (state.gustActive) {
+            activeHazards.push(spawnHazard('cone', -2.8 + Math.random() * 2.0, 8.0, z - 4));
+            activeHazards.push(spawnHazard('cone', 1.2 + Math.random() * 2.4, 8.2, z - 8));
+            activeCollectibles.push(spawnCollectible('nectar', 0, 2.4, z - 2));
+          } else {
+            activeCollectibles.push(spawnCollectible(waveCounter % 2 === 0 ? 'jar' : 'shield', laneX * 0.7, 2.6, z));
+            activeCollectibles.push(spawnCollectible('nectar', laneX * 0.7, 2.6, z - 3.2));
+            activeHazards.push(spawnHazard('hornet', laneX > 0 ? -3.4 : 3.4, 2.8, z - 7));
+          }
+          return;
+        }
+
+        // 7) TOUR 7: Pinecone Cascade — staggered falling cones from Carpathian spruces
+        if (mech === 'pinecone_cascade') {
+          if (state.eventTimer > 0) {
+            [-3.4, 0, 3.4].forEach((cx, ci) => {
+              if ((waveCounter + ci) % 3 !== 0) activeHazards.push(spawnHazard('cone', cx, 7.6 + ci * 0.5, z - 3 - ci * 2.4));
+            });
+            activeCollectibles.push(spawnCollectible('jar', ((waveCounter % 3) - 1) * 3.4, 2.3, z - 4));
+          } else {
+            activeCollectibles.push(spawnCollectible(waveCounter % 3 === 0 ? 'jar' : 'comb', laneX, 2.5, z));
+            activeCollectibles.push(spawnCollectible('nectar', laneX, 2.8, z - 3.0));
+            activeHazards.push(spawnHazard('cone', laneX > 0 ? laneX - 3.2 : laneX + 3.2, 7.8, z - 5));
+            if (waveCounter % 2 === 0) activeHazards.push(spawnHazard('hornet', -laneX * 0.6, 2.6, z - 10));
+          }
+          return;
+        }
+
+        // 8) TOUR 8: Ice Drift — wide slalom gates suited for inertial drift + boosts to stabilize
+        if (mech === 'ice_drift') {
+          const slalomX = (waveCounter % 2 === 0 ? 1 : -1) * 3.2;
+          for (let k = 0; k < 3; k++) {
+            activeCollectibles.push(spawnCollectible(k === 1 && waveCounter % 2 === 0 ? 'jar' : 'nectar', slalomX, 2.2 + k * 0.35, z - k * 2.8));
+          }
+          if (waveCounter % 3 === 0) activeCollectibles.push(spawnCollectible('boost', 0, 2.8, z - 4));
+          activeHazards.push(spawnHazard(waveCounter % 2 === 0 ? 'cone' : 'hornet', -slalomX * 0.85, waveCounter % 2 === 0 ? 7.8 : 2.5, z - 6));
+          return;
+        }
+
+        // 9) TOUR 9: Firefly Corridor — glowing sinusoidal safe path flanked by dark hazards
+        if (mech === 'firefly_corridor') {
+          const safeX = Math.sin(waveCounter * 0.9) * 3.2;
+          const safeY = 2.4 + Math.cos(waveCounter * 0.7) * 0.9;
+          for (let k = 0; k < 4; k++) {
+            activeCollectibles.push(spawnCollectible('nectar', safeX + Math.sin(k * 0.6) * 0.5, safeY, z - k * 2.5));
+          }
+          if (waveCounter % 4 === 0) activeCollectibles.push(spawnCollectible('jar', safeX, safeY + 0.2, z - 10));
+          // Flank outside the firefly light path
+          const leftH = Math.max(-4.8, safeX - 3.5), rightH = Math.min(4.8, safeX + 3.5);
+          if (safeX > -1.2) activeHazards.push(spawnHazard('web', leftH, safeY, z - 5));
+          if (safeX < 1.2) activeHazards.push(spawnHazard('hornet', rightH, safeY, z - 8));
+          return;
+        }
+
+        // 10) TOUR 10: Fair Finale — 3-Act Gala Sprint!
+        if (mech === 'fair_finale') {
+          if (prog < 0.35) {
+            // Act 1: Festive high-speed sprint
+            for (let k = 0; k < 3; k++) activeCollectibles.push(spawnCollectible('nectar', laneX, 2.4 + k * 0.25, z - k * 2.5));
+            if (waveCounter % 2 === 0) activeCollectibles.push(spawnCollectible('boost', -laneX * 0.6, 2.6, z - 3));
+            activeHazards.push(spawnHazard('web', laneX > 0 ? -3.2 : 3.2, 2.4, z - 7));
+          } else if (prog < 0.70) {
+            // Act 2: Royal Hornet Swarm Gauntlet
+            activeCollectibles.push(spawnCollectible(waveCounter % 2 === 0 ? 'jar' : 'shield', laneX * 0.7, 2.5, z));
+            activeHazards.push(spawnHazard('hornet', -2.6, 2.3, z - 5));
+            activeHazards.push(spawnHazard(waveCounter % 2 === 0 ? 'hornet' : 'smoker', 2.6, 3.0, z - 9));
+          } else {
+            // Act 3: Champion's Golden Corridor to Finish Arch!
+            activeCollectibles.push(spawnCollectible('jar', -1.8, 2.4, z));
+            activeCollectibles.push(spawnCollectible('jar', 1.8, 2.4, z - 4.5));
+            activeCollectibles.push(spawnCollectible('comb', 0, 2.8, z - 2.2));
+            activeHazards.push(spawnHazard('hornet', 0, 3.8, z - 8));
+          }
+          return;
         }
       }
 
@@ -2271,6 +3135,10 @@
         state.tourJars = 0; state.tourNectar = 0; state.combo = 0; state.comboTimer = 0;
         state.lives = 3; state.shield = false; state.boostTimer = 0; state.dashEnergy = 100; state.invulnTimer = 0;
         state.dist = 0; state.beeX = 0; state.beeY = 2.4; state.targetX = 0; state.targetY = 2.4;
+        state.dashBreaks = 0; state.maxCombo = 0; state.missionDone = false;
+        state.midEventFired = false; state.lateEventFired = false;
+        state.gustTimer = 0; state.gustActive = false; state.gustDir = 1; state.eventTimer = 0; state.creamStabilizeTimer = 0;
+        waveCounter = 0;
         scenicAccum = 0; waveAccum = 0; trailAccum = 0; shakeTime = 0;
         pointerActive = false;
         Object.keys(keys).forEach(key => { keys[key] = false; });
@@ -2297,13 +3165,32 @@
         document.getElementById('hud').classList.remove('hidden');
         document.getElementById('bottomHud').classList.remove('hidden');
         updateHUD();
-        showToast('Тур ' + tour.id + ': ' + tour.name, 'bg-[#1C1917] text-[#FAF7F2]');
+        showScenarioBanner(tour.chapter, tour.name, tour.mechanic, 3600);
       }
 
       function finishTour(won) {
         state.mode = 'result';
         const tour = TOURS[state.tourIdx];
-        if (won) state.completedTours++;
+        if (won) {
+          state.completedTours++;
+          markTourCleared(tour.id);
+          if (tour.missionType === 'lives' && state.lives >= tour.missionTarget && !state.missionDone) {
+            state.missionDone = true;
+            state.score += tour.missionBonus;
+          }
+        }
+        const mb = document.getElementById('resMissionBadge');
+        if (mb) {
+          if (won && state.missionDone) {
+            mb.textContent = '🎯 Місію «' + tour.missionLabel + '» виконано! (+' + tour.missionBonus + ' очок)';
+            mb.className = 'mt-2.5 inline-block px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold';
+          } else if (won) {
+            mb.textContent = '🎯 Місію туру не виконано (' + tour.missionLabel + ': ' + getMissionValue(tour) + '/' + tour.missionTarget + ')';
+            mb.className = 'mt-2.5 inline-block px-3 py-1 rounded-xl bg-amber-100 text-[#9A570E] text-xs font-bold';
+          } else {
+            mb.className = 'hidden';
+          }
+        }
         const isFinalTour = won && state.tourIdx === TOURS.length - 1;
         const isGrandVictory = isFinalTour && state.completedTours === TOURS.length;
         document.getElementById('hud').classList.add('hidden');
@@ -2346,17 +3233,35 @@
         document.getElementById('resNectar').textContent = state.tourNectar;
       }
 
-      // --- Build 10-Tour Selector Grid in Menu ---
+      // --- Saved Completed Tours (localStorage) & Crisp 10-Tour Selector Grid ---
+      let clearedTours = new Set();
+      try {
+        const raw = localStorage.getItem('medar_cleared_tours_v1');
+        if (raw) JSON.parse(raw).forEach(id => clearedTours.add(id));
+      } catch (e) {}
+      function markTourCleared(tourId) {
+        clearedTours.add(tourId);
+        try { localStorage.setItem('medar_cleared_tours_v1', JSON.stringify(Array.from(clearedTours))); } catch (e) {}
+        refreshTourGridBadges();
+      }
+      function refreshTourGridBadges() {
+        tourGrid.querySelectorAll('button').forEach((el, j) => {
+          const chk = el.querySelector('.tour-chk');
+          if (chk) chk.classList.toggle('hidden', !clearedTours.has(TOURS[j].id));
+        });
+      }
+
       let selectedMenuTour = 0;
       const tourGrid = document.getElementById('tourGrid');
       TOURS.forEach((t, i) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'tour-pill rounded-xl px-2.5 py-2 text-left' + (i === 0 ? ' active' : '');
-        b.innerHTML = '<div class="text-[10px] font-extrabold opacity-70">Тур ' + t.id + '</div><div class="text-[11px] font-bold leading-tight">' + t.name + '</div>';
+        b.className = 'tour-pill rounded-xl px-2 py-1.5 text-left flex items-center gap-1.5 min-w-0' + (i === 0 ? ' active' : '');
+        b.innerHTML = '<span class="tour-num">' + t.id + '</span><span class="text-[11px] font-bold leading-tight truncate flex-1">' + t.name + '</span><span class="tour-chk ' + (clearedTours.has(t.id) ? '' : 'hidden') + ' text-emerald-500 text-[11px] font-black shrink-0">✓</span>';
         b.addEventListener('click', () => {
           selectedMenuTour = i;
           tourGrid.querySelectorAll('button').forEach((el, j) => el.classList.toggle('active', j === i));
+          updateMenuBrief(i);
           if (state.mode === 'menu') {
             state.tourIdx = i;
             clearDynamicWorld();
@@ -2382,6 +3287,7 @@
           state.mode = 'paused';
           selectedMenuTour = state.tourIdx;
           tourGrid.querySelectorAll('button').forEach((el, j) => el.classList.toggle('active', j === selectedMenuTour));
+          updateMenuBrief(selectedMenuTour);
           document.getElementById('btnStartGame').textContent = 'Почати обраний тур заново';
           document.getElementById('btnCloseMenu').classList.remove('hidden');
           document.getElementById('menuOverlay').classList.remove('hidden');
@@ -2395,6 +3301,7 @@
         state.mode = 'menu';
         selectedMenuTour = state.tourIdx;
         tourGrid.querySelectorAll('button').forEach((el, j) => el.classList.toggle('active', j === selectedMenuTour));
+        updateMenuBrief(selectedMenuTour);
       });
       document.getElementById('btnAudio').addEventListener('click', () => {
         soundOn = !soundOn;
@@ -2445,6 +3352,7 @@
       canvas.addEventListener('pointercancel', () => { pointerActive = false; });
 
       // Initial Menu Preview Scene
+      updateMenuBrief(0);
       applyTourEnvironment(TOURS[0]);
       for (let z = -14; z >= -98; z -= 14) populateScenicSlice(z, TOURS[0]);
 
@@ -2476,7 +3384,8 @@
 
         const tour = TOURS[state.tourIdx];
         const isPlaying = state.mode === 'playing';
-        const forwardSpeed = isPlaying ? tour.speed * (state.boostTimer > 0 ? 1.55 : 1) : 0;
+        const squallBoost = (tour.mechanicId === 'storm_squall' && state.gustActive) ? 1.18 : 1.0;
+        const forwardSpeed = isPlaying ? tour.speed * squallBoost * (state.boostTimer > 0 ? 1.55 : 1) : 0;
         const stepZ = Math.min(forwardSpeed * safeDt,Math.max(0,tour.length-state.dist));
         if(isPlaying) state.dist+=stepZ;
         updateSurface(state.mode==='menu'?0:state.dist);
@@ -2495,20 +3404,104 @@
         } else {
           // Player Keyboard Steering + Crosswind
           const steerSpeed = 10.5;
+          // Adaptive Resolution Scaling & FPS Telemetry (Zero-GC)
+          perfState.frames++; perfState.accum += safeDt;
+          if (perfState.accum >= 1.0) {
+            perfState.fps = Math.round(perfState.frames / perfState.accum);
+            perfState.frames = 0; perfState.accum = 0;
+            const badge = document.getElementById('hudPerfBadge');
+            if (badge) badge.textContent = (dev.isWebGPU ? 'WebGPU' : 'WebGL2') + ' · ' + perfState.fps + ' FPS';
+            const targetFps = isMobileDevice ? 32 : 50;
+            const q = QUALITY_TIERS[perfState.tier] || QUALITY_TIERS.high;
+            if (perfState.fps < targetFps) {
+              perfState.lowStreak++;
+              if (perfState.lowStreak >= 2 && perfState.dynScale > 0.68) {
+                perfState.dynScale = Math.max(0.65, perfState.dynScale - 0.07);
+                dev.maxPixelRatio = Math.max(0.65, Math.min(window.devicePixelRatio || 1, q.dpr) * perfState.dynScale);
+              }
+            } else if (perfState.fps >= targetFps + 10) {
+              perfState.lowStreak = 0;
+              if (perfState.dynScale < q.scale) {
+                perfState.dynScale = Math.min(q.scale, perfState.dynScale + 0.05);
+                dev.maxPixelRatio = Math.max(0.65, Math.min(window.devicePixelRatio || 1, q.dpr) * perfState.dynScale);
+              }
+            }
+          }
+          if (joyInput.active) {
+            state.targetX += joyInput.x * steerSpeed * safeDt;
+            state.targetY += joyInput.y * 7.8 * safeDt;
+          }
+          const gp = navigator.getGamepads ? navigator.getGamepads()[0] : null;
+          if (gp) {
+            if (Math.abs(gp.axes[0]) > 0.16) state.targetX += gp.axes[0] * steerSpeed * safeDt;
+            if (Math.abs(gp.axes[1]) > 0.16) state.targetY -= gp.axes[1] * 7.8 * safeDt;
+            if (gp.buttons[0] && gp.buttons[0].pressed) triggerDash();
+          }
           if (keys['ArrowLeft'] || keys['KeyA']) state.targetX -= steerSpeed * safeDt;
           if (keys['ArrowRight'] || keys['KeyD']) state.targetX += steerSpeed * safeDt;
           if (keys['ArrowUp'] || keys['KeyW']) state.targetY += 7.2 * safeDt;
           if (keys['ArrowDown'] || keys['KeyS']) state.targetY -= 7.2 * safeDt;
 
-          if (tour.wind > 0) {
+          // Tour-specific flight physics & scripted mid-tour events
+          if (state.eventTimer > 0) state.eventTimer = Math.max(0, state.eventTimer - safeDt);
+          const tourProg = state.dist / Math.max(1, tour.length);
+          if (!state.midEventFired && tourProg >= (tour.midEventDist || 0.5)) {
+            state.midEventFired = true;
+            state.eventTimer = 9.0;
+            showScenarioBanner(tour.chapter, tour.midEventTitle, tour.midEventDesc, 3200);
+            sfxPower();
+          }
+          if (tour.mechanicId === 'pinecone_cascade' && !state.lateEventFired && tourProg >= 0.72) {
+            state.lateEventFired = true;
+            state.eventTimer = 7.5;
+            showScenarioBanner(tour.chapter, '🌲 Друга хвиля шишкопаду!', 'Смереки густішають — тримайся між шишками!', 2800);
+          }
+          if (tour.mechanicId === 'fair_finale' && !state.lateEventFired && tourProg >= 0.70) {
+            state.lateEventFired = true;
+            state.eventTimer = 10.0;
+            showScenarioBanner('Фінал · Акт 3', '🏆 Золотий коридор Чемпіона!', 'Збирай подвійні баночки «Медар» до фінішної брами!', 3200);
+            sfxWin();
+          }
+
+          // Tour 2: Gentle solar thermal updraft at high altitude
+          if (tour.mechanicId === 'sunflower_thermal' && state.beeY > 3.1) {
+            state.targetY += 0.55 * safeDt;
+          }
+          // Tour 3: Shifting river breeze every 4 seconds
+          if (tour.mechanicId === 'river_skimmer') {
+            state.gustTimer += safeDt;
+            if (state.gustTimer >= 4.0) {
+              state.gustTimer = 0;
+              state.gustDir = -state.gustDir;
+              showToast(state.gustDir > 0 ? '🌬️ Бриз дме праворуч →' : '🌬️ ← Бриз дме ліворуч', 'bg-sky-600 text-white');
+            }
+            state.targetX += state.gustDir * (state.eventTimer > 0 ? 2.2 : 1.45) * safeDt;
+          } else if (tour.mechanicId === 'storm_squall') {
+            // Tour 6: Periodic storm squalls vs calm-eye windows
+            state.gustTimer += safeDt;
+            if (!state.gustActive && state.gustTimer >= 5.0) {
+              state.gustActive = true; state.gustTimer = 0; state.gustDir = Math.random() < 0.5 ? -1 : 1;
+              showToast('⛈️ ШКВАЛ! Тримай курс!', 'bg-slate-800 text-amber-300');
+            } else if (state.gustActive && state.gustTimer >= 3.2) {
+              state.gustActive = false; state.gustTimer = 0;
+              showToast('🌤️ Око бурі — хапай баночки!', 'bg-sky-600 text-white');
+            }
+            if (state.gustActive) state.targetX += state.gustDir * 3.2 * safeDt;
+          } else if (tour.wind > 0) {
             state.targetX += Math.sin(elapsed * 1.4) * tour.wind * safeDt;
           }
+
           state.targetX = Math.max(-5.2, Math.min(5.2, state.targetX));
           state.targetY = Math.max(1.0, Math.min(5.2, state.targetY));
 
           const prevX = state.beeX, prevY = state.beeY;
-          state.beeX += (state.targetX - state.beeX) * Math.min(1, safeDt * 11);
-          state.beeY += (state.targetY - state.beeY) * Math.min(1, safeDt * 10);
+          if (state.creamStabilizeTimer > 0) state.creamStabilizeTimer = Math.max(0, state.creamStabilizeTimer - safeDt);
+          // Tour 8: Ice Drift inertia (stabilized by Honey Dash OR Cream Honey!)
+          const iceStable = state.boostTimer > 0 || state.creamStabilizeTimer > 0;
+          const followX = (tour.mechanicId === 'ice_drift' && !iceStable) ? 3.8 : 11;
+          const followY = (tour.mechanicId === 'ice_drift' && !iceStable) ? 4.4 : 10;
+          state.beeX += (state.targetX - state.beeX) * Math.min(1, safeDt * followX);
+          state.beeY += (state.targetY - state.beeY) * Math.min(1, safeDt * followY);
           const vx = (state.beeX - prevX) / Math.max(0.001, safeDt);
           const vy = (state.beeY - prevY) / Math.max(0.001, safeDt);
 
@@ -2587,13 +3580,32 @@
                 c.ent.destroy();
                 activeCollectibles.splice(i, 1);
                 state.combo++; state.comboTimer = 3.2;
+                if (state.combo > state.maxCombo) state.maxCombo = state.combo;
                 const mult = Math.min(5, Math.max(1, state.combo));
+                const dashMult = tour.mechanicId === 'firefly_corridor' ? 2.0 : 1.0;
                 emitBurst(p.x, c.baseY, 0, c.kind === 'jar' ? 14 : 8, c.kind === 'shield');
-                if (c.kind === 'nectar') { state.score += 25 * mult; state.tourNectar++; state.dashEnergy = Math.min(100, state.dashEnergy + 12); sfxPickup(state.combo); }
-                else if (c.kind === 'comb') { state.score += 75 * mult; state.tourNectar += 3; state.dashEnergy = Math.min(100, state.dashEnergy + 22); sfxPickup(state.combo + 2); showToast('+' + (75 * mult) + ' Соти!', 'bg-amber-400 text-[#1C1917]'); }
-                else if (c.kind === 'jar') { state.score += 200 * mult; state.tourJars++; state.totalJars++; sfxJar(); showToast('🍯 Баночка «Медар» +' + (200 * mult), 'bg-[#B86B14] text-white'); }
+                if (c.kind === 'nectar') { state.score += 25 * mult; state.tourNectar++; state.dashEnergy = Math.min(100, state.dashEnergy + 12 * dashMult); sfxPickup(state.combo); }
+                else if (c.kind === 'comb') { state.score += 75 * mult; state.tourNectar += 3; state.dashEnergy = Math.min(100, state.dashEnergy + 22 * dashMult); sfxPickup(state.combo + 2); showToast('+' + (75 * mult) + ' Соти!', 'bg-amber-400 text-[#1C1917]'); }
+                else if (c.kind === 'jar') {
+                  const hv = HONEY_VARIETIES[c.varietyId] || HONEY_VARIETIES.meadow;
+                  const pts = hv.points * mult;
+                  state.score += pts; state.tourJars++; state.totalJars++; sfxJar();
+                  let perkTag = '';
+                  if (hv.effect === 'combo_extend') { state.comboTimer = 4.8; perkTag = ' · Комбо 4.8с'; }
+                  else if (hv.effect === 'dash_charge') { state.dashEnergy = Math.min(100, state.dashEnergy + 45); perkTag = ' · +45% Ривок'; }
+                  else if (hv.effect === 'shield_or_bonus') { if (!state.shield) { state.shield = true; perkTag = ' · 🛡️ Щит!'; } else { state.score += 60; perkTag = ' · +60 Бонус'; } }
+                  else if (hv.effect === 'combo_plus2') { state.combo += 2; if (state.combo > state.maxCombo) state.maxCombo = state.combo; perkTag = ' · +2 Комбо!'; }
+                  else if (hv.effect === 'mini_dash') { state.boostTimer = Math.max(state.boostTimer, 1.6); perkTag = ' · ⚡ Ривок!'; }
+                  else if (hv.effect === 'heal_or_bonus') { if (state.lives < 3) { state.lives++; perkTag = ' · +1 ❤️!'; } else { state.score += 120; perkTag = ' · +120 Бонус'; } }
+                  else if (hv.effect === 'shield_and_dash') { state.shield = true; state.dashEnergy = Math.min(100, state.dashEnergy + 30); perkTag = ' · 🛡️ Щит +30%'; }
+                  else if (hv.effect === 'ice_stabilize') { state.creamStabilizeTimer = 3.5; perkTag = ' · ❄️ Стабілізація!'; }
+                  else if (hv.effect === 'full_dash') { state.dashEnergy = 100; perkTag = ' · ⚡ 100% Ривок!'; }
+                  else if (hv.effect === 'royal_feast') { state.combo += 2; if (state.combo > state.maxCombo) state.maxCombo = state.combo; state.dashEnergy = Math.min(100, state.dashEnergy + 50); perkTag = ' · 👑 Царський бонус!'; }
+                  showToast('🍯 ' + hv.name + ' +' + pts + perkTag, 'bg-[#B86B14] text-white');
+                }
                 else if (c.kind === 'shield') { state.shield = true; sfxPower(); showToast('🛡️ Щит-роса активовано!', 'bg-sky-500 text-white'); }
                 else if (c.kind === 'boost') { state.boostTimer = 3.2; state.dashEnergy = 100; sfxPower(); showToast('⚡ Пилковий вихор!', 'bg-amber-400 text-[#1C1917]'); }
+                checkTourMission(tour);
                 continue;
               }
             }
@@ -2647,7 +3659,8 @@
               if (d < h.rad + 0.45) {
                 h.hit = true;
                 if (state.boostTimer > 0) {
-                  state.score += 60; shakeTime = 0.18; shakeMag = 0.16; emitBurst(nx, ny, 0, 12, false); sfxPickup(6); showToast('💥 Пробито ривком +60!', 'bg-amber-400 text-[#1C1917]');
+                  state.score += 60; state.dashBreaks++; shakeTime = 0.18; shakeMag = 0.16; emitBurst(nx, ny, 0, 12, false); sfxPickup(6); showToast('💥 Пробито ривком +60!', 'bg-amber-400 text-[#1C1917]');
+                  checkTourMission(tour);
                   h.ent.destroy(); activeHazards.splice(i, 1); continue;
                 } else if (state.shield) {
                   state.shield = false; state.invulnTimer = 1.4; sfxPower(); showToast('🛡️ Щит врятував!', 'bg-sky-500 text-white');
