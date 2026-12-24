@@ -386,7 +386,7 @@ if(visible())void refresh();
 else if(document.getElementById('kpi-low')){
   fetch('/api/medar-prom-catalog',{method:'GET',mode:'same-origin',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}})
     .then(r=>(r.ok?r.json():null))
-    .then(cData=>{if(Array.isArray(cData?.products)){lastLiveProducts=cData.products;renderAll();}})
+    .then(cData=>{if(Array.isArray(cData?.products)){lastLiveProducts=cData.products;renderAll();if(typeof renderAdmin==='function')renderAdmin();}})
     .catch(()=>{});
 }
 })();

@@ -51,7 +51,7 @@ function handlerFactory(env = process.env, request = fetch, clock = Date.now, re
       if (!page) return res.end();
       const rendered=replace(readFileSync(join(root,page),'utf8'));
       if(page!=='panel.html')return res.end(rendered);
-      const operationPanels=renderGifts(stage2Customers(rendered,customersStage2Enabled(env)),giftsStage3Enabled(env));
+      const operationPanels=renderGifts(stage2Customers(rendered,customersStage2Enabled(env)),env.MEDAR_CRM_GIFTS_DISABLED!=='true');
       return res.end(renderOverview(operationPanels,overviewStage4Enabled(env)));
     }
     const login = (status = 200) => send(status, 'login.html', x => x.replace('__AUTH_ERROR__', status === 200 ? 'hidden' : ''));

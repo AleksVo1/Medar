@@ -9,7 +9,7 @@ const newCopy=Object.freeze({
 });
 // The owner expressly approved these unchanged shared labels in this placement.
 const common=Object.freeze({
- title:'Подарункові набори',drafts:'Чернетки',add:'Додати',refresh:'Оновити',more:'Далі',
+ title:'Подарункові набори',drafts:'Набори товарів',add:'Додати',refresh:'Оновити',more:'Далі',
  close:'Закрити',edit:'Редагувати',stock:'Залишок',save:'Зберегти чернетку',quantity:'Кількість',
  remove:'Видалити',search:'Пошук',catalogSku:'Товар / SKU',name:'Назва',retry:'Спробувати ще раз',
  retryHint:'Спробуйте ще раз.',unavailable:'Немає актуальних даних',
@@ -51,7 +51,7 @@ module.exports=function renderGifts(html,enabled,shared=common){
     </div>
   </section>
   ${marker}`);
-  patch('</head>','<link rel="stylesheet" href="/admin-preview/crm-gifts-stage3.css?v=builder-1"><script defer src="/admin-preview/gift-draft-model.js"></script><script defer src="/admin-preview/crm-gifts-stage3.js?v=builder-1"></script></head>');
+  patch('</head>','<link rel="stylesheet" href="/admin-preview/crm-gifts-stage3.css?v=builder-2"><script defer src="/admin-preview/gift-draft-model.js"></script><script defer src="/admin-preview/crm-gifts-stage3.js?v=builder-2"></script></head>');
   return html;
 };
 module.exports.commonKeys=commonKeys;

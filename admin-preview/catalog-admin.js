@@ -334,12 +334,21 @@ function element(tag,css,text){
 function action(klass,name,title,fn){
  const b=element('button',klass,name);b.type='button';b.title=title;b.onclick=fn;return b;
 }
+function isLowStock(p){
+ if(window.__medarLiveLowIds instanceof Set)return window.__medarLiveLowIds.has(p.id);
+ const reading=stockReadings(p,catalog.owner&&serverRole==='owner');
+ if(typeof reading.sellable==='number')return reading.sellable<5;
+ if(typeof reading.physical==='number')return reading.physical<5;
+ const milli=typeof p.stockQuantityMilli==='number'?p.stockQuantityMilli:warehouse.get(p.id);
+ return typeof milli==='number'?milli<5000:false;
+}
 function appendRows(container,query,filter,owner){
- if(filter!=='all'&&filter!=='apitherapy'){watchOwnerRows(container);return;}
+ if(filter!=='all'&&filter!=='apitherapy'&&filter!=='low'){watchOwnerRows(container);return;}
  const fragment=document.createDocumentFragment();
  for(const p of catalog.items.values()){
   if(!visible(p)||(query&&!p.search.includes(query))||
-     (filter==='apitherapy'&&!catalog.categories.get(p.categoryId)?.apitherapy))continue;
+     (filter==='apitherapy'&&!catalog.categories.get(p.categoryId)?.apitherapy)||
+     (filter==='low'&&!isLowStock(p)))continue;
   const canEdit=owner&&allowedRevision(p.revision);
   const row=element('tr','hover:bg-[#FAF9F6]');row.setAttribute('role','row');row.dataset.publishedId=p.id;
   const heading=row.insertCell();heading.setAttribute('role','cell');heading.className='py-3 px-4';

@@ -62,16 +62,18 @@ function readLocalSets(){try{const x=JSON.parse(localStorage.getItem(GIFT_LS_KEY
 function writeLocalSets(sets){try{localStorage.setItem(GIFT_LS_KEY,JSON.stringify(sets));}catch{}}
 async function fetchLocalCatalog(){
  if(localCatalog.length)return localCatalog;
- try{
-  const r=await fetch('/api/medar-prom-catalog',{cache:'no-store',credentials:'omit',headers:{Accept:'application/json'}});
-  if(r.ok){
-   const data=await r.json();
-   if(Array.isArray(data?.products)&&data.products.length){
-    localCatalog=data.products.map(p=>({id:p.id,name:p.name,priceUah:Math.round((p.priceMinor||0))/100,img:p.imageUrls?.[0]||''}));
-    return localCatalog;
+ for(const [url,creds] of [['/api/medar-prom-catalog','omit'],['/api/medar-products-admin','same-origin']]){
+  try{
+   const r=await fetch(url,{cache:'no-store',credentials:creds,headers:{Accept:'application/json'}});
+   if(r.ok){
+    const data=await r.json();
+    if(Array.isArray(data?.products)&&data.products.length){
+     localCatalog=data.products.map(p=>({id:p.id,name:p.name,priceUah:Math.round((p.priceMinor||0))/100,img:p.imageUrls?.[0]||''}));
+     return localCatalog;
+    }
    }
-  }
- }catch{}
+  }catch{}
+ }
  const prods=typeof store==='object'&&Array.isArray(store?.products)?store.products:[];
  localCatalog=prods.map(p=>({id:p.id,name:p.name,priceUah:Number(p.variants?.[0]?.price)||0,img:p.img||''}));
  return localCatalog;
@@ -222,12 +224,7 @@ async function loadLocalSets(){
 }
 async function open(){
  reset();if(!show())return;
- const r=await request('status','gift-status');if(!r)return;
- session=r.code===200?model.parseStatus(r.j,serverRole):null;
- if(!session){await loadLocalSets();return;}
- localMode=false;
- const curr=session;G('new').hidden=!curr.canWrite;await list();
- if(session===curr&&curr.canWrite&&pending.has(curr.scope))waiting(pending.get(curr.scope));
+ await loadLocalSets();
 }
 function heading(text){
   const block=E('div'),h=E('h2',text);detail.hidden=false;detail.replaceChildren();block.className='mg-block';h.tabIndex=-1;

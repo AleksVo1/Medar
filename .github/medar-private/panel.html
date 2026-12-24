@@ -13,7 +13,7 @@
   <script src="/shared-data.js"></script>
   <link rel="stylesheet" href="/admin-preview/settings.css?v=batch-3" />
   <link rel="stylesheet" href="/admin-preview/overview.css?v=design-1" />
-  <script defer src="/admin-preview/crm-overview-stage4.js?v=design-6"></script>
+  <script defer src="/admin-preview/crm-overview-stage4.js?v=design-7"></script>
   <script src="/admin-preview/feeds.js"></script>
   <script src="/admin-preview/order-labels.js?v=1"></script>
   <link rel="stylesheet" href="/comments/comments.css" />
@@ -2071,7 +2071,7 @@
         { id: 'apitherapy', l: 'Апітерапія' }
       ];
       document.getElementById('admin-filter-pills').innerHTML = fDefs.map(fd => fd.id === 'bom'
-        ? `<button type="button" onclick="document.getElementById('atab-bom')?.click()" class="px-3 py-1.5 rounded-lg font-semibold cursor-pointer transition bg-[#F4F3EF] text-[#52525B] hover:bg-[#EAE8E2]">${fd.l}</button>`
+        ? `<button type="button" onclick="switchAdminTab('bom')" class="px-3 py-1.5 rounded-lg font-semibold cursor-pointer transition bg-[#F4F3EF] text-[#52525B] hover:bg-[#EAE8E2]">${fd.l}</button>`
         : `<button onclick="setAdminFilter('${fd.id}')" class="px-3 py-1.5 rounded-lg font-semibold cursor-pointer transition ${adminUi.filter === fd.id ? 'bg-[#18181B] text-white' : 'bg-[#F4F3EF] text-[#52525B] hover:bg-[#EAE8E2]'}">${fd.l}</button>`
       ).join('');
 
