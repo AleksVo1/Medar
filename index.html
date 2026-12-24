@@ -4454,14 +4454,19 @@
       } catch {}
       function syncPromoBannerOffset(bar) {
         const nav = document.getElementById('medar-store-nav');
+        const cNav = document.getElementById('medar-checkout-nav');
         if (!bar || !bar.isConnected) {
           if (nav) nav.style.top = '';
+          if (cNav) cNav.style.top = '';
           document.body.style.paddingTop = '';
+          document.documentElement.style.removeProperty('--promo-banner-h');
           return;
         }
         const h = Math.ceil(bar.getBoundingClientRect().height || bar.offsetHeight || 34);
         if (nav) nav.style.top = (16 + h) + 'px';
+        if (cNav) cNav.style.top = h + 'px';
         document.body.style.paddingTop = h + 'px';
+        document.documentElement.style.setProperty('--promo-banner-h', h + 'px');
       }
       function renderPromoBanner() {
         try {
@@ -4501,6 +4506,7 @@
       }
       renderPromoBanner();
       window.addEventListener('storage', renderPromoBanner);
+      window.addEventListener('hashchange', () => syncPromoBannerOffset(document.getElementById('medar-promo-banner')));
       window.addEventListener('resize', () => syncPromoBannerOffset(document.getElementById('medar-promo-banner')));
     })();
   </script>
