@@ -322,7 +322,7 @@
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=2" />
-  <script defer src="./assets/medar-i18n.js?v=21"></script>
+  <script defer src="./assets/medar-i18n.js?v=22"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -3045,12 +3045,15 @@
             <h2 class="text-lg font-extrabold text-[#111113]">Підсумок замовлення</h2>
 
             <!-- Promo Code -->
-            <div class="flex gap-2">
-              <input id="promo-inp" required data-co-promo oninput="clearPromoError(this)" onkeydown="promoKey(event,this)" value="${escapeDeliveryText(ui.promoCode)}" type="text" maxlength="32" aria-label="Промокод" placeholder="Промокод"
-                class="flex-1 rounded-xl bg-white border border-black/[0.09] px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#111113]" />
-              <button type="button" onclick="applyPromo('promo-inp')" class="btn-glass px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer">OK</button>
+            <div>
+              <div class="flex gap-2">
+                <input id="promo-inp" required data-co-promo oninput="clearPromoError(this);setPromoInlineMsg('',false,this)" onkeydown="promoKey(event,this)" value="${escapeDeliveryText(ui.promoCode)}" type="text" maxlength="32" aria-label="Промокод" placeholder="Промокод"
+                  class="flex-1 rounded-xl bg-white border border-black/[0.09] px-3.5 py-2.5 text-xs uppercase font-semibold tracking-wider focus:outline-none focus:border-[#111113]" />
+                <button type="button" onclick="applyPromo('promo-inp')" class="btn-glass px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer">OK</button>
+              </div>
+              <p id="cart-promo-inline-msg" class="promo-inline-msg mt-1.5 text-[11px] font-semibold text-[#B42318]" hidden role="alert"></p>
+              ${ui.promoApplied ? `<div class="mt-1.5 text-xs font-semibold text-[#047857]">✓ Промокод застосовано (−${ui.promoPercent}%)</div>` : ''}
             </div>
-            ${ui.promoApplied ? `<div class="text-xs font-semibold text-[#047857]">✓ Промокод застосовано (−${ui.promoPercent}%)</div>` : ''}
 
             <div class="space-y-2.5 pt-2 border-t border-black/[0.06] text-sm">
               <div class="flex justify-between text-[#52525B]"><span>Товари</span><span class="font-bold text-[#111113] tabular">${subtotal} ₴</span></div>
@@ -3123,12 +3126,12 @@
       setPromoInlineMsg('', false, input);
       const code=input.value.trim().toUpperCase();
       if(!code){input.value='';showPromoError(input,'Введіть промокод.');return;}
-      if(!/^[A-Z0-9_-]{3,32}$/.test(code)){showPromoError(input,'Промокод не знайдено.');return;}
+      if(!/^[A-Z0-9_-]{3,32}$/.test(code)){showPromoError(input,'Промокод має містити від 3 до 32 латинських літер, цифр, «_» або «-».');return;}
       try{
         const r=await fetch('/api/medar-settings?section=promo-check',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({code}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6500)});
         if(token!==promoRequest || !input.isConnected || input.value.trim().toUpperCase()!==code)return;
-        if(r.status===422){showPromoError(input,'Промокод не знайдено або він неактивний.');return;}
+        if(r.status===422||r.status===400){showPromoError(input,'Промокод не знайдено або він неактивний.');return;}
         else {
           if(!r.ok)throw Error('unavailable');
           const {percent}=await r.json();
@@ -3138,7 +3141,7 @@
         }
       }catch{
         if(token===promoRequest && input.isConnected && input.value.trim().toUpperCase()===code){
-          setPromoInlineMsg('Не вдалося перевірити промокод. Спробуйте ще раз.', true, input);
+          showPromoError(input,'Не вдалося перевірити промокод. Спробуйте ще раз.');
           toast('Не вдалося перевірити промокод.','warn');
         }
         return;
