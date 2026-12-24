@@ -3,7 +3,7 @@ const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {coverInfo}=require('./medar-blog-cover');
 const root=join(__dirname,'..','blog');
-const origin='https://medarstore.vercel.app';
+const origin=(process.env.SITE_URL||'https://medarstore.vercel.app').trim().replace(/\/+$/,'');
 const articlePath=slug=>'/blog/articles/'+slug+'/';
 const seedSlugs=new Set(['chomu-med-krystalizuietsia','smak-i-kolir-medu','ivan-chai-na-hembi','stezhky-v-karpatakh']);
 const read=slug=>readFileSync(slug?join(root,'articles',slug,'index.html'):join(root,'index.html'),'utf8');
