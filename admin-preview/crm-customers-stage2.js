@@ -103,7 +103,7 @@ async function directory(append=false){
 const relabel=(el,label)=>{const a=e('label',label);a.append(el);return a;};
 function closeDetail(){const prev=selected;hideCard();(list.querySelector('[data-id="'+(prev||'')+'"]')||$('refresh')).focus();}
 function frame(title){
- card.replaceChildren();card.hidden=false;const trigger=selected&&list.querySelector('[data-id="'+selected+'"]');if(trigger){trigger.after(card);trigger.setAttribute('aria-expanded','true');trigger.setAttribute('aria-pressed','true');}else{cardHome.prepend(card);}const h=e('h3',title);h.tabIndex=-1;
+ card.replaceChildren();card.hidden=false;const trigger=selected&&list.querySelector('[data-id="'+selected+'"]');if(card.parentElement!==cardHome)cardHome.prepend(card);if(trigger){trigger.setAttribute('aria-expanded','true');trigger.setAttribute('aria-pressed','true');}const h=e('h3',title);h.tabIndex=-1;
  const bar=e('div');bar.dataset.cardTools='';bar.append(h,btn('Закрити',closeDetail));card.append(bar);h.focus({preventScroll:true});return bar;
 }
 async function select(id){

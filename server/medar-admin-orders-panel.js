@@ -8,7 +8,7 @@ function between(html, start, end, replacement) {
 }
 module.exports = function connectPickupOrders(html, enabled, posEnabled=false) {
   if (!enabled && !posEnabled) return html;
-  if (enabled) html = html.replace('</head>', '<link rel="stylesheet" href="/admin-preview/crm-customers.css?v=customer-header-2"><script defer src="/checkout/repeat-order.js?v=1"></script><script defer src="/admin-preview/crm-customers.js?v=order-label-1"></script></head>');
+  if (enabled) html = html.replace('</head>', '<link rel="stylesheet" href="/admin-preview/crm-customers.css?v=customer-header-3"><script defer src="/checkout/repeat-order.js?v=1"></script><script defer src="/admin-preview/crm-customers.js?v=order-label-2"></script></head>');
   if (enabled) html = html.replace('<!-- customer-directory-mount -->', `      <details id="crm-customers">
         <summary class="font-extrabold">Контактні дані</summary>
         <p class="crm-meta">Самовивіз</p>

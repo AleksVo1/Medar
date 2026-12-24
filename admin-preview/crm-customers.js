@@ -105,7 +105,7 @@
   list.addEventListener('click',e=>{
     const b=e.target.closest('button[data-customer-id]');if(!b || !list.contains(b))return;
     const c=dir.items.get(b.dataset.customerId);if(!c)return;
-    if(selected===c.id){closeCard();b.focus();return;}closeCard();selected=c.id;b.after(card);name.textContent=c.name;phone.textContent=c.phone;b.setAttribute('aria-pressed','true');b.setAttribute('aria-expanded','true');card.hidden=false;
+    if(selected===c.id){closeCard();b.focus();return;}closeCard();selected=c.id;name.textContent=c.name;phone.textContent=c.phone;b.setAttribute('aria-pressed','true');b.setAttribute('aria-expanded','true');card.hidden=false;
     name.focus();void load(hist);
   });
   back.addEventListener('click',()=>{const prev=selected;closeCard();const b=[...list.children].find(x=>x.dataset.customerId===prev);(b||refresh).focus();});

@@ -37,5 +37,5 @@ module.exports=function stage2Customers(html,enabled,messages=approved){
   if(!html.includes(by))throw Error('customer mount changed');
   html=html.replace(by,'<details id="crm-customers" class="mci-standalone"><summary>Клієнти</summary>'+dir+'</details>');
  }
- return html.replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-customers-stage2.css?v=customer-header-2"><script defer src="/admin-preview/crm-customers-stage2.js?v=customer-header-2"></script></head>');
+ return html.replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-customers-stage2.css?v=customer-header-3"><script defer src="/admin-preview/crm-customers-stage2.js?v=customer-header-3"></script></head>');
 };
