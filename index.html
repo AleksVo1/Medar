@@ -322,7 +322,7 @@
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=2" />
-  <script defer src="./assets/medar-i18n.js?v=14"></script>
+  <script defer src="./assets/medar-i18n.js?v=15"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -3139,8 +3139,20 @@
       }
     }
 
+    function withQuickCities(list, query) {
+      const base = Array.isArray(list) ? list : [];
+      if ((query || '').trim()) return base;
+      const top = QUICK_CITIES.map(name => {
+        const hit = base.find(c => String(c.name || '').toLowerCase() === name.toLowerCase());
+        return hit || { name, sub: 'Популярне місто', _quick: true };
+      });
+      const seen = new Set(top.map(c => String(c.name || '').toLowerCase()));
+      return [...top, ...base.filter(c => !seen.has(String(c.name || '').toLowerCase()))];
+    }
     function renderNpCityDropdownHtml() {
-      const opts = ui.ddList.npCities.map(c => ({ title: c.name, sub: c.sub, selected: c.name === ui.checkout.npCity }));
+      const items = withQuickCities(ui.ddList.npCities, ui.ddQuery.npCity);
+      ui.ddList.npCitiesShown = items;
+      const opts = items.map(c => ({ title: c.name, sub: c.sub, selected: c.name === ui.checkout.npCity }));
       return searchableApiDropdownHtml('np-city', ui.checkout.npCity, ui.ddQuery.npCity, 'Введіть місто (напр. Одеса, Львів)...', ui.ddLoading.npCities, ui.ddSource.npCities, opts, 'onNpCitySearch', 'pickNpCity');
     }
     function renderNpPointDropdownHtml() {
@@ -3149,7 +3161,9 @@
       return searchableApiDropdownHtml('np-point', ui.checkout.npBranch, ui.ddQuery.npPoint, ph, ui.ddLoading.npPoints, ui.ddSource.npPoints, opts, 'onNpPointSearch', 'pickNpPoint');
     }
     function renderUpCityDropdownHtml() {
-      const opts = ui.ddList.upCities.map(c => ({ title: c.name, sub: c.sub, selected: c.name === ui.checkout.upCity }));
+      const items = withQuickCities(ui.ddList.upCities, ui.ddQuery.upCity);
+      ui.ddList.upCitiesShown = items;
+      const opts = items.map(c => ({ title: c.name, sub: c.sub, selected: c.name === ui.checkout.upCity }));
       return searchableApiDropdownHtml('up-city', ui.checkout.upCity, ui.ddQuery.upCity, 'Введіть населений пункт...', ui.ddLoading.upCities, ui.ddSource.upCities, opts, 'onUpCitySearch', 'pickUpCity');
     }
     function renderUpBranchDropdownHtml() {
@@ -3260,8 +3274,10 @@
     }
 
     async function pickNpCity(idx) {
-      const city = ui.ddList.npCities[idx];
+      const list = ui.ddList.npCitiesShown || ui.ddList.npCities;
+      const city = list[idx];
       if (!city) return;
+      if (city._quick) { await pickQuickCity('novaposhta', city.name); return; }
       ui.checkout.npCity = city.name;
       ui.checkout.npCityRef = city.ref;
       ui.ddQuery.npCity = '';
@@ -3295,8 +3311,10 @@
     }
 
     async function pickUpCity(idx) {
-      const city = ui.ddList.upCities[idx];
+      const list = ui.ddList.upCitiesShown || ui.ddList.upCities;
+      const city = list[idx];
       if (!city) return;
+      if (city._quick) { await pickQuickCity('ukrposhta', city.name); return; }
       cancelUpRequest('upCities');
       ui.checkout.upCity = city.name;
       ui.checkout.upCityId = city.upCityId;
@@ -3518,7 +3536,6 @@
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label class="block font-bold text-[#1C1917] mb-1">Місто *</label>
-                      ${quickCityChipsHtml('novaposhta')}
                       ${renderNpCityDropdownHtml()}
                     </div>
                     <div>
@@ -3544,7 +3561,6 @@
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
                     <div class="sm:col-span-4">
                       <label class="block font-bold text-[#1C1917] mb-1">Населений пункт *</label>
-                      ${quickCityChipsHtml('ukrposhta')}
                       ${renderUpCityDropdownHtml()}
                     </div>
                     <div class="sm:col-span-5">
