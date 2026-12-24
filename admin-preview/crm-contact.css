@@ -1,4 +1,7 @@
 /* Medar 2026 Master-Detail Redesign for Contact Inquiries (#crm-contact-inbox) */
+#atab-inquiries[aria-pressed="true"] { font-weight: 700; background: var(--ms-active); color: #fff; border-color: var(--ms-line); }
+#atab-inquiries[aria-pressed="true"]:hover { background: var(--ms-active); }
+#atab-inquiries[aria-pressed="true"] > .ms-icon, #atab-inquiries[aria-pressed="true"]:hover > .ms-icon { color: var(--ms-focus); }
 .mci-standalone,
 #crm-contact-inbox {
   color: var(--ms-ink, #1E1A17);

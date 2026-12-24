@@ -40,6 +40,7 @@
     const hideInquiries = () => {
       pane.hidden = true;
       tabBtn.setAttribute('aria-pressed', 'false');
+      tabBtn.removeAttribute('aria-current');
       if (oldPane) oldPane.hidden = false;
       const giftsPane = byId('apanel-gifts');
       if (giftsPane && document.querySelector('#atab-bom[aria-pressed="true"]')) giftsPane.hidden = false;
@@ -62,7 +63,9 @@
       if (wsSearch) wsSearch.hidden = true;
       if (wsAdd) wsAdd.classList.add('hidden');
       document.querySelectorAll('.ms-row[aria-pressed]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+      document.querySelectorAll('.ms-row[aria-current]').forEach(b => b.removeAttribute('aria-current'));
       tabBtn.setAttribute('aria-pressed', 'true');
+      tabBtn.setAttribute('aria-current', 'page');
       pane.hidden = false;
       root.open = true;
       const cg = byId('ms-crumb-group'), ct = byId('ms-crumb-tab');
