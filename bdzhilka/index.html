@@ -467,17 +467,94 @@
       ];
 
       // =========================================================================
-      // 2. PROCEDURAL WEB AUDIO ENGINE (Zero external audio dependencies!)
+      // 2. AUDIO ENGINE (Orchestral-folk OST + dynamic bee wings + Web Audio SFX)
       // =========================================================================
       let audioCtx = null, soundOn = true;
+      const bgMusic = new Audio('./medar_theme.mp3');
+      bgMusic.loop = true;
+      bgMusic.preload = 'auto';
+      bgMusic.volume = 0.36;
+      let wingGain = null, wingNodes = null, wingBoostState = false;
+
       function ensureAudio() {
         if (!soundOn) return null;
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (AC) audioCtx = new AC();
         }
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
         return audioCtx;
+      }
+
+      function startWings() {
+        const ctx = ensureAudio();
+        if (!ctx || wingNodes) return;
+        if (!wingGain) {
+          wingGain = ctx.createGain();
+          wingGain.gain.value = 0;
+          wingGain.connect(ctx.destination);
+        }
+        const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+        o1.type = 'triangle'; o2.type = 'sine';
+        o1.frequency.value = 194; o2.frequency.value = 291;
+        const f = ctx.createBiquadFilter();
+        f.type = 'bandpass'; f.frequency.value = 285; f.Q.value = 1.1;
+        const len = ctx.sampleRate * 2;
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + w * 0.029; b1 = 0.985 * b1 + w * 0.032; b2 = 0.95 * b2 + w * 0.048;
+          d[i] = (b0 + b1 + b2 + w * 0.06) * 0.65;
+        }
+        const n = ctx.createBufferSource(); n.buffer = buf; n.loop = true;
+        const af = ctx.createBiquadFilter(); af.type = 'bandpass'; af.frequency.value = 680; af.Q.value = 0.7;
+        const lfo = ctx.createOscillator(), lg = ctx.createGain();
+        lfo.frequency.value = 19; lg.gain.value = 0.18;
+        const out = ctx.createGain(); out.gain.value = 0.75;
+        const g1 = ctx.createGain(); g1.gain.value = 0.55;
+        const g2 = ctx.createGain(); g2.gain.value = 0.25;
+        const gn = ctx.createGain(); gn.gain.value = 0.48;
+        lfo.connect(lg); lg.connect(out.gain);
+        o1.connect(g1); g1.connect(f); o2.connect(g2); g2.connect(f); f.connect(out);
+        n.connect(af); af.connect(gn); gn.connect(out);
+        out.connect(wingGain);
+        o1.start(); o2.start(); n.start(); lfo.start();
+        wingNodes = { o1, o2, f, af, n, lfo };
+        wingBoostState = false;
+        wingGain.gain.setTargetAtTime(0.055, ctx.currentTime, 0.16);
+      }
+
+      function stopWings() {
+        if (!wingNodes || !audioCtx) return;
+        const cur = wingNodes; wingNodes = null;
+        if (wingGain) wingGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+        setTimeout(() => { try { cur.o1.stop(); cur.o2.stop(); cur.n.stop(); cur.lfo.stop(); } catch (_) {} }, 250);
+      }
+
+      function updateWings(isBoost) {
+        if (!wingNodes || !audioCtx || wingBoostState === isBoost) return;
+        wingBoostState = isBoost;
+        const t = audioCtx.currentTime;
+        wingNodes.o1.frequency.setTargetAtTime(isBoost ? 236 : 194, t, 0.14);
+        wingNodes.o2.frequency.setTargetAtTime(isBoost ? 354 : 291, t, 0.14);
+        wingNodes.f.frequency.setTargetAtTime(isBoost ? 390 : 285, t, 0.14);
+        wingNodes.af.frequency.setTargetAtTime(isBoost ? 1020 : 680, t, 0.14);
+        wingNodes.lfo.frequency.setTargetAtTime(isBoost ? 27 : 19, t, 0.14);
+        if (wingGain) wingGain.gain.setTargetAtTime(isBoost ? 0.09 : 0.055, t, 0.12);
+      }
+
+      function syncAmbientAudio() {
+        const shouldPlay = soundOn && typeof state !== 'undefined' && state.mode === 'playing';
+        if (shouldPlay) {
+          bgMusic.muted = false;
+          if (bgMusic.paused) bgMusic.play().catch(() => {});
+          startWings();
+        } else {
+          if (!bgMusic.paused) bgMusic.pause();
+          stopWings();
+        }
       }
       function playTone(freq, dur, type, vol, slideTo) {
         const ctx = ensureAudio(); if (!ctx) return;
@@ -3179,6 +3256,7 @@
         playerShieldOrb.enabled = false;
         playerBoostGlow.enabled = false;
         resetFrameStats(); state.mode = 'playing';
+        syncAmbientAudio();
 
         clearDynamicWorld();
         applyTourEnvironment(tour);
@@ -3200,6 +3278,7 @@
 
       function finishTour(won) {
         state.mode = 'result';
+        syncAmbientAudio();
         const tour = TOURS[state.tourIdx];
         if (won) {
           state.completedTours++;
@@ -3306,6 +3385,7 @@
       document.getElementById('btnCloseMenu').addEventListener('click', () => {
         if (state.mode === 'paused') {
           resetFrameStats(); state.mode = 'playing';
+          syncAmbientAudio();
           document.getElementById('menuOverlay').classList.add('hidden');
           document.getElementById('hud').classList.remove('hidden');
           document.getElementById('bottomHud').classList.remove('hidden');
@@ -3316,6 +3396,7 @@
         if (state.mode === 'playing') {
           steering = null;
           state.mode = 'paused';
+          syncAmbientAudio();
           selectedMenuTour = state.tourIdx;
           tourGrid.querySelectorAll('button').forEach((el, j) => el.classList.toggle('active', j === selectedMenuTour));
           updateMenuBrief(selectedMenuTour);
@@ -3330,6 +3411,7 @@
         document.getElementById('btnStartGame').textContent = 'Почати політ';
         document.getElementById('menuOverlay').classList.remove('hidden');
         state.mode = 'menu';
+        syncAmbientAudio();
         selectedMenuTour = state.tourIdx;
         tourGrid.querySelectorAll('button').forEach((el, j) => el.classList.toggle('active', j === selectedMenuTour));
         updateMenuBrief(selectedMenuTour);
@@ -3340,6 +3422,7 @@
         button.textContent = soundOn ? '🔊' : '🔇';
         button.setAttribute('aria-label', soundOn ? 'Вимкнути звук' : 'Увімкнути звук');
         button.setAttribute('aria-pressed', String(soundOn));
+        syncAmbientAudio();
       });
 
       function triggerDash() {
@@ -3446,6 +3529,7 @@
 
         const tour = TOURS[state.tourIdx];
         const isPlaying = state.mode === 'playing';
+        updateWings(isPlaying && state.boostTimer > 0);
         const squallBoost = (tour.mechanicId === 'storm_squall' && state.gustActive) ? 1.18 : 1.0;
         const forwardSpeed = isPlaying ? tour.speed * squallBoost * (state.boostTimer > 0 ? 1.55 : 1) : 0;
         const stepZ = Math.min(forwardSpeed * safeDt,Math.max(0,tour.length-state.dist));
