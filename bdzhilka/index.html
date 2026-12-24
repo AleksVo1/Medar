@@ -76,6 +76,7 @@
     }
     .float-toast { animation: floatPop 0.95s ease-out forwards; pointer-events: none; }
     @media (max-width: 639px) {
+      #scenarioBanner { top: calc(11rem + env(safe-area-inset-top, 0px)); }
       #hud:not(.hidden) { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 8px; }
       #hud > div:first-child { grid-column: 1 / -1; min-width: 0; padding: 8px 12px; }
       #hud > div:nth-child(2) { justify-self: start; padding: 6px 10px; gap: 10px; }
@@ -544,15 +545,15 @@
       if (camera.camera && 'reverseZ' in camera.camera) {
         camera.camera.reverseZ = true;
       }
-      const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
+      const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && (window.innerWidth < 1024 || navigator.platform === 'MacIntel' || matchMedia('(pointer: coarse)').matches));
       const QUALITY_TIERS = {
         low:    { dpr: 1.0,  scale: 0.78, shadows: false, shadowRes: 512,  shadowDist: 22 },
         medium: { dpr: 1.35, scale: 0.88, shadows: true,  shadowRes: 1024, shadowDist: 30 },
         high:   { dpr: 1.75, scale: 1.0,  shadows: true,  shadowRes: 2048, shadowDist: 42 },
-        ultra:  { dpr: 2.0,  scale: 1.0,  shadows: true,  shadowRes: 2048, shadowDist: 54 }
+        ultra:  { dpr: isMobileDevice ? (window.devicePixelRatio || 1) : 2,  scale: 1.0,  shadows: true,  shadowRes: 2048, shadowDist: 54 }
       };
       const perfState = {
-        tier: isMobileDevice ? (dev.isWebGPU ? 'medium' : 'low') : (dev.isWebGPU ? 'ultra' : 'high'),
+        tier: (isMobileDevice || dev.isWebGPU) ? 'ultra' : 'high',
         dynScale: 1, frames: 0, since: null, lowStreak: 0
       };
       function resetFrameStats() {
