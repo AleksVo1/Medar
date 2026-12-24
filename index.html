@@ -3786,7 +3786,7 @@
 
           <!-- Right Sticky Order Summary -->
           <aside class="lg:col-span-5 medar-co-card p-5 sm:p-6 space-y-5 lg:sticky lg:top-24">
-            <div class="flex items-center justify-between">
+            <div class="hidden lg:flex items-center justify-between">
               <h2 class="text-base sm:text-lg font-extrabold text-[#1C1917]">Ваше замовлення</h2>
               <span class="text-xs font-semibold text-[#6B625B]">${totalItemsCount} шт.</span>
             </div>
@@ -3845,7 +3845,7 @@
                 <p id="promo-inline-msg" class="promo-inline-msg mt-1.5 text-[11px] font-semibold text-[#B42318]" hidden role="alert"></p>`}
             </div>
 
-            <div class="space-y-2 pt-3 border-t border-[#EAE3D9] text-xs sm:text-sm">
+            <div class="hidden lg:block space-y-2 pt-3 border-t border-[#EAE3D9] text-xs sm:text-sm">
               <div class="flex justify-between text-[#57534E]"><span>Товари</span><span class="font-bold text-[#1C1917] tabular">${subtotal} ₴</span></div>
               ${giftDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за набором</span><span class="font-bold tabular">−${giftDiscount} ₴</span></div>` : ''}
               ${promoDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за промокодом</span><span class="font-bold tabular">−${promoDiscount} ₴</span></div>` : ''}
@@ -3858,7 +3858,7 @@
               </div>
             </div>
 
-            <button type="submit" id="card-checkout-submit" disabled class="w-full h-12 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-sm font-bold cursor-pointer transition disabled:opacity-45">
+            <button type="submit" id="card-checkout-submit" disabled class="hidden lg:block w-full h-12 rounded-xl bg-[#1C1917] hover:bg-[#B86B14] text-white text-sm font-bold cursor-pointer transition disabled:opacity-45">
               Підтвердити замовлення
             </button>
             <p class="text-[11px] text-[#78716C] text-center leading-relaxed">Скло пакуємо в ударостійкий термозахист — гарантія цілісності 100%.</p>
@@ -3948,13 +3948,12 @@
       const available=sharedCartKind()==='shared'?(cod?catalogAvailable:sharedCardAvailable):cod?codAvailable:paymentAvailable;
       const eligible=Boolean(supportedCheckoutItems());
       const note=document.getElementById('card-checkout-note');
-      const pickup=ui.checkout.carrier==='pickup';
-      const ctaText=cod?(pickup?'Замовити з самовивозом':'Оформити з післяплатою'):'Оплатити карткою';
+      const ctaText='Підтвердити замовлення';
       button.textContent=ctaText;
       button.disabled=available!==true || !eligible || paymentBusy || ui.checkout.step<3;
       const mobileBtn=document.getElementById('card-checkout-submit-mobile');
       if(mobileBtn){
-        mobileBtn.textContent=ui.checkout.step<3?'Підтвердити замовлення':ctaText;
+        mobileBtn.textContent=ctaText;
         mobileBtn.disabled=paymentBusy || !eligible || (ui.checkout.step>=3 && available!==true);
       }
       for(const radio of document.querySelectorAll('input[name=payment]'))radio.disabled=paymentBusy;
