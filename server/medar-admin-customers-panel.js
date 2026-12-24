@@ -24,9 +24,7 @@ module.exports=function stage2Customers(html,enabled,messages=approved){
     ${hasHeaderAction?'':'<button type="button" data-new hidden>Новий клієнт</button>'}<button type="button" data-refresh>Оновити</button></div>
     <div class="s2-columns"><div><p role="status" data-list-status></p><div data-list></div><button type="button" data-more hidden>Далі</button></div>
     <section data-card hidden></section></div></section>`;
- if(html.includes('<script defer src="/admin-preview/crm-customers.js?v=order-label-1"></script>')){
-  html=html.replace('<script defer src="/admin-preview/crm-customers.js?v=order-label-1"></script>','');
- }
+ html=html.replace(/<script defer src="\/admin-preview\/crm-customers\.js(?:\?v=[^"]*)?"><\/script>/,'');
  const anchor=html.indexOf(begin);
  if(anchor>=0){
   const summaryEnd=html.indexOf('</summary>',anchor);if(summaryEnd<0)throw Error('customer summary changed');

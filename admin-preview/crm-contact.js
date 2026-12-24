@@ -37,11 +37,12 @@
     li.append(tabBtn);
     customersTab.closest('li')?.after(li);
 
-    const hideInquiries = () => {
+    const hideInquiries = (nextBtn = null) => {
       pane.hidden = true;
       tabBtn.setAttribute('aria-pressed', 'false');
       tabBtn.removeAttribute('aria-current');
       if (oldPane) oldPane.hidden = false;
+      if (nextBtn?.id === 'atab-customers') customers.open = true;
       const giftsPane = byId('apanel-gifts');
       if (giftsPane && document.querySelector('#atab-bom[aria-pressed="true"]')) giftsPane.hidden = false;
     };
@@ -76,7 +77,7 @@
     });
     document.addEventListener('click', e => {
       const btn = e.target.closest('button.ms-row');
-      if (btn && btn !== tabBtn && !pane.hidden) hideInquiries();
+      if (btn && btn !== tabBtn && !pane.hidden) hideInquiries(btn);
     });
     window.addEventListener('hashchange', () => {
       if (!pane.hidden) hideInquiries();

@@ -3,7 +3,7 @@
 #apanel-customers #crm-customers{box-sizing:border-box;background:transparent;border:0;border-radius:0;margin:0;padding:0;color:var(--mc-ink);min-width:0}
 #apanel-customers #crm-customers>summary{cursor:pointer;width:max-content;font-size:.82rem;color:var(--mc-muted);font-weight:600}
 #apanel-customers #crm-customers[open]>summary{margin-bottom:.5rem}
-.ms-admin #apanel-customers #crm-customers[open]:has(:is(#s2-directory,#crm-customer-directory))>summary:not(:focus-visible){display:none}
+.ms-admin #apanel-customers #crm-customers:has(:is(#s2-directory,#crm-customer-directory))>summary:not(:focus-visible){display:none}
 #apanel-customers .mc-sr{position:absolute;height:1px;width:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 #apanel-customers .mc-search{display:block;position:relative;flex:1;min-width:0}
 #apanel-customers .mc-search:before{content:"";position:absolute;width:12px;height:12px;border:1.7px solid #81776a;border-radius:50%;left:12px;top:calc(50% - 7px);pointer-events:none}
