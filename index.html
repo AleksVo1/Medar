@@ -1527,6 +1527,7 @@
         main.innerHTML = viewCart();
       } else if (path === '/checkout') {
         main.innerHTML = viewCheckout();
+        window.MedarCheckoutSteps?.sync?.();
         hydrateDeliveryLists();
         void refreshCheckoutAvailability();
         void refreshDeliverySettings();
@@ -3547,7 +3548,7 @@
         <!-- Mobile Collapsible Order Summary Bar -->
         <div class="lg:hidden medar-co-card overflow-hidden">
           <button type="button" id="co-mobile-summary-toggle" aria-controls="co-mobile-summary" aria-expanded="${Boolean(ui.coMobileSummary)}"
-            onclick="ui.coMobileSummary=!ui.coMobileSummary;renderRoute();document.getElementById(this.id)?.focus({preventScroll:true})"
+            onclick="ui.coMobileSummary=!ui.coMobileSummary;this.setAttribute('aria-expanded',String(ui.coMobileSummary));const el=document.getElementById('co-mobile-summary');if(el){el.classList.toggle('hidden',!ui.coMobileSummary);el.classList.toggle('block',ui.coMobileSummary);}"
             class="medar-acc-btn w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer">
             <div class="flex items-center gap-2 text-xs font-semibold text-[#1C1917]">
               <span>Ваше замовлення (${totalItemsCount})</span>
@@ -3558,7 +3559,8 @@
           <div id="co-mobile-summary" class="${ui.coMobileSummary ? 'block' : 'hidden'} px-4 pb-4 pt-2 border-t border-[#F2ECE3] space-y-2 text-xs">
             <div class="space-y-2">${checkoutItemsHtml()}</div>
             <div class="flex justify-between text-[#57534E]"><span>Товари</span><span class="font-bold text-[#1C1917] tabular">${subtotal} ₴</span></div>
-            ${discount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка</span><span class="font-bold tabular">−${discount} ₴</span></div>` : ''}
+            ${giftDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за набором</span><span class="font-bold tabular">−${giftDiscount} ₴</span></div>` : ''}
+            ${promoDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за промокодом</span><span class="font-bold tabular">−${promoDiscount} ₴</span></div>` : ''}
             <div class="flex justify-between text-[#57534E]"><span>Доставка</span><span class="font-bold tabular">${deliveryFee === 0 ? 'Безкоштовно' : `~${deliveryFee} ₴`}</span></div>
           </div>
         </div>
@@ -3582,7 +3584,7 @@
                   <span class="w-7 h-7 rounded-full bg-[#1C1917] text-white text-xs font-extrabold flex items-center justify-center shrink-0">1</span>
                   <h2 class="text-base sm:text-lg font-extrabold text-[#1C1917]">Спосіб доставки</h2>
                 </div>
-                <span class="text-[11px] font-semibold text-[#047857]">Безкоштовно від ${MedarStore.FREE_SHIPPING} ₴</span>
+                <span class="text-[11px] font-semibold text-[#047857]">Безкоштовно від ${freeLimit.toLocaleString('uk-UA')} ₴</span>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -3592,7 +3594,7 @@
                     <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'novaposhta' ? 'bg-[#1C1917]' : 'bg-black/15'}"></span>
                   </div>
                   <div class="text-[11px] text-[#6B625B] mt-1">1–2 дні · термозахист</div>
-                  <div class="text-[11px] font-semibold mt-1 ${afterDiscount >= MedarStore.FREE_SHIPPING ? 'text-[#047857]' : 'text-[#B86B14]'}">${afterDiscount >= MedarStore.FREE_SHIPPING ? 'Безкоштовно' : 'від 70 ₴'}</div>
+                  <div class="text-[11px] font-semibold mt-1 ${afterDiscount >= freeLimit ? 'text-[#047857]' : 'text-[#B86B14]'}">${afterDiscount >= freeLimit ? 'Безкоштовно' : 'від 70 ₴'}</div>
                 </button>
 
                 <button type="button" data-co-carrier="ukrposhta" aria-pressed="${c.carrier === 'ukrposhta'}" ${deliverySettings.ukrposhta?'':'hidden'} onclick="setCarrier('ukrposhta')" class="choice-card medar-co-radio p-3.5 text-left cursor-pointer ${c.carrier === 'ukrposhta' ? 'choice-card-active' : ''}">
@@ -3601,7 +3603,7 @@
                     <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'ukrposhta' ? 'bg-[#1C1917]' : 'bg-black/15'}"></span>
                   </div>
                   <div class="text-[11px] text-[#6B625B] mt-1">2–4 дні · по Україні</div>
-                  <div class="text-[11px] font-semibold mt-1 ${afterDiscount >= MedarStore.FREE_SHIPPING ? 'text-[#047857]' : 'text-[#B86B14]'}">${afterDiscount >= MedarStore.FREE_SHIPPING ? 'Безкоштовно' : 'від 45 ₴'}</div>
+                  <div class="text-[11px] font-semibold mt-1 ${afterDiscount >= freeLimit ? 'text-[#047857]' : 'text-[#B86B14]'}">${afterDiscount >= freeLimit ? 'Безкоштовно' : 'від 45 ₴'}</div>
                 </button>
 
                 <button type="button" data-co-carrier="pickup" aria-pressed="${c.carrier === 'pickup'}" ${deliverySettings.pickup?'':'hidden'} onclick="setCarrier('pickup')" class="choice-card medar-co-radio p-3.5 text-left cursor-pointer ${c.carrier === 'pickup' ? 'choice-card-active' : ''}">
@@ -3638,14 +3640,14 @@
 
               ${c.carrier === 'novaposhta' && c.npType === 'courier' ? `
                 <label class="block text-xs font-bold text-[#1C1917]">Будинок *
-                  <input id="checkout-building" required maxlength="20" value="${escapeDeliveryText(c.building)}" class="block w-full mt-1 bg-white rounded-xl border border-[#DCD2C4] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#B86B14]" />
+                  <input id="checkout-building" required maxlength="20" placeholder="Наприклад: 12А або 15/2" value="${escapeDeliveryText(c.building)}" class="block w-full mt-1 bg-white rounded-xl border border-[#DCD2C4] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#B86B14]" />
                 </label>` : ''}
               ${c.carrier === 'ukrposhta' ? `
                 <div class="bg-[#FAF7F2]/70 rounded-2xl p-4 border border-[#EAE3D9] space-y-3 text-xs">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap gap-1.5">
                       ${[['express','Укрпошта Експрес (2–3 дні)'],['standard','Укрпошта Стандарт (3–5 днів)']].map(([k, l]) => `
-                        <button type="button" data-co-up-tariff aria-pressed="${c.upTariff === k}" onclick="ui.checkout.upTariff='${k}';renderRoute()" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer transition ${c.upTariff === k ? 'bg-[#1C1917] text-white' : 'bg-white border border-[#EAE3D9] text-[#57534E]'}">${l}</button>
+                        <button type="button" data-co-up-tariff aria-pressed="${c.upTariff === k}" onclick="ui.checkout.upTariff='${k}';for(const b of this.parentElement.querySelectorAll('[data-co-up-tariff]')){const on=b===this;b.setAttribute('aria-pressed',String(on));b.classList.toggle('bg-[#1C1917]',on);b.classList.toggle('text-white',on);b.classList.toggle('bg-white',!on);b.classList.toggle('border',!on);b.classList.toggle('border-[#EAE3D9]',!on);b.classList.toggle('text-[#57534E]',!on);}" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer transition ${c.upTariff === k ? 'bg-[#1C1917] text-white' : 'bg-white border border-[#EAE3D9] text-[#57534E]'}">${l}</button>
                       `).join('')}
                     </div>
                   </div>
@@ -3677,7 +3679,7 @@
                     <div class="text-[11px] font-semibold text-[#6B625B] mb-1.5">Коли зручно забрати?</div>
                     <div class="flex flex-wrap gap-1.5">
                       ${pickupSlots.map(slot => `
-                        <button type="button" onclick="ui.checkout.pickupSlot='${slot}';renderRoute()"
+                        <button type="button" onclick="ui.checkout.pickupSlot='${slot}';for(const b of this.parentElement.querySelectorAll('button')){const on=b===this;b.classList.toggle('bg-[#1C1917]',on);b.classList.toggle('text-white',on);b.classList.toggle('bg-white',!on);b.classList.toggle('border',!on);b.classList.toggle('border-[#EAE3D9]',!on);b.classList.toggle('text-[#57534E]',!on);}"
                           class="px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition ${pickupSlot === slot ? 'bg-[#1C1917] text-white' : 'bg-white border border-[#EAE3D9] text-[#57534E] hover:border-[#1C1917]'}">
                           ${slot}
                         </button>`).join('')}
@@ -3720,7 +3722,7 @@
 
               <!-- Existing order comment -->
               <div class="pt-2 border-t border-[#F2ECE3]">
-                <button type="button" onclick="ui.coCommentOpen=!ui.coCommentOpen;renderRoute()" aria-expanded="${Boolean(ui.coCommentOpen)}"
+                <button type="button" onclick="ui.coCommentOpen=!ui.coCommentOpen;this.setAttribute('aria-expanded',String(ui.coCommentOpen));const box=this.nextElementSibling;if(box){box.classList.toggle('hidden',!ui.coCommentOpen);box.classList.toggle('block',ui.coCommentOpen);}" aria-expanded="${Boolean(ui.coCommentOpen)}"
                   class="medar-acc-btn w-full py-1.5 flex items-center justify-between gap-2 text-left cursor-pointer text-xs font-semibold text-[#44403C] hover:text-[#1C1917]">
                   <span>Додати коментар</span>
                   <svg class="medar-acc-chevron w-4 h-4 text-[#6B625B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
@@ -3780,7 +3782,7 @@
                   <span class="font-semibold text-[#047857]">✓ Промокод ${escapeDeliveryText(ui.promoCode)}${ui.promoPercent ? ` (−${ui.promoPercent}%)` : ''} застосовано</span>
                   <button type="button" onclick="ui.promoApplied=false;ui.promoCode='';ui.promoPercent=0;renderRoute()" class="text-[11px] font-bold text-[#047857] hover:underline cursor-pointer">Прибрати</button>
                 </div>` : `
-                <button type="button" onclick="ui.coPromoOpen=!ui.coPromoOpen;renderRoute()" aria-expanded="${Boolean(ui.coPromoOpen)}"
+                <button type="button" onclick="ui.coPromoOpen=!ui.coPromoOpen;this.setAttribute('aria-expanded',String(ui.coPromoOpen));const box=this.nextElementSibling;if(box){box.classList.toggle('hidden',!ui.coPromoOpen);box.classList.toggle('flex',ui.coPromoOpen);if(ui.coPromoOpen)box.querySelector('input')?.focus({preventScroll:true});}" aria-expanded="${Boolean(ui.coPromoOpen)}"
                   class="medar-acc-btn w-full flex items-center justify-between text-xs font-semibold text-[#44403C] hover:text-[#1C1917] cursor-pointer py-1">
                   <span>Є промокод?</span>
                   <svg class="medar-acc-chevron w-4 h-4 text-[#6B625B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
@@ -3819,7 +3821,7 @@
             <div class="text-[11px] text-[#6B625B]">До сплати</div>
             <div class="text-base font-extrabold text-[#1C1917] tabular">${grandTotal} ₴</div>
           </div>
-          <button type="button" aria-controls="checkout-form" onclick="submitCheckout(event)" class="flex-1 max-w-[230px] h-11 rounded-xl bg-[#1C1917] text-white text-xs font-bold cursor-pointer">
+          <button type="button" id="card-checkout-submit-mobile" aria-controls="checkout-form" onclick="submitCheckout(event)" class="flex-1 max-w-[230px] h-11 rounded-xl bg-[#1C1917] text-white text-xs font-bold cursor-pointer disabled:opacity-45">
             Підтвердити замовлення
           </button>
         </div>
@@ -3870,9 +3872,15 @@
     let resultRequestId = 0;
     let lastInvoice=null;
     function chooseCheckoutPayment(method) {
-      if (paymentBusy || !['card','cod'].includes(method) || ui.checkout.step<3) return;
-      ui.checkout.payment=method;
-      renderRoute();
+      if (paymentBusy || !['card','cod'].includes(method)) return;
+      if (ui.checkout.step < 3 && !window.MedarCheckoutSteps?.paymentRevealed?.()) return;
+      ui.checkout.payment = method;
+      for (const radio of document.querySelectorAll('input[name=payment]')) {
+        const on = radio.value === method;
+        radio.checked = on;
+        radio.closest('label.choice-card')?.classList.toggle('choice-card-active', on);
+      }
+      renderPaymentControls();
       document.querySelector('input[name=payment]:checked')?.focus({preventScroll:true});
     }
     function supportedCheckoutItems() {
@@ -3890,9 +3898,15 @@
       const eligible=Boolean(supportedCheckoutItems());
       const note=document.getElementById('card-checkout-note');
       const pickup=ui.checkout.carrier==='pickup';
-      button.textContent=cod?(pickup?'Замовити з самовивозом':'Оформити з післяплатою'):'Оплатити карткою';
+      const ctaText=cod?(pickup?'Замовити з самовивозом':'Оформити з післяплатою'):'Оплатити карткою';
+      button.textContent=ctaText;
       button.disabled=available!==true || !eligible || paymentBusy || ui.checkout.step<3;
-      for(const radio of document.querySelectorAll('input[name=payment]'))radio.disabled=paymentBusy || ui.checkout.step<3;
+      const mobileBtn=document.getElementById('card-checkout-submit-mobile');
+      if(mobileBtn){
+        mobileBtn.textContent=ui.checkout.step<3?'Підтвердити замовлення':ctaText;
+        mobileBtn.disabled=paymentBusy || !eligible || (ui.checkout.step>=3 && available!==true);
+      }
+      for(const radio of document.querySelectorAll('input[name=payment]'))radio.disabled=paymentBusy;
       note.textContent=message || (available===null?'Перевіряємо доступність оплати…':
         available!==true?(cod?'Замовлення без передоплати поки недоступне.':'Онлайн-оплата ще недоступна.'):
         sharedCartKind()==='shared' && store.cart.some(it=>!canRequest(getP(it.prodId),it.vIdx,it.qty))?'Немає в наявності':

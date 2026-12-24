@@ -297,13 +297,16 @@
       }
     };
 
+    let npCityTimer=null,npPointTimer=null,npCityVersion=0;
     onNpCitySearch = function(q) {
       ui.ddQuery.npCity = q;
-      clearTimeout(ddTimer);
-      ddTimer = setTimeout(async () => {
+      const version=++npCityVersion;
+      clearTimeout(npCityTimer);
+      npCityTimer = setTimeout(async () => {
         ui.ddLoading.npCities = true;
         refreshCheckoutDd('np-city', renderNpCityDropdownHtml());
         const res = await MedarDeliveryAPI.searchNpCities(q);
+        if(version!==npCityVersion || ui.checkout.carrier!=='novaposhta')return;
         ui.ddList.npCities = res.items; ui.ddSource.npCities = res.source; ui.ddLoading.npCities = false;
         refreshCheckoutDd('np-city', renderNpCityDropdownHtml());
       }, 180);
@@ -313,12 +316,12 @@
       if(!ui.checkout.npCityRef)return;
       ui.ddQuery.npPoint = q;
       const version=++npPointVersion;
-      clearTimeout(ddTimer);
-      ddTimer = setTimeout(async () => {
+      clearTimeout(npPointTimer);
+      npPointTimer = setTimeout(async () => {
         ui.ddLoading.npPoints = true;
         refreshCheckoutDd('np-point', renderNpPointDropdownHtml());
         const res = await MedarDeliveryAPI.searchNpPoints(ui.checkout.npCityRef, ui.checkout.npCity, ui.checkout.npType, q);
-        if(version!==npPointVersion)return;
+        if(version!==npPointVersion || ui.checkout.carrier!=='novaposhta')return;
         ui.ddList.npPoints = res.items; ui.ddSource.npPoints = res.source; ui.ddLoading.npPoints = false;
         refreshCheckoutDd('np-point', renderNpPointDropdownHtml());
       }, 180);
@@ -530,7 +533,7 @@
       sync();
       focusStorefrontControl(document.querySelector(stage==='delivery'?'#checkout-contact-name':'#checkout-payment-step input:checked'));
     }
-    window.MedarCheckoutSteps=Object.freeze({next,current:()=>{const r=result();return r.errors.length?null:r.data;}});
+    window.MedarCheckoutSteps=Object.freeze({next,sync:()=>sync(),paymentRevealed:()=>paymentRevealed,current:()=>{const r=result();return r.errors.length?null:r.data;}});
     const baseView=viewCheckout;
     viewCheckout=function(){
       const c=ui.checkout;
