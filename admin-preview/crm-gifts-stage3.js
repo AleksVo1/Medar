@@ -135,7 +135,7 @@ function buildGiftPreviewCard(s,lang='uk',onLang=null){
  const itemsText=(s.items||[]).length
   ?(s.items.map(it=>`${it.name} ×${Math.max(1,Math.round(Number(it.qty)||1))}${s.showItemPrices?` (${fmtUah(it.priceUah*Math.max(1,Math.round(Number(it.qty)||1)))})`:''}`).join(' · '))
   :(isRu?'Товары ещё не добавлены':'Товари ще не додані');
- const itemsLine=E('div',itemsText+(s.showGiftBox!==false?' · 🎁 коробка':''));itemsLine.className='mg-prev-items';info.append(itemsLine);
+ const itemsLine=E('div',itemsText+(s.showGiftBox!==false?' · Бокс':''));itemsLine.className='mg-prev-items';info.append(itemsLine);
  const foot=E('div');foot.className='mg-prev-foot';
  const pr=E('div');pr.className='mg-prev-price';
  pr.append(E('strong',fmtUah(price)));
