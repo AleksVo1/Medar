@@ -553,9 +553,41 @@
       };
       const perfState = {
         tier: isMobileDevice ? (dev.isWebGPU ? 'medium' : 'low') : (dev.isWebGPU ? 'ultra' : 'high'),
-        dynScale: 1.0, fps: 60, frames: 0, accum: 0, lowStreak: 0
+        dynScale: 1, frames: 0, since: null, lowStreak: 0
       };
+      function resetFrameStats() {
+        perfState.frames = perfState.lowStreak = 0;
+        perfState.since = null;
+      }
+      document.addEventListener('visibilitychange', resetFrameStats);
+
+      function updateFrameStats() {
+        // Physics caps dt for stability. Measure actual elapsed time independently.
+        const now = performance.now();
+        if (perfState.since === null) { perfState.since = now; return; }
+        const ms = now - perfState.since;
+        perfState.frames++;
+        if (ms < 1000) return;
+        const fps = Math.round(1000 * perfState.frames / ms);
+        perfState.frames = 0;
+        perfState.since = now;
+        const badge = document.getElementById('hudPerfBadge');
+        if (badge) badge.textContent = (dev.isWebGPU ? 'WebGPU' : 'WebGL2') + ' · ' + fps + ' FPS';
+
+        if (perfState.tier !== 'low' && perfState.tier !== 'medium') return;
+        const target = isMobileDevice ? 32 : 50;
+        perfState.lowStreak = fps < target ? perfState.lowStreak + 1 : 0;
+        const q = QUALITY_TIERS[perfState.tier];
+        let scale = perfState.dynScale;
+        if (perfState.lowStreak >= 2) scale = Math.max(0.65, scale - 0.07);
+        else if (fps >= target + 10) scale = Math.min(q.scale, scale + 0.05);
+        if (scale !== perfState.dynScale) {
+          perfState.dynScale = scale;
+          dev.maxPixelRatio = Math.max(0.65, Math.min(window.devicePixelRatio || 1, q.dpr) * scale);
+        }
+      }
       function applyQualityTier(tierName) {
+        resetFrameStats();
         const q = QUALITY_TIERS[tierName] || QUALITY_TIERS.high;
         perfState.tier = tierName;
         perfState.dynScale = q.scale;
@@ -639,7 +671,9 @@
           m.depthWrite = opts.depthWrite !== undefined ? opts.depthWrite : false;
         }
         if (opts.alphaTest !== undefined) {
-          m.alphaTest = opts.alphaTest;
+          // Smooth subpixel grass and foliage edges on multisampled targets.
+          m.alphaToCoverage = dev.samples > 1;
+          m.alphaTest = m.alphaToCoverage ? 0.05 : opts.alphaTest;
           if (opts.diffuseMap) { m.opacityMap = opts.diffuseMap; m.opacityMapChannel = 'a'; }
         }
         if (opts.cull !== undefined) m.cull = opts.cull;
@@ -1899,6 +1933,7 @@
         if(treeModels.has(key))return treeModels.get(key);
         const pine=species==='pine'||species==='snow', willow=species==='willow';
         const wood=new Surface(), leaves=new Surface(), uv=[], normals=[];
+        const distant=new Surface(), farUV=[], farNormals=[];
         const vec=(x,y,z)=>new pc.Vec3(x,y,z);
         function limb(a,b,r,end){
           const axis=b.clone().sub(a).normalize();
@@ -1912,15 +1947,20 @@
         }
         function spray(p,a,length,width,rise,bend,roll,shade){
           const dx=cos(a),dz=sin(a);
-          leaves.grid(3,2,(t,u)=>{
-            const w=(u-.5)*width, f=length*t;
-            const x=p.x+dx*f-dz*w*cos(roll),z=p.z+dz*f+dx*w*cos(roll);
-            const y=p.y+rise*t+bend*sin(Math.PI*t)+w*sin(roll)-.24*Math.abs(w);
-            const tint=shade*(.67+.33*t);
-            leaves.point(x,y,z,0xffffff,tint); uv.push(u,1-t);
-            const normal=vec(x+dx*.5,pine?1.9:(y-4.3)*1.3+1,z+dz*.5).normalize();
-            normals.push(normal.x,normal.y,normal.z);
-          });
+          function buildSpray(mesh,rows,cols,coords,directions){
+            mesh.grid(rows,cols,(t,u)=>{
+              const w=(u-.5)*width, f=length*t;
+              const x=p.x+dx*f-dz*w*cos(roll),z=p.z+dz*f+dx*w*cos(roll);
+              const y=p.y+rise*t+bend*sin(Math.PI*t)+w*sin(roll)-.24*Math.abs(w);
+              const tint=shade*(.67+.33*t);
+              mesh.point(x,y,z,0xffffff,tint); coords.push(u,1-t);
+              const normal=vec(x+dx*.5,pine?1.9:(y-4.3)*1.3+1,z+dz*.5).normalize();
+              directions.push(normal.x,normal.y,normal.z);
+            });
+          }
+          // Keep the same branches, outline and UVs. Only simplify the curved cards.
+          buildSpray(leaves,3,2,uv,normals);
+          buildSpray(distant,2,1,farUV,farNormals);
         }
         const height=pine?9.2:6.4, lean=(random()-.5)*(pine?.34:1.35);
         const trunk=t=>vec(lean*t*t+.07*sin(t*8),height*t,.07*sin(11*t));
@@ -2005,9 +2045,10 @@
             }
           }
         }
-        const model={wood:wood.finish(),leaves:leaves.finish(uv,normals)};
+        const model={wood:wood.finish(),leaves:leaves.finish(uv,normals),far:distant.finish(farUV,farNormals)};
         treeModels.set(key,model); return model;
       }
+      // Switch once, beyond the maximum shadow range, staggered across a row.
       function treeAt(x,z,type){
         const pine=type==='snow'||type==='pine';
         const e=new pc.Entity(pine?'Spruce':'Tree');
@@ -2017,7 +2058,10 @@
         e.setLocalScale(w,(pine?1.05:.89)+random()*.48,w);
         addMesh('Branches',model.wood,plantMat,e,true);
         const mat=pine?(type==='snow'?spruceSnowBoughMat:spruceBoughMat):SEASON_LEAF_MATS[type==='willow'?'summer':type];
-        addMesh('Foliage',model.leaves,mat,e,true);
+        const switchZ=-76-Math.abs(x)*.55;
+        const far=z<switchZ;
+        const foliage=addMesh('Foliage',far?model.far:model.leaves,mat,e,true);
+        if(far) e.treeLod={switchZ,instance:foliage.render.meshInstances[0],near:model.leaves};
         dynamicRoot.addChild(e);return e;
       }
 
@@ -3156,7 +3200,7 @@
         beeBody.setLocalPosition(0,0,0);
         playerShieldOrb.enabled = false;
         playerBoostGlow.enabled = false;
-        state.mode = 'playing';
+        resetFrameStats(); state.mode = 'playing';
 
         clearDynamicWorld();
         applyTourEnvironment(tour);
@@ -3283,7 +3327,7 @@
       document.getElementById('btnStartGame').addEventListener('click', () => { ensureAudio(); startTour(selectedMenuTour, false); });
       document.getElementById('btnCloseMenu').addEventListener('click', () => {
         if (state.mode === 'paused') {
-          state.mode = 'playing';
+          resetFrameStats(); state.mode = 'playing';
           document.getElementById('menuOverlay').classList.add('hidden');
           document.getElementById('hud').classList.remove('hidden');
           document.getElementById('bottomHud').classList.remove('hidden');
@@ -3412,29 +3456,7 @@
         } else {
           // Player Keyboard Steering + Crosswind
           const steerSpeed = 10.5;
-          // Adaptive Resolution Scaling & FPS Telemetry (Zero-GC)
-          perfState.frames++; perfState.accum += safeDt;
-          if (perfState.accum >= 1.0) {
-            perfState.fps = Math.round(perfState.frames / perfState.accum);
-            perfState.frames = 0; perfState.accum = 0;
-            const badge = document.getElementById('hudPerfBadge');
-            if (badge) badge.textContent = (dev.isWebGPU ? 'WebGPU' : 'WebGL2') + ' · ' + perfState.fps + ' FPS';
-            const targetFps = isMobileDevice ? 32 : 50;
-            const q = QUALITY_TIERS[perfState.tier] || QUALITY_TIERS.high;
-            if (perfState.fps < targetFps) {
-              perfState.lowStreak++;
-              if (perfState.lowStreak >= 2 && perfState.dynScale > 0.68) {
-                perfState.dynScale = Math.max(0.65, perfState.dynScale - 0.07);
-                dev.maxPixelRatio = Math.max(0.65, Math.min(window.devicePixelRatio || 1, q.dpr) * perfState.dynScale);
-              }
-            } else if (perfState.fps >= targetFps + 10) {
-              perfState.lowStreak = 0;
-              if (perfState.dynScale < q.scale) {
-                perfState.dynScale = Math.min(q.scale, perfState.dynScale + 0.05);
-                dev.maxPixelRatio = Math.max(0.65, Math.min(window.devicePixelRatio || 1, q.dpr) * perfState.dynScale);
-              }
-            }
-          }
+          updateFrameStats();
           if (joyInput.active) {
             state.targetX += joyInput.x * steerSpeed * safeDt;
             state.targetY += joyInput.y * 7.8 * safeDt;
@@ -3691,6 +3713,10 @@
           if (!e || !e.parent) { activeProps.splice(i, 1); continue; }
           const p = e.getPosition();
           const nz = p.z + stepZ;
+          if(e.treeLod && nz>=e.treeLod.switchZ){
+            e.treeLod.instance.mesh=e.treeLod.near;
+            e.treeLod=null;
+          }
           let lilyY=p.y;
           if(e.name==='Lily'){
             lilyY=.025+.024*sin(elapsed*2+p.x+nz-travel);
