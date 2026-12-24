@@ -598,7 +598,7 @@
     <nav class="liquid-glass-nav pointer-events-auto max-w-[1280px] mx-auto rounded-full px-3 sm:px-5 h-14 flex items-center justify-between gap-2 sm:gap-4">
       <!-- Brand -->
       <a href="#/" class="flex items-center gap-2 pl-1 shrink-0 group" title="Медова крамничка Медар™">
-        <img id="nav-brand-logo" src="./assets/logo_medar.png?v=honey3d1" alt="Медар™" class="medar-logo-fx h-11 sm:h-12 w-auto max-w-[170px] object-contain" />
+        <img id="nav-brand-logo" src="./assets/logo_medar.webp?v=honey3d2" alt="Медар™" class="medar-logo-fx h-11 sm:h-12 w-auto max-w-[170px] object-contain" />
       </a>
 
       <!-- Centered Desktop Navigation -->
@@ -646,7 +646,7 @@
   <header id="medar-checkout-nav" hidden class="fixed top-0 inset-x-0 z-40 bg-[#FAF7F2]/95 backdrop-blur-md border-b border-[#EAE3D9]">
     <div class="max-w-[1240px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <a href="#/" class="flex items-center gap-3 min-w-0">
-        <img id="checkout-brand-logo" src="./assets/logo_medar.png?v=honey3d1" alt="Медар™" class="medar-logo-fx h-11 sm:h-12 max-w-[150px] w-auto object-contain shrink-0" />
+        <img id="checkout-brand-logo" src="./assets/logo_medar.webp?v=honey3d2" alt="Медар™" class="medar-logo-fx h-11 sm:h-12 max-w-[150px] w-auto object-contain shrink-0" />
         <span class="hidden sm:inline text-xs font-semibold text-[#6B625B]">Оформлення замовлення</span>
       </a>
       <div class="flex items-center gap-2 shrink-0">
@@ -663,7 +663,7 @@
     <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8">
       <div class="md:col-span-5 space-y-3">
         <a href="#/" class="inline-flex items-center">
-          <img id="footer-brand-logo" src="./assets/logo_medar.png?v=honey3d1" alt="Медар™" class="medar-logo-fx h-16 sm:h-20 w-auto max-w-[220px] object-contain" />
+          <img id="footer-brand-logo" src="./assets/logo_medar.webp?v=honey3d2" alt="Медар™" class="medar-logo-fx h-16 sm:h-20 w-auto max-w-[220px] object-contain" />
         </a>
         <p class="leading-relaxed max-w-sm">Медова крамничка в Одесі. Натуральний мед, повітряний крем-мед, горіхи в акації та бджолопродукти з 2018 року.</p>
       </div>
@@ -1155,7 +1155,7 @@
 
     function syncBrandLogos() {
       const saved = String(store.branding?.logoUrl || '').trim();
-      const url = saved || './assets/logo_medar.png?v=honey3d1';
+      const url = saved || './assets/logo_medar.webp?v=honey3d2';
       const navImg = document.getElementById('nav-brand-logo');
       const checkoutImg = document.getElementById('checkout-brand-logo');
       if (checkoutImg && checkoutImg.getAttribute('src') !== url) checkoutImg.setAttribute('src', url);
@@ -4030,7 +4030,7 @@
         <article class="medar-status-card">
           <div class="medar-status-hero">
             <div class="medar-status-logo-wrap">
-              <img id="status-brand-logo" src="./assets/logo_medar.png?v=honey3d1" alt="Медар" class="medar-status-logo" />
+              <img id="status-brand-logo" src="./assets/logo_medar.webp?v=honey3d2" alt="Медар" class="medar-status-logo" />
             </div>
             <span id="checkout-status-badge" class="medar-status-badge" data-state="loading">Перевірка статусу</span>
           <h1 class="section-title text-3xl font-extrabold text-[#111113]">Статус оплати</h1>
