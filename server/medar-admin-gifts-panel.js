@@ -51,7 +51,7 @@ module.exports=function renderGifts(html,enabled,shared=common){
     </div>
   </section>
   ${marker}`);
-  patch('</head>','<link rel="stylesheet" href="/admin-preview/crm-gifts-stage3.css?v=builder-3"><script defer src="/admin-preview/gift-draft-model.js"></script><script defer src="/admin-preview/crm-gifts-stage3.js?v=builder-3"></script></head>');
+  patch('</head>','<link rel="stylesheet" href="/admin-preview/crm-gifts-stage3.css?v=builder-3"><script defer src="/admin-preview/gift-draft-model.js"></script><script defer src="/admin-preview/crm-gifts-stage3.js?v=builder-4"></script></head>');
   return html;
 };
 module.exports.commonKeys=commonKeys;

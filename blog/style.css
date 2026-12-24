@@ -36,10 +36,12 @@ figcaption{padding:7px 16px;color:#52525B;font-size:12px;overflow-wrap:anywhere}
 .lead{margin:14px 0 0;color:#52525B;max-width:100%;font-size:15px;line-height:1.65}
 .hero-image{overflow:hidden}
 .hero-image img{width:100%;aspect-ratio:2.05;object-fit:cover;max-height:440px}
-.prose{width:100%;max-width:100%;margin:clamp(24px,4vw,36px) 0 0}
+.prose{width:100%;max-width:100%;margin:clamp(24px,4vw,36px) 0 0;padding:24px 28px;border-radius:28px;background:rgba(255,255,255,0.88);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(120,53,15,0.08);box-shadow:0 12px 32px -18px rgba(45,31,18,0.14)}
 .prose h2{font-weight:800;font-size:clamp(1.2rem,3vw,1.55rem);margin:26px 0 10px;color:#111113}
+.prose h2:first-child{margin-top:0}
 .prose p{margin:0 0 18px;color:#52525B;font-size:16px;line-height:1.72}
-.sources{margin-top:28px;padding:14px 18px;font-size:13px;line-height:1.55;color:#6E6E73}
+.prose p:last-child{margin-bottom:0}
+.sources{margin-top:28px;padding:16px 20px;border-radius:20px;background:rgba(255,255,255,0.78);border:1px solid rgba(120,53,15,0.08);font-size:13px;line-height:1.55;color:#6E6E73}
 .sources h2{margin:0 0 6px;font-size:13px;font-weight:700;color:#6E6E73;letter-spacing:.02em}
 .sources ul{margin:0;padding-left:1.1rem;list-style:disc}
 .sources li{margin:2px 0;font-size:13px;line-height:1.55}

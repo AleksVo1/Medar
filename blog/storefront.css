@@ -5,9 +5,33 @@
       margin: 0;
       padding: 0;
       font-family: 'SF Pro Display', 'Inter', 'Segoe UI Variable', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
-      background-color: #FFFFFF;
-      color: #111113;
+      background-color: #FAF7F2;
+      color: #1C1917;
       overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: #FAF7F2 url('/assets/bg_medar_subtle.webp') center / cover no-repeat;
+      opacity: 0.92;
+    }
+    @media (max-width: 768px) {
+      body::before {
+        background-image: url('/assets/bg_medar_subtle_mobile.webp');
+        background-position: center;
+        background-size: cover;
+      }
+    }
+    .medar-logo-fx {
+      filter: drop-shadow(0 2px 6px rgba(180, 105, 14, 0.22));
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), filter 0.24s ease;
+    }
+    .group:hover .medar-logo-fx {
+      transform: scale(1.04);
+      filter: drop-shadow(0 4px 12px rgba(180, 105, 14, 0.34));
     }
 
     .tabular { font-variant-numeric: tabular-nums; }
@@ -44,8 +68,11 @@
 
     /* Spatial Bento Cards */
     .bento-surface {
-      background: #F5F5F7;
-      border: 1px solid rgba(17, 17, 19, 0.045);
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(16px) saturate(140%);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      border: 1px solid rgba(120, 53, 15, 0.08);
+      box-shadow: 0 12px 32px -18px rgba(45, 31, 18, 0.14);
     }
     .bento-product {
       background: #F5F5F7;
