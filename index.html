@@ -3881,6 +3881,7 @@
         radio.closest('label.choice-card')?.classList.toggle('choice-card-active', on);
       }
       renderPaymentControls();
+      void refreshCheckoutAvailability();
       document.querySelector('input[name=payment]:checked')?.focus({preventScroll:true});
     }
     function supportedCheckoutItems() {

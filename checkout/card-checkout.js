@@ -481,6 +481,7 @@
     const contactKeys=['name','phone','email','recName','recPhone'];
     const contactKey=k=>contactKeys.includes(k);
     const attempted={delivery:false,contact:false};
+    const touched=new Set();
     let paymentRevealed=false;
     const controls=(form, keys)=>[...new Set(keys.flatMap(k=>{
       const selector=selectors(k);return selector?[...form.querySelectorAll(selector)]:[];
@@ -491,7 +492,7 @@
       if(del.length){c.step=1;paymentRevealed=false;}
       else if(con.length)c.step=2;
       else {c.step=3;paymentRevealed=true;}
-      if(c.step===3 && prevStep<3 && c.carrier==='pickup')void refreshCheckoutAvailability();
+      if(c.step===3 && c.carrier==='pickup' && (prevStep<3 || (typeof checkoutPayment==='function' && checkoutPayment()==='cod' && window.MedarCardCheckout?.pickupAdvice?.([])==='loading')))void refreshCheckoutAvailability();
       const form=document.getElementById('checkout-form');
       if(!form)return r;
       const contact=document.getElementById('checkout-contact-step'), payment=document.getElementById('checkout-payment-step');
@@ -500,12 +501,12 @@
       for(const [scope,errors] of [['delivery',del],['contact',con]]) {
         const region=document.getElementById(scope+'-errors');
         if(!region)continue;
-        const show=attempted[scope];
+        const visibleErrors=attempted[scope]?errors:errors.filter(k=>touched.has(k));
         const errorText=k=>k==='email' ? form.querySelector(selectors(k))?.validationMessage :
           messages[k==='recName'?'name':k==='recPhone'?'phone':k];
-        const message=show ? [...new Set(errors.map(errorText).filter(Boolean))].join(' ') : '';
+        const message=[...new Set(visibleErrors.map(errorText).filter(Boolean))].join(' ');
         if(region.textContent!==message)region.textContent=message;
-        const invalid=new Set(show ? controls(form,errors) : []);
+        const invalid=new Set(controls(form,visibleErrors));
         for(const node of controls(form,scope==='delivery'?['carrier','type','tariff','city','point','building','postcode']:contactKeys)){
           node.setAttribute('aria-invalid',String(invalid.has(node)));
           node.setAttribute('aria-describedby',scope+'-errors');
@@ -613,10 +614,19 @@
       return baseSubmit(event);
     };
     const main=document.getElementById('app-main');
+    const errorKeyById={'checkout-contact-name':'name','checkout-contact-phone':'phone','checkout-building':'building','checkout-contact-email':'email','checkout-recipient-name':'recName','checkout-recipient-phone':'recPhone','up-index-input':'postcode'};
     main.addEventListener('input',event=>{
       const key={'checkout-contact-name':'contactName','checkout-contact-phone':'contactPhone','checkout-building':'building','checkout-contact-email':'contactEmail','checkout-recipient-name':'recName','checkout-recipient-phone':'recPhone'}[event.target?.id];
       if(key)c[key]=event.target.value;
       if(key||event.target?.id==='up-index-input')sync();
+    });
+    main.addEventListener('focusout',event=>{
+      const errKey=errorKeyById[event.target?.id];
+      if(!errKey)return;
+      if(event.target.value && event.target.value.trim().length>0){
+        touched.add(errKey);
+        sync();
+      }
     });
     main.addEventListener('click',event=>{
       if(!event.target.closest('#checkout-form'))return;
