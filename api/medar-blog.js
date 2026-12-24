@@ -36,8 +36,8 @@ function handlerFactory(env=process.env,request=fetch) {
     const incoming = new URL(req.url,'http://localhost');
     const query=incoming.searchParams;
     const seoView=query.get('view');
-    if (['catalog','product','sitemap-products'].includes(seoView) ||
-        /^\/(?:catalog|product)(?:\/|$)/.test(incoming.pathname) ||
+    if (['catalog','product','sitemap-products','home-ru'].includes(seoView) ||
+        /^\/(?:catalog|product|ru)(?:\/|$)/.test(incoming.pathname) ||
         incoming.pathname==='/sitemap-products.xml') {
       return require('../server/medar-seo-pages').handlerFactory(env,request)(req,res);
     }

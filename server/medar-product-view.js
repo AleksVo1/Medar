@@ -3,11 +3,116 @@
 const {productId, match} = require('./medar-prom-catalog-projection');
 
 const DEFAULT_ORIGIN = 'https://medarstore.vercel.app';
-const BRAND_NAME = 'Медова крамничка «Медар»';
 
 const getOrigin = env => String((env && env.SITE_URL) || process.env.SITE_URL || DEFAULT_ORIGIN).trim().replace(/\/+$/, '');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const embedded = value => JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+
+const COPY = {
+  uk: {
+    brand: 'Медова крамничка «Медар»',
+    locale: 'uk_UA',
+    inLanguage: 'uk-UA',
+    navHome: 'Головна',
+    navCatalog: 'Каталог',
+    navBoxes: 'Бокси',
+    navContacts: 'Контакти',
+    navBlog: 'Блог',
+    navCart: 'Кошик',
+    navAria: 'Основна навігація',
+    crumbsAria: 'Хлібні крихти',
+    footerDesc: 'Медова крамничка в Одесі. Натуральний мед, повітряний крем-мед, горіхи в акації та бджолопродукти з 2018 року.',
+    footerStore: 'Крамничка в Одесі',
+    footerAddr: 'просп. Князя Володимира Великого, 137г',
+    footerHours: 'Пн–Сб: 09:00–18:00 • Нд: 09:00–17:00',
+    footerNav: 'Навігація',
+    footerCatalog: 'Каталог продукції',
+    catalogTitle: 'Каталог натурального меду та бджолопродуктів | Медар',
+    catalogDesc: 'Актуальний каталог натурального сирого меду, крем-меду, горіхів у меді та бджолопродуктів від крамнички «Медар» (Одеса). Доставка по Україні від 1 100 ₴ безкоштовно.',
+    catalogHeading: 'Каталог продукції',
+    catalogIntro: 'Натуральний сирий мед, крем-мед, горіхи в меді та бджолопродукти. Відправка Новою Поштою та Укрпоштою, безкоштовно від 1 100 ₴.',
+    catalogInteractive: 'Відкрити інтерактивний каталог із фільтрами →',
+    catalogEmpty: 'Каталог тимчасово оновлюється.',
+    catalogEmptyLink: 'Спробувати відкрити вітрину →',
+    inStock: 'В наявності',
+    outOfStock: 'Немає в наявності',
+    details: 'Детальніше',
+    buy: 'Купити в крамничці →',
+    openInShop: 'Відкрити в крамничці →',
+    allCatalog: 'Увесь каталог',
+    sku: 'Артикул',
+    descHeading: 'Опис товару',
+    specsHeading: 'Характеристики',
+    relatedHeading: 'Також у крамничці',
+    productTitleSuffix: 'купити | Медар',
+    productDescFallback: name => `${name} у медовій крамничці «Медар» (Одеса). Доставка по Україні від 1 100 ₴ безкоштовно.`,
+    shippingItems: [
+      '<strong>Доставка:</strong> Нова Пошта та Укрпошта (відправка до 16:00 у той же день). Безкоштовно від 1 100 ₴.',
+      '<strong>Самовивіз в Одесі:</strong> просп. Князя Володимира Великого, 137г — за 15 хв після оформлення.',
+      '<strong>Оплата:</strong> карткою онлайн або при отриманні (післяплата).'
+    ],
+    notFoundTitle: 'Товар не знайдено | Медар',
+    notFoundHeading: 'Товар не знайдено',
+    notFoundText: 'Можливо, його вже немає в наявності або посилання застаріло.',
+    notFoundBtn: 'Перейти до каталогу',
+    unitDefault: 'шт.',
+    unitKg: 'кг',
+    unit100g: '100 г'
+  },
+  ru: {
+    brand: 'Медовая лавка «Медар»',
+    locale: 'ru_UA',
+    inLanguage: 'ru-UA',
+    navHome: 'Главная',
+    navCatalog: 'Каталог',
+    navBoxes: 'Боксы',
+    navContacts: 'Контакты',
+    navBlog: 'Блог',
+    navCart: 'Корзина',
+    navAria: 'Основная навигация',
+    crumbsAria: 'Хлебные крошки',
+    footerDesc: 'Медовая лавка в Одессе. Натуральный мед, воздушный крем-мед, орехи в акации и пчелопродукты с 2018 года.',
+    footerStore: 'Лавка в Одессе',
+    footerAddr: 'просп. Князя Владимира Великого, 137г',
+    footerHours: 'Пн–Сб: 09:00–18:00 • Вс: 09:00–17:00',
+    footerNav: 'Навигация',
+    footerCatalog: 'Каталог продукции',
+    catalogTitle: 'Каталог натурального меда и пчелопродуктов | Медар',
+    catalogDesc: 'Актуальный каталог натурального сырого меда, крем-меда, орехов в меде и пчелопродуктов от лавки «Медар» (Одесса). Доставка по Украине от 1 100 ₴ бесплатно.',
+    catalogHeading: 'Каталог продукции',
+    catalogIntro: 'Натуральный сырой мед, крем-мед, орехи в меде и пчелопродукты. Отправка Новой Почтой и Укрпочтой, бесплатно от 1 100 ₴.',
+    catalogInteractive: 'Открыть интерактивный каталог с фильтрами →',
+    catalogEmpty: 'Каталог временно обновляется.',
+    catalogEmptyLink: 'Попробовать открыть витрину →',
+    inStock: 'В наличии',
+    outOfStock: 'Нет в наличии',
+    details: 'Подробнее',
+    buy: 'Купить в лавке →',
+    openInShop: 'Открыть в лавке →',
+    allCatalog: 'Весь каталог',
+    sku: 'Артикул',
+    descHeading: 'Описание товара',
+    specsHeading: 'Характеристики',
+    relatedHeading: 'Также в лавке',
+    productTitleSuffix: 'купить | Медар',
+    productDescFallback: name => `${name} в медовой лавке «Медар» (Одесса). Доставка по Украине от 1 100 ₴ бесплатно.`,
+    shippingItems: [
+      '<strong>Доставка:</strong> Новая Почта и Укрпочта (отправка до 16:00 в тот же день). Бесплатно от 1 100 ₴.',
+      '<strong>Самовывоз в Одессе:</strong> просп. Князя Владимира Великого, 137г — через 15 мин после оформления.',
+      '<strong>Оплата:</strong> картой онлайн или при получении (наложенный платеж).'
+    ],
+    notFoundTitle: 'Товар не найден | Медар',
+    notFoundHeading: 'Товар не найден',
+    notFoundText: 'Возможно, его уже нет в наличии или ссылка устарела.',
+    notFoundBtn: 'Перейти в каталог',
+    unitDefault: 'шт.',
+    unitKg: 'кг',
+    unit100g: '100 г'
+  }
+};
+
+const normLang = lang => (lang === 'ru' ? 'ru' : 'uk');
+const prefix = lang => (normLang(lang) === 'ru' ? '/ru' : '');
 
 const plainText = (value, maxLen = 160) => {
   const clean = String(value ?? '')
@@ -25,11 +130,27 @@ const formatPriceNumber = priceMinor => {
 
 const formatPriceUah = priceMinor => `${formatPriceNumber(priceMinor)} ₴`;
 
-const unitLabel = product => {
+const unitLabel = (product, lang) => {
+  const t = COPY[normLang(lang)];
   if (product.declaredSalesUnit && String(product.declaredSalesUnit).trim()) return String(product.declaredSalesUnit).trim();
-  if (product.salesUnit === 'kilogram') return 'кг';
-  if (product.salesUnit === '100g') return '100 г';
-  return 'шт.';
+  if (product.salesUnit === 'kilogram') return t.unitKg;
+  if (product.salesUnit === '100g') return t.unit100g;
+  return t.unitDefault;
+};
+
+const localizedProduct = (product, lang) => {
+  if (normLang(lang) !== 'ru') return product;
+  return {
+    ...product,
+    name: (product.nameRu && product.nameRu.trim()) || product.name,
+    description: (product.descriptionRu && product.descriptionRu.trim()) || product.description
+  };
+};
+
+const localizedCategoryName = (cat, lang) => {
+  if (!cat) return '';
+  if (normLang(lang) === 'ru' && cat.nameRu && cat.nameRu.trim()) return cat.nameRu.trim();
+  return cat.name || '';
 };
 
 const safeImageUrl = (raw, origin) => {
@@ -40,18 +161,26 @@ const safeImageUrl = (raw, origin) => {
   return `${origin}/assets/hero_featured.webp`;
 };
 
-const shell = ({origin, title, description, canonical, ogType = 'website', ogImage, jsonLd, body}) => `<!doctype html>
-<html lang="uk">
+const shell = ({origin, lang = 'uk', ukPath, ruPath, title, description, canonical, ogType = 'website', ogImage, jsonLd, body}) => {
+  const l = normLang(lang);
+  const t = COPY[l];
+  const base = prefix(l);
+  const hreflangTags = ukPath && ruPath
+    ? `\n  <link rel="alternate" hreflang="uk-UA" href="${esc(origin + ukPath)}" />\n  <link rel="alternate" hreflang="ru-UA" href="${esc(origin + ruPath)}" />\n  <link rel="alternate" hreflang="x-default" href="${esc(origin + ukPath)}" />`
+    : '';
+
+  return `<!doctype html>
+<html lang="${l}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
-  <link rel="canonical" href="${esc(canonical)}" />
+  <link rel="canonical" href="${esc(canonical)}" />${hreflangTags}
   <meta property="og:type" content="${esc(ogType)}" />
-  <meta property="og:locale" content="uk_UA" />
-  <meta property="og:site_name" content="${esc(BRAND_NAME)}" />
+  <meta property="og:locale" content="${t.locale}" />
+  <meta property="og:site_name" content="${esc(t.brand)}" />
   <meta property="og:title" content="${esc(title)}" />
   <meta property="og:description" content="${esc(description)}" />
   <meta property="og:url" content="${esc(canonical)}" />
@@ -69,19 +198,25 @@ const shell = ({origin, title, description, canonical, ogType = 'website', ogIma
 <body class="bg-[#FAF7F2] text-[#111113] antialiased">
   <header class="sticky top-0 z-30 bg-[#FAF7F2]/95 backdrop-blur-md border-b border-black/[0.07]">
     <div class="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <a href="/" class="flex items-center gap-2 shrink-0" title="${esc(BRAND_NAME)}">
+      <a href="${base || '/'}" class="flex items-center gap-2 shrink-0" title="${esc(t.brand)}">
         <img src="/assets/logo_medar.webp?v=honey3d2" alt="Медар™" class="h-10 w-auto object-contain" />
       </a>
-      <nav class="hidden md:flex items-center gap-1.5 text-[13px] font-semibold text-[#52525B]" aria-label="Основна навігація">
-        <a href="/" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Головна</a>
-        <a href="/catalog/" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Каталог</a>
-        <a href="/#/catalog?cat=gifts" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Бокси</a>
-        <a href="/#/contacts" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Контакти</a>
-        <a href="/blog/" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">Блог</a>
+      <nav class="hidden md:flex items-center gap-1.5 text-[13px] font-semibold text-[#52525B]" aria-label="${esc(t.navAria)}">
+        <a href="${base || '/'}" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">${esc(t.navHome)}</a>
+        <a href="${base}/catalog/" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">${esc(t.navCatalog)}</a>
+        <a href="/#/catalog?cat=gifts" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">${esc(t.navBoxes)}</a>
+        <a href="/#/contacts" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">${esc(t.navContacts)}</a>
+        <a href="/blog/" class="px-3.5 py-1.5 rounded-full hover:text-[#111113] transition">${esc(t.navBlog)}</a>
       </nav>
-      <a href="/#/cart" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#111113] text-white text-xs font-semibold hover:opacity-90 transition">
-        Кошик
-      </a>
+      <div class="flex items-center gap-2">
+        ${ukPath && ruPath ? `<div class="inline-flex items-center rounded-full border border-black/[0.1] bg-white p-0.5 text-[11px] font-bold">
+          <a href="${esc(ukPath)}" class="px-2 py-1 rounded-full ${l === 'uk' ? 'bg-[#111113] text-white' : 'text-[#52525B] hover:text-[#111113]'}">UA</a>
+          <a href="${esc(ruPath)}" class="px-2 py-1 rounded-full ${l === 'ru' ? 'bg-[#111113] text-white' : 'text-[#52525B] hover:text-[#111113]'}">RU</a>
+        </div>` : ''}
+        <a href="/#/cart" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#111113] text-white text-xs font-semibold hover:opacity-90 transition">
+          ${esc(t.navCart)}
+        </a>
+      </div>
     </div>
   </header>
   <main class="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-12 min-h-[72vh]">
@@ -91,47 +226,187 @@ const shell = ({origin, title, description, canonical, ogType = 'website', ogIma
     <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
       <div class="md:col-span-5 space-y-2">
         <img src="/assets/logo_medar.webp?v=honey3d2" alt="Медар™" class="h-12 w-auto object-contain" />
-        <p class="leading-relaxed max-w-sm">Медова крамничка в Одесі. Натуральний мед, повітряний крем-мед, горіхи в акації та бджолопродукти з 2018 року.</p>
+        <p class="leading-relaxed max-w-sm">${esc(t.footerDesc)}</p>
       </div>
       <div class="md:col-span-4 space-y-1.5">
-        <div class="font-bold text-[#111113]">Крамничка в Одесі</div>
-        <div>просп. Князя Володимира Великого, 137г</div>
-        <div>Пн–Сб: 09:00–18:00 • Нд: 09:00–17:00</div>
+        <div class="font-bold text-[#111113]">${esc(t.footerStore)}</div>
+        <div>${esc(t.footerAddr)}</div>
+        <div>${esc(t.footerHours)}</div>
         <div><a href="tel:+380996235283" class="hover:text-[#111113]">+380 99 623 52 83</a></div>
       </div>
       <div class="md:col-span-3 space-y-1.5">
-        <div class="font-bold text-[#111113]">Навігація</div>
-        <div><a href="/" class="hover:text-[#111113]">Головна</a></div>
-        <div><a href="/catalog/" class="hover:text-[#111113]">Каталог продукції</a></div>
-        <div><a href="/blog/" class="hover:text-[#111113]">Блог</a></div>
+        <div class="font-bold text-[#111113]">${esc(t.footerNav)}</div>
+        <div><a href="${base || '/'}" class="hover:text-[#111113]">${esc(t.navHome)}</a></div>
+        <div><a href="${base}/catalog/" class="hover:text-[#111113]">${esc(t.footerCatalog)}</a></div>
+        <div><a href="/blog/" class="hover:text-[#111113]">${esc(t.navBlog)}</a></div>
       </div>
     </div>
   </footer>
 </body>
 </html>`;
+};
 
-function renderCatalog({categories = [], products = []} = {}, env) {
+function renderHomeRu(env) {
   const origin = getOrigin(env);
-  const canonical = `${origin}/catalog/`;
-  const title = 'Каталог натурального меду та бджолопродуктів | Медар';
-  const description = 'Актуальний каталог натурального сирого меду, крем-меду, горіхів у меді та бджолопродуктів від крамнички «Медар» (Одеса). Доставка по Україні від 1 100 ₴ безкоштовно.';
-  const catMap = new Map(categories.map(c => [c.id, c.name]));
+  const canonical = `${origin}/ru/`;
+  const title = 'Купить натуральный мед в Одессе | Лавка «Медар»';
+  const description = 'Натуральный сырой мед с 2018 года: акациевый и гречишный мед, крем-мед, орехи в меде, подарочные боксы и апитерапия. Лавка в Одессе и доставка по Украине.';
 
-  const cards = products.map(p => {
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': ['Store', 'LocalBusiness'],
+        '@id': `${origin}/ru/#store`,
+        name: 'Медовая лавка «Медар»',
+        description,
+        url: canonical,
+        logo: `${origin}/assets/logo_medar.png`,
+        image: `${origin}/assets/hero_featured.webp`,
+        telephone: '+380996235283',
+        priceRange: '₴₴',
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: 'просп. Князя Владимира Великого, 137г',
+          addressLocality: 'Одесса',
+          addressRegion: 'Одесская область',
+          addressCountry: 'UA'
+        },
+        geo: {'@type': 'GeoCoordinates', latitude: 46.5889437, longitude: 30.793541},
+        openingHoursSpecification: [
+          {'@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], opens: '09:00', closes: '18:00'},
+          {'@type': 'OpeningHoursSpecification', dayOfWeek: ['Sunday'], opens: '09:00', closes: '17:00'}
+        ],
+        sameAs: ['https://medar.prom.ua/ua/']
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${origin}/ru/#website`,
+        url: canonical,
+        name: 'Медовая лавка «Медар»',
+        inLanguage: 'ru-UA',
+        publisher: {'@id': `${origin}/ru/#store`}
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${origin}/ru/#faq`,
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: 'Не разобьется ли стеклянная банка при доставке Новой Почтой или Укрпочтой?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Каждую стеклянную банку мы заворачиваем в многослойную воздушно-пузырчатую защиту и плотный гофрокартон с фиксаторами. Если банка повредится в дороге — бесплатно отправим новую в тот же день.'
+            }
+          },
+          {
+            '@type': 'Question',
+            name: 'Откуда мед и действительно ли он без сахара и нагревания?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Работаем с 2018 года и отбираем чистый сырой мед без сахара, нагревания и ультрафильтрации, с контролем влажности и вкуса каждой партии.'
+            }
+          },
+          {
+            '@type': 'Question',
+            name: 'Как быстро отправляете заказы и какие способы оплаты?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Заказы, оформленные до 16:00, отправляем в тот же день Новой Почтой или Укрпочтой. От 1 100 ₴ — доставка бесплатная.'
+            }
+          }
+        ]
+      }
+    ]
+  };
+
+  const body = `
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <div class="lg:col-span-7 space-y-5">
+        <p class="inline-flex items-center px-3 py-1 rounded-full bg-white border border-black/[0.08] text-xs font-bold text-[#B45309]">
+          Одесса • Работаем с 2018 года
+        </p>
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+          Натуральный сырой мед в Одессе и с доставкой по Украине
+        </h1>
+        <p class="text-base text-[#52525B] leading-relaxed max-w-2xl">
+          Отбираем чистый мед без сахара, нагревания и ультрафильтрации: акациевый и гречишный мед, воздушный крем-мед, орехи в меде, подарочные боксы и пчелопродукты.
+        </p>
+        <div class="flex flex-wrap gap-3 pt-1">
+          <a href="/ru/catalog/" class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#111113] text-white text-sm font-bold hover:opacity-90 transition">
+            Перейти в каталог →
+          </a>
+          <a href="/#/catalog?cat=gifts" class="inline-flex items-center justify-center px-5 py-3 rounded-full bg-white border border-black/[0.12] text-sm font-semibold hover:bg-black/[0.03] transition">
+            Подарочные боксы −10%
+          </a>
+        </div>
+        <ul class="bg-white border border-black/[0.07] rounded-[20px] p-4 text-xs sm:text-sm text-[#52525B] space-y-1.5">
+          ${COPY.ru.shippingItems.map(item => `<li>${item}</li>`).join('')}
+        </ul>
+      </div>
+      <div class="lg:col-span-5 rounded-[28px] overflow-hidden bg-[#E8E2D8] aspect-[4/3]">
+        <img src="/assets/hero_featured.webp" alt="Акациевый мед Медар" fetchpriority="high" class="w-full h-full object-cover" />
+      </div>
+    </div>
+    <section class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div class="bg-white border border-black/[0.07] rounded-[24px] p-6 space-y-2">
+        <h2 class="text-lg font-extrabold">Акациевый и гречишный мед</h2>
+        <p class="text-sm text-[#52525B]">Монофлорные сорта с контролем влажности и натурального вкуса каждой партии.</p>
+        <a href="/ru/catalog/" class="inline-block text-xs font-bold text-[#B45309] hover:underline pt-1">Смотреть сорта →</a>
+      </div>
+      <div class="bg-white border border-black/[0.07] rounded-[24px] p-6 space-y-2">
+        <h2 class="text-lg font-extrabold">Крем-мед и орехи в акации</h2>
+        <p class="text-sm text-[#52525B]">Нежный воздушный крем-мед без сахара и отборные орехи в прозрачном меде акации.</p>
+        <a href="/ru/catalog/" class="inline-block text-xs font-bold text-[#B45309] hover:underline pt-1">Открыть каталог →</a>
+      </div>
+      <div class="bg-white border border-black/[0.07] rounded-[24px] p-6 space-y-2">
+        <h2 class="text-lg font-extrabold">Лавка и самовывоз в Одессе</h2>
+        <p class="text-sm text-[#52525B]">просп. Князя Владимира Великого, 137г. Самовывоз за 15 минут после оформления заказа.</p>
+        <a href="/#/contacts" class="inline-block text-xs font-bold text-[#B45309] hover:underline pt-1">Контакты и график →</a>
+      </div>
+    </section>
+  `;
+
+  return shell({
+    origin,
+    lang: 'ru',
+    ukPath: '/',
+    ruPath: '/ru/',
+    title,
+    description,
+    canonical,
+    ogImage: `${origin}/assets/hero_featured.webp`,
+    jsonLd,
+    body
+  });
+}
+
+function renderCatalog({categories = [], products = []} = {}, env, lang = 'uk') {
+  const l = normLang(lang);
+  const t = COPY[l];
+  const base = prefix(l);
+  const origin = getOrigin(env);
+  const ukPath = '/catalog/';
+  const ruPath = '/ru/catalog/';
+  const canonical = `${origin}${base}/catalog/`;
+  const catMap = new Map(categories.map(c => [c.id, localizedCategoryName(c, l)]));
+
+  const cards = products.map(raw => {
+    const p = localizedProduct(raw, l);
     const img = safeImageUrl(p.imageUrls?.[0], origin);
     const catName = catMap.get(p.categoryId) || '';
     const available = p.inStock !== false;
     return `<article class="bg-white border border-black/[0.07] rounded-[24px] overflow-hidden flex flex-col">
-      <a href="/product/${esc(p.id)}/" class="block aspect-[4/3] bg-[#F4EFE7] overflow-hidden">
+      <a href="${base}/product/${esc(p.id)}/" class="block aspect-[4/3] bg-[#F4EFE7] overflow-hidden">
         <img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover" />
       </a>
       <div class="p-4 flex flex-col flex-1 gap-2">
         ${catName ? `<p class="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">${esc(catName)}</p>` : ''}
-        <h2 class="text-base font-extrabold leading-snug"><a href="/product/${esc(p.id)}/" class="hover:text-[#B45309] transition">${esc(p.name)}</a></h2>
-        <p class="text-xs text-[#52525B] mt-auto">${available ? 'В наявності' : 'Немає в наявності'}</p>
+        <h2 class="text-base font-extrabold leading-snug"><a href="${base}/product/${esc(p.id)}/" class="hover:text-[#B45309] transition">${esc(p.name)}</a></h2>
+        <p class="text-xs text-[#52525B] mt-auto">${available ? t.inStock : t.outOfStock}</p>
         <div class="flex items-center justify-between gap-2 pt-1">
-          <span class="text-lg font-extrabold">${esc(formatPriceUah(p.priceMinor))}<span class="text-xs font-medium text-[#6E6E73]"> / ${esc(unitLabel(p))}</span></span>
-          <a href="/product/${esc(p.id)}/" class="px-3.5 py-1.5 rounded-full bg-[#111113] text-white text-xs font-semibold hover:opacity-90 transition">Детальніше</a>
+          <span class="text-lg font-extrabold">${esc(formatPriceUah(p.priceMinor))}<span class="text-xs font-medium text-[#6E6E73]"> / ${esc(unitLabel(p, l))}</span></span>
+          <a href="${base}/product/${esc(p.id)}/" class="px-3.5 py-1.5 rounded-full bg-[#111113] text-white text-xs font-semibold hover:opacity-90 transition">${esc(t.details)}</a>
         </div>
       </div>
     </article>`;
@@ -143,68 +418,79 @@ function renderCatalog({categories = [], products = []} = {}, env) {
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          {'@type': 'ListItem', position: 1, name: 'Головна', item: `${origin}/`},
-          {'@type': 'ListItem', position: 2, name: 'Каталог', item: canonical}
+          {'@type': 'ListItem', position: 1, name: t.navHome, item: `${origin}${base || '/'}`},
+          {'@type': 'ListItem', position: 2, name: t.navCatalog, item: canonical}
         ]
       },
       {
         '@type': 'ItemList',
-        name: 'Каталог крамнички «Медар»',
+        name: `${t.catalogHeading} — ${t.brand}`,
         url: canonical,
         numberOfItems: products.length,
-        itemListElement: products.slice(0, 100).map((p, i) => ({
-          '@type': 'ListItem',
-          position: i + 1,
-          url: `${origin}/product/${p.id}/`,
-          name: p.name
-        }))
+        itemListElement: products.slice(0, 100).map((raw, i) => {
+          const p = localizedProduct(raw, l);
+          return {
+            '@type': 'ListItem',
+            position: i + 1,
+            url: `${origin}${base}/product/${p.id}/`,
+            name: p.name
+          };
+        })
       }
     ]
   };
 
   const body = `
-    <nav class="text-xs text-[#6E6E73] mb-4" aria-label="Хлібні крихти">
-      <a href="/" class="hover:text-[#111113]">Головна</a> <span aria-hidden="true">/</span> <span class="text-[#111113] font-semibold">Каталог</span>
+    <nav class="text-xs text-[#6E6E73] mb-4" aria-label="${esc(t.crumbsAria)}">
+      <a href="${base || '/'}" class="hover:text-[#111113]">${esc(t.navHome)}</a> <span aria-hidden="true">/</span> <span class="text-[#111113] font-semibold">${esc(t.navCatalog)}</span>
     </nav>
     <div class="mb-8 space-y-2">
-      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Каталог продукції</h1>
-      <p class="text-sm sm:text-base text-[#52525B] max-w-2xl">Натуральний сирий мед, крем-мед, горіхи в меді та бджолопродукти. Відправка Новою Поштою та Укрпоштою, безкоштовно від 1 100 ₴.</p>
-      <p class="text-xs"><a href="/#/catalog" class="font-semibold text-[#B45309] hover:underline">Відкрити інтерактивний каталог із фільтрами →</a></p>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">${esc(t.catalogHeading)}</h1>
+      <p class="text-sm sm:text-base text-[#52525B] max-w-2xl">${esc(t.catalogIntro)}</p>
+      <p class="text-xs"><a href="/#/catalog" class="font-semibold text-[#B45309] hover:underline">${esc(t.catalogInteractive)}</a></p>
     </div>
-    ${products.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">${cards}</div>` : `<div class="bg-white border border-black/[0.07] rounded-[24px] p-8 text-center text-sm text-[#52525B]">Каталог тимчасово оновлюється. <a href="/#/catalog" class="underline font-semibold text-[#111113]">Спробувати відкрити вітрину →</a></div>`}
+    ${products.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">${cards}</div>` : `<div class="bg-white border border-black/[0.07] rounded-[24px] p-8 text-center text-sm text-[#52525B]">${esc(t.catalogEmpty)} <a href="/#/catalog" class="underline font-semibold text-[#111113]">${esc(t.catalogEmptyLink)}</a></div>`}
   `;
 
-  return shell({origin, title, description, canonical, ogImage: `${origin}/assets/hero_featured.webp`, jsonLd, body});
+  return shell({origin, lang: l, ukPath, ruPath, title: t.catalogTitle, description: t.catalogDesc, canonical, ogImage: `${origin}/assets/hero_featured.webp`, jsonLd, body});
 }
 
-function renderProduct(product, {categories = [], related = []} = {}, env) {
+function renderProduct(rawProduct, {categories = [], related = []} = {}, env, lang = 'uk') {
+  const l = normLang(lang);
+  const t = COPY[l];
+  const base = prefix(l);
   const origin = getOrigin(env);
-  if (!product || !match(productId, product.id)) return null;
-  const canonical = `${origin}/product/${product.id}/`;
-  const catName = categories.find(c => c.id === product.categoryId)?.name || 'Каталог';
-  const rawTitle = (product.seoTitleUk && product.seoTitleUk.trim()) || `${product.name} — купити | Медар`;
-  const description = (product.seoDescriptionUk && plainText(product.seoDescriptionUk, 160))
+  if (!rawProduct || !match(productId, rawProduct.id)) return null;
+  const product = localizedProduct(rawProduct, l);
+  const ukPath = `/product/${product.id}/`;
+  const ruPath = `/ru/product/${product.id}/`;
+  const canonical = `${origin}${base}/product/${product.id}/`;
+  const catName = localizedCategoryName(categories.find(c => c.id === product.categoryId), l) || t.navCatalog;
+  const rawTitle = l === 'uk' && product.seoTitleUk && product.seoTitleUk.trim()
+    ? product.seoTitleUk.trim()
+    : `${product.name} — ${t.productTitleSuffix}`;
+  const description = (l === 'uk' && product.seoDescriptionUk && plainText(product.seoDescriptionUk, 160))
     || plainText(product.description, 160)
-    || `${product.name} у медовій крамничці «Медар» (Одеса). Доставка по Україні від 1 100 ₴ безкоштовно.`;
+    || t.productDescFallback(product.name);
   const images = (Array.isArray(product.imageUrls) && product.imageUrls.length ? product.imageUrls : ['/assets/hero_featured.webp'])
     .map(u => safeImageUrl(u, origin));
   const priceStr = formatPriceNumber(product.priceMinor);
   const available = product.inStock !== false;
-  const unit = unitLabel(product);
+  const unit = unitLabel(product, l);
 
   const traits = Array.isArray(product.characteristics)
-    ? product.characteristics.filter(t => t && t.name && t.value)
+    ? product.characteristics.filter(item => item && item.name && item.value)
     : [];
 
   const specsHtml = traits.length
     ? `<section class="mt-8">
-        <h2 class="text-xl font-extrabold mb-3">Характеристики</h2>
+        <h2 class="text-xl font-extrabold mb-3">${esc(t.specsHeading)}</h2>
         <div class="bg-white border border-black/[0.07] rounded-[20px] overflow-hidden">
           <table class="w-full text-sm text-left border-collapse">
             <tbody>
-              ${traits.map((t, idx) => `<tr class="${idx < traits.length - 1 ? 'border-b border-black/[0.06]' : ''}">
-                <th class="py-2.5 px-4 font-semibold text-[#52525B] w-1/2">${esc(t.name)}</th>
-                <td class="py-2.5 px-4 text-[#111113]">${esc(t.value)}${t.unit ? ' ' + esc(t.unit) : ''}</td>
+              ${traits.map((item, idx) => `<tr class="${idx < traits.length - 1 ? 'border-b border-black/[0.06]' : ''}">
+                <th class="py-2.5 px-4 font-semibold text-[#52525B] w-1/2">${esc(item.name)}</th>
+                <td class="py-2.5 px-4 text-[#111113]">${esc(item.value)}${item.unit ? ' ' + esc(item.unit) : ''}</td>
               </tr>`).join('')}
             </tbody>
           </table>
@@ -214,22 +500,25 @@ function renderProduct(product, {categories = [], related = []} = {}, env) {
 
   const relatedHtml = related.length
     ? `<section class="mt-12">
-        <h2 class="text-xl font-extrabold mb-4">Також у крамничці</h2>
+        <h2 class="text-xl font-extrabold mb-4">${esc(t.relatedHeading)}</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          ${related.slice(0, 4).map(r => `<article class="bg-white border border-black/[0.07] rounded-[20px] p-3 flex items-center gap-3">
+          ${related.slice(0, 4).map(raw => {
+            const r = localizedProduct(raw, l);
+            return `<article class="bg-white border border-black/[0.07] rounded-[20px] p-3 flex items-center gap-3">
             <img src="${esc(safeImageUrl(r.imageUrls?.[0], origin))}" alt="${esc(r.name)}" loading="lazy" class="w-16 h-16 rounded-xl object-cover shrink-0 bg-[#F4EFE7]" />
             <div class="min-w-0">
-              <h3 class="text-xs font-extrabold leading-snug line-clamp-2"><a href="/product/${esc(r.id)}/" class="hover:text-[#B45309]">${esc(r.name)}</a></h3>
+              <h3 class="text-xs font-extrabold leading-snug line-clamp-2"><a href="${base}/product/${esc(r.id)}/" class="hover:text-[#B45309]">${esc(r.name)}</a></h3>
               <div class="text-xs font-bold text-[#52525B] mt-1">${esc(formatPriceUah(r.priceMinor))}</div>
             </div>
-          </article>`).join('')}
+          </article>`;
+          }).join('')}
         </div>
       </section>`
     : '';
 
   const descParagraphs = plainText(product.description, 4000)
     ? `<section class="mt-8">
-        <h2 class="text-xl font-extrabold mb-3">Опис товару</h2>
+        <h2 class="text-xl font-extrabold mb-3">${esc(t.descHeading)}</h2>
         <p class="text-sm sm:text-base text-[#3F3F46] leading-relaxed whitespace-pre-line">${esc(plainText(product.description, 4000))}</p>
       </section>`
     : '';
@@ -251,14 +540,14 @@ function renderProduct(product, {categories = [], related = []} = {}, env) {
           priceCurrency: 'UAH',
           price: priceStr,
           availability: available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-          seller: {'@type': 'Organization', name: BRAND_NAME, url: `${origin}/`}
+          seller: {'@type': 'Organization', name: t.brand, url: `${origin}${base || '/'}`}
         }
       },
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          {'@type': 'ListItem', position: 1, name: 'Головна', item: `${origin}/`},
-          {'@type': 'ListItem', position: 2, name: 'Каталог', item: `${origin}/catalog/`},
+          {'@type': 'ListItem', position: 1, name: t.navHome, item: `${origin}${base || '/'}`},
+          {'@type': 'ListItem', position: 2, name: t.navCatalog, item: `${origin}${base}/catalog/`},
           {'@type': 'ListItem', position: 3, name: product.name, item: canonical}
         ]
       }
@@ -266,9 +555,9 @@ function renderProduct(product, {categories = [], related = []} = {}, env) {
   };
 
   const body = `
-    <nav class="text-xs text-[#6E6E73] mb-6" aria-label="Хлібні крихти">
-      <a href="/" class="hover:text-[#111113]">Головна</a> <span aria-hidden="true">/</span>
-      <a href="/catalog/" class="hover:text-[#111113]">Каталог</a> <span aria-hidden="true">/</span>
+    <nav class="text-xs text-[#6E6E73] mb-6" aria-label="${esc(t.crumbsAria)}">
+      <a href="${base || '/'}" class="hover:text-[#111113]">${esc(t.navHome)}</a> <span aria-hidden="true">/</span>
+      <a href="${base}/catalog/" class="hover:text-[#111113]">${esc(t.navCatalog)}</a> <span aria-hidden="true">/</span>
       <span class="text-[#111113] font-semibold">${esc(product.name)}</span>
     </nav>
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -279,27 +568,25 @@ function renderProduct(product, {categories = [], related = []} = {}, env) {
         <div>
           <p class="text-xs font-bold uppercase tracking-wider text-[#B45309] mb-1.5">${esc(catName)}</p>
           <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">${esc(product.name)}</h1>
-          ${product.sku ? `<p class="text-xs text-[#6E6E73] mt-1">Артикул: ${esc(product.sku)}</p>` : ''}
+          ${product.sku ? `<p class="text-xs text-[#6E6E73] mt-1">${esc(t.sku)}: ${esc(product.sku)}</p>` : ''}
         </div>
         <div class="flex items-baseline gap-2">
           <span class="text-3xl font-extrabold">${esc(formatPriceUah(product.priceMinor))}</span>
           <span class="text-sm text-[#6E6E73]">/ ${esc(unit)}</span>
         </div>
         <p class="inline-flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-full ${available ? 'bg-emerald-50 text-emerald-700' : 'bg-zinc-100 text-zinc-600'}">
-          ${available ? 'В наявності' : 'Немає в наявності'}
+          ${available ? t.inStock : t.outOfStock}
         </p>
         <div class="flex flex-wrap gap-3 pt-1">
           <a href="/#/product/${esc(product.id)}" class="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#111113] text-white text-sm font-bold hover:opacity-90 transition">
-            ${available ? 'Купити в крамничці →' : 'Відкрити в крамничці →'}
+            ${esc(available ? t.buy : t.openInShop)}
           </a>
-          <a href="/catalog/" class="inline-flex items-center justify-center px-5 py-3 rounded-full bg-white border border-black/[0.12] text-sm font-semibold hover:bg-black/[0.03] transition">
-            Увесь каталог
+          <a href="${base}/catalog/" class="inline-flex items-center justify-center px-5 py-3 rounded-full bg-white border border-black/[0.12] text-sm font-semibold hover:bg-black/[0.03] transition">
+            ${esc(t.allCatalog)}
           </a>
         </div>
         <ul class="bg-white border border-black/[0.07] rounded-[20px] p-4 text-xs sm:text-sm text-[#52525B] space-y-1.5">
-          <li><strong>Доставка:</strong> Нова Пошта та Укрпошта (відправка до 16:00 у той же день). Безкоштовно від 1 100 ₴.</li>
-          <li><strong>Самовивіз в Одесі:</strong> просп. Князя Володимира Великого, 137г — за 15 хв після оформлення.</li>
-          <li><strong>Оплата:</strong> карткою онлайн або при отриманні (післяплата).</li>
+          ${t.shippingItems.map(item => `<li>${item}</li>`).join('')}
         </ul>
       </div>
     </div>
@@ -308,24 +595,28 @@ function renderProduct(product, {categories = [], related = []} = {}, env) {
     ${relatedHtml}
   `;
 
-  return shell({origin, title: rawTitle, description, canonical, ogType: 'product', ogImage: images[0], jsonLd, body});
+  return shell({origin, lang: l, ukPath, ruPath, title: rawTitle, description, canonical, ogType: 'product', ogImage: images[0], jsonLd, body});
 }
 
-function renderNotFound(env) {
+function renderNotFound(env, lang = 'uk') {
+  const l = normLang(lang);
+  const t = COPY[l];
+  const base = prefix(l);
   const origin = getOrigin(env);
   return shell({
     origin,
-    title: 'Товар не знайдено | Медар',
-    description: 'Сторінку товару не знайдено. Перейдіть до каталогу медової крамнички «Медар».',
-    canonical: `${origin}/catalog/`,
+    lang: l,
+    title: t.notFoundTitle,
+    description: t.notFoundText,
+    canonical: `${origin}${base}/catalog/`,
     ogImage: `${origin}/assets/hero_featured.webp`,
-    jsonLd: {'@context': 'https://schema.org', '@type': 'WebPage', name: 'Товар не знайдено'},
+    jsonLd: {'@context': 'https://schema.org', '@type': 'WebPage', name: t.notFoundHeading},
     body: `<div class="bg-white border border-black/[0.07] rounded-[28px] p-10 text-center max-w-lg mx-auto space-y-4">
-      <h1 class="text-2xl font-extrabold">Товар не знайдено</h1>
-      <p class="text-sm text-[#52525B]">Можливо, його вже немає в наявності або посилання застаріло.</p>
-      <a href="/catalog/" class="inline-flex px-5 py-2.5 rounded-full bg-[#111113] text-white text-sm font-semibold">Перейти до каталогу</a>
+      <h1 class="text-2xl font-extrabold">${esc(t.notFoundHeading)}</h1>
+      <p class="text-sm text-[#52525B]">${esc(t.notFoundText)}</p>
+      <a href="${base}/catalog/" class="inline-flex px-5 py-2.5 rounded-full bg-[#111113] text-white text-sm font-semibold">${esc(t.notFoundBtn)}</a>
     </div>`
   });
 }
 
-module.exports = {getOrigin, formatPriceNumber, renderCatalog, renderProduct, renderNotFound};
+module.exports = {getOrigin, formatPriceNumber, renderHomeRu, renderCatalog, renderProduct, renderNotFound};

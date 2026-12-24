@@ -132,4 +132,55 @@ test('sitemap-products.xml includes /catalog/ and valid product URLs', async () 
   await blogHandlerFactory(env, mockFetch)({method: 'GET', url: '/api/medar-blog?view=sitemap-products'}, delegated);
   assert.equal(delegated.statusCode, 200);
   assert.match(delegated.body, /https:\/\/medar\.ua\/product\/prom-12345\/<\/loc>/);
+  assert.match(delegated.body, /https:\/\/medar\.ua\/ru\/<\/loc>/);
+  assert.match(delegated.body, /https:\/\/medar\.ua\/ru\/catalog\/<\/loc>/);
+  assert.match(delegated.body, /https:\/\/medar\.ua\/ru\/product\/prom-12345\/<\/loc>/);
+});
+
+test('RU homepage, catalog, and product pages render Russian SEO, translations, and reciprocal hreflang', async () => {
+  const ruFetch = url => {
+    const s = String(url);
+    if (s.includes('medar_prom_catalog_v1')) {
+      return Promise.resolve({ok: true, json: async () => sampleCatalog});
+    }
+    if (s.includes('medar_products')) {
+      return Promise.resolve({
+        ok: true,
+        json: async () => [{id: 'prom-12345', name_ru: 'Акациевый мед', description_ru: 'Жидкий мед белой акации без сахара.'}]
+      });
+    }
+    if (s.includes('medar_prom_catalog_categories')) {
+      return Promise.resolve({
+        ok: true,
+        json: async () => [{id: '10', name_ru: 'Натуральный мед'}]
+      });
+    }
+    return Promise.resolve({ok: false, json: async () => null});
+  };
+  const handler = handlerFactory(env, ruFetch);
+
+  const home = mockRes();
+  await handler({method: 'GET', url: '/ru/'}, home);
+  assert.equal(home.statusCode, 200);
+  assert.match(home.body, /<html lang="ru">/);
+  assert.match(home.body, /hreflang="uk-UA" href="https:\/\/medar\.ua\/"/);
+  assert.match(home.body, /hreflang="ru-UA" href="https:\/\/medar\.ua\/ru\/"/);
+  assert.match(home.body, /Натуральный сырой мед в Одессе/);
+
+  const cat = mockRes();
+  await handler({method: 'GET', url: '/ru/catalog/'}, cat);
+  assert.equal(cat.statusCode, 200);
+  assert.match(cat.body, /<link rel="canonical" href="https:\/\/medar\.ua\/ru\/catalog\/"/);
+  assert.match(cat.body, /Акациевый мед/);
+  assert.match(cat.body, /Натуральный мед/);
+
+  const prod = mockRes();
+  await handler({method: 'GET', url: '/ru/product/prom-12345/'}, prod);
+  assert.equal(prod.statusCode, 200);
+  assert.match(prod.body, /<link rel="canonical" href="https:\/\/medar\.ua\/ru\/product\/prom-12345\/"/);
+  assert.match(prod.body, /hreflang="uk-UA" href="https:\/\/medar\.ua\/product\/prom-12345\/"/);
+  assert.match(prod.body, /hreflang="ru-UA" href="https:\/\/medar\.ua\/ru\/product\/prom-12345\/"/);
+  assert.match(prod.body, /"name":"Акациевый мед"/);
+  assert.match(prod.body, /Жидкий мед белой акации без сахара\./);
+  assert.match(prod.body, /Купить в лавке →/);
 });

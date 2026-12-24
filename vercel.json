@@ -57,6 +57,30 @@
       "destination": "/api/medar-blog?view=product&id=:id"
     },
     {
+      "source": "/ru",
+      "destination": "/api/medar-blog?view=home-ru"
+    },
+    {
+      "source": "/ru/",
+      "destination": "/api/medar-blog?view=home-ru"
+    },
+    {
+      "source": "/ru/catalog",
+      "destination": "/api/medar-blog?view=catalog&lang=ru"
+    },
+    {
+      "source": "/ru/catalog/",
+      "destination": "/api/medar-blog?view=catalog&lang=ru"
+    },
+    {
+      "source": "/ru/product/:id",
+      "destination": "/api/medar-blog?view=product&lang=ru&id=:id"
+    },
+    {
+      "source": "/ru/product/:id/",
+      "destination": "/api/medar-blog?view=product&lang=ru&id=:id"
+    },
+    {
       "source": "/sitemap-products.xml",
       "destination": "/api/medar-blog?view=sitemap-products"
     },
