@@ -4235,10 +4235,6 @@
           <div class="medar-status-actions">
             <a id="checkout-pay-link" hidden target="_blank" rel="noopener noreferrer" class="medar-status-primary medar-status-primary--amber">Оплатити замовлення</a>
             <a id="checkout-primary-cta" href="#/catalog" class="medar-status-primary">Продовжити покупки</a>
-            <button id="checkout-refresh" type="button" class="medar-status-refresh-link">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-              <span>Оновити статус</span>
-            </button>
           </div>
         </article>
         <div class="medar-status-help-strip">
@@ -4380,16 +4376,16 @@
     async function refreshCheckoutResult(token,cod=false) {
       const result=document.getElementById('checkout-result');
       const reload=document.getElementById('checkout-refresh');
-      if(!result||!reload)return;
-      reload.onclick=()=>void refreshCheckoutResult(token,cod);
+      if(!result)return;
+      if(reload)reload.onclick=()=>void refreshCheckoutResult(token,cod);
       const link=document.getElementById('checkout-pay-link');
       let invoice=lastInvoice;
       if(!invoice)try{invoice=JSON.parse(sessionStorage.getItem('medar-sandbox-invoice')||'null');}catch{}
       const safeLink=!cod&&invoice?.id===token?window.MedarCardCheckout?.hosted(invoice.url):'';
       if(safeLink&&link){link.href=safeLink;link.hidden=false;}
       const attempt=++resultRequestId;
-      if(!token){result.textContent='Немає даних для перевірки оплати.';setOrderStatusVisual('error','');reload.hidden=true;return;}
-      reload.disabled=true;
+      if(!token){result.textContent='Немає даних для перевірки оплати.';setOrderStatusVisual('error','');if(reload)reload.hidden=true;return;}
+      if(reload)reload.disabled=true;
       setOrderStatusVisual('loading',token);
       result.textContent=cod?'Перевіряємо замовлення…':'Перевіряємо статус оплати…';
       const phrases={unpaid:'Замовлення збережено. Не оплачено й не відправлено.',pending:'Провайдер ще не підтвердив оплату.',paid:'Провайдер підтвердив оплату. Замовлення не відправляється.',
@@ -4403,11 +4399,11 @@
         }
       }catch{
         if(result.isConnected && attempt===resultRequestId){
-          result.textContent='Не вдалося перевірити оплату. Спробуйте оновити статус.';
+          result.textContent='Не вдалося перевірити оплату. Спробуйте оновити сторінку.';
           setOrderStatusVisual('error',token);
         }
       }finally{
-        if(result.isConnected && attempt===resultRequestId)reload.disabled=false;
+        if(result.isConnected && attempt===resultRequestId && reload)reload.disabled=false;
       }
     }
 
