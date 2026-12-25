@@ -301,28 +301,38 @@
     .medar-status-summary-list {
       padding: 10px 16px 14px;
       border-top: 1px solid #EAE3D9;
-      display: grid; gap: 10px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
       font-size: 12px;
     }
     .medar-status-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      min-width: 0;
     }
-    .medar-status-item-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .medar-status-item-left { display: flex; align-items: center; gap: 10px; flex: 1 1 0; min-width: 0; }
     .medar-status-item-ico {
-      width: 28px; height: 28px; border-radius: 8px;
+      width: 38px; height: 38px; border-radius: 10px;
       background: #FAF7F2; border: 1px solid #EAE3D9;
       display: flex; align-items: center; justify-content: center; flex: none;
-      font-size: 14px;
+      font-size: 16px;
+      overflow: hidden;
     }
-    .medar-status-item-name { font-weight: 600; color: #1C1917; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .medar-status-item-meta { font-size: 11px; color: #6B625B; }
-    .medar-status-item-price { font-weight: 700; color: #1C1917; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+    .medar-status-item-ico img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .medar-status-item-name {
+      font-weight: 600; color: #1C1917;
+      white-space: normal; overflow-wrap: anywhere; line-height: 1.32;
+    }
+    .medar-status-item-meta { font-size: 11px; color: #6B625B; margin-top: 2px; }
+    .medar-status-item-price { font-weight: 700; color: #1C1917; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; padding-top: 2px; }
     .medar-status-ship-row {
       padding-top: 8px; border-top: 1px solid #EAE3D9;
-      display: flex; align-items: center; justify-content: space-between;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
       color: #6B625B;
     }
-    .medar-status-ship-row strong { color: #1C1917; font-weight: 600; }
+    .medar-status-ship-row strong { color: #1C1917; font-weight: 600; text-align: right; }
     .medar-status-actions {
       margin-top: 24px;
       display: grid;
@@ -602,7 +612,7 @@
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=3" />
-  <script defer src="./assets/medar-i18n.js?v=31"></script>
+  <script defer src="./assets/medar-i18n.js?v=32"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -4382,7 +4392,8 @@
         const v = p?.variants?.[it.vIdx];
         if (!p || !v) return null;
         const label = v.label ? `, ${v.label}` : '';
-        return { name: `${p.name}${label}`, qty: Math.max(1, Math.round(Number(it.qty) || 1)), price: Number(v.price) || 0 };
+        const rawName = `${p.name}${label}`.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&');
+        return { prodId: p.id, img: String(p.img || ''), name: rawName, qty: Math.max(1, Math.round(Number(it.qty) || 1)), price: Number(v.price) || 0 };
       }).filter(Boolean);
       const subtotal = items.reduce((s, it) => s + it.qty * it.price, 0);
       const promoDiscount = ui.promoApplied && ui.promoPercent ? Math.round(subtotal * (ui.promoPercent / 100)) : 0;
@@ -4619,17 +4630,24 @@
           const totalQty=list.reduce((s,it)=>s+(Number(it.qty)||1),0);
           summaryTitle.textContent=`Склад замовлення (${totalQty} ${totalQty===1?'товар':totalQty<5?'товари':'товарів'})`;
           summaryTotal.textContent=orderTotal||'';
-          summaryList.innerHTML=list.map(it=>`
+          summaryList.innerHTML=list.map(it=>{
+            const cleanName=String(it.name||'').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&amp;/g,'&');
+            const imgUrl=String(it.img||(it.prodId?getP(it.prodId)?.img:'')||'').trim();
+            const thumb=imgUrl
+              ?`<img src="${escapeDeliveryText(imgUrl)}" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='🍯'" />`
+              :'🍯';
+            return `
             <div class="medar-status-item">
               <div class="medar-status-item-left">
-                <span class="medar-status-item-ico" aria-hidden="true">🍯</span>
-                <div style="min-width:0">
-                  <div class="medar-status-item-name">${escapeDeliveryText(String(it.name||''))}</div>
+                <span class="medar-status-item-ico" aria-hidden="true">${thumb}</span>
+                <div style="min-width:0;flex:1 1 0">
+                  <div class="medar-status-item-name">${escapeDeliveryText(cleanName)}</div>
                   <div class="medar-status-item-meta">${Math.max(1,Number(it.qty)||1)} шт × ${fmtOrderUah(it.price)}</div>
                 </div>
               </div>
               <span class="medar-status-item-price">${fmtOrderUah((Number(it.qty)||1)*(Number(it.price)||0))}</span>
-            </div>`).join('')+`<div class="medar-status-ship-row"><span>Доставка</span><strong>${escapeDeliveryText(shipText)}</strong></div>`;
+            </div>`;
+          }).join('')+`<div class="medar-status-ship-row"><span>Доставка</span><strong>${escapeDeliveryText(shipText)}</strong></div>`;
           summaryDetails.hidden=false;
         }else{
           summaryDetails.hidden=true;
