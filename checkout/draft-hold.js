@@ -192,5 +192,16 @@
       if(listener===onChange)listener=null;
     };
   }
-  window.MedarDraftHold=Object.freeze({mount,cartChanged,canUse,checkoutReady,restrict,begin,end});
+  function recover(cart){
+    const snapshot=signature(normalize(cart));
+    submitted=null;
+    if(snapshot){
+      save({snapshot,requestId:crypto.randomUUID(),state:'new'});
+      listener?.(true);
+    }else{
+      save(null);
+      listener?.(false);
+    }
+  }
+  window.MedarDraftHold=Object.freeze({mount,cartChanged,canUse,checkoutReady,restrict,begin,end,recover});
 })();

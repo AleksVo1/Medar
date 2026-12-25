@@ -4042,6 +4042,13 @@
       } catch (err) {
         paymentBusy=false;
         if(err?.message==='invalid_promo'){renderPaymentControls('Перевірте промокод у кошику.');return;}
+        if(err?.message==='conflict'){
+          pendingCheckout=null;
+          try{sessionStorage.removeItem('medar-catalog-request');}catch{}
+          window.MedarDraftHold?.recover?.(store.cart);
+          renderPaymentControls('Резерв кошика оновлюється — натисніть «Підтвердити замовлення» ще раз.');
+          return;
+        }
         if(shared && err?.message==='insufficient_stock') {
           if(await window.MedarPublished.load()) refreshCatalog();
           renderPaymentControls('Немає в наявності');
