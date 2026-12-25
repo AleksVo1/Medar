@@ -607,6 +607,66 @@
       background: transparent !important;
       color: #6E6359 !important;
     }
+    /* Visually hide native radio inside tactile payment tiles (tailwind.css lacks .sr-only) */
+    .medar-co-page .medar-co-radio input[type="radio"] {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+    /* Ensure consistent warm honey step badges across steps 1, 2, 3 */
+    .medar-co-page .medar-step-badge,
+    .medar-co-page #checkout-contact-step .rounded-full.bg-\[\#1C1917\] {
+      width: 24px !important;
+      height: 24px !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      background: linear-gradient(135deg, #DD9126 0%, #A85B0D 100%) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 3px 10px -2px rgba(184, 107, 20, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    /* Explicit font sizing (precompiled tailwind.css lacks arbitrary text-[10.5px]/[11.5px]/[12.5px]/[13.5px]/[9px]) */
+    .medar-co-page .medar-carrier-title { font-size: 11.5px; line-height: 1.25; font-weight: 700; color: #1D1814; }
+    .medar-co-page .medar-carrier-sub { font-size: 10px; line-height: 1.25; font-weight: 600; margin-top: 2px; }
+    .medar-co-page .medar-pay-title { font-size: 13px; line-height: 1.25; font-weight: 700; color: #1D1814; }
+    .medar-co-page .medar-pay-sub { font-size: 11px; line-height: 1.35; color: #6E6359; margin-top: 4px; }
+    .medar-co-page .medar-pay-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; }
+    .medar-co-page .medar-pay-chip {
+      display: inline-flex; align-items: center;
+      padding: 2px 6px; border-radius: 5px;
+      background: #F5EFE6; color: #6E6359;
+      font-size: 9px; font-weight: 700; letter-spacing: .04em; line-height: 1.2;
+    }
+    .medar-co-page .medar-acc-title { font-size: 12.5px; line-height: 1.25; font-weight: 700; color: #1D1814; }
+    .medar-co-page .medar-acc-total { font-size: 15px; line-height: 1.2; font-weight: 800; color: #1D1814; }
+    .medar-cart-page .medar-cart-item-title { font-size: 13.5px; line-height: 1.3; font-weight: 700; color: #1D1814; }
+    .medar-cart-page .medar-cart-item-price { font-size: 15px; line-height: 1.2; font-weight: 800; color: #1D1814; }
+    .medar-cart-page .medar-cart-sub-meta { font-size: 10.5px; line-height: 1.25; color: #9E9185; }
+    .medar-cart-page .medar-cart-sticky-label,
+    .medar-co-page .medar-co-sticky-label { font-size: 10px; line-height: 1; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #6E6359; }
+    .medar-cart-page .medar-cart-sticky-total,
+    .medar-co-page .medar-co-sticky-total { font-size: 18px; line-height: 1.1; font-weight: 800; color: #1D1814; margin-top: 3px; }
+    .medar-cart-page .medar-cart-sticky-cta,
+    .medar-co-page #card-checkout-submit-mobile { font-size: 13.5px; line-height: 1.2; font-weight: 700; }
+    .medar-co-page .medar-upsell-strip { padding-right: 4px; }
+    /* Replace Chrome's blue autofill background with warm boutique cream */
+    .medar-co-page input:-webkit-autofill,
+    .medar-co-page input:-webkit-autofill:hover,
+    .medar-co-page input:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 1000px #FCF9F4 inset !important;
+      -webkit-text-fill-color: #1D1814 !important;
+      caret-color: #1D1814;
+      transition: background-color 5000s ease-in-out 0s;
+    }
+    @media (min-width: 640px) {
+      .medar-cart-page .medar-cart-item-title { font-size: 15px; }
+      .medar-cart-page .medar-cart-item-price { font-size: 16px; }
+    }
   </style>
   <script src="./checkout/fulfillment.js"></script>
   <script src="./checkout/card-checkout.js"></script>
@@ -3318,7 +3378,7 @@
                   <div class="min-w-0 flex-1">
                     <div class="flex items-start justify-between gap-2">
                       <div class="min-w-0">
-                        <a href="${href}" class="block text-[13.5px] sm:text-[15px] font-bold text-[#1D1814] hover:text-[#B86B14] leading-snug" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${title}</a>
+                        <a href="${href}" class="medar-cart-item-title block hover:text-[#B86B14]" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${title}</a>
                         <div class="text-[11px] sm:text-xs text-[#9E9185] truncate mt-0.5">${sub}</div>
                       </div>
                       <button type="button" onclick="removeCartItem(${i})" class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center -mr-1 -mt-1 text-[#9E9185] hover:text-[#DC2626] hover:bg-red-50 cursor-pointer transition" title="Видалити" aria-label="Видалити">
@@ -3332,8 +3392,8 @@
                         <button type="button" ${it.type==='prod' && !canRequest(p,it.vIdx,it.qty+1)?'disabled':''} onclick="changeCartQty(${i},1)" class="w-7 h-7 flex items-center justify-center text-[#1D1814] font-bold cursor-pointer disabled:opacity-40">+</button>
                       </div>
                       <div class="text-right tabular">
-                        <div class="text-[15px] sm:text-base font-extrabold text-[#1D1814] leading-tight">${lineTotal} ₴</div>
-                        ${hasDisc ? `<s class="block text-[10.5px] text-[#9E9185]">${lineOldTotal} ₴</s>` : (it.qty > 1 ? `<div class="text-[10.5px] text-[#9E9185]">${unitPrice} ₴ / шт.</div>` : '')}
+                        <div class="medar-cart-item-price">${lineTotal} ₴</div>
+                        ${hasDisc ? `<s class="medar-cart-sub-meta block">${lineOldTotal} ₴</s>` : (it.qty > 1 ? `<div class="medar-cart-sub-meta">${unitPrice} ₴ / шт.</div>` : '')}
                       </div>
                     </div>
                   </div>
@@ -3403,10 +3463,10 @@
         <!-- Mobile Sticky Bottom Checkout Bar -->
         <div class="lg:hidden medar-cart-sticky-bar">
           <div class="tabular">
-            <div class="text-[10.5px] font-medium uppercase tracking-wider text-[#6E6359] leading-none">До сплати</div>
-            <div class="text-[18px] font-extrabold text-[#1D1814] mt-1 leading-none">${afterDiscount} ₴</div>
+            <div class="medar-cart-sticky-label">До сплати</div>
+            <div class="medar-cart-sticky-total">${afterDiscount} ₴</div>
           </div>
-          <a href="#/checkout" class="flex-1 h-12 rounded-2xl text-white text-[13.5px] font-bold flex items-center justify-center gap-1.5">Оформити замовлення →</a>
+          <a href="#/checkout" class="medar-cart-sticky-cta flex-1 h-12 rounded-2xl text-white flex items-center justify-center gap-1.5">Оформити замовлення →</a>
         </div>
       </section>`;
     }
@@ -3897,12 +3957,12 @@
             <div class="flex items-center gap-2.5 min-w-0">
               ${(()=>{const f=store.cart[0],fp=f&&f.type==='prod'?getP(f.prodId):null,fi=fp?fp.img:'./assets/prod_giftbox.webp';return `<img src="${fi}" alt="" class="w-9 h-9 rounded-[10px] object-contain bg-[#FAF6EF] border border-[#EAE0D2] p-0.5 shrink-0" />`;})()}
               <div class="min-w-0">
-                <div class="text-[12.5px] font-bold text-[#1D1814] leading-tight">Ваше замовлення</div>
+                <div class="medar-acc-title">Ваше замовлення</div>
                 <div class="text-[11px] text-[#6E6359] leading-tight mt-0.5">${totalItemsCount} шт.</div>
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <strong class="text-[15px] font-extrabold text-[#1D1814] tabular">${grandTotal} ₴</strong>
+              <strong class="medar-acc-total tabular">${grandTotal} ₴</strong>
               <span class="w-6 h-6 rounded-full bg-[#F6EFE5] flex items-center justify-center text-[#B86B14]">
                 <svg class="medar-acc-chevron w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
               </span>
@@ -3944,8 +4004,8 @@
                   <span class="medar-co-tile-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
                   <span class="medar-co-tile-icon" style="background:#E31E24;overflow:hidden"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#E31E24"/><path d="M16 5L21 10.5H18V14H14V10.5H11L16 5Z" fill="#FFFFFF"/><path d="M16 27L11 21.5H14V18H18V21.5H21L16 27Z" fill="#FFFFFF"/><path d="M5.5 11.5L10.5 16L5.5 20.5V11.5Z" fill="#FFFFFF"/><path d="M26.5 11.5L21.5 16L26.5 20.5V11.5Z" fill="#FFFFFF"/></svg></span>
                   <div class="leading-tight">
-                    <div class="text-[11.5px] font-bold text-[#1D1814]">Нова Пошта</div>
-                    <div class="text-[10px] font-semibold mt-0.5 ${afterDiscount >= freeLimit ? 'text-[#047857]' : 'text-[#9E9185]'}">${afterDiscount >= freeLimit ? 'Безкоштовно' : 'від 70 ₴'}</div>
+                    <div class="medar-carrier-title">Нова Пошта</div>
+                    <div class="medar-carrier-sub ${afterDiscount >= freeLimit ? 'text-[#047857]' : 'text-[#9E9185]'}">${afterDiscount >= freeLimit ? 'Безкоштовно' : 'від 70 ₴'}</div>
                   </div>
                 </button>
 
@@ -3953,8 +4013,8 @@
                   <span class="medar-co-tile-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
                   <span class="medar-co-tile-icon" style="background:#FFCC00;overflow:hidden"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#FFCC00"/><path d="M16 5.5C11.3 5.5 7.5 9.3 7.5 14C7.5 19.8 16 26.8 16 26.8C16 26.8 24.5 19.8 24.5 14C24.5 9.3 20.7 5.5 16 5.5Z" fill="#111113"/><path d="M11.5 14.2C11.5 12.1 13.2 10.4 15.3 10.4C16.8 10.4 18.1 11.2 18.7 12.5L21.5 11.2V16.8L18.7 15.5C18.1 16.8 16.8 17.6 15.3 17.6C13.2 17.6 11.5 16.1 11.5 14.2ZM13.5 14C13.5 15 14.3 15.8 15.3 15.8C16.3 15.8 17.1 15 17.1 14C17.1 13 16.3 12.2 15.3 12.2C14.3 12.2 13.5 13 13.5 14Z" fill="#FFCC00"/></svg></span>
                   <div class="leading-tight">
-                    <div class="text-[11.5px] font-bold text-[#1D1814]">Укрпошта</div>
-                    <div class="text-[10px] font-semibold mt-0.5 ${afterDiscount >= freeLimit ? 'text-[#047857]' : 'text-[#9E9185]'}">${afterDiscount >= freeLimit ? 'Безкоштовно' : 'від 45 ₴'}</div>
+                    <div class="medar-carrier-title">Укрпошта</div>
+                    <div class="medar-carrier-sub ${afterDiscount >= freeLimit ? 'text-[#047857]' : 'text-[#9E9185]'}">${afterDiscount >= freeLimit ? 'Безкоштовно' : 'від 45 ₴'}</div>
                   </div>
                 </button>
 
@@ -3962,8 +4022,8 @@
                   <span class="medar-co-tile-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
                   <span class="medar-co-tile-icon" style="background:#FDF3E2;color:#B86B14"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1V10z"/></svg></span>
                   <div class="leading-tight">
-                    <div class="text-[11.5px] font-bold text-[#1D1814]">Самовивіз</div>
-                    <div class="text-[10px] font-medium text-[#6E6359] mt-0.5">Одеса</div>
+                    <div class="medar-carrier-title">Самовивіз</div>
+                    <div class="medar-carrier-sub text-[#6E6359]">Одеса</div>
                   </div>
                 </button>
               </div>
@@ -4043,31 +4103,31 @@
             <!-- STEP 2: PAYMENT -->
             <div id="checkout-payment-step" ${c.step<3?'hidden':''} class="medar-co-card p-4 sm:p-6 space-y-3.5">
               <div class="flex items-center gap-2.5">
-                <span class="medar-step-badge w-6 h-6 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
+                <span class="medar-step-badge w-6 h-6 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
                 <h2 class="text-[15px] sm:text-lg font-bold text-[#1D1814]">Спосіб оплати</h2>
               </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <label class="choice-card medar-co-radio relative border p-3.5 cursor-pointer flex flex-col justify-between ${c.payment==='card'?'choice-card-active':''}">
-                  <input type="radio" name="payment" value="card" onchange="chooseCheckoutPayment('card')" ${c.payment==='card'?'checked':''} class="sr-only">
+                  <input type="radio" name="payment" value="card" onchange="chooseCheckoutPayment('card')" ${c.payment==='card'?'checked':''}>
                   <span class="medar-co-tile-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
                   <span class="medar-co-tile-icon mb-2" style="background:#FAF3E6;color:#B86B14"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/></svg></span>
                   <div>
-                    <div class="text-[13px] font-bold text-[#1D1814] leading-tight">Карткою онлайн</div>
-                    <div class="text-[10.5px] text-[#6E6359] mt-1 leading-snug">Без комісії · RozetkaPay</div>
-                    <div class="mt-2 flex items-center gap-1">
-                      <span class="px-1.5 py-0.5 rounded bg-[#F5EFE6] text-[9px] font-bold tracking-wider text-[#6E6359]">VISA</span>
-                      <span class="px-1.5 py-0.5 rounded bg-[#F5EFE6] text-[9px] font-bold tracking-wider text-[#6E6359]">MC</span>
-                      <span class="px-1.5 py-0.5 rounded bg-[#F5EFE6] text-[9px] font-bold tracking-wider text-[#6E6359]">PAY</span>
+                    <div class="medar-pay-title">Карткою онлайн</div>
+                    <div class="medar-pay-sub">Без комісії · RozetkaPay</div>
+                    <div class="medar-pay-chips">
+                      <span class="medar-pay-chip">VISA</span>
+                      <span class="medar-pay-chip">MC</span>
+                      <span class="medar-pay-chip">PAY</span>
                     </div>
                   </div>
                 </label>
                 <label class="choice-card medar-co-radio relative border p-3.5 cursor-pointer flex flex-col justify-between ${c.payment==='cod'?'choice-card-active':''}">
-                  <input type="radio" name="payment" value="cod" onchange="chooseCheckoutPayment('cod')" ${c.payment==='cod'?'checked':''} class="sr-only">
+                  <input type="radio" name="payment" value="cod" onchange="chooseCheckoutPayment('cod')" ${c.payment==='cod'?'checked':''}>
                   <span class="medar-co-tile-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
                   <span class="medar-co-tile-icon mb-2" style="background:#FAF3E6;color:#B86B14"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg></span>
                   <div>
-                    <div class="text-[13px] font-bold text-[#1D1814] leading-tight">${c.carrier==='pickup'?'Оплата при самовивозі':'Післяплата'}</div>
-                    <div class="text-[10.5px] text-[#6E6359] mt-1 leading-snug">${c.carrier==='pickup'?'Готівка / картка на касі':'Огляд та оплата при отриманні'}</div>
+                    <div class="medar-pay-title">${c.carrier==='pickup'?'Оплата при самовивозі':'Післяплата'}</div>
+                    <div class="medar-pay-sub">${c.carrier==='pickup'?'Готівка / картка на касі':'Огляд та оплата при отриманні'}</div>
                   </div>
                 </label>
               </div>

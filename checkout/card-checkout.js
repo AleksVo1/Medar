@@ -544,7 +544,7 @@
             <fieldset id="checkout-contact-step" ${c.step<2?'hidden disabled':''} class="medar-co-card p-5 sm:p-6 space-y-4">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
-                  <span aria-hidden="true" class="w-7 h-7 rounded-full bg-[#1C1917] text-white text-xs font-extrabold flex items-center justify-center shrink-0">2</span>
+                  <span aria-hidden="true" class="medar-step-badge w-6 h-6 rounded-full bg-[#1C1917] text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
                   <h2 class="text-base sm:text-lg font-extrabold text-[#1C1917]">Контактні дані</h2>
                 </div>
                 <span class="text-[11px] text-[#78716C]">Для ТТН та зв’язку</span>
