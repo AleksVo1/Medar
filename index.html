@@ -526,12 +526,83 @@
         padding: 4px !important;
       }
     }
+    .medar-cart-sticky-bar {
+      display: flex;
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 30;
+      align-items: center;
+      justify-content: space-between;
+      gap: .875rem;
+      padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom, 0px));
+      background: rgba(255, 252, 247, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid rgba(232, 220, 202, 0.92);
+      box-shadow: 0 -10px 28px -12px rgba(58, 34, 10, 0.14);
+    }
+    @media (min-width: 1024px) {
+      .medar-cart-sticky-bar { display: none; }
+    }
+    @media (max-width: 1023px) {
+      .medar-cart-page { padding-bottom: 92px; }
+    }
+    .medar-co-tile-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+    .medar-co-tile-check {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #B86B14;
+      color: #FFFFFF;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(184, 107, 20, 0.35);
+    }
+    .choice-card-active .medar-co-tile-check { display: inline-flex; }
+    .medar-co-segmented {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border-radius: 14px;
+      background: #F3ECE1;
+      border: 1px solid rgba(232, 221, 204, 0.8);
+    }
+    .medar-co-segmented button {
+      height: 34px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 0;
+      transition: all .15s ease;
+    }
+    .medar-co-segmented button[aria-pressed="true"] {
+      background: #1D1814 !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 3px 10px -3px rgba(29, 24, 20, 0.45);
+    }
+    .medar-co-segmented button[aria-pressed="false"] {
+      background: transparent !important;
+      color: #6E6359 !important;
+    }
   </style>
   <script src="./checkout/fulfillment.js"></script>
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=3" />
-  <script defer src="./assets/medar-i18n.js?v=30"></script>
+  <script defer src="./assets/medar-i18n.js?v=31"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -3230,58 +3301,59 @@
                 const img = p ? p.img : './assets/prod_giftbox.webp';
                 const href = p ? `#/product/${p.id}` : '#/catalog?cat=gifts';
                 return `
-                <div class="medar-cart-item bento-surface rounded-[26px] p-4 sm:p-5 flex items-center gap-4">
-                  <a href="${href}" class="medar-cart-thumb w-20 h-20 rounded-2xl bg-white flex items-center justify-center p-2 shrink-0 overflow-hidden">
-                    <img src="${img}" alt="${title}" class="max-h-16 w-auto object-contain" />
+                <div class="medar-cart-item bento-surface flex items-start gap-3 p-3 sm:p-4">
+                  <a href="${href}" class="medar-cart-thumb w-16 h-16 sm:w-20 sm:h-20 rounded-[15px] bg-[#FAF6EF] border border-[#EAE0D2]/70 flex items-center justify-center p-1.5 shrink-0 overflow-hidden">
+                    <img src="${img}" alt="${title}" class="max-h-full w-auto object-contain" />
                   </a>
-                  <div class="min-w-0 flex-1 space-y-1">
-                    <a href="${href}" class="block text-sm sm:text-base font-extrabold text-[#111113] hover:text-[#B45309] truncate">${title}</a>
-                    <div class="text-xs text-[#6E6E73] truncate">${sub}</div>
-                    <div class="text-xs font-bold text-[#111113] tabular flex items-center gap-1.5 flex-wrap">
-                      <span>${unitPrice} ₴ / ${p && isShared(p.id)?p.variants[it.vIdx].label:'шт.'}</span>
-                      ${hasDisc ? `<s class="text-[#8E8E93] font-medium">${oldUnit} ₴</s><span class="px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold">−${discPct || Math.floor(100*(oldUnit-unitPrice)/oldUnit)}%</span>` : ''}
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <a href="${href}" class="block text-[13.5px] sm:text-[15px] font-bold text-[#1D1814] hover:text-[#B86B14] leading-snug" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${title}</a>
+                        <div class="text-[11px] sm:text-xs text-[#9E9185] truncate mt-0.5">${sub}</div>
+                      </div>
+                      <button type="button" onclick="removeCartItem(${i})" class="shrink-0 w-7 h-7 rounded-full flex items-center justify-center -mr-1 -mt-1 text-[#9E9185] hover:text-[#DC2626] hover:bg-red-50 cursor-pointer transition" title="Видалити" aria-label="Видалити">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                      </button>
                     </div>
-                  </div>
-                  <div class="flex flex-col sm:flex-row items-end sm:items-center gap-3 shrink-0">
-                    <div class="medar-cart-qty inline-flex items-center gap-2 bg-white rounded-full px-2.5 py-1 border border-black/[0.08]">
-                      <button onclick="changeCartQty(${i},-1)" class="w-6 h-6 font-bold cursor-pointer">−</button>
-                      <span class="w-5 text-center font-extrabold text-xs tabular">${it.qty}</span>
-                      <button ${it.type==='prod' && !canRequest(p,it.vIdx,it.qty+1)?'disabled':''} onclick="changeCartQty(${i},1)" class="w-6 h-6 font-bold cursor-pointer">+</button>
+                    <div class="mt-2.5 flex items-center justify-between gap-2">
+                      <div class="medar-cart-qty inline-flex items-center rounded-xl h-8">
+                        <button type="button" onclick="changeCartQty(${i},-1)" class="w-7 h-7 flex items-center justify-center text-[#1D1814] font-bold cursor-pointer">−</button>
+                        <span class="w-7 text-center font-bold text-xs text-[#1D1814] tabular">${it.qty}</span>
+                        <button type="button" ${it.type==='prod' && !canRequest(p,it.vIdx,it.qty+1)?'disabled':''} onclick="changeCartQty(${i},1)" class="w-7 h-7 flex items-center justify-center text-[#1D1814] font-bold cursor-pointer disabled:opacity-40">+</button>
+                      </div>
+                      <div class="text-right tabular">
+                        <div class="text-[15px] sm:text-base font-extrabold text-[#1D1814] leading-tight">${lineTotal} ₴</div>
+                        ${hasDisc ? `<s class="block text-[10.5px] text-[#9E9185]">${lineOldTotal} ₴</s>` : (it.qty > 1 ? `<div class="text-[10.5px] text-[#9E9185]">${unitPrice} ₴ / шт.</div>` : '')}
+                      </div>
                     </div>
-                    <div class="text-right w-24">
-                      <div class="text-base font-extrabold tabular">${lineTotal} ₴</div>
-                      ${hasDisc ? `<s class="block text-[11px] text-[#8E8E93] tabular">${lineOldTotal} ₴</s>` : ''}
-                    </div>
-                    <button onclick="removeCartItem(${i})" class="text-xs text-[#8E8E93] hover:text-[#DC2626] cursor-pointer" title="Видалити">✕</button>
                   </div>
                 </div>`;
               }).join('')}
             </div>
 
             <!-- Impulse Cross-Sell Horizontal Scroll Carousel -->
-            ${crossSells.length ? `<div class="pt-4 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <div class="text-xs font-bold uppercase tracking-wider text-[#6E6E73]">Додати до замовлення</div>
-                <div class="inline-flex items-center gap-1.5">
+            ${crossSells.length ? `<div class="pt-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 px-0.5">
+                <div class="text-[11px] font-bold uppercase tracking-[0.08em] text-[#6E6359]">Додати до замовлення</div>
+                <div class="hidden sm:inline-flex items-center gap-1.5">
                   <button type="button" onclick="scrollRailBy('cart-upsell-rail', -280)" aria-label="Попередні товари"
-                    class="w-7 h-7 shrink-0 p-0 rounded-full bg-white border border-black/[0.08] hover:border-[#111113] flex items-center justify-center leading-none text-[#111113] cursor-pointer transition"><svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+                    class="w-7 h-7 shrink-0 p-0 rounded-full bg-white border border-[#EAE0D2] hover:border-[#1D1814] flex items-center justify-center leading-none text-[#1D1814] cursor-pointer transition"><svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
                   <button type="button" onclick="scrollRailBy('cart-upsell-rail', 280)" aria-label="Наступні товари"
-                    class="w-7 h-7 shrink-0 p-0 rounded-full bg-white border border-black/[0.08] hover:border-[#111113] flex items-center justify-center leading-none text-[#111113] cursor-pointer transition"><svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+                    class="w-7 h-7 shrink-0 p-0 rounded-full bg-white border border-[#EAE0D2] hover:border-[#1D1814] flex items-center justify-center leading-none text-[#1D1814] cursor-pointer transition"><svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
                 </div>
               </div>
-              <div id="cart-upsell-rail" class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-1 px-1" style="scrollbar-width:thin;">
+              <div id="cart-upsell-rail" class="flex gap-2.5 overflow-x-auto snap-x snap-mandatory pb-2 -mx-1 px-1" style="scrollbar-width:none;">
                 ${crossSells.map(({p:cp,vi}) => `
-                  <div class="medar-upsell-item bento-surface rounded-2xl p-3.5 flex items-center gap-3 min-w-[235px] max-w-[255px] shrink-0 snap-start">
-                    <a href="#/product/${cp.id}" class="w-12 h-12 rounded-xl bg-white flex items-center justify-center p-1 shrink-0 overflow-hidden">
+                  <div class="medar-upsell-item bento-surface flex items-center gap-2.5 shrink-0 snap-start" style="width:228px;min-width:228px;padding:10px;">
+                    <a href="#/product/${cp.id}" class="w-13 h-13 rounded-[12px] bg-[#FAF6EF] border border-[#EAE0D2]/70 flex items-center justify-center p-1 shrink-0 overflow-hidden" style="width:52px;height:52px;">
                       <img src="${cp.img}" alt="${cp.name}" class="max-h-10 w-auto object-contain" />
                     </a>
                     <div class="min-w-0 flex-1">
-                      <a href="#/product/${cp.id}" class="block text-xs font-bold text-[#111113] hover:text-[#B45309] leading-snug" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${cp.name}</a>
-                      <div class="text-[11px] text-[#6E6E73] truncate mt-0.5">${cp.variants[vi].label}</div>
-                    </div>
-                    <div class="flex flex-col items-end gap-1 shrink-0">
-                      <div class="text-xs font-extrabold tabular text-[#B45309] whitespace-nowrap">${cp.variants[vi].price} ₴</div>
-                      <button onclick="addProductToCart('${cp.id}',${vi});renderRoute()" class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer" title="Додати">+</button>
+                      <a href="#/product/${cp.id}" class="block text-xs font-semibold text-[#1D1814] hover:text-[#B86B14] leading-tight" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${cp.name}</a>
+                      <div class="mt-1.5 flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold tabular text-[#B86B14] whitespace-nowrap">${cp.variants[vi].price} ₴</span>
+                        <button onclick="addProductToCart('${cp.id}',${vi});renderRoute()" class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer" title="Додати">+</button>
+                      </div>
                     </div>
                   </div>`).join('')}
               </div>
@@ -3289,33 +3361,42 @@
           </div>
 
           <!-- Right Summary Card -->
-          <aside class="lg:col-span-4 bento-surface rounded-[32px] p-6 space-y-5 sticky top-24">
-            <h2 class="text-lg font-extrabold text-[#111113]">Підсумок замовлення</h2>
+          <aside class="lg:col-span-4 bento-surface p-4 sm:p-5 space-y-4 lg:sticky lg:top-24">
+            <h2 class="text-base sm:text-lg font-bold text-[#1D1814]">Підсумок замовлення</h2>
 
             <!-- Promo Code -->
-            <div>
+            <div class="pb-3 border-b border-[#EAE0D2]/80">
               <div class="flex gap-2">
                 <input id="promo-inp" required data-co-promo oninput="clearPromoError(this);setPromoInlineMsg('',false,this)" onkeydown="promoKey(event,this)" value="${escapeDeliveryText(ui.promoCode)}" type="text" maxlength="32" aria-label="Промокод" placeholder="Промокод"
-                  class="flex-1 rounded-xl bg-white border border-black/[0.09] px-3.5 py-2.5 text-xs uppercase font-semibold tracking-wider focus:outline-none focus:border-[#111113]" />
-                <button type="button" onclick="applyPromo('promo-inp')" class="btn-glass px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer">OK</button>
+                  class="flex-1 h-10 px-3.5 text-xs uppercase font-semibold tracking-wider border focus:outline-none" />
+                <button type="button" onclick="applyPromo('promo-inp')" class="h-10 px-4 rounded-xl bg-[#1D1814] hover:bg-[#3A2E25] text-white text-xs font-bold cursor-pointer transition shrink-0">OK</button>
               </div>
               <p id="cart-promo-inline-msg" class="promo-inline-msg mt-1.5 text-[11px] font-semibold text-[#B42318]" hidden role="alert"></p>
               ${ui.promoApplied ? `<div class="mt-1.5 text-xs font-semibold text-[#047857]">✓ Промокод застосовано (−${ui.promoPercent}%)</div>` : ''}
             </div>
 
-            <div class="space-y-2.5 pt-2 border-t border-black/[0.06] text-sm">
-              <div class="flex justify-between text-[#52525B]"><span>Товари</span><span class="font-bold text-[#111113] tabular">${subtotal} ₴</span></div>
-              ${giftDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за набором</span><span class="font-bold tabular">−${giftDiscount} ₴</span></div>` : ''}
-              ${promoDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за промокодом${ui.promoPercent ? ` (−${ui.promoPercent}%)` : ''}</span><span class="font-bold tabular">−${promoDiscount} ₴</span></div>` : ''}
-              <div class="flex justify-between text-[#52525B]"><span>Доставка</span><span class="font-semibold text-[#111113]">${rem === 0 ? 'Безкоштовно' : 'За тарифами НП / УП'}</span></div>
-              <div class="flex justify-between text-xl font-extrabold text-[#111113] pt-3 border-t border-black/[0.06] tabular">
-                <span>До сплати</span><span>${afterDiscount} ₴</span>
+            <div class="space-y-2 text-[13px] tabular">
+              <div class="flex justify-between text-[#6E6359]"><span>Товари</span><span class="font-semibold text-[#1D1814]">${subtotal} ₴</span></div>
+              ${giftDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за набором</span><span class="font-semibold">−${giftDiscount} ₴</span></div>` : ''}
+              ${promoDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за промокодом${ui.promoPercent ? ` (−${ui.promoPercent}%)` : ''}</span><span class="font-semibold">−${promoDiscount} ₴</span></div>` : ''}
+              <div class="flex justify-between text-[#6E6359]"><span>Доставка</span><span class="font-semibold text-[#1D1814]">${rem === 0 ? 'Безкоштовно' : 'За тарифами НП / УП'}</span></div>
+              <div class="flex justify-between items-baseline text-[19px] font-extrabold text-[#1D1814] pt-3 mt-1 border-t border-[#EAE0D2]">
+                <span class="text-sm font-bold">До сплати</span><span>${afterDiscount} ₴</span>
               </div>
             </div>
 
-            <a href="#/checkout" class="btn-ink block text-center w-full py-4 rounded-full text-sm font-bold">Перейти до оформлення →</a>
-            <div class="text-[11px] text-[#6E6E73] text-center">Доставка: Нова Пошта, Укрпошта, самовивіз · Оплата карткою або при отриманні</div>
+            <a href="#/checkout" class="hidden lg:flex items-center justify-center gap-2 w-full h-12 rounded-2xl text-white text-sm font-bold">Перейти до оформлення →</a>
+            <div class="text-[11px] text-[#6E6359] text-center leading-relaxed">Доставка: Нова Пошта, Укрпошта, самовивіз · Оплата карткою або при отриманні</div>
           </aside>
+        </div>
+
+        <!-- Mobile Sticky Bottom Checkout Bar -->
+        <div class="lg:hidden medar-cart-sticky-bar">
+          <div class="tabular">
+            <div class="text-[10.5px] font-medium uppercase tracking-wider text-[#6E6359] leading-none">До сплати</div>
+            <div class="text-[18px] font-extrabold text-[#1D1814] mt-1 leading-none">${afterDiscount} ₴</div>
+          </div>
+          <a href="#/checkout" class="flex-1 h-12 rounded-2xl text-white text-[13.5px] font-bold flex items-center justify-center gap-1.5">Оформити замовлення →</a>
         </div>
       </section>`;
     }
@@ -3802,19 +3883,27 @@
         <div class="lg:hidden medar-co-card overflow-hidden">
           <button type="button" id="co-mobile-summary-toggle" aria-controls="co-mobile-summary" aria-expanded="${Boolean(ui.coMobileSummary)}"
             onclick="ui.coMobileSummary=!ui.coMobileSummary;this.setAttribute('aria-expanded',String(ui.coMobileSummary));const el=document.getElementById('co-mobile-summary');if(el){el.classList.toggle('hidden',!ui.coMobileSummary);el.classList.toggle('block',ui.coMobileSummary);}"
-            class="medar-acc-btn w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer">
-            <div class="flex items-center gap-2 text-xs font-semibold text-[#1C1917]">
-              <span>Ваше замовлення (${totalItemsCount})</span>
-              <svg class="medar-acc-chevron w-3.5 h-3.5 text-[#6B625B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            class="medar-acc-btn w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${(()=>{const f=store.cart[0],fp=f&&f.type==='prod'?getP(f.prodId):null,fi=fp?fp.img:'./assets/prod_giftbox.webp';return `<img src="${fi}" alt="" class="w-9 h-9 rounded-[10px] object-contain bg-[#FAF6EF] border border-[#EAE0D2] p-0.5 shrink-0" />`;})()}
+              <div class="min-w-0">
+                <div class="text-[12.5px] font-bold text-[#1D1814] leading-tight">Ваше замовлення</div>
+                <div class="text-[11px] text-[#6E6359] leading-tight mt-0.5">${totalItemsCount} шт.</div>
+              </div>
             </div>
-            <strong class="text-sm font-extrabold text-[#1C1917] tabular">${grandTotal} ₴</strong>
+            <div class="flex items-center gap-2 shrink-0">
+              <strong class="text-[15px] font-extrabold text-[#1D1814] tabular">${grandTotal} ₴</strong>
+              <span class="w-6 h-6 rounded-full bg-[#F6EFE5] flex items-center justify-center text-[#B86B14]">
+                <svg class="medar-acc-chevron w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+              </span>
+            </div>
           </button>
-          <div id="co-mobile-summary" class="${ui.coMobileSummary ? 'block' : 'hidden'} px-4 pb-4 pt-2 border-t border-[#F2ECE3] space-y-2 text-xs">
+          <div id="co-mobile-summary" class="${ui.coMobileSummary ? 'block' : 'hidden'} px-3.5 pb-3.5 pt-2 border-t border-[#EAE0D2]/80 bg-[#FDFBF7] space-y-2 text-xs">
             <div class="space-y-2">${checkoutItemsHtml()}</div>
-            <div class="flex justify-between text-[#57534E]"><span>Товари</span><span class="font-bold text-[#1C1917] tabular">${subtotal} ₴</span></div>
+            <div class="flex justify-between text-[#6E6359]"><span>Товари</span><span class="font-bold text-[#1D1814] tabular">${subtotal} ₴</span></div>
             ${giftDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за набором</span><span class="font-bold tabular">−${giftDiscount} ₴</span></div>` : ''}
             ${promoDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за промокодом</span><span class="font-bold tabular">−${promoDiscount} ₴</span></div>` : ''}
-            <div class="flex justify-between text-[#57534E]"><span>Доставка</span><span class="font-bold tabular">${deliveryFee === 0 ? 'Безкоштовно' : `~${deliveryFee} ₴`}</span></div>
+            <div class="flex justify-between text-[#6E6359]"><span>Доставка</span><span class="font-bold tabular text-[#1D1814]">${deliveryFee === 0 ? 'Безкоштовно' : `~${deliveryFee} ₴`}</span></div>
           </div>
         </div>
 
@@ -3826,58 +3915,56 @@
 
         </div>
 
-        <form id="checkout-form" novalidate onsubmit="submitCheckout(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <form id="checkout-form" novalidate onsubmit="submitCheckout(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
           <!-- Delivery and sandbox checkout -->
-          <div class="lg:col-span-7 space-y-5">
+          <div class="lg:col-span-7 space-y-4">
 
             <!-- STEP 1: DELIVERY -->
-            <div class="medar-co-card p-5 sm:p-6 space-y-4">
+            <div class="medar-co-card p-4 sm:p-6 space-y-3.5">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
-                  <span class="medar-step-badge w-7 h-7 rounded-full bg-[#1C1917] text-white text-xs font-extrabold flex items-center justify-center shrink-0">1</span>
-                  <h2 class="text-base sm:text-lg font-extrabold text-[#1C1917]">Спосіб доставки</h2>
+                  <span class="medar-step-badge w-6 h-6 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
+                  <h2 class="text-[15px] sm:text-lg font-bold text-[#1D1814]">Спосіб доставки</h2>
                 </div>
-                <span class="text-[11px] font-semibold text-[#047857]">Безкоштовно від ${freeLimit.toLocaleString('uk-UA')} ₴</span>
+                <span class="text-[11px] font-semibold text-[#047857] text-right">Безкоштовно від ${freeLimit.toLocaleString('uk-UA')} ₴</span>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <button type="button" data-co-carrier="novaposhta" aria-pressed="${c.carrier === 'novaposhta'}" ${deliverySettings.novaposhta?'':'hidden'} onclick="setCarrier('novaposhta')" class="choice-card medar-co-radio p-3.5 text-left cursor-pointer ${c.carrier === 'novaposhta' ? 'choice-card-active' : ''}">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs sm:text-sm font-extrabold text-[#1C1917]">Нова Пошта</span>
-                    <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'novaposhta' ? 'bg-[#1C1917]' : 'bg-black/15'}"></span>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-co-carrier="novaposhta" aria-pressed="${c.carrier === 'novaposhta'}" ${deliverySettings.novaposhta?'':'hidden'} onclick="setCarrier('novaposhta')" class="choice-card medar-co-radio relative border px-2 py-2.5 text-center cursor-pointer flex flex-col items-center justify-center gap-1.5 ${c.carrier === 'novaposhta' ? 'choice-card-active' : ''}">
+                  <span class="medar-co-tile-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
+                  <span class="medar-co-tile-icon" style="background:#FEF0F0;color:#DC2626"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.8 3.8h-2.5v12.4h2.5L12 22l-3.8-3.8h2.5V5.8H8.2L12 2zM2 12l3.8-3.8v2.5h12.4V8.2L22 12l-3.8 3.8v-2.5H5.8v2.5L2 12z"/></svg></span>
+                  <div class="leading-tight">
+                    <div class="text-[11.5px] font-bold text-[#1D1814]">Нова Пошта</div>
+                    <div class="text-[10px] font-semibold mt-0.5 ${afterDiscount >= freeLimit ? 'text-[#047857]' : 'text-[#9E9185]'}">${afterDiscount >= freeLimit ? 'Безкоштовно' : 'від 70 ₴'}</div>
                   </div>
-                  <div class="text-[11px] text-[#6B625B] mt-1">1–2 дні · термозахист</div>
-                  <div class="text-[11px] font-semibold mt-1 ${afterDiscount >= freeLimit ? 'text-[#047857]' : 'text-[#B86B14]'}">${afterDiscount >= freeLimit ? 'Безкоштовно' : 'від 70 ₴'}</div>
                 </button>
 
-                <button type="button" data-co-carrier="ukrposhta" aria-pressed="${c.carrier === 'ukrposhta'}" ${deliverySettings.ukrposhta?'':'hidden'} onclick="setCarrier('ukrposhta')" class="choice-card medar-co-radio p-3.5 text-left cursor-pointer ${c.carrier === 'ukrposhta' ? 'choice-card-active' : ''}">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs sm:text-sm font-extrabold text-[#1C1917]">Укрпошта</span>
-                    <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'ukrposhta' ? 'bg-[#1C1917]' : 'bg-black/15'}"></span>
+                <button type="button" data-co-carrier="ukrposhta" aria-pressed="${c.carrier === 'ukrposhta'}" ${deliverySettings.ukrposhta?'':'hidden'} onclick="setCarrier('ukrposhta')" class="choice-card medar-co-radio relative border px-2 py-2.5 text-center cursor-pointer flex flex-col items-center justify-center gap-1.5 ${c.carrier === 'ukrposhta' ? 'choice-card-active' : ''}">
+                  <span class="medar-co-tile-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
+                  <span class="medar-co-tile-icon" style="background:#FEF9E3;color:#CA8A04"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.3-6-10a6 6 0 1112 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg></span>
+                  <div class="leading-tight">
+                    <div class="text-[11.5px] font-bold text-[#1D1814]">Укрпошта</div>
+                    <div class="text-[10px] font-semibold mt-0.5 ${afterDiscount >= freeLimit ? 'text-[#047857]' : 'text-[#9E9185]'}">${afterDiscount >= freeLimit ? 'Безкоштовно' : 'від 45 ₴'}</div>
                   </div>
-                  <div class="text-[11px] text-[#6B625B] mt-1">2–4 дні · по Україні</div>
-                  <div class="text-[11px] font-semibold mt-1 ${afterDiscount >= freeLimit ? 'text-[#047857]' : 'text-[#B86B14]'}">${afterDiscount >= freeLimit ? 'Безкоштовно' : 'від 45 ₴'}</div>
                 </button>
 
-                <button type="button" data-co-carrier="pickup" aria-pressed="${c.carrier === 'pickup'}" ${deliverySettings.pickup?'':'hidden'} onclick="setCarrier('pickup')" class="choice-card medar-co-radio p-3.5 text-left cursor-pointer ${c.carrier === 'pickup' ? 'choice-card-active' : ''}">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs sm:text-sm font-extrabold text-[#1C1917]">Самовивіз · Одеса</span>
-                    <span class="w-2.5 h-2.5 rounded-full ${c.carrier === 'pickup' ? 'bg-[#047857]' : 'bg-black/15'}"></span>
+                <button type="button" data-co-carrier="pickup" aria-pressed="${c.carrier === 'pickup'}" ${deliverySettings.pickup?'':'hidden'} onclick="setCarrier('pickup')" class="choice-card medar-co-radio relative border px-2 py-2.5 text-center cursor-pointer flex flex-col items-center justify-center gap-1.5 ${c.carrier === 'pickup' ? 'choice-card-active' : ''}">
+                  <span class="medar-co-tile-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
+                  <span class="medar-co-tile-icon" style="background:#FDF3E2;color:#B86B14"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10l9-7 9 7v10a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1V10z"/></svg></span>
+                  <div class="leading-tight">
+                    <div class="text-[11.5px] font-bold text-[#1D1814]">Самовивіз</div>
+                    <div class="text-[10px] font-medium text-[#6E6359] mt-0.5">Одеса</div>
                   </div>
-                  <div class="text-[11px] text-[#6B625B] mt-1">Крамничка Одеса</div>
-                  <div class="text-[11px] font-semibold text-[#047857] mt-1">Безкоштовно</div>
                 </button>
               </div>
 
               <!-- Dynamic Carrier Details -->
               ${c.carrier === 'novaposhta' ? `
-                <div class="bg-[#FAF7F2]/70 rounded-2xl p-4 border border-[#EAE3D9] space-y-3 text-xs">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-wrap gap-1.5">
-                      ${[['branch','У відділення'],['postomat','У поштомат'],['courier','Кур’єром за адресою']].map(([k, l]) => `
-                        <button type="button" data-co-np-type aria-pressed="${c.npType === k}" onclick="switchNpType('${k}')" class="px-3.5 py-1.5 rounded-full font-bold cursor-pointer transition ${c.npType === k ? 'bg-[#1C1917] text-white' : 'bg-white border border-[#EAE3D9] text-[#57534E]'}">${l}</button>
-                      `).join('')}
-                    </div>
+                <div class="bg-[#FCF9F4] rounded-2xl p-3.5 sm:p-4 border border-[#EAE0D2] space-y-3 text-xs">
+                  <div class="medar-co-segmented">
+                    ${[['branch','Відділення'],['postomat','Поштомат'],['courier','Кур’єр']].map(([k, l]) => `
+                      <button type="button" data-co-np-type aria-pressed="${c.npType === k}" onclick="switchNpType('${k}')" class="cursor-pointer">${l}</button>
+                    `).join('')}
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -3944,31 +4031,34 @@
             </div>
 
             <!-- STEP 2: PAYMENT -->
-            <div id="checkout-payment-step" ${c.step<3?'hidden':''} class="medar-co-card p-5 sm:p-6 space-y-4">
+            <div id="checkout-payment-step" ${c.step<3?'hidden':''} class="medar-co-card p-4 sm:p-6 space-y-3.5">
               <div class="flex items-center gap-2.5">
-                <span class="medar-step-badge w-7 h-7 rounded-full bg-[#1C1917] text-white text-xs font-extrabold flex items-center justify-center">2</span>
-                <h2 class="text-base sm:text-lg font-extrabold text-[#1C1917]">Спосіб оплати</h2>
+                <span class="medar-step-badge w-6 h-6 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
+                <h2 class="text-[15px] sm:text-lg font-bold text-[#1D1814]">Спосіб оплати</h2>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label class="choice-card medar-co-radio p-4 cursor-pointer flex flex-col gap-1.5 ${c.payment==='card'?'choice-card-active':''}">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#1C1917]">
-                      <input type="radio" name="payment" value="card" onchange="chooseCheckoutPayment('card')" ${c.payment==='card'?'checked':''} class="accent-[#1C1917]">
-                      <span>Карткою онлайн</span>
-                    </span>
-                    <span class="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] text-[10px] font-bold">Без комісії</span>
+              <div class="grid grid-cols-2 gap-2.5">
+                <label class="choice-card medar-co-radio relative border p-3.5 cursor-pointer flex flex-col justify-between ${c.payment==='card'?'choice-card-active':''}">
+                  <input type="radio" name="payment" value="card" onchange="chooseCheckoutPayment('card')" ${c.payment==='card'?'checked':''} class="sr-only">
+                  <span class="medar-co-tile-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
+                  <span class="medar-co-tile-icon mb-2" style="background:#FAF3E6;color:#B86B14"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M2 10h20"/></svg></span>
+                  <div>
+                    <div class="text-[13px] font-bold text-[#1D1814] leading-tight">Карткою онлайн</div>
+                    <div class="text-[10.5px] text-[#6E6359] mt-1 leading-snug">Без комісії · RozetkaPay</div>
+                    <div class="mt-2 flex items-center gap-1">
+                      <span class="px-1.5 py-0.5 rounded bg-[#F5EFE6] text-[9px] font-bold tracking-wider text-[#6E6359]">VISA</span>
+                      <span class="px-1.5 py-0.5 rounded bg-[#F5EFE6] text-[9px] font-bold tracking-wider text-[#6E6359]">MC</span>
+                      <span class="px-1.5 py-0.5 rounded bg-[#F5EFE6] text-[9px] font-bold tracking-wider text-[#6E6359]">PAY</span>
+                    </div>
                   </div>
-                  <span class="text-[11px] text-[#6B625B]">Visa, Mastercard, Apple Pay / Google Pay через RozetkaPay</span>
                 </label>
-                <label class="choice-card medar-co-radio p-4 cursor-pointer flex flex-col gap-1.5 ${c.payment==='cod'?'choice-card-active':''}">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#1C1917]">
-                      <input type="radio" name="payment" value="cod" onchange="chooseCheckoutPayment('cod')" ${c.payment==='cod'?'checked':''} class="accent-[#1C1917]">
-                      <span>${c.carrier==='pickup'?'Оплата при самовивозі':'Післяплата'}</span>
-                    </span>
-                    <span class="px-2 py-0.5 rounded-full bg-[#FDF3E3] text-[#9A570E] text-[10px] font-bold">${c.carrier==='pickup'?'Готівка / картка':'При отриманні'}</span>
+                <label class="choice-card medar-co-radio relative border p-3.5 cursor-pointer flex flex-col justify-between ${c.payment==='cod'?'choice-card-active':''}">
+                  <input type="radio" name="payment" value="cod" onchange="chooseCheckoutPayment('cod')" ${c.payment==='cod'?'checked':''} class="sr-only">
+                  <span class="medar-co-tile-check" aria-hidden="true"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>
+                  <span class="medar-co-tile-icon mb-2" style="background:#FAF3E6;color:#B86B14"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg></span>
+                  <div>
+                    <div class="text-[13px] font-bold text-[#1D1814] leading-tight">${c.carrier==='pickup'?'Оплата при самовивозі':'Післяплата'}</div>
+                    <div class="text-[10.5px] text-[#6E6359] mt-1 leading-snug">${c.carrier==='pickup'?'Готівка / картка на касі':'Огляд та оплата при отриманні'}</div>
                   </div>
-                  <span class="text-[11px] text-[#6B625B]">${c.carrier==='pickup'?'Оплата на касі крамнички в Одесі':'Огляд та оплата у відділенні перевізника'}</span>
                 </label>
               </div>
               <p id="card-checkout-note" class="text-xs text-[#6B625B]" role="status"></p>

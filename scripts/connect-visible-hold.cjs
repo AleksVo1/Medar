@@ -67,7 +67,6 @@ module.exports = function connectVisibleHold(swap) {
        `            <h1 id="checkout-result-title">Дякуємо! Замовлення оформлено</h1>
           ${timer('checkout-hold','checkout-result-title')}
 `);
-  swap('Visa, Mastercard, Apple Pay / Google Pay через RozetkaPay','Visa, Mastercard, Apple Pay / Google Pay через RozetkaPay');
   swap('id="checkout-pay-link" hidden target="_blank"','id="checkout-pay-link" hidden');
   swap('      if(reload)reload.onclick=()=>void refreshCheckoutResult(token,cod);\n','');
   swap('      const safeLink=!cod',`      // A provider return uses this order's same-tab receipt token.
