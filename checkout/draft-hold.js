@@ -192,15 +192,26 @@
       if(listener===onChange)listener=null;
     };
   }
-  function recover(cart){
-    const snapshot=signature(normalize(cart));
+  async function recover(cart){
+    const items=normalize(cart), snapshot=signature(items);
     submitted=null;
-    if(snapshot){
-      save({snapshot,requestId:crypto.randomUUID(),state:'new'});
-      listener?.(true);
-    }else{
+    if(!items){save(null);listener?.(false);return null;}
+    const reqId=crypto.randomUUID();
+    save({snapshot,requestId:reqId,state:'new'});
+    try{
+      const settings=await configure();
+      if(!settings?.enabled || !settings?.available){listener?.(false);return null;}
+      const data=await api('draft-reserve',{requestId:reqId,clientId:cartClient(),items});
+      const timing=deadline(data);
+      if(!token.test(data?.id||'') || !timing){listener?.(false);return null;}
+      const next={snapshot,requestId:reqId,...timing,id:data.id,state:timing.localEnd>Date.now()?'held':'expired'};
+      save(next);
+      listener?.(false);
+      return next.state==='held'?next.id:null;
+    }catch{
       save(null);
       listener?.(false);
+      return null;
     }
   }
   window.MedarDraftHold=Object.freeze({mount,cartChanged,canUse,checkoutReady,restrict,begin,end,recover});
