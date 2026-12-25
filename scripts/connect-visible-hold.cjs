@@ -69,8 +69,6 @@ module.exports = function connectVisibleHold(swap) {
 `);
   swap('Visa, Mastercard, Apple Pay / Google Pay через RozetkaPay','Visa, Mastercard, Apple Pay / Google Pay через RozetkaPay');
   swap('id="checkout-pay-link" hidden target="_blank"','id="checkout-pay-link" hidden');
-  swap('Провайдер підтвердив оплату. Замовлення не відправляється.',
-       'Провайдер підтвердив оплату. Кошти не списуються. Замовлення не відправляється.');
   swap('      if(reload)reload.onclick=()=>void refreshCheckoutResult(token,cod);\n','');
   swap('      const safeLink=!cod',`      // A provider return uses this order's same-tab receipt token.
       // It never confirms payment; the status API still verifies the result.

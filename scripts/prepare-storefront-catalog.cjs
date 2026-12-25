@@ -94,8 +94,6 @@ swap('if(catalogAvailable===true && sharedCardAvailable===true)return;',
         }`);
 swap('        catalogAvailabilityRequest=null;',
      '        catalogAvailabilityRequest=null;\n        if('+pickupGuard+')await window.MedarCardCheckout?.refreshPickupStock?.();');
-swap('          result.textContent=phrases[status];',
-     "          const number=cod && window.MedarCardCheckout?.pickupNumber?.(token);\n          result.textContent=(number ? '№ '+number+' · ' : '')+phrases[status];");
 
 // Replace only the card renderer. Other storefront content (including static
 // GitHub Pages source) stays byte-for-byte untouched by this card transform.

@@ -531,7 +531,7 @@
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=3" />
-  <script defer src="./assets/medar-i18n.js?v=29"></script>
+  <script defer src="./assets/medar-i18n.js?v=30"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -4428,7 +4428,7 @@
         failed:{badge:'Оплату не підтверджено',heroTitle:'Не вдалося провести оплату',payIcon:'⚠️',payBadge:'Не сплачено',payDetail:orderTotal?`${orderTotal} · Оплата карткою онлайн`:'Оплата карткою онлайн',payNote:'Кошти не списано. Ви можете повторити спробу оплати.'},
         expired:{badge:'Термін минув',heroTitle:'Термін дії рахунку минув',payIcon:'⏳',payBadge:'Не сплачено',payDetail:'Потрібне нове посилання на оплату',payNote:'Поверніться до кошика, щоб оформити замовлення повторно.'},
         reversed:{badge:'Оплату скасовано',heroTitle:'Оплату скасовано',payIcon:'↩️',payBadge:'Скасовано',payDetail:'Операцію скасовано',payNote:'Ви можете оформити замовлення повторно у кошику.'},
-        error:{badge:'Помилка перевірки',heroTitle:'Не вдалося перевірити статус',payIcon:'⚠️',payBadge:'Помилка',payDetail:'Перевірте з’єднання',payNote:'Натисніть «Оновити статус» або зв’яжіться з нами за телефонами нижче.'}
+        error:{badge:'Помилка перевірки',heroTitle:'Не вдалося перевірити статус',payIcon:'⚠️',payBadge:'Помилка',payDetail:'Перевірте з’єднання',payNote:'Оновіть сторінку або зв’яжіться з нами за телефонами нижче.'}
       };
       const key=meta[state]?state:'error';
       const m=meta[key];
@@ -4438,28 +4438,63 @@
       let delAddr='Номер відправлення повідомимо після передачі посилки перевізнику.';
       let hint='';
       let shipText='За тарифами перевізника';
+      let subPaid='Замовлення прийнято в обробку. Номер відправлення повідомимо після передачі посилки перевізнику.';
+      let subCod='Замовлення прийнято в обробку. Номер відправлення повідомимо після передачі посилки перевізнику.';
       if(isPickup){
         delIcon='🍯';
         infoTitle='Самовивіз · Медова крамничка';
         delAddr='м. Одеса, просп. Князя Володимира Великого, 137г';
         shipText='Самовивіз';
+        subPaid='Замовлення прийнято в обробку. Ми зв’яжемося з вами, коли воно буде підготовлено до видачі в крамничці.';
+        subCod='Замовлення прийнято в обробку. Ми зв’яжемося з вами, коли воно буде підготовлено до видачі в крамничці.';
         hint=pickupSlot
           ?`Заберіть у зазначений час: ${pickupSlot}. Графік: Пн–Сб 09:00–18:00 · Нд 09:00–17:00`
           :'Графік роботи: Пн–Сб 09:00–18:00 · Нд 09:00–17:00';
       }else if(carrier==='novaposhta'){
-        if(npType==='postomat'){delIcon='📮';infoTitle='Нова пошта · Поштомат';delAddr='Дані для отримання в поштоматі з’являться в застосунку Нова пошта після прибуття посилки.';}
-        else if(npType==='courier'){delIcon='🚚';infoTitle='Нова пошта · Адресна доставка кур’єром';delAddr='Кур’єр Нової пошти доставить замовлення за вказаною адресою.';}
-        else{delIcon='📦';infoTitle='Нова пошта · Відділення';delAddr='Доставка у вибране відділення Нової пошти.';}
+        if(npType==='postomat'){
+          delIcon='📮';
+          infoTitle='Нова пошта · Поштомат';
+          delAddr='Дані для отримання в поштоматі з’являться в застосунку Нова пошта після прибуття посилки.';
+          subPaid='Замовлення прийнято в обробку. Дані для отримання в поштоматі з’являться в застосунку Нова пошта після прибуття посилки.';
+          subCod='Замовлення прийнято в обробку. Оплатити замовлення та відкрити комірку можна в застосунку Нова пошта після прибуття посилки.';
+        }else if(npType==='courier'){
+          delIcon='🚚';
+          infoTitle='Нова пошта · Адресна доставка кур’єром';
+          delAddr='Кур’єр Нової пошти доставить замовлення за вказаною адресою.';
+          subPaid='Замовлення прийнято в обробку. Номер відправлення повідомимо після передачі посилки перевізнику.';
+          subCod='Замовлення прийнято в обробку. Розрахунок за замовлення здійснюється при отриманні у кур’єра Нової пошти.';
+        }else{
+          delIcon='📦';
+          infoTitle='Нова пошта · Відділення';
+          delAddr='Доставка у вибране відділення Нової пошти.';
+          subPaid='Замовлення прийнято в обробку. Номер відправлення повідомимо після передачі посилки до Нової пошти.';
+          subCod='Замовлення прийнято в обробку. Номер відправлення повідомимо після передачі посилки до Нової пошти.';
+        }
         shipText='За тарифами Нової пошти';
       }else if(carrier==='ukrposhta'){
         delIcon='✉️';
         infoTitle='Укрпошта · Відділення';
         delAddr='Доставка у вибране відділення Укрпошти.';
+        subPaid='Замовлення прийнято в обробку. Трек-номер надішлемо після передачі посилки до Укрпошти.';
+        subCod='Замовлення прийнято в обробку. Трек-номер надішлемо після відправлення, оплата — при отриманні у відділенні.';
         shipText='За тарифами Укрпошти';
       }
 
+      const heroSubMap={
+        loading:'Уточнюємо актуальний статус замовлення…',
+        paid:subPaid,
+        unpaid:subCod,
+        pending:'Замовлення створено, але платіж ще не підтверджено. Завершіть оплату, щоб передати його в обробку.',
+        failed:'Замовлення збережено. Спробуйте оплатити карткою ще раз або зверніться до нас за телефоном нижче.',
+        expired:'Термін дії рахунку минув. Поверніться до кошика, щоб оформити замовлення повторно.',
+        reversed:'Оплату скасовано. Ви можете оформити замовлення повторно у кошику.',
+        error:'Не вдалося перевірити оплату. Спробуйте оновити сторінку.'
+      };
+      const resultEl=document.getElementById('checkout-result');
+
       if(badgeEl){badgeEl.dataset.state=key;badgeEl.textContent=m.badge;}
       if(titleEl)titleEl.textContent=m.heroTitle;
+      if(resultEl)resultEl.textContent=heroSubMap[key]||'';
       if(delIconEl)delIconEl.textContent=delIcon;
       if(infoTitleEl)infoTitleEl.textContent=infoTitle;
       if(delAddrEl)delAddrEl.textContent=delAddr;
@@ -4528,22 +4563,19 @@
       const safeLink=!cod&&invoice?.id===token?window.MedarCardCheckout?.hosted(invoice.url):'';
       if(safeLink&&link){link.href=safeLink;link.hidden=false;}
       const attempt=++resultRequestId;
-      if(!token){result.textContent='Немає даних для перевірки оплати.';setOrderStatusVisual('error','');if(reload)reload.hidden=true;return;}
+      if(!token){setOrderStatusVisual('error','');result.textContent='Немає даних для перевірки оплати.';if(reload)reload.hidden=true;return;}
       if(reload)reload.disabled=true;
       setOrderStatusVisual('loading',token);
       result.textContent=cod?'Перевіряємо замовлення…':'Перевіряємо статус оплати…';
-      const phrases={unpaid:'Замовлення збережено. Не оплачено й не відправлено.',pending:'Провайдер ще не підтвердив оплату.',paid:'Провайдер підтвердив оплату. Замовлення не відправляється.',
-        failed:'Оплата не пройшла.',expired:'Термін дії рахунку минув.',reversed:'Оплату скасовано.'};
+      const validStates=new Set(['unpaid','pending','paid','failed','expired','reversed']);
       try {
         const status=await (cod?window.MedarCardCheckout.codStatus(token):window.MedarCardCheckout.status(token));
         if(result.isConnected && attempt===resultRequestId){
-          result.textContent=phrases[status];
-          setOrderStatusVisual(phrases[status]?status:'error',token);
+          setOrderStatusVisual(validStates.has(status)?status:'error',token);
           if(link && status!=='pending') {link.hidden=true;link.removeAttribute('href');}
         }
       }catch{
         if(result.isConnected && attempt===resultRequestId){
-          result.textContent='Не вдалося перевірити оплату. Спробуйте оновити сторінку.';
           setOrderStatusVisual('error',token);
         }
       }finally{
