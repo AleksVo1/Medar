@@ -383,6 +383,150 @@
       .medar-status-help-dot { display: none; }
     }
   </style>
+  <style id="medar-boutique-cc-css">
+    /* Warm boutique theme for Cart (#/cart) & Checkout (#/checkout) */
+    #medar-checkout-nav {
+      background: rgba(255, 252, 247, 0.90) !important;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(232, 220, 202, 0.85) !important;
+    }
+    #medar-checkout-submit-bar {
+      background: rgba(255, 252, 247, 0.94) !important;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid rgba(232, 220, 202, 0.92) !important;
+      box-shadow: 0 -10px 28px -12px rgba(58, 34, 10, 0.14);
+    }
+    .medar-cart-page .bento-surface,
+    .medar-co-page .medar-co-card {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFFDFB 100%) !important;
+      border: 1px solid rgba(184, 125, 58, 0.16) !important;
+      border-radius: 22px !important;
+      box-shadow:
+        0 10px 28px -16px rgba(84, 49, 12, 0.14),
+        0 1px 2px rgba(84, 49, 12, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+    }
+    .medar-co-page .medar-step-badge {
+      background: linear-gradient(135deg, #DD9126 0%, #A85B0D 100%) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 3px 10px -2px rgba(184, 107, 20, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .medar-co-page .medar-co-radio {
+      border-radius: 16px !important;
+      border-color: #EAE0D2 !important;
+      background: #FFFFFF !important;
+      box-shadow: 0 1px 2px rgba(58, 34, 10, 0.03);
+      transition: border-color .16s ease, background .16s ease, box-shadow .16s ease !important;
+    }
+    .medar-co-page .medar-co-radio:hover {
+      border-color: #D2C0A8 !important;
+      background: #FFFDF9 !important;
+    }
+    .medar-co-page .medar-co-radio.choice-card-active {
+      border-color: #B86B14 !important;
+      background: linear-gradient(180deg, #FFFBF3 0%, #FDF2DF 100%) !important;
+      box-shadow:
+        0 6px 16px -8px rgba(184, 107, 20, 0.32),
+        0 0 0 1px rgba(184, 107, 20, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+    }
+    .medar-co-page input[type="text"],
+    .medar-co-page input[type="tel"],
+    .medar-co-page input[type="email"],
+    .medar-co-page textarea,
+    .medar-co-page select,
+    .medar-cart-page input[type="text"] {
+      border-radius: 13px !important;
+      border-color: #E5DACB !important;
+      background-color: #FCF9F4 !important;
+      color: #1D1814;
+      transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+    }
+    .medar-co-page input[type="text"]:focus,
+    .medar-co-page input[type="tel"]:focus,
+    .medar-co-page input[type="email"]:focus,
+    .medar-co-page textarea:focus,
+    .medar-co-page select:focus,
+    .medar-cart-page input[type="text"]:focus {
+      background-color: #FFFFFF !important;
+      border-color: #C2771D !important;
+      box-shadow: 0 0 0 3.5px rgba(194, 119, 29, 0.13) !important;
+      outline: none !important;
+    }
+    .medar-co-page [aria-invalid="true"],
+    .medar-cart-page [aria-invalid="true"] {
+      border-color: #DC2626 !important;
+      background-color: #FFF9F9 !important;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.10) !important;
+    }
+    .medar-cart-page .medar-honey-progress,
+    .medar-co-page .medar-honey-progress {
+      background: linear-gradient(90deg, #E8A435 0%, #C57316 65%, #A65A0A 100%) !important;
+      box-shadow: 0 0 10px rgba(217, 138, 31, 0.42);
+    }
+    .medar-cart-page .medar-honey-progress[data-complete="true"],
+    .medar-co-page .medar-honey-progress[data-complete="true"] {
+      background: linear-gradient(90deg, #10B981 0%, #059669 100%) !important;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+    }
+    .medar-cart-page a[href="#/checkout"],
+    .medar-cart-page .btn-ink,
+    .medar-co-page #card-checkout-submit,
+    .medar-co-page #card-checkout-submit-mobile {
+      background: linear-gradient(180deg, #2D251F 0%, #171310 100%) !important;
+      box-shadow:
+        0 8px 20px -8px rgba(23, 19, 16, 0.55),
+        inset 0 1px 0 rgba(255, 224, 178, 0.20) !important;
+      transition: transform .14s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .medar-cart-page a[href="#/checkout"]:hover,
+    .medar-cart-page .btn-ink:hover:not(:disabled),
+    .medar-co-page #card-checkout-submit:hover:not(:disabled),
+    .medar-co-page #card-checkout-submit-mobile:hover:not(:disabled) {
+      background: linear-gradient(180deg, #3A2E25 0%, #1F1915 100%) !important;
+      box-shadow:
+        0 10px 24px -8px rgba(184, 107, 20, 0.42),
+        inset 0 1px 0 rgba(255, 224, 178, 0.28) !important;
+    }
+    .medar-cart-page .medar-cart-qty {
+      border-radius: 12px !important;
+      border: 1px solid #E6DACB !important;
+      background: #FAF6EF !important;
+      padding: 2px 4px !important;
+    }
+    .medar-cart-page .medar-cart-qty button {
+      border-radius: 8px;
+      transition: background-color .15s ease;
+    }
+    .medar-cart-page .medar-cart-qty button:hover:not(:disabled) {
+      background: #FFFFFF;
+    }
+    .medar-cart-page .medar-upsell-item {
+      border-radius: 18px !important;
+      padding: 10px !important;
+    }
+    .medar-co-page .medar-upsell-strip > div {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFFDFB 100%) !important;
+      border: 1px solid rgba(184, 125, 58, 0.16) !important;
+      border-radius: 16px !important;
+      box-shadow: 0 6px 16px -12px rgba(84, 49, 12, 0.18);
+    }
+    @media (max-width: 639px) {
+      .medar-cart-page .medar-cart-item {
+        padding: 12px !important;
+        gap: 12px !important;
+        align-items: flex-start !important;
+      }
+      .medar-cart-page .medar-cart-thumb {
+        width: 64px !important;
+        height: 64px !important;
+        border-radius: 14px !important;
+        padding: 4px !important;
+      }
+    }
+  </style>
   <script src="./checkout/fulfillment.js"></script>
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
@@ -3050,7 +3194,7 @@
       const crossSells = [...priorityProds, ...extraProds].map(p=>({p,vi:p.variants.findIndex((v,i)=>canRequest(p,i,1))})).filter(x=>x.vi>=0).slice(0,8);
 
       return `
-      <section class="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-8">
+      <section class="medar-cart-page max-w-[1320px] mx-auto px-4 sm:px-6 space-y-8">
         <div>
           <div class="text-xs text-[#6E6E73] mb-1"><a href="#/" class="hover:text-[#111113]">Головна</a> / <span class="text-[#111113] font-semibold">Кошик</span></div>
           <h1 class="display-title text-3xl sm:text-4xl font-extrabold text-[#111113]">Ваш кошик</h1>
@@ -3065,8 +3209,8 @@
                 <span>${rem > 0 ? `Додайте ще на ${rem} ₴ для безкоштовної доставки НП / Укрпоштою` : '✓ Ви отримали безкоштовну доставку по Україні!'}</span>
                 <span class="tabular">${pct}%</span>
               </div>
-              <div class="h-2 rounded-full bg-black/10 overflow-hidden">
-                <div class="h-full rounded-full transition-all" style="width:${pct}%;background:${rem === 0 ? '#047857' : '#D97706'};"></div>
+              <div class="h-2 rounded-full bg-[#F1E8DA] overflow-hidden p-[1px]">
+                <div class="medar-honey-progress h-full rounded-full transition-all" data-complete="${rem === 0}" style="width:${pct}%;"></div>
               </div>
             </div>
 
@@ -3086,8 +3230,8 @@
                 const img = p ? p.img : './assets/prod_giftbox.webp';
                 const href = p ? `#/product/${p.id}` : '#/catalog?cat=gifts';
                 return `
-                <div class="bento-surface rounded-[26px] p-4 sm:p-5 flex items-center gap-4">
-                  <a href="${href}" class="w-20 h-20 rounded-2xl bg-white flex items-center justify-center p-2 shrink-0 overflow-hidden">
+                <div class="medar-cart-item bento-surface rounded-[26px] p-4 sm:p-5 flex items-center gap-4">
+                  <a href="${href}" class="medar-cart-thumb w-20 h-20 rounded-2xl bg-white flex items-center justify-center p-2 shrink-0 overflow-hidden">
                     <img src="${img}" alt="${title}" class="max-h-16 w-auto object-contain" />
                   </a>
                   <div class="min-w-0 flex-1 space-y-1">
@@ -3099,7 +3243,7 @@
                     </div>
                   </div>
                   <div class="flex flex-col sm:flex-row items-end sm:items-center gap-3 shrink-0">
-                    <div class="inline-flex items-center gap-2 bg-white rounded-full px-2.5 py-1 border border-black/[0.08]">
+                    <div class="medar-cart-qty inline-flex items-center gap-2 bg-white rounded-full px-2.5 py-1 border border-black/[0.08]">
                       <button onclick="changeCartQty(${i},-1)" class="w-6 h-6 font-bold cursor-pointer">−</button>
                       <span class="w-5 text-center font-extrabold text-xs tabular">${it.qty}</span>
                       <button ${it.type==='prod' && !canRequest(p,it.vIdx,it.qty+1)?'disabled':''} onclick="changeCartQty(${i},1)" class="w-6 h-6 font-bold cursor-pointer">+</button>
@@ -3127,7 +3271,7 @@
               </div>
               <div id="cart-upsell-rail" class="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-1 px-1" style="scrollbar-width:thin;">
                 ${crossSells.map(({p:cp,vi}) => `
-                  <div class="bento-surface rounded-2xl p-3.5 flex items-center gap-3 min-w-[235px] max-w-[255px] shrink-0 snap-start">
+                  <div class="medar-upsell-item bento-surface rounded-2xl p-3.5 flex items-center gap-3 min-w-[235px] max-w-[255px] shrink-0 snap-start">
                     <a href="#/product/${cp.id}" class="w-12 h-12 rounded-xl bg-white flex items-center justify-center p-1 shrink-0 overflow-hidden">
                       <img src="${cp.img}" alt="${cp.name}" class="max-h-10 w-auto object-contain" />
                     </a>
@@ -3653,7 +3797,7 @@
       const upsellItems = store.products.filter(p => p.ch?.site && p.variants?.length && !cartIds.has(p.id) && canRequest(p, 0, 1)).slice(0, 4);
 
       return `
-      <section class="max-w-[1240px] mx-auto px-4 sm:px-6 space-y-5 pb-20 lg:pb-6">
+      <section class="medar-co-page max-w-[1240px] mx-auto px-4 sm:px-6 space-y-5 pb-20 lg:pb-6">
         <!-- Mobile Collapsible Order Summary Bar -->
         <div class="lg:hidden medar-co-card overflow-hidden">
           <button type="button" id="co-mobile-summary-toggle" aria-controls="co-mobile-summary" aria-expanded="${Boolean(ui.coMobileSummary)}"
@@ -3690,7 +3834,7 @@
             <div class="medar-co-card p-5 sm:p-6 space-y-4">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
-                  <span class="w-7 h-7 rounded-full bg-[#1C1917] text-white text-xs font-extrabold flex items-center justify-center shrink-0">1</span>
+                  <span class="medar-step-badge w-7 h-7 rounded-full bg-[#1C1917] text-white text-xs font-extrabold flex items-center justify-center shrink-0">1</span>
                   <h2 class="text-base sm:text-lg font-extrabold text-[#1C1917]">Спосіб доставки</h2>
                 </div>
                 <span class="text-[11px] font-semibold text-[#047857]">Безкоштовно від ${freeLimit.toLocaleString('uk-UA')} ₴</span>
@@ -3802,7 +3946,7 @@
             <!-- STEP 2: PAYMENT -->
             <div id="checkout-payment-step" ${c.step<3?'hidden':''} class="medar-co-card p-5 sm:p-6 space-y-4">
               <div class="flex items-center gap-2.5">
-                <span class="w-7 h-7 rounded-full bg-[#1C1917] text-white text-xs font-extrabold flex items-center justify-center">2</span>
+                <span class="medar-step-badge w-7 h-7 rounded-full bg-[#1C1917] text-white text-xs font-extrabold flex items-center justify-center">2</span>
                 <h2 class="text-base sm:text-lg font-extrabold text-[#1C1917]">Спосіб оплати</h2>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3859,8 +4003,8 @@
                       ? 'Безкоштовна доставка по Україні активована!'
                       : `Додайте ще на ${freeShipLeft.toLocaleString('uk-UA')} ₴ для безкоштовної доставки`)}
               </div>
-              <div class="h-1.5 w-full rounded-full bg-[#EAE3D9] overflow-hidden">
-                <div class="h-full bg-[#B86B14] rounded-full transition-all duration-300" style="width:${freeShipPct}%"></div>
+              <div class="h-2 w-full rounded-full bg-[#F1E8DA] overflow-hidden p-[1px]">
+                <div class="medar-honey-progress h-full rounded-full transition-all duration-300" data-complete="${c.carrier === 'pickup' || freeShipLeft === 0}" style="width:${freeShipPct}%"></div>
               </div>
             </div>
 
