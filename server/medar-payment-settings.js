@@ -1,5 +1,5 @@
 'use strict';
-const {originsFor} = require('./medar-access');
+const {originsFor,siteOriginFor} = require('./medar-access');
 const {readRozetkaCredentials} = require('./medar-payment-credentials');
 const {enabled:crmEnabled} = require('./medar-pickup-crm');
 
@@ -16,7 +16,7 @@ function dbConfig(env) {
 
 function describeSandbox(env) {
   const db = dbConfig(env);
-  const site = env.MEDAR_CHECKOUT_ORIGIN || testStore;
+  const site = env.MEDAR_CHECKOUT_ORIGIN || siteOriginFor(env) || testStore;
   const missing = [];
   if (!db) missing.push('supabase');
   if ((env.MEDAR_CHECKOUT_MODE ?? 'sandbox') !== 'sandbox') missing.push('checkout_mode');

@@ -1,5 +1,6 @@
 'use strict';
 const {createHmac}=require('node:crypto');
+const {productionOriginsFor}=require('./medar-access');
 const id=/^(?:nuts-mix|prom-[0-9]{1,24})$/, token=/^[a-zA-Z0-9_-]{43}$/,units=new Set(['piece','kilogram','100g']);
 function items(v,quoted=false){
  if(!Array.isArray(v)||!v.length||v.length>20)return false;
@@ -22,7 +23,7 @@ module.exports=async function repeat({req,res,env,request,url,secret,send,fail,s
  res.setHeader('Cache-Control','private, no-store');res.setHeader('Referrer-Policy','no-referrer');
  if(!sandbox)return fail(503,'unavailable');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return fail(405,'method');}
- if(req.headers.origin!=='https://medarstore.vercel.app'||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return fail(403,'invalid');
+ if(!productionOriginsFor(env).has(req.headers.origin)||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return fail(403,'invalid');
  if(Number(req.headers['content-length'])>4096)return fail(413,'invalid');
  let b;try{b=await body(req);}catch{return fail(400,'invalid');}
  if(!b||Object.keys(b).length!==2)return fail(400,'invalid');

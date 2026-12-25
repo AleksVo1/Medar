@@ -1,6 +1,6 @@
 'use strict';
 const {createHmac} = require('node:crypto');
-const {originsFor} = require('../server/medar-access');
+const {originsFor,siteOriginFor} = require('../server/medar-access');
 const {normalize} = require('../checkout/fulfillment');
 const crm = require('../server/medar-pickup-crm');
 const draft = require('../server/medar-cart-drafts');
@@ -18,7 +18,7 @@ const off = {available:false,mode:'off'};
 const maxBody = 16384;
 
 function configuration(env) {
-  const site = env.MEDAR_COD_TEST_ORIGIN || testStore;
+  const site = env.MEDAR_COD_TEST_ORIGIN || siteOriginFor(env) || testStore;
   const db = env.SUPABASE_URL?.replace(/\/$/,'');
   const dbSecret = env.MEDAR_DB_SECRET_KEY;
   if (env.MEDAR_COD_TEST_DISABLED === 'true' ||

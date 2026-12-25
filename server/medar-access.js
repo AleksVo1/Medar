@@ -1,12 +1,26 @@
 'use strict';
 const session=require('./medar-admin-session');
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const DEFAULT_PROD_HOSTS=['medarstore.vercel.app','medar.in.ua'];
+function siteOriginFor(env) {
+  const raw=String(env?.SITE_URL||'').trim().replace(/\/+$/,'');
+  return /^https:\/\/[a-z0-9.-]+$/.test(raw)?raw:'';
+}
+function productionHostsFor(env) {
+  const hosts=new Set(DEFAULT_PROD_HOSTS);
+  const site=siteOriginFor(env);
+  if (site) hosts.add(site.slice('https://'.length));
+  if (env?.VERCEL_PROJECT_PRODUCTION_URL) hosts.add(env.VERCEL_PROJECT_PRODUCTION_URL);
+  return hosts;
+}
+function productionOriginsFor(env) {
+  return new Set([...productionHostsFor(env)].map(h=>'https://'+h));
+}
 function originsFor(env) {
   const origins=new Set((env.MEDAR_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean));
   if (env.VERCEL_URL) origins.add('https://'+env.VERCEL_URL);
   if (env.VERCEL_ENV==='production'||env.VERCEL_TARGET_ENV==='production') {
-    origins.add('https://medarstore.vercel.app');
-    if (env.VERCEL_PROJECT_PRODUCTION_URL) origins.add('https://'+env.VERCEL_PROJECT_PRODUCTION_URL);
+    for (const o of productionOriginsFor(env)) origins.add(o);
   }
   return origins;
 }
@@ -32,4 +46,4 @@ async function ownerFor(req,res,env,request){
   if(user.error==='unavailable')throw Error('auth unavailable');
   return user.role==='owner'?user.id:null;
 }
-module.exports={originsFor,rolesFor,resolveStaff,readToken:session.readToken,ownerFor};
+module.exports={originsFor,siteOriginFor,productionHostsFor,productionOriginsFor,rolesFor,resolveStaff,readToken:session.readToken,ownerFor};

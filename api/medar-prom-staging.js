@@ -1,7 +1,5 @@
 'use strict';
-const {ownerFor} = require('../server/medar-access');
-const host = 'medarstore.vercel.app';
-const origin = 'https://'+host;
+const {ownerFor,productionHostsFor} = require('../server/medar-access');
 const MAX_COUNTS = {products:500,categories:200};
 const count = (n,max) => Number.isInteger(n) && n >= 1 && n <= max;
 const timestamp = str => typeof str === 'string' && Number.isFinite(Date.parse(str));
@@ -19,7 +17,8 @@ function handlerFactory(env=process.env,request=fetch) {
     try {
       if (env.MEDAR_PROM_STAGING_DISABLED === 'true' ||
           (env.VERCEL_ENV !== 'production' && env.VERCEL_TARGET_ENV !== 'production') ||
-          req.headers.host !== host) return fail(404,'not_found');
+          !productionHostsFor(env).has(req.headers.host)) return fail(404,'not_found');
+      const origin = 'https://'+req.headers.host;
       const query = new URL(req.url,'http://localhost').searchParams;
       const action = query.get('action');
       if (query.size !== 1 || !['inspect','stage','latest','publish'].includes(action)) return fail(404,'not_found');

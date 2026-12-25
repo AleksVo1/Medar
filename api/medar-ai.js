@@ -1,8 +1,7 @@
 'use strict';
-const {ownerFor}=require('../server/medar-access');
+const {ownerFor,productionHostsFor}=require('../server/medar-access');
 const {exact,readStageJson}=require('../server/medar-prom-staging');
 const media=require('../server/medar-product-media');
-const origin='https://medarstore.vercel.app';
 const models={openai:{description:'gpt-5.6-luna',image:'gpt-image-2.6-flare'},gemini:{description:'gemini-3-flash-preview',image:'gemini-3.1-flash-image'}};
 const limits={sub:42,desc:1500,composition:400,origin:40};
 const draft=v=>Object.fromEntries(Object.entries(limits).map(([k,n])=>{
@@ -65,8 +64,9 @@ function handlerFactory(env=process.env,request=fetch,now=Date.now){
   const send=(status,body)=>{res.statusCode=status;return res.end(JSON.stringify(body));};
   const fail=(status,error)=>send(status,{error});
   try {
-   if((env.VERCEL_ENV!=='production'&&env.VERCEL_TARGET_ENV!=='production')||req.headers.host!=='medarstore.vercel.app'||
+   if((env.VERCEL_ENV!=='production'&&env.VERCEL_TARGET_ENV!=='production')||!productionHostsFor(env).has(req.headers.host)||
     new URL(req.url,'http://localhost').search)return fail(404,'not_found');
+   const origin='https://'+req.headers.host;
    if(!['GET','POST'].includes(req.method)){res.setHeader('Allow','GET, POST');return fail(405,'method');}
    if(req.headers['sec-fetch-site']==='cross-site'||(req.method==='POST'?
       req.headers.origin!==origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''):

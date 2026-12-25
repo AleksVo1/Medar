@@ -1,11 +1,9 @@
 'use strict';
-const {ownerFor}=require('../server/medar-access');
+const {ownerFor,productionHostsFor}=require('../server/medar-access');
 const {exact,matches,readStageJson,uuid}=require('../server/medar-prom-staging');
 const {product,projectList,productId,id,match}=require('../server/medar-prom-catalog-projection');
 const {requestedIds,stockRead}=require('../server/medar-owner-stock');
 const media=require('../server/medar-product-media');
-const host='medarstore.vercel.app';
-const origin='https://'+host;
 const allowedMethods=new Set(['GET','PATCH','DELETE']);
 const isRevision=n=>Number.isInteger(n) && n>=1 && n<=2147483647;
 const plain=(val,max)=>typeof val==='string' && [...val].length<=max &&
@@ -49,7 +47,8 @@ function handlerFactory(env=process.env,request=fetch) {
       const upload=target.search==='?action=photo';
       const stock=target.searchParams.get('action')==='stock';
       if ((env.VERCEL_ENV!=='production' && env.VERCEL_TARGET_ENV!=='production') ||
-          req.headers.host!==host || (target.search&&!stock&&!upload)) return fail(404,'not_found');
+          !productionHostsFor(env).has(req.headers.host) || (target.search&&!stock&&!upload)) return fail(404,'not_found');
+      const origin='https://'+req.headers.host;
       if(stock&&req.method!=='GET'){res.setHeader('Allow','GET');return fail(405,'method');}
       const ids=stock&&target.search.length<=1750?requestedIds(target.searchParams):null;
       if(stock&&!ids)return fail(400,'invalid');

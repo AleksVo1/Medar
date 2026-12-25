@@ -1,6 +1,6 @@
 'use strict';
 const media=require('../server/medar-product-media');
-const host='medarstore.vercel.app';
+const {productionHostsFor}=require('../server/medar-access');
 const {product,projectList}=require('../server/medar-prom-catalog-projection');
 
 function handlerFactory(env=process.env,request=fetch) {
@@ -15,7 +15,7 @@ function handlerFactory(env=process.env,request=fetch) {
       const photo=media.owned.exec('/api/medar-prom-catalog'+query);
       const repeat=query==='?action=repeat';
       if ((env.VERCEL_ENV!=='production' && env.VERCEL_TARGET_ENV!=='production') ||
-          req.headers.host!==host || (!repeat && !photo && query))
+          !productionHostsFor(env).has(req.headers.host) || (!repeat && !photo && query))
         return fail(404,'not_found');
       if (!repeat && req.method!=='GET') {res.setHeader('Allow','GET');return fail(405,'method');}
       const url=env.SUPABASE_URL?.replace(/\/$/,'');
