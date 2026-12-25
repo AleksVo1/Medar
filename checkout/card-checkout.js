@@ -19,7 +19,7 @@
     });
     if(!response.ok) {
       const cause=(await response.json().catch(()=>null))?.error;
-      if(cause==='insufficient_stock' || cause==='invalid_promo') throw Error(cause);
+      if(cause==='insufficient_stock' || cause==='invalid_promo' || cause==='conflict') throw Error(cause);
       throw Error('payment unavailable');
     }
     return response.json();

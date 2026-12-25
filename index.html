@@ -4046,7 +4046,28 @@
           pendingCheckout=null;
           try{sessionStorage.removeItem('medar-catalog-request');}catch{}
           renderPaymentControls('Оновлюємо резерв кошика…');
-          await window.MedarDraftHold?.recover?.(store.cart);
+          const freshDraft=await window.MedarDraftHold?.recover?.(store.cart);
+          if(freshDraft && shared && cod){
+            try{
+              paymentBusy=true;
+              window.MedarDraftHold?.begin?.(freshDraft);
+              const retryId=crypto.randomUUID();
+              const id=await window.MedarCardCheckout.startCatalog(retryId,items,carrier,fulfillment,promoCode,expectedDiscountMinor,freshDraft);
+              const pickupSlot=carrier==='pickup'?(ui.checkout.pickupSlot||'Сьогодні після 14:00'):'';
+              try{sessionStorage.setItem('medar-last-order-meta',JSON.stringify({id,carrier,pickupSlot}));}catch{}
+              const current=supportedCheckoutItems();
+              if(sharedCartKind()==='shared' && JSON.stringify(current)===JSON.stringify(items)){
+                store.cart=[];persist();
+              }
+              paymentBusy=false;
+              window.MedarDraftHold?.end?.(true,freshDraft);
+              if(parseRoute().path==='/checkout')location.hash='#/order-success?cod='+encodeURIComponent(id);
+              return;
+            }catch{
+              window.MedarDraftHold?.end?.(false,freshDraft);
+              paymentBusy=false;
+            }
+          }
           renderPaymentControls('Резерв кошика оновлюється — натисніть «Підтвердити замовлення» ще раз.');
           return;
         }
