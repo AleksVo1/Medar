@@ -30,9 +30,11 @@ function validItems(items){
 }
 async function route({req,env,config,action,query,rpc,readJson,send,fail}){
   const origin=req.headers.origin;
-  if(req.headers['sec-fetch-site']==='cross-site'||(origin!==undefined&&origin!==config.site))return fail(403,'invalid');
+  const allowed=require('./medar-access').originsFor(env);
+  const okOrigin=o=>o===config.site||allowed.has(o);
+  if(req.headers['sec-fetch-site']==='cross-site'||(origin!==undefined&&!okOrigin(origin)))return fail(403,'invalid');
   if(!enabled(env))return fail(503,'unavailable');
-  if(req.method==='POST'&&(origin!==config.site||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')))return fail(403,'invalid');
+  if(req.method==='POST'&&(!okOrigin(origin)||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')))return fail(403,'invalid');
   let out,id;
   if(action==='draft-reserve'){
     if(crm.paused(env))return fail(503,'unavailable');

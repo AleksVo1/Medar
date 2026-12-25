@@ -94,7 +94,7 @@ function handlerFactory(env=process.env,request=fetch) {
           (!overview.actions.has(action) && !gifts.actions.has(action) && !customerDirectory.actions.has(action) && !['customers','customer-history'].includes(action) && query.size !== (action === 'status' || action === 'draft-status' || ((action==='orders' || action==='card-orders' || action==='pos-orders' || action==='pos-items') && query.has('before')) ? 2 : 1))) return fail(400,'invalid');
       const config = configuration(env);
       if (!config || (env.MEDAR_CHECKOUT_MODE ?? 'sandbox') !== 'sandbox') return availability ? send(200,off) : fail503('cod_unconfigured');
-      if ((action === 'start' || action === 'catalog-start') && (req.headers.origin !== config.site ||
+      if ((action === 'start' || action === 'catalog-start') && (!(req.headers.origin === config.site || originsFor(env).has(req.headers.origin)) ||
           !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))) return fail(403,'invalid');
       if (Number(req.headers['content-length']) > maxBody) return fail(413,'invalid');
 

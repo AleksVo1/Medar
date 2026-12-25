@@ -96,7 +96,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now,verifyFixtu
       reportDiagnostic = start || availability || action === 'status';
       const config = sandboxConfiguration(env);
       if (!config) return blocked('checkout_unconfigured');
-      if (start && (req.headers.origin !== config.site ||
+      if (start && (!(req.headers.origin === config.site || require('../server/medar-access').originsFor(env).has(req.headers.origin)) ||
           !/^application\/json(?:;|$)/i.test(req.headers['content-type'] || ''))) return fail(403,'invalid');
       if (Number(req.headers['content-length']) > maxBody) return fail(413,'invalid');
       if (rzHook && !handle.test(query.get('k') || '')) return fail(403,'invalid');
