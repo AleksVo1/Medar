@@ -183,4 +183,25 @@ test('RU homepage, catalog, and product pages render Russian SEO, translations, 
   assert.match(prod.body, /"name":"Акациевый мед"/);
   assert.match(prod.body, /Жидкий мед белой акации без сахара\./);
   assert.match(prod.body, /Купить в лавке →/);
+  assert.match(prod.body, /"@type":"FAQPage"/);
+  assert.match(cat.body, /"@type":"FAQPage"/);
+});
+
+test('long product titles are cleanly capped to <= 60 chars', async () => {
+  const longCatalog = {
+    categories: sampleCatalog.categories,
+    products: [{
+      ...sampleCatalog.products[0],
+      id: 'prom-77777',
+      name: 'Крем під повіки "Волошка" з пептидами та гіалуроновою кислотою, 20мл',
+      seoTitleUk: null
+    }]
+  };
+  const handler = handlerFactory(env, () => Promise.resolve({ok: true, json: async () => longCatalog}));
+  const res = mockRes();
+  await handler({method: 'GET', url: '/product/prom-77777/'}, res);
+  assert.equal(res.statusCode, 200);
+  const m = /<title>(.*?)<\/title>/.exec(res.body);
+  assert.ok(m && m[1].length <= 60, `Expected <=60 chars, got ${m?.[1]?.length}: ${m?.[1]}`);
+  assert.match(m[1], /\| Медар$/);
 });

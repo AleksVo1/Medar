@@ -28,9 +28,22 @@ const COPY = {
     footerNav: 'Навігація',
     footerCatalog: 'Каталог продукції',
     catalogTitle: 'Каталог натурального меду та бджолопродуктів | Медар',
-    catalogDesc: 'Актуальний каталог натурального сирого меду, крем-меду, горіхів у меді та бджолопродуктів від крамнички «Медар» (Одеса). Доставка по Україні від 1 100 ₴ безкоштовно.',
-    catalogHeading: 'Каталог продукції',
-    catalogIntro: 'Натуральний сирий мед, крем-мед, горіхи в меді та бджолопродукти. Відправка Новою Поштою та Укрпоштою, безкоштовно від 1 100 ₴.',
+    catalogDesc: 'Каталог натурального сирого меду, крем-меду, горіхів у меді та бджолопродуктів від крамнички Медар в Одесі. Безкоштовна доставка від 1 100 грн.',
+    catalogHeading: 'Каталог натурального меду та бджолопродуктів',
+    catalogIntro: 'Натуральний сирий мед без цукру й нагрівання, повітряний крем-мед, горіхи в акації, подарункові бокси та бджолопродукти. Відправка по Україні до 16:00, безкоштовно від 1 100 ₴.',
+    catalogSeoHeading: 'Як обрати натуральний мед у крамничці «Медар»',
+    catalogSeoCopy: 'Медова крамничка «Медар» працює в Одесі з 2018 року. Ми відбираємо сирий мед без нагрівання та ультрафільтрації з контролем вологості кожної партії: рідкий акацієвий мед (залишається прозорим понад рік), насичений гречаний мед, ніжний крем-мед холодного збивання, добірні горіхи в меді, подарункові набори зі знижкою −10% та продукти апітерапії. Замовлення можна забрати самовивозом на просп. Князя Володимира Великого, 137г за 15 хвилин або отримати Новою Поштою й Укрпоштою в ударостійкому термопакуванні.',
+    faqHeading: 'Часті запитання покупців',
+    catalogFaq: [
+      {q: 'Як доставляєте скляні банки меду по Україні?', a: 'Кожну скляну банку загортаємо в багатошаровий повітряний захист і щільний гофрокартон. Якщо банка пошкодиться в дорозі — безкоштовно надішлемо заміну в той же день.'},
+      {q: 'Скільки коштує доставка і чи є самовивіз в Одесі?', a: 'Відправляємо Новою Поштою та Укрпоштою в день замовлення (до 16:00). Від 1 100 ₴ доставка безкоштовна. Самовивіз в Одесі на просп. Князя Володимира Великого, 137г — безкоштовно за 15 хвилин.'},
+      {q: 'Чи є в меді «Медар» цукор або термічна обробка?', a: 'Ні. Весь мед у каталозі — чистий сирий продукт без додавання цукру, нагрівання й ультрафільтрації, тому зберігає природні ферменти й аромат.'}
+    ],
+    productFaq: (name, priceUah, available) => [
+      {q: `Чи є зараз у наявності ${name} і яка ціна?`, a: `${available ? 'Так, товар у наявності.' : 'Наразі товар тимчасово відсутній.'} Актуальна ціна — ${priceUah}. Оформити замовлення можна онлайн карткою або післяплатою.`},
+      {q: 'Як швидко відправляєте замовлення по Україні?', a: 'Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. При сумі від 1 100 ₴ доставка безкоштовна.'},
+      {q: 'Чи можна забрати замовлення самовивозом в Одесі?', a: 'Так, у крамничці «Медар» на просп. Князя Володимира Великого, 137г (Пн–Сб 09:00–18:00, Нд 09:00–17:00) безкоштовно за 15 хвилин після оформлення.'}
+    ],
     catalogInteractive: 'Відкрити інтерактивний каталог із фільтрами →',
     catalogEmpty: 'Каталог тимчасово оновлюється.',
     catalogEmptyLink: 'Спробувати відкрити вітрину →',
@@ -45,7 +58,8 @@ const COPY = {
     specsHeading: 'Характеристики',
     relatedHeading: 'Також у крамничці',
     productTitleSuffix: 'купити | Медар',
-    productDescFallback: name => `${name} у медовій крамничці «Медар» (Одеса). Доставка по Україні від 1 100 ₴ безкоштовно.`,
+    productTitleShortSuffix: '| Медар',
+    productDescFallback: name => `${name} у медовій крамничці «Медар» (Одеса). Доставка по Україні від 1 100 грн безкоштовно.`,
     shippingItems: [
       '<strong>Доставка:</strong> Нова Пошта та Укрпошта (відправка до 16:00 у той же день). Безкоштовно від 1 100 ₴.',
       '<strong>Самовивіз в Одесі:</strong> просп. Князя Володимира Великого, 137г — за 15 хв після оформлення.',
@@ -78,9 +92,22 @@ const COPY = {
     footerNav: 'Навигация',
     footerCatalog: 'Каталог продукции',
     catalogTitle: 'Каталог натурального меда и пчелопродуктов | Медар',
-    catalogDesc: 'Актуальный каталог натурального сырого меда, крем-меда, орехов в меде и пчелопродуктов от лавки «Медар» (Одесса). Доставка по Украине от 1 100 ₴ бесплатно.',
-    catalogHeading: 'Каталог продукции',
-    catalogIntro: 'Натуральный сырой мед, крем-мед, орехи в меде и пчелопродукты. Отправка Новой Почтой и Укрпочтой, бесплатно от 1 100 ₴.',
+    catalogDesc: 'Каталог натурального сырого меда, крем-меда, орехов в меде и пчелопродуктов от лавки Медар в Одессе. Бесплатная доставка от 1 100 грн.',
+    catalogHeading: 'Каталог натурального меда и пчелопродуктов',
+    catalogIntro: 'Натуральный сырой мед без сахара и нагревания, воздушный крем-мед, орехи в акации, подарочные боксы и пчелопродукты. Доставка по Украине бесплатно от 1 100 ₴.',
+    catalogSeoHeading: 'Как выбрать натуральный мед в лавке «Медар»',
+    catalogSeoCopy: 'Медовая лавка «Медар» работает в Одессе с 2018 года. Мы отбираем сырой мед без нагревания и ультрафильтрации с контролем влажности каждой партии: жидкий акациевый мед (остается прозрачным больше года), насыщенный гречишный мед, нежный крем-мед холодного взбивания, отборные орехи в меде, подарочные наборы со скидкой −10% и продукты апитерапии. Заказ можно забрать самовывозом на просп. Князя Владимира Великого, 137г за 15 минут или получить Новой Почтой и Укрпочтой в ударопрочной упаковке.',
+    faqHeading: 'Частые вопросы покупателей',
+    catalogFaq: [
+      {q: 'Как доставляете стеклянные банки меда по Украине?', a: 'Каждую стеклянную банку заворачиваем в многослойную воздушную защиту и плотный гофрокартон. Если банка повредится в дороге — бесплатно отправим замену в тот же день.'},
+      {q: 'Сколько стоит доставка и есть ли самовывоз в Одессе?', a: 'Отправляем Новой Почтой и Укрпочтой в день заказа (до 16:00). От 1 100 ₴ доставка бесплатная. Самовывоз в Одессе на просп. Князя Владимира Великого, 137г — бесплатно через 15 минут.'},
+      {q: 'Есть ли в меде «Медар» сахар или термическая обработка?', a: 'Нет. Весь мед в каталоге — чистый сырой продукт без добавления сахара, нагревания и ультрафильтрации, поэтому сохраняет природные ферменты и аромат.'}
+    ],
+    productFaq: (name, priceUah, available) => [
+      {q: `Есть ли сейчас в наличии ${name} и какая цена?`, a: `${available ? 'Да, товар в наличии.' : 'Сейчас товар временно отсутствует.'} Актуальная цена — ${priceUah}. Оформить заказ можно картой онлайн или наложенным платежом.`},
+      {q: 'Как быстро отправляете заказы по Украине?', a: 'Заказы, оформленные до 16:00, отправляем в тот же день Новой Почтой или Укрпочтой. При сумме от 1 100 ₴ доставка бесплатная.'},
+      {q: 'Можно ли забрать заказ самовывозом в Одессе?', a: 'Да, в лавке «Медар» на просп. Князя Владимира Великого, 137г (Пн–Сб 09:00–18:00, Вс 09:00–17:00) бесплатно через 15 минут после оформления.'}
+    ],
     catalogInteractive: 'Открыть интерактивный каталог с фильтрами →',
     catalogEmpty: 'Каталог временно обновляется.',
     catalogEmptyLink: 'Попробовать открыть витрину →',
@@ -95,7 +122,8 @@ const COPY = {
     specsHeading: 'Характеристики',
     relatedHeading: 'Также в лавке',
     productTitleSuffix: 'купить | Медар',
-    productDescFallback: name => `${name} в медовой лавке «Медар» (Одесса). Доставка по Украине от 1 100 ₴ бесплатно.`,
+    productTitleShortSuffix: '| Медар',
+    productDescFallback: name => `${name} в медовой лавке «Медар» (Одесса). Доставка по Украине от 1 100 грн бесплатно.`,
     shippingItems: [
       '<strong>Доставка:</strong> Новая Почта и Укрпочта (отправка до 16:00 в тот же день). Бесплатно от 1 100 ₴.',
       '<strong>Самовывоз в Одессе:</strong> просп. Князя Владимира Великого, 137г — через 15 мин после оформления.',
@@ -115,14 +143,54 @@ const normLang = lang => (lang === 'ru' ? 'ru' : 'uk');
 const prefix = lang => (normLang(lang) === 'ru' ? '/ru' : '');
 const spaHash = (lang, route) => (normLang(lang) === 'ru' ? '/?lang=ru#' : '/#') + route;
 
-const plainText = (value, maxLen = 160) => {
+const plainText = (value, maxLen = 155) => {
   const clean = String(value ?? '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   if (clean.length <= maxLen) return clean;
-  return clean.slice(0, maxLen - 1).trimEnd() + '…';
+  const cut = clean.slice(0, maxLen - 1);
+  const sp = cut.lastIndexOf(' ');
+  return (sp > maxLen * 0.6 ? cut.slice(0, sp) : cut).trimEnd() + '…';
 };
+
+const fitTitle = (name, explicitSeoTitle, lang) => {
+  const t = COPY[normLang(lang)];
+  const raw = explicitSeoTitle && explicitSeoTitle.trim() ? explicitSeoTitle.trim() : '';
+  if (raw && raw.length <= 60) return raw;
+  const baseName = String(name ?? '').replace(/[«»"]/g, '').replace(/\s+/g, ' ').trim();
+  const full = `${baseName} — ${t.productTitleSuffix}`;
+  if (full.length <= 60) return full;
+  const shortSuffix = ` ${t.productTitleShortSuffix}`;
+  const maxBase = Math.max(16, 60 - shortSuffix.length);
+  if (baseName.length <= maxBase) return baseName + shortSuffix;
+  const sliced = baseName.slice(0, maxBase);
+  const sp = sliced.lastIndexOf(' ');
+  return (sp > 12 ? sliced.slice(0, sp) : sliced).replace(/[,;:\-–—]+$/, '').trimEnd() + shortSuffix;
+};
+
+const renderFaqHtml = (heading, items) => {
+  if (!Array.isArray(items) || !items.length) return '';
+  return `<section class="mt-10 bg-white border border-black/[0.07] rounded-[24px] p-6 space-y-4">
+      <h2 class="text-xl font-extrabold">${esc(heading)}</h2>
+      <div class="space-y-3">
+        ${items.map(item => `<details class="border-b border-black/[0.06] pb-3 last:border-b-0 last:pb-0" open>
+          <summary class="text-sm font-bold text-[#111113] cursor-pointer">${esc(item.q)}</summary>
+          <p class="text-xs sm:text-sm text-[#52525B] leading-relaxed mt-1.5">${esc(item.a)}</p>
+        </details>`).join('')}
+      </div>
+    </section>`;
+};
+
+const faqJsonLd = (canonical, items) => ({
+  '@type': 'FAQPage',
+  '@id': `${canonical}#faq`,
+  mainEntity: items.map(item => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: {'@type': 'Answer', text: item.a}
+  }))
+});
 
 const formatPriceNumber = priceMinor => {
   const num = Number(priceMinor) / 100;
@@ -199,7 +267,7 @@ const shell = ({origin, lang = 'uk', ukPath, ruPath, title, description, canonic
 <body class="bg-[#FAF7F2] text-[#111113] antialiased">
   <header class="sticky top-0 z-30 bg-[#FAF7F2]/95 backdrop-blur-md border-b border-black/[0.07]">
     <div class="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <a href="${base || '/'}" class="flex items-center gap-2 shrink-0" title="${esc(t.brand)}">
+      <a href="${base || '/'}" class="flex items-center gap-2 shrink-0" title="${esc(t.brand)}" aria-label="${esc(t.brand)}">
         <img src="/assets/logo_medar.webp?v=honey3d2" alt="Медар™" class="h-10 w-auto object-contain" />
       </a>
       <nav class="hidden md:flex items-center gap-1.5 text-[13px] font-semibold text-[#52525B]" aria-label="${esc(t.navAria)}">
@@ -398,7 +466,7 @@ function renderCatalog({categories = [], products = []} = {}, env, lang = 'uk') 
     const catName = catMap.get(p.categoryId) || '';
     const available = p.inStock !== false;
     return `<article class="bg-white border border-black/[0.07] rounded-[24px] overflow-hidden flex flex-col">
-      <a href="${base}/product/${esc(p.id)}/" class="block aspect-[4/3] bg-[#F4EFE7] overflow-hidden">
+      <a href="${base}/product/${esc(p.id)}/" aria-label="${esc(p.name)}" class="block aspect-[4/3] bg-[#F4EFE7] overflow-hidden">
         <img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" class="w-full h-full object-cover" />
       </a>
       <div class="p-4 flex flex-col flex-1 gap-2">
@@ -437,7 +505,8 @@ function renderCatalog({categories = [], products = []} = {}, env, lang = 'uk') 
             name: p.name
           };
         })
-      }
+      },
+      faqJsonLd(canonical, t.catalogFaq)
     ]
   };
 
@@ -451,6 +520,11 @@ function renderCatalog({categories = [], products = []} = {}, env, lang = 'uk') 
       <p class="text-xs"><a href="${spaHash(l, '/catalog')}" class="font-semibold text-[#B45309] hover:underline">${esc(t.catalogInteractive)}</a></p>
     </div>
     ${products.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">${cards}</div>` : `<div class="bg-white border border-black/[0.07] rounded-[24px] p-8 text-center text-sm text-[#52525B]">${esc(t.catalogEmpty)} <a href="${spaHash(l, '/catalog')}" class="underline font-semibold text-[#111113]">${esc(t.catalogEmptyLink)}</a></div>`}
+    <section class="mt-10 bg-white border border-black/[0.07] rounded-[24px] p-6 space-y-2.5">
+      <h2 class="text-xl font-extrabold">${esc(t.catalogSeoHeading)}</h2>
+      <p class="text-sm text-[#52525B] leading-relaxed">${esc(t.catalogSeoCopy)}</p>
+    </section>
+    ${renderFaqHtml(t.faqHeading, t.catalogFaq)}
   `;
 
   return shell({origin, lang: l, ukPath, ruPath, title: t.catalogTitle, description: t.catalogDesc, canonical, ogImage: `${origin}/assets/hero_featured.webp`, jsonLd, body});
@@ -467,11 +541,9 @@ function renderProduct(rawProduct, {categories = [], related = []} = {}, env, la
   const ruPath = `/ru/product/${product.id}/`;
   const canonical = `${origin}${base}/product/${product.id}/`;
   const catName = localizedCategoryName(categories.find(c => c.id === product.categoryId), l) || t.navCatalog;
-  const rawTitle = l === 'uk' && product.seoTitleUk && product.seoTitleUk.trim()
-    ? product.seoTitleUk.trim()
-    : `${product.name} — ${t.productTitleSuffix}`;
-  const description = (l === 'uk' && product.seoDescriptionUk && plainText(product.seoDescriptionUk, 160))
-    || plainText(product.description, 160)
+  const rawTitle = fitTitle(product.name, l === 'uk' ? product.seoTitleUk : null, l);
+  const description = (l === 'uk' && product.seoDescriptionUk && plainText(product.seoDescriptionUk, 155))
+    || plainText(product.description, 155)
     || t.productDescFallback(product.name);
   const images = (Array.isArray(product.imageUrls) && product.imageUrls.length ? product.imageUrls : ['/assets/hero_featured.webp'])
     .map(u => safeImageUrl(u, origin));
@@ -524,6 +596,8 @@ function renderProduct(rawProduct, {categories = [], related = []} = {}, env, la
       </section>`
     : '';
 
+  const pFaq = t.productFaq(product.name, formatPriceUah(product.priceMinor), available);
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -551,7 +625,8 @@ function renderProduct(rawProduct, {categories = [], related = []} = {}, env, la
           {'@type': 'ListItem', position: 2, name: t.navCatalog, item: `${origin}${base}/catalog/`},
           {'@type': 'ListItem', position: 3, name: product.name, item: canonical}
         ]
-      }
+      },
+      faqJsonLd(canonical, pFaq)
     ]
   };
 
@@ -593,6 +668,7 @@ function renderProduct(rawProduct, {categories = [], related = []} = {}, env, la
     </div>
     ${descParagraphs}
     ${specsHtml}
+    ${renderFaqHtml(t.faqHeading, pFaq)}
     ${relatedHtml}
   `;
 
