@@ -30,7 +30,7 @@ module.exports=function(swap){
       }});
     }
     function viewOrderSuccess() {`);
- const status='<p id="checkout-result" class="text-sm text-[#52525B]" role="status"></p>';
+ const status='<p id="checkout-result" role="status"></p>';
  swap(status,status+'\n          <div data-repeat-slot></div>');
  const phrase="result.textContent=(number ? '№ '+number+' · ' : '')+phrases[status];";
  swap(phrase,phrase+"\n          if(cod && status==='unpaid' || !cod && status==='paid')mountRepeat({kind:cod?'cod':'card',receipt:token});\n          else document.querySelector('[data-repeat-slot]')?.replaceChildren();");

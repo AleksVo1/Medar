@@ -62,9 +62,9 @@ module.exports = function connectVisibleHold(swap) {
           // opens the hosted form while this Medar tab keeps the original clock.
           if(!hold)location.assign(url);
 `);
-  swap(`          <h1 class="section-title text-3xl font-extrabold text-[#111113]">Статус оплати</h1>
+  swap(`            <h1 id="checkout-result-title">Дякуємо! Замовлення оформлено</h1>
 `,
-       `          <h1 class="section-title text-3xl font-extrabold text-[#111113]" id="checkout-result-title">Статус оплати</h1>
+       `            <h1 id="checkout-result-title">Дякуємо! Замовлення оформлено</h1>
           ${timer('checkout-hold','checkout-result-title')}
 `);
   swap('Visa, Mastercard, Apple Pay / Google Pay через RozetkaPay','Visa, Mastercard, Apple Pay / Google Pay через RozetkaPay');

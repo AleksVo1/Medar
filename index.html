@@ -125,31 +125,27 @@
   <link rel="stylesheet" href="./comments/comments.css" />
   <style>#checkout-pay-link[hidden]{display:none!important}</style>
   <style id="medar-status-css">
-    .medar-status-page { max-width: 672px; margin: 0 auto; padding: 28px 16px 52px; }
+    .medar-status-page { max-width: 540px; margin: 0 auto; padding: 32px 16px 56px; }
     .medar-status-card {
-      background: #ffffff;
+      background: #FFFFFF;
       border: 1px solid #EAE3D9;
       border-radius: 28px;
-      padding: 0;
-      text-align: center;
-      box-shadow: 0 18px 48px -24px rgba(28, 25, 23, 0.14);
-      overflow: hidden;
+      padding: 36px;
+      box-shadow: 0 20px 50px -18px rgba(28, 25, 23, 0.10), 0 4px 12px -4px rgba(28, 25, 23, 0.04);
     }
     .medar-status-hero {
-      padding: 28px 28px 18px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 14px;
+      text-align: center;
     }
     .medar-status-logo-wrap {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 2px;
     }
     .medar-status-logo {
-      height: 82px;
+      height: 68px;
       width: auto;
       object-fit: contain;
       display: block;
@@ -177,147 +173,213 @@
       filter: drop-shadow(0 5px 14px rgba(184, 107, 20, 0.38));
     }
     .medar-status-badge {
-      display: inline-flex; align-items: center; justify-content: center;
-      padding: 4px 13px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; letter-spacing: .02em;
-      background: #FDF3E3; color: #9A570E; border: 1px solid #F2D9B1;
+      margin-top: 14px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 4px 12px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: .01em;
+      background: #FFFBEB; color: #9A570E; border: 1px solid rgba(253, 230, 138, 0.9);
     }
-    .medar-status-badge[data-state="paid"] { background: #ECFDF5; color: #047857; border-color: #D1FAE5; }
-    .medar-status-badge[data-state="unpaid"] { background: #FDF3E3; color: #9A570E; border-color: #F2D9B1; }
+    .medar-status-badge[data-state="paid"] { background: #ECFDF5; color: #065F46; border-color: rgba(167, 243, 208, 0.85); }
+    .medar-status-badge[data-state="unpaid"] { background: #FFFBEB; color: #9A570E; border-color: rgba(253, 230, 138, 0.9); }
     .medar-status-badge[data-state="pending"],
-    .medar-status-badge[data-state="loading"] { background: #FEF3C7; color: #92400E; border-color: #FDE68A; }
+    .medar-status-badge[data-state="loading"] { background: #FFFBEB; color: #9A570E; border-color: rgba(253, 230, 138, 0.9); }
     .medar-status-badge[data-state="failed"],
-    .medar-status-badge[data-state="error"] { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
+    .medar-status-badge[data-state="error"] { background: #FFF1F2; color: #BE123C; border-color: #FECDD3; }
     .medar-status-badge[data-state="expired"] { background: #F4F4F5; color: #52525B; border-color: #E4E4E7; }
     .medar-status-badge[data-state="reversed"] { background: #F1F5F9; color: #475569; border-color: #CBD5E1; }
     .medar-status-card h1 {
-      margin: 0;
-      font-size: clamp(23px, 4vw, 28px);
+      margin: 14px 0 0;
+      font-size: clamp(23px, 4vw, 26px);
       line-height: 1.18;
       font-weight: 800;
       color: #1C1917;
       letter-spacing: -.025em;
     }
     .medar-status-card #checkout-result {
-      margin: 0;
-      font-size: 14px;
+      margin: 8px auto 0;
+      font-size: 13.5px;
       line-height: 1.55;
-      color: #57534E;
-      max-width: 440px;
-    }
-    .medar-status-chips {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
-      padding-top: 2px;
+      color: #6B625B;
+      max-width: 420px;
     }
     .medar-status-ref {
+      margin-top: 16px;
       display: inline-flex; align-items: center; gap: 8px;
-      padding: 8px 14px; border-radius: 12px;
+      padding: 6px 14px; border-radius: 999px;
       background: #FAF7F2; border: 1px solid #EAE3D9;
-      font-size: 12px; color: #78716C; cursor: pointer;
-      transition: background .15s ease, border-color .15s ease;
+      font-size: 12px; color: #6B625B; cursor: pointer;
+      transition: background .15s ease, border-color .15s ease, color .15s ease;
     }
-    .medar-status-ref:hover { background: #F4EFE7; border-color: #D6CFC5; }
+    .medar-status-ref:hover { background: #F4EFE7; border-color: #D6CFC5; color: #B86B14; }
     .medar-status-ref[hidden] { display: none !important; }
-    .medar-status-ref code { font-family: ui-monospace, SFMono-Regular, monospace; font-weight: 700; color: #1C1917; }
-    .medar-status-ref svg { width: 14px; height: 14px; color: #78716C; flex: none; }
-    .medar-status-timeline {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      padding-top: 6px;
-    }
-    .medar-status-timeline[hidden] { display: none !important; }
-    .medar-tl-step { display: grid; gap: 6px; text-align: center; }
-    .medar-tl-bar { height: 6px; border-radius: 999px; background: #EFEAE2; transition: background .25s ease; }
-    .medar-tl-step[data-done="true"] .medar-tl-bar { background: #B86B14; }
-    .medar-status-timeline[data-paid="true"] .medar-tl-step[data-done="true"] .medar-tl-bar { background: #047857; }
-    .medar-tl-label { font-size: 11px; line-height: 1.25; color: #A8A29E; }
-    .medar-tl-step[data-done="true"] .medar-tl-label { color: #57534E; font-weight: 500; }
-    .medar-tl-step[data-current="true"] .medar-tl-label { color: #1C1917; font-weight: 700; }
-    .medar-status-body {
-      padding: 4px 28px 28px;
-      display: grid;
-      gap: 14px;
-      text-align: left;
-    }
-    .medar-status-info-box {
-      padding: 16px;
+    .medar-status-ref code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800; color: #1C1917; letter-spacing: .02em; }
+    .medar-status-ref svg { width: 14px; height: 14px; color: #6B625B; flex: none; }
+    .medar-status-info-card {
+      margin-top: 24px;
       border-radius: 16px;
       background: #FAF7F2;
       border: 1px solid #EAE3D9;
-      display: grid;
-      gap: 8px;
+      overflow: hidden;
+      text-align: left;
+    }
+    .medar-status-row {
+      padding: 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .medar-status-row + .medar-status-row {
+      border-top: 1px solid #EAE3D9;
+    }
+    .medar-status-icon {
+      width: 36px; height: 36px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 1px solid #EAE3D9;
+      display: flex; align-items: center; justify-content: center;
+      flex: none;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .medar-status-row-body { min-width: 0; flex: 1 1 0; }
+    .medar-status-row-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .medar-status-eyebrow {
+      font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+      color: #9A570E;
+    }
+    .medar-status-eyebrow--muted { color: #6B625B; }
+    .medar-status-mini-badge {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+      background: #FEF3C7; color: #9A570E;
+    }
+    .medar-status-mini-badge[data-state="paid"] { background: #D1FAE5; color: #065F46; }
+    .medar-status-mini-badge[data-state="failed"],
+    .medar-status-mini-badge[data-state="error"] { background: #FFE4E6; color: #9F1239; }
+    .medar-status-mini-badge[data-state="expired"],
+    .medar-status-mini-badge[data-state="reversed"] { background: #E4E4E7; color: #3F3F46; }
+    .medar-status-primary-text {
+      margin-top: 4px;
+      font-size: 13.5px; font-weight: 600; color: #1C1917; line-height: 1.38;
+    }
+    .medar-status-sub-text {
+      margin: 4px 0 0;
+      font-size: 12px; color: #6B625B; line-height: 1.45;
+    }
+    .medar-status-map-link {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-top: 8px;
+      font-size: 12px; font-weight: 700; color: #B86B14; text-decoration: none;
+    }
+    .medar-status-map-link:hover { color: #9A570E; text-decoration: underline; }
+    .medar-status-map-link[hidden] { display: none !important; }
+    .medar-status-summary {
+      margin-top: 16px;
+      border-radius: 16px;
+      border: 1px solid #EAE3D9;
+      background: #FFFFFF;
+      text-align: left;
+      overflow: hidden;
+    }
+    .medar-status-summary[hidden] { display: none !important; }
+    .medar-status-summary > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 12px; font-weight: 700; color: #1C1917;
+      user-select: none;
+    }
+    .medar-status-summary > summary::-webkit-details-marker { display: none; }
+    .medar-status-summary-right { display: inline-flex; align-items: center; gap: 8px; }
+    .medar-status-summary-total { font-weight: 800; color: #1C1917; font-variant-numeric: tabular-nums; }
+    .medar-status-summary-chev { width: 16px; height: 16px; color: #6B625B; transition: transform .18s ease; }
+    .medar-status-summary[open] .medar-status-summary-chev { transform: rotate(180deg); }
+    .medar-status-summary-list {
+      padding: 10px 16px 14px;
+      border-top: 1px solid #EAE3D9;
+      display: grid; gap: 10px;
       font-size: 12px;
     }
-    .medar-status-info-title {
-      display: flex; align-items: center; gap: 8px;
-      font-weight: 700; color: #1C1917; font-size: 12.5px;
+    .medar-status-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .medar-status-info-title svg { width: 16px; height: 16px; color: #B86B14; flex: none; }
-    .medar-status-hint { margin: 0; font-size: 12px; line-height: 1.5; color: #57534E; }
-    .medar-status-info-meta {
-      padding-top: 8px;
-      border-top: 1px solid #EAE3D9;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px;
-      font-size: 11px; color: #6B625B;
+    .medar-status-item-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .medar-status-item-ico {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: #FAF7F2; border: 1px solid #EAE3D9;
+      display: flex; align-items: center; justify-content: center; flex: none;
+      font-size: 14px;
     }
-    .medar-status-info-meta strong { color: #1C1917; font-weight: 600; white-space: nowrap; }
+    .medar-status-item-name { font-weight: 600; color: #1C1917; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .medar-status-item-meta { font-size: 11px; color: #6B625B; }
+    .medar-status-item-price { font-weight: 700; color: #1C1917; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+    .medar-status-ship-row {
+      padding-top: 8px; border-top: 1px solid #EAE3D9;
+      display: flex; align-items: center; justify-content: space-between;
+      color: #6B625B;
+    }
+    .medar-status-ship-row strong { color: #1C1917; font-weight: 600; }
     .medar-status-actions {
+      margin-top: 24px;
       display: grid;
       gap: 10px;
       width: 100%;
-      padding-top: 2px;
     }
     .medar-status-actions [hidden] { display: none !important; }
     .medar-status-primary {
       width: 100%;
-      min-height: 48px;
-      padding: 0 20px;
-      border-radius: 12px;
+      padding: 14px 20px;
+      border-radius: 16px;
       background: #1C1917;
-      color: #ffffff;
-      border: 0;
+      color: #FFFFFF;
+      border: 1px solid #1C1917;
       display: inline-flex; align-items: center; justify-content: center;
       font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer;
-      transition: background .15s ease;
+      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.12);
+      transition: background .15s ease, border-color .15s ease, color .15s ease;
     }
-    .medar-status-primary:hover { background: #B86B14; }
-    .medar-status-primary--amber { background: #B86B14; }
-    .medar-status-primary--amber:hover { background: #9A570E; }
-    .medar-status-secondary-row {
-      display: flex;
-      gap: 10px;
+    .medar-status-primary:hover { background: #2E2A27; }
+    .medar-status-primary--amber {
+      background: #B86B14;
+      border-color: #B86B14;
+      color: #FFFFFF;
     }
-    .medar-status-secondary {
-      flex: 1 1 0;
-      min-width: 0;
-      min-height: 44px;
-      padding: 0 16px;
-      border-radius: 12px;
-      background: #FAF7F2;
-      border: 1px solid #EAE3D9;
+    .medar-status-primary--amber:hover { background: #9A570E; border-color: #9A570E; }
+    .medar-status-primary--outline {
+      background: #FFFFFF;
+      border-color: #EAE3D9;
       color: #1C1917;
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      font-size: 12.5px; font-weight: 600; text-decoration: none; cursor: pointer;
-      transition: background .15s ease, border-color .15s ease;
+      font-size: 12.5px;
+      padding: 12px 18px;
+      box-shadow: none;
     }
-    .medar-status-secondary:hover:not(:disabled) { background: #F4EFE7; border-color: #DCD2C4; }
-    .medar-status-secondary:disabled { opacity: 0.55; cursor: wait; }
-    .medar-status-secondary--white { background: #ffffff; border-color: #DCD2C4; }
-    .medar-status-secondary svg { width: 14px; height: 14px; flex: none; }
+    .medar-status-primary--outline:hover { background: #FAF7F2; border-color: #DCD2C4; }
+    .medar-status-refresh-link {
+      justify-self: center;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px;
+      border: 0; background: transparent;
+      font-size: 12px; font-weight: 600; color: #6B625B; cursor: pointer;
+      transition: color .15s ease;
+    }
+    .medar-status-refresh-link:hover:not(:disabled) { color: #B86B14; }
+    .medar-status-refresh-link:disabled { opacity: 0.5; cursor: wait; }
+    .medar-status-refresh-link svg { width: 13px; height: 13px; }
     .medar-status-help-strip {
-      margin-top: 18px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px;
-      font-size: 12px; color: #6B625B;
+      margin-top: 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px;
+      font-size: 12px; color: #6B625B; text-align: center;
     }
     .medar-status-help-strip a { color: #1C1917; font-weight: 700; text-decoration: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .medar-status-help-strip a:hover { color: #B86B14; }
-    .medar-status-help-dot { color: #D6CFC5; }
+    .medar-status-help-dot { color: #D4C9BA; }
     @media (max-width: 520px) {
-      .medar-status-hero { padding: 24px 18px 14px; }
-      .medar-status-body { padding: 4px 18px 22px; }
-      .medar-status-secondary-row { flex-direction: column; }
+      .medar-status-card { padding: 24px 20px; border-radius: 24px; }
+      .medar-status-logo { height: 58px; }
       .medar-status-help-dot { display: none; }
     }
   </style>
@@ -325,7 +387,7 @@
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=3" />
-  <script defer src="./assets/medar-i18n.js?v=28"></script>
+  <script defer src="./assets/medar-i18n.js?v=29"></script>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -4012,7 +4074,7 @@
         if(cod){
           const id=await (shared?window.MedarCardCheckout.startCatalog:window.MedarCardCheckout.startCod)(pendingCheckout.id,items,carrier,fulfillment,promoCode,expectedDiscountMinor);
           const pickupSlot=carrier==='pickup'?(ui.checkout.pickupSlot||'Сьогодні після 14:00'):'';
-          try{sessionStorage.setItem('medar-last-order-meta',JSON.stringify({id,carrier,pickupSlot}));}catch{}
+          try{sessionStorage.setItem('medar-last-order-meta',JSON.stringify(buildLastOrderMeta(id,carrier,pickupSlot)));}catch{}
           if(shared){
             // Never clear an edited cart on another tab or after an unsuccessful request.
             const current=supportedCheckoutItems();
@@ -4031,7 +4093,7 @@
         try{
           sessionStorage.setItem('medar-sandbox-invoice',JSON.stringify(lastInvoice));
           const pickupSlot=carrier==='pickup'?(ui.checkout.pickupSlot||'Сьогодні після 14:00'):'';
-          sessionStorage.setItem('medar-last-order-meta',JSON.stringify({id,carrier,pickupSlot}));
+          sessionStorage.setItem('medar-last-order-meta',JSON.stringify(buildLastOrderMeta(id,carrier,pickupSlot)));
         }catch{}
         paymentBusy=false;
         if(parseRoute().path==='/checkout') {
@@ -4079,10 +4141,31 @@
         renderPaymentControls(cod?'Не вдалося зберегти замовлення. Спробуйте ще раз.':'Не вдалося відкрити оплату. Спробуйте ще раз.');
       }
     }
+    function buildLastOrderMeta(id, carrier, pickupSlot) {
+      const items = (Array.isArray(store.cart) ? store.cart : []).map(it => {
+        if (it.type !== 'prod') return null;
+        const p = getP(it.prodId);
+        const v = p?.variants?.[it.vIdx];
+        if (!p || !v) return null;
+        const label = v.label ? `, ${v.label}` : '';
+        return { name: `${p.name}${label}`, qty: Math.max(1, Math.round(Number(it.qty) || 1)), price: Number(v.price) || 0 };
+      }).filter(Boolean);
+      const subtotal = items.reduce((s, it) => s + it.qty * it.price, 0);
+      const promoDiscount = ui.promoApplied && ui.promoPercent ? Math.round(subtotal * (ui.promoPercent / 100)) : 0;
+      const total = Math.max(0, subtotal - promoDiscount);
+      return {
+        id,
+        carrier,
+        npType: carrier === 'novaposhta' ? (ui.checkout.npType || 'branch') : '',
+        pickupSlot: pickupSlot || '',
+        total,
+        items
+      };
+    }
     function copyOrderCode(text) {
       if (!text) return;
       if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(text).then(() => toast('Код операції скопійовано', 'ok')).catch(() => toast(text, 'ok'));
+        navigator.clipboard.writeText(text).then(() => toast('Номер замовлення скопійовано', 'ok')).catch(() => toast(text, 'ok'));
       } else {
         const ta = document.createElement('textarea');
         ta.value = text;
@@ -4090,8 +4173,12 @@
         ta.select();
         try { document.execCommand('copy'); } catch {}
         ta.remove();
-        toast('Код операції скопійовано', 'ok');
+        toast('Номер замовлення скопійовано', 'ok');
       }
+    }
+    function fmtOrderUah(n) {
+      const v = Math.round(Number(n) || 0);
+      return `${v.toLocaleString('uk-UA').replace(/,/g, ' ')} ₴`;
     }
     function viewOrderSuccess() {
       return `
@@ -4102,107 +4189,192 @@
               <img id="status-brand-logo" src="./assets/logo_medar.webp?v=honey3d2" alt="Медар" class="medar-status-logo" />
             </div>
             <span id="checkout-status-badge" class="medar-status-badge" data-state="loading">Перевірка статусу</span>
-          <h1 class="section-title text-3xl font-extrabold text-[#111113]">Статус оплати</h1>
-          <p id="checkout-result" class="text-sm text-[#52525B]" role="status"></p>
-            <div class="medar-status-chips">
-              <button type="button" id="checkout-ref-row" class="medar-status-ref" hidden onclick="copyOrderCode(document.getElementById('checkout-ref-code')?.textContent)">
-                <span>Код операції:</span>
-                <code id="checkout-ref-code"></code>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              </button>
+            <h1 id="checkout-result-title">Дякуємо! Замовлення оформлено</h1>
+            <p id="checkout-result" role="status"></p>
+            <button type="button" id="checkout-ref-row" class="medar-status-ref" hidden onclick="copyOrderCode(document.getElementById('checkout-ref-code')?.textContent)" title="Скопіювати номер" aria-label="Скопіювати номер замовлення">
+              <span>Замовлення</span>
+              <code id="checkout-ref-code"></code>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+          </div>
+
+          <div class="medar-status-info-card">
+            <div class="medar-status-row">
+              <div id="checkout-del-icon" class="medar-status-icon" aria-hidden="true">📦</div>
+              <div class="medar-status-row-body">
+                <div id="checkout-info-title" class="medar-status-eyebrow">Отримання</div>
+                <div id="checkout-del-address" class="medar-status-primary-text">м. Одеса, просп. Князя Володимира Великого, 137г</div>
+                <p id="checkout-result-hint" class="medar-status-sub-text" hidden></p>
+                <a id="checkout-map-link" href="https://maps.google.com/?q=Одеса+просп+Князя+Володимира+Великого+137г" target="_blank" rel="noopener noreferrer" class="medar-status-map-link" hidden>Відкрити на Google Картах →</a>
+              </div>
             </div>
-            <div id="checkout-timeline" class="medar-status-timeline" data-paid="false">
-              <div class="medar-tl-step" data-done="true" data-current="true"><div class="medar-tl-bar"></div><div class="medar-tl-label">Оформлено</div></div>
-              <div class="medar-tl-step" data-done="false" data-current="false"><div class="medar-tl-bar"></div><div class="medar-tl-label">Оплата / Підтвердження</div></div>
-              <div class="medar-tl-step" data-done="false" data-current="false"><div class="medar-tl-bar"></div><div class="medar-tl-label">Пакування та видача</div></div>
+            <div class="medar-status-row">
+              <div id="checkout-pay-icon" class="medar-status-icon" aria-hidden="true">💳</div>
+              <div class="medar-status-row-body">
+                <div class="medar-status-row-head">
+                  <span class="medar-status-eyebrow medar-status-eyebrow--muted">Оплата</span>
+                  <span id="checkout-pay-badge" class="medar-status-mini-badge" data-state="loading">Перевірка</span>
+                </div>
+                <div id="checkout-pay-detail" class="medar-status-primary-text">Оплата замовлення</div>
+                <p id="checkout-pay-note" class="medar-status-sub-text"></p>
+              </div>
             </div>
           </div>
-          <div class="medar-status-body">
-            <div class="medar-status-info-box">
-              <div class="medar-status-info-title">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                <span id="checkout-info-title">Отримання та оплата</span>
-              </div>
-              <p id="checkout-result-hint" class="medar-status-hint" hidden></p>
-              <div class="medar-status-info-meta">
-                <span>м. Одеса, просп. Князя Володимира Великого, 137г (колишн. Добровольського)</span>
-                <strong>Пн–Сб: 09:00–18:00 · Нд: 09:00–17:00</strong>
-              </div>
-            </div>
-            <div class="medar-status-actions">
-            <a id="checkout-pay-link" hidden target="_blank" rel="noopener noreferrer" class="btn-ink px-6 py-3.5 rounded-full text-xs sm:text-sm font-bold">До оплати</a>
-              <a href="#/catalog" class="medar-status-primary">Продовжити покупки</a>
-              <div class="medar-status-secondary-row">
-                <button id="checkout-refresh" type="button" class="medar-status-secondary">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-                  <span>Оновити статус</span>
-                </button>
-                <a href="#/cart" class="medar-status-secondary medar-status-secondary--white">До кошика</a>
-              </div>
-            </div>
+
+          <details id="checkout-summary-details" class="medar-status-summary" hidden>
+            <summary>
+              <span id="checkout-summary-title">Склад замовлення</span>
+              <span class="medar-status-summary-right">
+                <span id="checkout-summary-total" class="medar-status-summary-total"></span>
+                <svg class="medar-status-summary-chev" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </span>
+            </summary>
+            <div id="checkout-summary-list" class="medar-status-summary-list"></div>
+          </details>
+
+          <div class="medar-status-actions">
+            <a id="checkout-pay-link" hidden target="_blank" rel="noopener noreferrer" class="medar-status-primary medar-status-primary--amber">Оплатити замовлення</a>
+            <a id="checkout-primary-cta" href="#/catalog" class="medar-status-primary">Продовжити покупки</a>
+            <button id="checkout-refresh" type="button" class="medar-status-refresh-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span>Оновити статус</span>
+            </button>
           </div>
         </article>
         <div class="medar-status-help-strip">
-          <span>Потрібна допомога із замовленням?</span>
+          <span>Питання щодо замовлення?</span>
           <a href="tel:+380996235283">+380 (99) 623-52-83</a>
-          <span class="medar-status-help-dot" aria-hidden="true">•</span>
+          <span class="medar-status-help-dot" aria-hidden="true">·</span>
           <a href="tel:+380974292929">+380 (97) 429-29-29</a>
         </div>
       </section>`;
     }
     function setOrderStatusVisual(state, token) {
       const badgeEl=document.getElementById('checkout-status-badge');
+      const titleEl=document.getElementById('checkout-result-title');
       const hintEl=document.getElementById('checkout-result-hint');
       const infoTitleEl=document.getElementById('checkout-info-title');
+      const delIconEl=document.getElementById('checkout-del-icon');
+      const delAddrEl=document.getElementById('checkout-del-address');
+      const mapLinkEl=document.getElementById('checkout-map-link');
+      const payIconEl=document.getElementById('checkout-pay-icon');
+      const payBadgeEl=document.getElementById('checkout-pay-badge');
+      const payDetailEl=document.getElementById('checkout-pay-detail');
+      const payNoteEl=document.getElementById('checkout-pay-note');
       const refRow=document.getElementById('checkout-ref-row');
       const refCode=document.getElementById('checkout-ref-code');
-      const timeline=document.getElementById('checkout-timeline');
+      const primaryCta=document.getElementById('checkout-primary-cta');
+      const payLink=document.getElementById('checkout-pay-link');
+      const summaryDetails=document.getElementById('checkout-summary-details');
+      const summaryTitle=document.getElementById('checkout-summary-title');
+      const summaryTotal=document.getElementById('checkout-summary-total');
+      const summaryList=document.getElementById('checkout-summary-list');
+
+      let orderMeta=null;
+      try{orderMeta=JSON.parse(sessionStorage.getItem('medar-last-order-meta')||'null');}catch{}
+      const matchedMeta=orderMeta&&token&&orderMeta.id===token?orderMeta:null;
+      const pickupNum=token?window.MedarCardCheckout?.pickupNumber?.(token)||'':'';
+      const isPickup=Boolean((matchedMeta&&matchedMeta.carrier==='pickup')||pickupNum);
+      const carrier=isPickup?'pickup':(matchedMeta?.carrier||'');
+      const npType=matchedMeta?.npType||'branch';
+      const pickupSlot=matchedMeta&&matchedMeta.carrier==='pickup'?String(matchedMeta.pickupSlot||'').trim():'';
+      const orderTotal=matchedMeta&&Number(matchedMeta.total)>0?fmtOrderUah(matchedMeta.total):'';
+
       const meta={
-        loading:{badge:'Перевірка статусу',infoTitle:'Отримання та оплата',hint:'',stepIdx:0},
-        paid:{badge:'Оплату підтверджено',infoTitle:'Пакування з термозахистом',hint:'Кожну баночку пакуємо в ударостійкий захист. Відправка щодня до 16:00.',stepIdx:2},
-        unpaid:{badge:'Замовлення оформлено',infoTitle:'Отримання та оплата',hint:'Самовивіз із крамнички в Одесі або при отриманні у відділенні перевізника. Кошти зараз не списувались.',stepIdx:1},
-        pending:{badge:'Очікує оплату',infoTitle:'Резерв товарів активний',hint:'Після підтвердження платежу ми автоматично оновимо статус і передамо замовлення на пакування.',stepIdx:0},
-        failed:{badge:'Оплата не пройшла',infoTitle:'Що можна зробити зараз',hint:'Перевірте інтернет-ліміт картки та спробуйте ще раз, або оберіть оплату при отриманні без передоплати.',stepIdx:-1},
-        expired:{badge:'Термін минув',infoTitle:'Що можна зробити зараз',hint:'Поверніться до кошика, щоб сформувати нове посилання на оплату.',stepIdx:-1},
-        reversed:{badge:'Оплату скасовано',infoTitle:'Що можна зробити зараз',hint:'Операцію скасовано. Ви можете оформити замовлення повторно у кошику.',stepIdx:-1},
-        error:{badge:'Помилка перевірки',infoTitle:'Перевірте з’єднання',hint:'Перевірте інтернет та натисніть «Оновити статус» або зв’яжіться з нами за телефонами нижче.',stepIdx:-1}
+        loading:{badge:'Перевірка статусу',heroTitle:'Перевіряємо замовлення…',payIcon:'⏳',payBadge:'Перевірка',payDetail:'Уточнюємо статус оплати',payNote:''},
+        paid:{badge:'Оплачено карткою',heroTitle:'Дякуємо! Замовлення оформлено',payIcon:'💳',payBadge:'Оплачено',payDetail:orderTotal?`${orderTotal} · Оплата карткою онлайн`:'Оплата карткою онлайн',payNote:isPickup?'Вартість замовлення сплачено.':'Вартість товарів сплачено. Послуги доставки оплачуються за тарифами перевізника.'},
+        unpaid:{badge:isPickup?'Оплата при отриманні':'Післяплата',heroTitle:'Дякуємо! Замовлення оформлено',payIcon:'💵',payBadge:isPickup?'При отриманні':'Післяплата',payDetail:orderTotal?`${orderTotal} · ${isPickup?'Оплата в Медовій крамничці':'Оплата при отриманні'}`:(isPickup?'Оплата в Медовій крамничці':'Оплата при отриманні'),payNote:isPickup?'Кошти зараз не списувались.':'Кошти зараз не списувались. Тарифи на доставку та переказ встановлює перевізник.'},
+        pending:{badge:'Очікує оплати',heroTitle:'Завершіть оплату замовлення',payIcon:'⏳',payBadge:'Очікує оплати',payDetail:orderTotal?`${orderTotal} · Оплата карткою онлайн`:'Оплата карткою онлайн',payNote:'Перейдіть до платіжної форми, щоб завершити розрахунок.'},
+        failed:{badge:'Оплату не підтверджено',heroTitle:'Не вдалося провести оплату',payIcon:'⚠️',payBadge:'Не сплачено',payDetail:orderTotal?`${orderTotal} · Оплата карткою онлайн`:'Оплата карткою онлайн',payNote:'Кошти не списано. Ви можете повторити спробу оплати.'},
+        expired:{badge:'Термін минув',heroTitle:'Термін дії рахунку минув',payIcon:'⏳',payBadge:'Не сплачено',payDetail:'Потрібне нове посилання на оплату',payNote:'Поверніться до кошика, щоб оформити замовлення повторно.'},
+        reversed:{badge:'Оплату скасовано',heroTitle:'Оплату скасовано',payIcon:'↩️',payBadge:'Скасовано',payDetail:'Операцію скасовано',payNote:'Ви можете оформити замовлення повторно у кошику.'},
+        error:{badge:'Помилка перевірки',heroTitle:'Не вдалося перевірити статус',payIcon:'⚠️',payBadge:'Помилка',payDetail:'Перевірте з’єднання',payNote:'Натисніть «Оновити статус» або зв’яжіться з нами за телефонами нижче.'}
       };
       const key=meta[state]?state:'error';
       const m=meta[key];
-      let orderMeta=null;
-      try{orderMeta=JSON.parse(sessionStorage.getItem('medar-last-order-meta')||'null');}catch{}
-      const pickupNum=token?window.MedarCardCheckout?.pickupNumber?.(token)||'':'';
-      const isPickup=Boolean((orderMeta&&orderMeta.carrier==='pickup'&&token&&orderMeta.id===token)||pickupNum);
-      const pickupSlot=(orderMeta&&orderMeta.carrier==='pickup'&&token&&orderMeta.id===token)?String(orderMeta.pickupSlot||'').trim():'';
-      let infoTitle=m.infoTitle;
-      let hint=m.hint;
-      if(isPickup&&(key==='unpaid'||key==='paid'||key==='pending'||key==='loading')){
-        infoTitle='Самовивіз із крамнички';
-        if(key==='paid'){
-          hint=pickupSlot?'Оплату підтверджено. Заберіть замовлення у зазначений час: '+pickupSlot+'.':'Оплату підтверджено. Заберіть замовлення у зазначений час у крамничці в Одесі.';
-        }else if(key==='unpaid'){
-          hint=pickupSlot?'Заберіть замовлення у зазначений час: '+pickupSlot+'.':'Заберіть замовлення у зазначений час у крамничці в Одесі.';
-        }else if(key==='pending'){
-          hint=pickupSlot?'Після підтвердження оплати заберіть замовлення у зазначений час: '+pickupSlot+'.':'Після підтвердження оплати заберіть замовлення у зазначений час у крамничці в Одесі.';
+
+      let delIcon='📦';
+      let infoTitle='Доставка';
+      let delAddr='Номер відправлення повідомимо після передачі посилки перевізнику.';
+      let hint='';
+      let shipText='За тарифами перевізника';
+      if(isPickup){
+        delIcon='🍯';
+        infoTitle='Самовивіз · Медова крамничка';
+        delAddr='м. Одеса, просп. Князя Володимира Великого, 137г';
+        shipText='Самовивіз';
+        hint=pickupSlot
+          ?`Заберіть у зазначений час: ${pickupSlot}. Графік: Пн–Сб 09:00–18:00 · Нд 09:00–17:00`
+          :'Графік роботи: Пн–Сб 09:00–18:00 · Нд 09:00–17:00';
+      }else if(carrier==='novaposhta'){
+        if(npType==='postomat'){delIcon='📮';infoTitle='Нова пошта · Поштомат';delAddr='Дані для отримання в поштоматі з’являться в застосунку Нова пошта після прибуття посилки.';}
+        else if(npType==='courier'){delIcon='🚚';infoTitle='Нова пошта · Адресна доставка кур’єром';delAddr='Кур’єр Нової пошти доставить замовлення за вказаною адресою.';}
+        else{delIcon='📦';infoTitle='Нова пошта · Відділення';delAddr='Доставка у вибране відділення Нової пошти.';}
+        shipText='За тарифами Нової пошти';
+      }else if(carrier==='ukrposhta'){
+        delIcon='✉️';
+        infoTitle='Укрпошта · Відділення';
+        delAddr='Доставка у вибране відділення Укрпошти.';
+        shipText='За тарифами Укрпошти';
+      }
+
+      if(badgeEl){badgeEl.dataset.state=key;badgeEl.textContent=m.badge;}
+      if(titleEl)titleEl.textContent=m.heroTitle;
+      if(delIconEl)delIconEl.textContent=delIcon;
+      if(infoTitleEl)infoTitleEl.textContent=infoTitle;
+      if(delAddrEl)delAddrEl.textContent=delAddr;
+      if(hintEl){hintEl.textContent=hint;hintEl.hidden=!hint;}
+      if(mapLinkEl)mapLinkEl.hidden=!isPickup;
+      if(payIconEl)payIconEl.textContent=m.payIcon;
+      if(payBadgeEl){payBadgeEl.dataset.state=key;payBadgeEl.textContent=m.payBadge;}
+      if(payDetailEl)payDetailEl.textContent=m.payDetail;
+      if(payNoteEl)payNoteEl.textContent=m.payNote;
+
+      if(payLink){
+        payLink.textContent=key==='failed'
+          ?(orderTotal?`Спробувати оплатити ще раз · ${orderTotal}`:'Спробувати оплатити ще раз')
+          :(orderTotal?`Оплатити замовлення · ${orderTotal}`:'Оплатити замовлення');
+      }
+      if(primaryCta){
+        const needsAction=key==='pending'||key==='failed'||key==='expired'||key==='reversed';
+        if(needsAction){
+          primaryCta.textContent=key==='expired'||key==='reversed'?'До кошика':'Повернутися до каталогу';
+          primaryCta.href=key==='expired'||key==='reversed'?'#/cart':'#/catalog';
+          primaryCta.className='medar-status-primary medar-status-primary--outline';
         }else{
-          hint=pickupSlot?'Обраний час самовивозу: '+pickupSlot+'.':'';
+          primaryCta.textContent='Продовжити покупки';
+          primaryCta.href='#/catalog';
+          primaryCta.className='medar-status-primary';
         }
       }
-      if(badgeEl){badgeEl.dataset.state=key;badgeEl.textContent=m.badge;}
-      if(infoTitleEl)infoTitleEl.textContent=infoTitle;
-      if(hintEl){hintEl.textContent=hint;hintEl.hidden=!hint;}
-      if(timeline){
-        timeline.hidden=isPickup||m.stepIdx<0;
-        timeline.dataset.paid=String(key==='paid');
-        [...timeline.querySelectorAll('.medar-tl-step')].forEach((el,i)=>{
-          el.dataset.done=String(i<=m.stepIdx);
-          el.dataset.current=String(i===m.stepIdx);
-        });
+
+      if(summaryDetails&&summaryTitle&&summaryTotal&&summaryList){
+        const list=Array.isArray(matchedMeta?.items)?matchedMeta.items:[];
+        if(list.length){
+          const totalQty=list.reduce((s,it)=>s+(Number(it.qty)||1),0);
+          summaryTitle.textContent=`Склад замовлення (${totalQty} ${totalQty===1?'товар':totalQty<5?'товари':'товарів'})`;
+          summaryTotal.textContent=orderTotal||'';
+          summaryList.innerHTML=list.map(it=>`
+            <div class="medar-status-item">
+              <div class="medar-status-item-left">
+                <span class="medar-status-item-ico" aria-hidden="true">🍯</span>
+                <div style="min-width:0">
+                  <div class="medar-status-item-name">${escapeDeliveryText(String(it.name||''))}</div>
+                  <div class="medar-status-item-meta">${Math.max(1,Number(it.qty)||1)} шт × ${fmtOrderUah(it.price)}</div>
+                </div>
+              </div>
+              <span class="medar-status-item-price">${fmtOrderUah((Number(it.qty)||1)*(Number(it.price)||0))}</span>
+            </div>`).join('')+`<div class="medar-status-ship-row"><span>Доставка</span><strong>${escapeDeliveryText(shipText)}</strong></div>`;
+          summaryDetails.hidden=false;
+        }else{
+          summaryDetails.hidden=true;
+        }
       }
+
       if(refRow&&refCode){
-        const shortRef=token?String(token).slice(-10).toUpperCase():'';
+        const shortRef=pickupNum||(token?String(token).slice(-10).toUpperCase():'');
         refRow.hidden=!shortRef;
-        refCode.textContent=shortRef;
+        refCode.textContent=shortRef?(shortRef.startsWith('№')?shortRef:`№ ${shortRef}`):'';
       }
     }
     async function refreshCheckoutResult(token,cod=false) {
