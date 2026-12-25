@@ -4324,8 +4324,9 @@
         available!==true?(cod?'Замовлення без передоплати поки недоступне.':'Онлайн-оплата ще недоступна.'):
         sharedCartKind()==='shared' && store.cart.some(it=>!canRequest(getP(it.prodId),it.vIdx,it.qty))?'Немає в наявності':
         !eligible?'':
-        cod?'Оплата й відправлення не виконуються.':
+        cod?'':
           'Кошти не списуються. Не використовуйте реальну картку. Замовлення не відправляється.');
+      note.hidden=!note.textContent;
     }
     async function refreshCheckoutAvailability() {
       if(!document.getElementById('card-checkout-submit'))return;
