@@ -67,6 +67,25 @@ function changeCatalogPage(event) {
   grid.focus({preventScroll:true});
   grid.scrollIntoView({block:'start',behavior:'instant'});
 }
+function closeCatalogSizeMenu() {
+  const btn=document.getElementById('catalog-page-size');
+  const menu=document.getElementById('catalog-page-size-menu');
+  if(btn)btn.setAttribute('aria-expanded','false');
+  if(menu)menu.hidden=true;
+}
+function toggleCatalogSizeMenu(event) {
+  event?.stopPropagation?.();
+  const btn=document.getElementById('catalog-page-size');
+  const menu=document.getElementById('catalog-page-size-menu');
+  if(!btn||!menu)return;
+  const open=menu.hidden;
+  menu.hidden=!open;
+  btn.setAttribute('aria-expanded',String(open));
+}
+function pickCatalogSize(value) {
+  closeCatalogSizeMenu();
+  changeCatalogSize(value);
+}
 function changeCatalogSize(value) {
   const control=document.getElementById('catalog-page-size');
   const interacting=document.activeElement===control;
@@ -74,7 +93,17 @@ function changeCatalogSize(value) {
   ui.catalogPage=1;
   writeCatalogLocation('pushState');
   renderCatalogGridOnly();
-  if(interacting)control.scrollIntoView({block:'nearest',behavior:'instant'});
+  const label=document.getElementById('catalog-page-size-label');
+  if(label)label.textContent=String(ui.catalogSize);
+  document.querySelectorAll('#catalog-page-size-menu [data-size]').forEach(el=>{
+    el.setAttribute('aria-selected',String(Number(el.dataset.size)===ui.catalogSize));
+  });
+  if(interacting)control?.scrollIntoView({block:'nearest',behavior:'instant'});
+}
+if(!window.__medarCatalogSizeBound){
+  window.__medarCatalogSizeBound=true;
+  document.addEventListener('click',e=>{if(!e.target.closest?.('.medar-pg-size-wrap'))closeCatalogSizeMenu();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCatalogSizeMenu();});
 }
 // Refreshes can replace the active control while catalog/stock requests settle.
 // Restore only the same control in the same container, never a different product.

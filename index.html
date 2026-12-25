@@ -2774,7 +2774,7 @@
     }
 
     function emptyCatalogHtml() {
-      return `<div class="sm:col-span-2 xl:col-span-3 bento-surface rounded-[28px] p-12 text-center space-y-3">
+      return `<div class="sm:col-span-2 xl:col-span-3 bento-surface text-center space-y-3" style="grid-column:1 / -1;width:100%;padding:48px 24px;border-radius:28px;border:1px solid #EAE0D2;background:#FFFFFF;box-shadow:0 10px 28px -16px rgba(84,49,12,0.12);">
         <div class="text-base font-extrabold text-[#111113]">За обраними фільтрами товарів не знайдено</div>
         <p class="text-xs text-[#6E6E73]">Збільште діапазон ціни або скиньте фільтр фасування.</p>
         <button onclick="resetFilters()" class="btn-ink px-5 py-2.5 rounded-full text-xs font-bold cursor-pointer">Скинути фільтри</button>
