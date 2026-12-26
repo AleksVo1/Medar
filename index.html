@@ -1376,6 +1376,7 @@
       document.body.style.overflow = 'hidden';
     }
     function closeFilterDrawer() {
+      if(document.getElementById('filter-drawer').classList.contains('hidden'))return;
       document.getElementById('filter-drawer').classList.add('hidden');
       (filterOpener?.isConnected?filterOpener:document.querySelector('[onclick="openFilterDrawer()"]'))?.focus();
       document.body.style.overflow = '';
@@ -1442,6 +1443,7 @@
       const q = inp.value.trim().toLowerCase();
       if (clearBtn) clearBtn.classList.toggle('hidden', !q);
 
+      const giftMatches=q?getPublishedGiftSets(q):[];
       const quickTags = ['Акація', 'Обліпиха', 'Горіхи', 'Бокс', 'Суглоби', 'Гречаний'];
       const matches = store.products.filter(p => p.ch.site && (!q ||
         p.name.toLowerCase().includes(q) ||
@@ -1452,10 +1454,11 @@
 
       body.innerHTML = `
         <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-[11px] font-bold text-[#8E8E93] mr-1">${q ? `Знайдено: ${matches.length}` : 'Популярні запити:'}</span>
+          <span class="text-[11px] font-bold text-[#8E8E93] mr-1">${q ? `Знайдено: ${matches.length+giftMatches.length}` : 'Популярні запити:'}</span>
           ${quickTags.map(t => `<button type="button" onclick="quickSearchTerm('${t}')" class="px-3 py-1 rounded-full bg-[#F5F5F7] hover:bg-[#111113] hover:text-white text-[11px] font-semibold transition cursor-pointer">${t}</button>`).join('')}
         </div>
-        ${matches.length ? `
+        ${giftMatches.map(set=>`<a href="#/catalog?cat=gifts" onclick="closeSearchModal()" class="block rounded-xl p-3 font-semibold">${escGiftHtml(set.name)} · ${Math.round(Number(set.priceUah))} ₴</a>`).join('')}
+        ${matches.length||giftMatches.length ? `
           <div class="space-y-2 pt-1">
             ${matches.map(p => {
               const v = p.variants[0], qty = getStock(p, 0);
@@ -1582,6 +1585,7 @@
       } catch { return {}; }
     })();
     let discountsRequest = null;
+    let discountsLoaded = false;
     async function loadStorefrontDiscounts(){
       if (discountsRequest || !/^https?:$/i.test(location.protocol) || /(^|\.)github\.io$/.test(location.hostname)) return discountsRequest;
       discountsRequest = (async () => {
@@ -1591,9 +1595,11 @@
           const data = await r.json();
           if (data && typeof data.discounts === 'object' && data.discounts && data.persistent) {
             const changed = JSON.stringify(window.medarDiscounts) !== JSON.stringify(data.discounts);
+            const firstLoad=!discountsLoaded;
+            discountsLoaded=true;
             window.medarDiscounts = data.discounts;
             try { localStorage.setItem(MEDAR_DISC_KEY, JSON.stringify(data.discounts)); } catch {}
-            if (!changed) return;
+            if (!changed && !firstLoad) return;
             const path = typeof parseRoute === 'function' ? parseRoute().path : '';
             const typing = document.activeElement?.matches?.('input, textarea, select, [contenteditable="true"]');
             if (path === '/' && typeof refreshHomeBestsellers === 'function') {
@@ -1860,13 +1866,13 @@
     function escGiftHtml(v) {
       return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
-    function getPublishedGiftSets() {
+    function getPublishedGiftSets(query='') {
       let raw = serverGiftSets;
       if (!Array.isArray(raw)) {
         try { raw = JSON.parse(localStorage.getItem(GIFT_SETS_LS_KEY) || '[]'); } catch { raw = []; }
       }
       if (!Array.isArray(raw)) return [];
-      const q = (ui?.filters?.q || '').trim().toLowerCase();
+      const q = query.trim().toLowerCase();
       return raw.filter(s => {
         if (!s || s.published === false || !Array.isArray(s.items) || !s.items.length || !s.name) return false;
         if (!q) return true;
@@ -1877,7 +1883,7 @@
     function filteredGiftSets() {
       const f=ui.filters;
       if(!['all','gifts'].includes(f.cat)||f.vol!=='all'||f.consistency!=='all')return [];
-      return getPublishedGiftSets().filter(s=>Number(s.priceUah)<=f.maxPrice&&(!f.inStockOnly||giftSetStockCheck(s).inStock));
+      return getPublishedGiftSets(f.q).filter(s=>Number(s.priceUah)<=f.maxPrice&&(!f.inStockOnly||giftSetStockCheck(s).inStock));
     }
     function giftSetStockCheck(s, includeCart = false) {
       if (!Array.isArray(store.products) || !store.products.length) {
@@ -1943,8 +1949,8 @@
       }, 0);
       const retail = Math.round((liveRetail > 0 ? liveRetail : Number(s.retailTotal)) || 0);
       const price = Math.round(Number(s.priceUah) || 0);
-      const savings = (typeof catalogPending==='undefined'||!catalogPending) && retail > price ? retail - price : 0;
-      const discount = (typeof catalogPending==='undefined'||!catalogPending) && retail > price && retail > 0 ? Math.round((1 - price / retail) * 100) : 0;
+      const savings = discountsLoaded && (typeof catalogPending==='undefined'||!catalogPending) && retail > price ? retail - price : 0;
+      const discount = discountsLoaded && (typeof catalogPending==='undefined'||!catalogPending) && retail > price && retail > 0 ? Math.round((1 - price / retail) * 100) : 0;
       const stock = giftSetStockCheck(s, false);
       const totalUnits = (s.items || []).reduce((sum, it) => sum + Math.max(1, Math.round(Number(it.qty) || 1)), 0);
       const countLabel = isRu
