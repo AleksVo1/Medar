@@ -19,6 +19,8 @@
     });
     if(!response.ok) {
       const cause=(await response.json().catch(()=>null))?.error;
+      if(response.status===429)throw Error('rate_limit');
+      if(cause==='invalid'||cause==='unsupported_carrier'||cause==='unsupported_item')throw Error(cause);
       if(cause==='insufficient_stock' || cause==='invalid_promo' || cause==='conflict') throw Error(cause);
       throw Error('payment unavailable');
     }
@@ -476,7 +478,7 @@
         const recipient=window.MedarFulfillment.validate('pickup',{name:c.recName,phone:c.recPhone,delivery:{}});
         if(recipient.errors.includes('name'))r.errors.push('recName');
         if(recipient.errors.includes('phone'))r.errors.push('recPhone');
-        if(!recipient.errors.length){r.data.name=recipient.data.name;r.data.phone=recipient.data.phone;}
+        if(!recipient.errors.length){r.data.receiver={name:recipient.data.name,phone:recipient.data.phone};}
       }
       return r;
     };
@@ -581,7 +583,7 @@
                   <span><strong class="text-[#1C1917]">Не телефонувати для підтвердження</strong> — надіслати ТТН у Viber / Telegram</span>
                 </label>
                 <label class="flex items-start gap-2.5 cursor-pointer text-xs text-[#44403C]">
-                  <input type="checkbox" ${c.otherRecipient ? 'checked' : ''} onchange="ui.checkout.otherRecipient=this.checked;const box=document.getElementById('checkout-recipient-fields');if(box){box.hidden=!this.checked;box.classList.toggle('hidden',!this.checked);box.classList.toggle('grid',this.checked);for(const el of box.querySelectorAll('input'))el.required=this.checked;}" class="mt-0.5 w-4 h-4 accent-[#1C1917]" />
+                  <input type="checkbox" ${c.otherRecipient ? 'checked' : ''} onchange="ui.checkout.otherRecipient=this.checked;const box=document.getElementById('checkout-recipient-fields');if(box){box.hidden=!this.checked;box.classList.toggle('hidden',!this.checked);box.classList.toggle('grid',this.checked);for(const el of box.querySelectorAll('input'))el.required=this.checked;}window.MedarCheckoutSteps.sync();" class="mt-0.5 w-4 h-4 accent-[#1C1917]" />
                   <span>Отримувач — інша людина (наприклад, на подарунок)</span>
                 </label>
               </div>

@@ -177,11 +177,12 @@ function handlerFactory(env=process.env,request=fetch) {
       phase = 'pickup_ready';
       if(useCrm&&!(data.carrier==='pickup'?await crm.pickupReady(env,rpc):!crm.paused(env)&&await rpc('delivery_ready_v1')===true))return fail503('pickup_not_ready');
       const recipient=normalize(data.carrier,data.fulfillment);
+      const delivery={...recipient.delivery,...(recipient.receiver?{receiverName:recipient.receiver.name,receiverPhone:recipient.receiver.phone}:{})};
       phase = useCrm ? 'pickup_create_rpc' : 'order_rpc';
-      const order=useCrm?await rpc(data.carrier==='pickup'?(recipient.delivery.pickupSlot?'pickup_slot_v1':draftRequired?'pickup_create_v2':'pickup_create_v1'):(draftRequired?'delivery_create_v2':'delivery_create_v1'),{
+      const order=useCrm?await rpc(data.carrier==='pickup'?(recipient.receiver?'pickup_receiver_v1':recipient.delivery.pickupSlot?'pickup_slot_v1':draftRequired?'pickup_create_v2':'pickup_create_v1'):(draftRequired?'delivery_create_v2':'delivery_create_v1'),{
         p_hash:digest(id),p_request_hash:mac('pickup-request',JSON.stringify([items.map(x=>[x.productId,x.variantIndex,x.quantity]),recipient,data.promoCode??null,data.expectedDiscountMinor??0,...(data.carrier==='pickup'?[]:[data.carrier])]),'hex'),
-        p_items:items,p_name:recipient.name,p_phone:recipient.phone,p_promo:data.promoCode??null,p_discount:data.expectedDiscountMinor??0,...lease,...(recipient.delivery.pickupSlot?{p_slot:recipient.delivery.pickupSlot}:{}),
-        ...(data.carrier==='pickup'?{}:{p_carrier:data.carrier,p_delivery:recipient.delivery})
+        p_items:items,p_name:recipient.name,p_phone:recipient.phone,p_promo:data.promoCode??null,p_discount:data.expectedDiscountMinor??0,...lease,...(data.carrier==='pickup'&&recipient.receiver?{p_delivery:delivery}:recipient.delivery.pickupSlot?{p_slot:recipient.delivery.pickupSlot}:{}),
+        ...(data.carrier==='pickup'?{}:{p_carrier:data.carrier,p_delivery:delivery})
       }):await rpc(draftRequired?'order_v4':action==='catalog-start'&&crm.enabled(env)?'order_v3':'order_v2',{p_hash:digest(id),p_carrier:data.carrier,p_items:items,p_shared:action==='catalog-start',p_details_hash:mac('fulfillment',JSON.stringify(normalize(data.carrier,data.fulfillment)),'hex'),p_promo:data.promoCode??null,p_discount:data.expectedDiscountMinor??0,...lease});
       if (errors.has(order?.error)) return fail(errors.get(order.error),order.error);
       if (order?.status !== 'unpaid' || typeof order.created !== 'boolean' || order.error)

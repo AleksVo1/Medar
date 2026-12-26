@@ -58,16 +58,11 @@ function ownerScope(){
  if(!ownerActive())return selected;
  function add(id){
   const p=catalog.items.get(id);
-  if(p&&matches(productId,p.id)&&allowedRevision(p.revision)&&selected.size<ownerCap)selected.set(p.id,p);
+  if(p&&matches(productId,p.id)&&allowedRevision(p.revision))selected.set(p.id,p);
  }
  if(editing&&!editing.stale)add(editing.item.id);
  if(!inventoryVisible())return selected;
- const shown=[...(ownerObserver?inView:observedRows)].filter(r=>r.isConnected).map(node=>({node,rect:node.getBoundingClientRect()}));
- shown.sort((a,b)=>a.rect.top-b.rect.top);
- for(const {node,rect} of shown){
-  if(rect.height>0&&rect.bottom>0&&rect.top<innerHeight&&rect.right>0&&rect.left<innerWidth)add(node.dataset.publishedId);
-  if(selected.size>=ownerCap)break;
- }
+ for(const id of catalog.items.keys())add(id);
  return selected;
 }
 const fingerprint=p=>[p.id,p.revision,p.published,p.salesUnit].join(':');
@@ -130,25 +125,23 @@ async function refreshOwnerSnapshot(){
  const generation=ownerEpoch,ctl=new AbortController();
  ownerRead=ctl;ownerLast=clock();
  const timeout=setTimeout(()=>ctl.abort(),6500);
- const params=new URLSearchParams({action:'stock',ids:[...requested.keys()].sort().join(',')});
  try{
-  const response=await fetch('/api/medar-products-admin?'+params,{method:'GET',credentials:'same-origin',cache:'no-store',mode:'same-origin',redirect:'error',signal:ctl.signal});
+  const ids=[...requested.keys()], batches=[];
+  for(let i=0;i<ids.length;i+=ownerCap)batches.push(ids.slice(i,i+ownerCap));
+  const snapshots=await Promise.all(batches.map(async batch=>{
+    const params=new URLSearchParams({action:'stock',ids:batch.join(',')});
+    const response=await fetch('/api/medar-products-admin?'+params,{credentials:'same-origin',cache:'no-store',signal:ctl.signal});
+    if(response.status===401||response.status===403){
+      window.dispatchEvent(new Event('medar:staff-access-denied'));fail();
+    }
+    if(response.status===404&&(await response.json()).error==='not_found')return null;
+    if(!response.ok)fail();
+    return readOwnerProjection(await response.json(),new Map(batch.map(id=>[id,requested.get(id)])));
+  }));
   if(generation!==ownerEpoch)return;
-  if(response.status===401||response.status===403){
-   window.dispatchEvent(new Event('medar:staff-access-denied'));return;
-  }
-  if(response.status===404){
-   const error=await response.json().catch(()=>null);
-   if(generation!==ownerEpoch)return;
-   if(error?.error!=='not_found')fail();
-   ownerBlocked=true;applyOwnerSnapshot('legacy');void refreshSharedStock();return;
-  }
-  if(!response.ok)fail();
-  const data=await response.json();
-  if(generation!==ownerEpoch)return;
-  if(key!==scopeKey(ownerScope())){ownerQueued=true;return;}
-  const snapshot=readOwnerProjection(data,requested);
-  applyOwnerSnapshot('atomic',snapshot.rows,snapshot.ttl,key);
+  if(snapshots.some(s=>s===null)){ownerBlocked=true;applyOwnerSnapshot('legacy');void refreshSharedStock();return;}
+  const rows=new Map(snapshots.flatMap(s=>[...s.rows]));
+  applyOwnerSnapshot('atomic',rows,Math.min(...snapshots.map(s=>s.ttl)),key);
  }catch{
   if(generation===ownerEpoch){ownerBlocked=true;applyOwnerSnapshot('unavailable');}
  }finally{

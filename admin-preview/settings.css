@@ -172,5 +172,5 @@
 #apanel-pay .payment-provider label { font-size:.8125rem; font-weight:600; }
 #apanel-pay .payment-provider .settings-actions { justify-content:flex-start; margin-top:.625rem; }
 #apanel-pay .payment-provider .notice:not(:empty) { display:block; margin-top:.5rem; }
-#apanel-ord > div:has(#admin-log-body) { display:none !important; }
+#apanel-ord > div:has(#admin-log-body)[hidden] { display:none !important; }
 #apanel-ord > div:has(#admin-ord-body) { grid-column:1 / -1 !important; }

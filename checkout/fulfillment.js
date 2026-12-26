@@ -25,7 +25,7 @@
     const data = {name:name(f.name), phone:phone(f.phone), delivery:{}};
     const out = data.delivery;
     const need = (key,val) => { if (!val) errors.push(key); else out[key] = val; };
-    if (!fields(f,['name','phone','delivery']) || !plain(f.delivery)) errors.push('delivery');
+    if (!fields(f,['name','phone','delivery','receiver']) || !plain(f.delivery)) errors.push('delivery');
     if (carrier==='pickup') {
       if (!fields(d, ['pickupSlot'])) errors.push('delivery');
       if ('pickupSlot' in d) need('pickupSlot',clean(d.pickupSlot,80));
@@ -41,6 +41,11 @@
       if (np && d.type==='courier') need('building',/^(?=.*\d)[\p{L}\d\s/‐-]{1,20}$/u.test(clean(d.building,20)) && clean(d.building,20));
       if (!np) need('postcode',/^\d{5}$/.test(clean(d.postcode,5)) && clean(d.postcode,5));
     } else errors.push('carrier');
+    if ('receiver' in f) {
+      const receiver=f.receiver;
+      if (!fields(receiver,['name','phone']) || !name(receiver.name) || !phone(receiver.phone)) errors.push('receiver');
+      else data.receiver={name:name(receiver.name),phone:phone(receiver.phone)};
+    }
     if (!data.name) errors.push('name');
     if (!data.phone) errors.push('phone');
     return {errors,data};

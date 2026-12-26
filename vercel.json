@@ -86,11 +86,11 @@
     },
     {
       "source": "/catalog",
-      "destination": "/index.html"
+      "destination": "/catalog-page.html"
     },
     {
       "source": "/catalog/",
-      "destination": "/index.html"
+      "destination": "/catalog-page.html"
     },
     {
       "source": "/product/:id",
@@ -102,11 +102,11 @@
     },
     {
       "source": "/contacts",
-      "destination": "/index.html"
+      "destination": "/contacts-page.html"
     },
     {
       "source": "/contacts/",
-      "destination": "/index.html"
+      "destination": "/contacts-page.html"
     },
     {
       "source": "/cart",
@@ -134,27 +134,27 @@
     },
     {
       "source": "/terms",
-      "destination": "/index.html"
+      "destination": "/terms-page.html"
     },
     {
       "source": "/terms/",
-      "destination": "/index.html"
+      "destination": "/terms-page.html"
     },
     {
       "source": "/payment-returns",
-      "destination": "/index.html"
+      "destination": "/payment-returns-page.html"
     },
     {
       "source": "/payment-returns/",
-      "destination": "/index.html"
+      "destination": "/payment-returns-page.html"
     },
     {
       "source": "/privacy",
-      "destination": "/index.html"
+      "destination": "/privacy-page.html"
     },
     {
       "source": "/privacy/",
-      "destination": "/index.html"
+      "destination": "/privacy-page.html"
     },
     {
       "source": "/repeat",

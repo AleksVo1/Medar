@@ -7,7 +7,7 @@ module.exports = function connectCatalogPages(swap) {
   swap("if (!document.getElementById('filter-drawer')?.classList.contains('hidden')) openFilterDrawer();", "if (!document.getElementById('filter-drawer')?.classList.contains('hidden')) openFilterDrawer();\n      restoreCatalogFocus?.();");
   const helpers=fs.readFileSync(path.join(__dirname,'catalog-page-runtime.cjs'),'utf8');
   swap('    function viewCatalog() {\n      const list = getFilteredProducts();',
-       helpers+'\n    function viewCatalog() {\n      const list = getFilteredProducts(), panel=catalogWindow(list);');
+       helpers+'\n    function viewCatalog() {\n      const list = getFilteredProducts(), panel=catalogWindow(list,filteredGiftSets());');
   swap('            <span id="cat-count" class="text-xs font-semibold text-[#6E6E73] tabular">Знайдено: ${list.length}</span>\n', '');
   swap('<div id="catalog-grid" class=', '<div id="catalog-grid" role="region" tabindex="-1" aria-label="Каталог продукції" class=');
   swap("              ${list.length ? list.map(productCardHtml).join('') : emptyCatalogHtml()}\n            </div>",
@@ -37,7 +37,7 @@ module.exports = function connectCatalogPages(swap) {
   swap("sort: 'popular' };\n      renderRoute();", "sort: 'popular' };\n      writeCatalogLocation('pushState');\n      renderRoute();");
   swap("      if (grid) grid.innerHTML = list.length ? list.map(productCardHtml).join('') : emptyCatalogHtml();",
        `      if (!grid) return;
-      const panel=catalogWindow(list);
+      const panel=catalogWindow(list,filteredGiftSets());
       grid.innerHTML=panel.items.length ? panel.items.map(productCardHtml).join('') : emptyCatalogHtml();
       document.getElementById('catalog-pager').innerHTML=catalogPager(panel);`);
   swap('  <link rel="stylesheet" href="./assets/prom-catalog.css?v=bee1" />',

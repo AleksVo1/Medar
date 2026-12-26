@@ -212,6 +212,7 @@
           {key:'waiting',label:'Чекають оплати',dot:'gold'},
           {key:'paid',label:'Оплачено / В роботі',dot:'emerald'},
           {key:'ready',label:'Готові до видачі',dot:'blue'},
+          {key:'shipping',label:'Готові до відправлення',dot:'blue'},
           {key:'done',label:'Виконано / Каса',dot:'green'},
           {key:'cancelled',label:'Скасовано',dot:'slate'}
         ];
@@ -220,7 +221,7 @@
           let key='new';
           if(summary.fulfil==='cancelled'||summary.pay==='failed'||summary.pay==='expired'||summary.pay==='reversed'||summary.pay==='cancelled')key='cancelled';
           else if(summary.fulfil==='issued'||entry.source==='shared-pos')key='done';
-          else if(summary.fulfil==='ready')key='ready';
+          else if(summary.fulfil==='ready')key=entry.o.carrier && entry.o.carrier!=='pickup'?'shipping':'ready';
           else if(summary.pay==='paid')key='paid';
           else if(summary.pay==='unpaid'||summary.pay==='pending')key='waiting';
           else if(summary.fulfil==='new')key='new';
@@ -282,7 +283,8 @@
     detailTitle.textContent=s.number;
     const left=element('section',undefined,'mo-detail-items'),right=element('section',undefined,'mo-detail-delivery');left.append(element('h3','Товари в замовленні'));right.append(element('h3','Доставка та документи'));fragment.append(left,right);
     if(source==='pickup'){
-      fact(facts,'Покупець',o.recipient.name);fact(facts,'Телефон',o.recipient.phone);
+      fact(facts,'Покупець',o.recipient.name);fact(facts,'Телефон покупця',o.recipient.phone);
+      if(o.delivery?.receiverName){fact(facts,'Отримувач',o.delivery.receiverName);fact(facts,'Телефон отримувача',o.delivery.receiverPhone);}
       for(const [key,label] of [['pickupSlot','Час самовивозу'],['city','Місто'],['point','Адреса / відділення'],['building','Будинок'],['postcode','Поштовий індекс']])if(o.delivery?.[key])fact(facts,label,o.delivery[key]);
       fact(facts,'Спосіб доставки',deliveryChoice('type',o.delivery?.type));
       fact(facts,'Варіант доставки Укрпоштою',deliveryChoice('tariff',o.delivery?.tariff));

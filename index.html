@@ -1385,14 +1385,18 @@
     // =========================================================================
     // SPOTLIGHT LIVE SEARCH MODAL (OPENS OVER CURRENT PAGE)
     // =========================================================================
+    let searchOpener;
     function openSearchModal() {
+      searchOpener=document.activeElement;
       const m = document.getElementById('search-modal');
       m.classList.remove('hidden');
       renderSearchModal();
       setTimeout(() => document.getElementById('global-search-input')?.focus(), 40);
     }
     function closeSearchModal() {
-      document.getElementById('search-modal').classList.add('hidden');
+      const modal=document.getElementById('search-modal');
+      if(modal.classList.contains('hidden'))return;
+      modal.classList.add('hidden');searchOpener?.focus();
     }
     function quickSearchTerm(term) {
       const inp = document.getElementById('global-search-input');
@@ -2150,8 +2154,10 @@
       document.title = title;
       setCanonicalUrl(pageUrl);
       for(const link of document.querySelectorAll('link[hreflang]')){
-        const suffix=path.startsWith('/product/')?path.replace(/\/$/,'')+'/':'/';
-        link.href=new URL((link.hreflang==='ru-UA'?'ru':'')+suffix,SEO_BASE_URL).href;
+        const localized=path.startsWith('/product/')||['/','/catalog'].includes(path);
+        const url=new URL(path==='/'?'/':path+(localized?'/':''),SEO_BASE_URL);
+        if(link.hreflang==='ru-UA'){if(localized)url.pathname='/ru'+url.pathname;else url.searchParams.set('lang','ru');}
+        link.href=url.href;
       }
       setMetaTag('name', 'description', desc);
       setMetaTag('name', 'robots', robotsValue);
@@ -3163,8 +3169,8 @@
 
     function viewCatalog() {
       const list = getFilteredProducts();
-      const giftSets = filteredGiftSets();
-      const totalCount = list.length + giftSets.length;
+      const giftSets = typeof catalogWindow==='function'?catalogWindow(list,filteredGiftSets()).gifts:filteredGiftSets();
+      const totalCount = list.length + filteredGiftSets().length;
       return `
       <section class="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-6">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -3232,8 +3238,8 @@
 
     function renderCatalogGridOnly() {
       const list = getFilteredProducts();
-      const giftSets = filteredGiftSets();
-      const totalCount = list.length + giftSets.length;
+      const giftSets = typeof catalogWindow==='function'?catalogWindow(list,filteredGiftSets()).gifts:filteredGiftSets();
+      const totalCount = list.length + filteredGiftSets().length;
       const gGrid = document.getElementById('custom-gift-sets-grid');
       if (gGrid) {
         gGrid.classList.toggle('hidden', !giftSets.length);
@@ -4791,6 +4797,7 @@
           Number.isInteger(it.qty) && it.qty>=1 && it.qty<=99 && (!isShared(it.prodId)||canRequest(getP(it.prodId),it.vIdx,it.qty)))) return null;
       return store.cart.map(it=>({productId:it.prodId,variantIndex:it.vIdx,quantity:it.qty}));
     }
+    let checkoutError='';
     function renderPaymentControls(message) {
       const button=document.getElementById('card-checkout-submit');
       if(!button)return;
@@ -4800,13 +4807,15 @@
       const note=document.getElementById('card-checkout-note');
       const ctaText='Підтвердити замовлення';
       button.textContent=ctaText;
-      button.disabled=available!==true || !eligible || paymentBusy || ui.checkout.step<3;
+      button.disabled=!window.MedarCheckoutSteps?.current() || available!==true || !eligible || paymentBusy || ui.checkout.step<3;
       const mobileBtn=document.getElementById('card-checkout-submit-mobile');
       if(mobileBtn){
         mobileBtn.textContent=ctaText;
         mobileBtn.disabled=button.disabled;
       }
       for(const radio of document.querySelectorAll('input[name=payment]'))radio.disabled=paymentBusy;
+      if(message && !paymentBusy)checkoutError=message;
+      message=message||checkoutError;
       note.textContent=message || (available===null?'Перевіряємо доступність оплати…':
         available!==true?(cod?'Замовлення без передоплати поки недоступне.':'Онлайн-оплата ще недоступна.'):
         sharedCartKind()==='shared' && store.cart.some(it=>!canRequest(getP(it.prodId),it.vIdx,it.qty))?'Немає в наявності':
@@ -4849,7 +4858,7 @@
       if(!fulfillment || ui.checkout.step!==3 || (shared?(cod?catalogAvailable:sharedCardAvailable):cod?codAvailable:paymentAvailable)!==true||!items||paymentBusy)return;
       // Store only a digest with the retry ID. Never put names, addresses or phones into browser storage.
       if(paymentBusy)return;
-      paymentBusy=true;
+      checkoutError='';paymentBusy=true;
       let signature;
       try { signature=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([payment,carrier,items,fulfillment,promoCode,expectedDiscountMinor])))),b=>b.toString(16).padStart(2,'0')).join(''); }
       catch { paymentBusy=false;renderPaymentControls('Не вдалося зберегти замовлення. Спробуйте ще раз.');return; }
@@ -4928,6 +4937,8 @@
           renderPaymentControls('Немає в наявності');
           return;
         }
+        const reason={rate_limit:'Забагато спроб оформлення. Спробуйте пізніше.',invalid:'Перевірте контактні дані та адресу доставки.',unsupported_carrier:'Обраний спосіб доставки недоступний.',unsupported_item:'Один із товарів більше недоступний.'}[err?.message];
+        if(reason){renderPaymentControls(reason);return;}
         renderPaymentControls(cod?'Не вдалося зберегти замовлення. Спробуйте ще раз.':'Не вдалося відкрити оплату. Спробуйте ще раз.');
       }
     }

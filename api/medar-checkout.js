@@ -176,7 +176,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now,verifyFixtu
       }
 
       if (start) {
-        let extra = {};
+        let extra = {}, contacts;
         const draftRequired=catalog&&draft.enabled(env);
         {
           const {fulfillment,promoCode,expectedDiscountMinor,draftId,...cart} = data;
@@ -187,6 +187,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now,verifyFixtu
           if (!recipient || (promoCode !== undefined && (typeof promoCode !== 'string' || promoCode.length > 32)) ||
               (promoCode ? (!Number.isSafeInteger(expectedDiscountMinor) || expectedDiscountMinor < 0 || expectedDiscountMinor > 1000000)
                         : expectedDiscountMinor !== undefined && expectedDiscountMinor !== 0)) return fail(400,'invalid');
+          contacts={p_buyer:{name:recipient.name,phone:recipient.phone},p_receiver:recipient.receiver||{name:recipient.name,phone:recipient.phone}};
           extra = {p_details_hash:mac('fulfillment',JSON.stringify(recipient),'hex'),
             p_code:promoCode || '',p_expected_discount:expectedDiscountMinor ?? 0,
             ...(draftRequired?{p_draft_hash:draft.digest(config.dbSecret,draftId)}:{})};
@@ -203,7 +204,7 @@ function handlerFactory(env=process.env,request=fetch,clock=Date.now,verifyFixtu
         if (!provider) return blocked(phase);
         phase = 'reservation_unavailable';
         const id = mac(catalog ? 'catalog-guest-handle' : 'guest-handle',data.requestId.toLowerCase());
-        const order = await rpc('rozetka_reserve_v1',{p_account:provider.account,
+        const order = await rpc('rozetka_reserve_contacts_v1',{...contacts,p_account:provider.account,
           p_variant:catalog ? (draftRequired?'catalog_reserve_v3':crmEnabled(env)?'catalog_reserve_v2':'catalog_reserve_v1') : 'legacy_reserve_v3',
           p_args:{p_hash:digest(id),p_items:data.items,p_carrier:data.carrier ?? 'pickup',...extra}});
         if (order.error) {

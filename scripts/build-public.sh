@@ -12,3 +12,4 @@ printf 'Sitemap: %s/sitemap-products.xml\n' "$SITE_ORIGIN" >> .medar-output/robo
 sed "s|https://aleksvo1.github.io/Medar|$SITE_ORIGIN|g" llms.txt > .medar-output/llms.txt
 sed "s|https://aleksvo1.github.io/Medar|$SITE_ORIGIN|g" .medar-output/index.html > .medar-output/index.html.tmp && mv .medar-output/index.html.tmp .medar-output/index.html
 sed "s|https://aleksvo1.github.io/Medar|$SITE_ORIGIN|g" .medar-output/bdzhilka/index.html > .medar-output/bdzhilka/index.html.tmp && mv .medar-output/bdzhilka/index.html.tmp .medar-output/bdzhilka/index.html
+node scripts/compact-storefront.cjs

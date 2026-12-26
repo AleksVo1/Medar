@@ -22,7 +22,7 @@ function dto(o){
     !o.recipient||typeof o.recipient.name!=='string'||typeof o.recipient.phone!=='string'||
     !Array.isArray(o.lines)||!o.lines.length||!Array.isArray(o.events))throw Error('invalid order');
   return {...(o.stockDebited===true?{stockDebited:true}:{}),id:o.id,number:o.number,sequence:o.sequence,revision:o.revision,createdAt:o.createdAt,state:o.state,
-    carrier:['novaposhta','ukrposhta'].includes(o.carrier)?o.carrier:'pickup',delivery:Object.fromEntries(['city','point','building','postcode','type','tariff','pickupSlot'].filter(k=>typeof o.delivery?.[k]==='string').map(k=>[k,o.delivery[k]])),
+    carrier:['novaposhta','ukrposhta'].includes(o.carrier)?o.carrier:'pickup',delivery:Object.fromEntries(['city','point','building','postcode','type','tariff','pickupSlot','receiverName','receiverPhone'].filter(k=>typeof o.delivery?.[k]==='string').map(k=>[k,o.delivery[k]])),
     mode:'sandbox',paymentState:'unpaid',recipient:{name:o.recipient.name,phone:o.recipient.phone},
     subtotalMinor:o.subtotalMinor,discountMinor:o.discountMinor,totalMinor:o.totalMinor,
     lines:o.lines.map(l=>{if(typeof l.name!=='string'||typeof l.productId!=='string'||!int(l.quantity)||!int(l.unitPriceMinor)||!units.has(l.salesUnit))throw Error('invalid line');

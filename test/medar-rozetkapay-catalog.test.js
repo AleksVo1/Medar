@@ -35,7 +35,7 @@ function fixture(env={},t={}) {
     if(u.pathname.endsWith('medar_payment_credentials'))return Response.json([vaultRow(cfg,key)]);
     if(u.pathname.endsWith('medar_payment_settings'))return Response.json([{mode:service.mode,revision:1}]);
     if(name==='rozetka_ready_v1'||name==='catalog_ready_v1'||name==='catalog_ready_v2'||name==='ready_v2')return Response.json(service.ready);
-    if(name==='rozetka_reserve_v1'){
+    if(name==='rozetka_reserve_contacts_v1'){
       if(service.error)return Response.json({error:service.error});
       if(cart){assert.equal(raw.p_args.p_hash,queryHash);return Response.json(attached?{url:link}:{error:'pending'});}
       cart=raw.p_args;queryHash=cart.p_hash;account=raw.p_account;
@@ -74,7 +74,7 @@ test('RozetkaPay sandbox, all catalog and legacy cart paths, server-only amount,
    assert.deepEqual(Object.keys(req).sort(),['external_id','mode','amount','currency','confirm','checkout_ttl','callback_url','result_url'].sort());
    assert.equal(req.confirm,true);assert.equal(req.currency,'UAH');assert.equal(req.amount,765);assert.equal(req.result_url,site+'/#/order-success');
    assert.match(req.callback_url,/\?action=rz-webhook&k=[A-Za-z0-9_-]{43}$/);
-   assert.doesNotMatch(JSON.stringify(f.calls.map(c=>c.raw)),/Марія|0501234567/);
+   assert.doesNotMatch(JSON.stringify(f.calls.filter(c=>!c.target.endsWith("rozetka_reserve_contacts_v1")).map(c=>c.raw)),/Марія|0501234567/);
    assert.equal((await f.hit('action='+action,basket)).statusCode,200);assert.equal(f.outbound().length,1);
    f.service.mode='off';
    assert.equal((await f.hit('action='+action,basket)).statusCode,503);
@@ -103,7 +103,7 @@ test('CRM/drafts bind hold TTL in whole minutes; reject short/expired TTL; prese
  const body={...basket,draftId:'q'.repeat(43)};
  const {body:r}=await f.start(body);assert.equal(r.deadline,f.deadline);
  assert.equal(f.outbound()[0]?.raw.checkout_ttl,7);
- const reserve=f.calls.find(c=>c.target.endsWith('rozetka_reserve_v1'));
+ const reserve=f.calls.find(c=>c.target.endsWith('rozetka_reserve_contacts_v1'));
  assert.equal(reserve.raw.p_variant,'catalog_reserve_v3');assert.match(reserve.raw.p_args.p_draft_hash,/^[0-9a-f]{64}$/);
  assert.deepEqual((await f.start(body)).body,r);
  f.service.check={...info,purchased:false,purchase_details:[{status:'pending'}]};

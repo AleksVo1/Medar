@@ -34,15 +34,15 @@ function writeCatalogLocation(mode) {
     : location.hash;
   if(href!==current)history[mode](history.state,'',href);
 }
-function catalogWindow(list) {
-  const pages=Math.max(1,Math.ceil(list.length/ui.catalogSize)),page=Math.min(ui.catalogPage,pages);
+function catalogWindow(list,gifts=[]) {
+  const pages=Math.max(1,Math.ceil((list.length+gifts.length)/ui.catalogSize)),page=Math.min(ui.catalogPage,pages);
   // A direct link must survive the empty pre-fetch catalog.
   if(!catalogPending && page!==ui.catalogPage) {
     ui.catalogPage=page;
     writeCatalogLocation('replaceState');
   }
   const start=(page-1)*ui.catalogSize;
-  return {page,pages,items:list.slice(start,start+ui.catalogSize)};
+  return {page,pages,gifts:gifts.slice(start,start+ui.catalogSize),items:list.slice(Math.max(0,start-gifts.length),Math.max(0,start+ui.catalogSize-gifts.length))};
 }
 function catalogPager({page,pages}) {
   if(pages<2)return '';
