@@ -20,9 +20,8 @@ function project(data,requested){
   if(!ids.delete(productId)||!nonnegative(revision,2147483647)||!revision||typeof published!=='boolean'||
     !units.has(salesUnit)||(stockQuantityMilli!==null&&!nonnegative(stockQuantityMilli,1000000000))||
     !nonnegative(reservedUnits)||!nonnegative(issuedUnits))throw Error('bad stock row');
-  const authoritative=published&&stockQuantityMilli!==null&&(salesUnit!=='piece'||stockQuantityMilli%1000===0);
   // Subtract each bucket without overflowing JS safe-integer addition.
-  const expected=authoritative?Math.max(0,Math.floor(stockQuantityMilli/1000)-reservedUnits-issuedUnits):null;
+  const expected=published?Math.max(0,Math.floor((stockQuantityMilli??0)/1000)-reservedUnits-issuedUnits):null;
   if(availableUnits!==expected)throw Error('inconsistent stock row');
   return {productId,revision,published,salesUnit,stockQuantityMilli,availableUnits,reservedUnits,issuedUnits};
  });

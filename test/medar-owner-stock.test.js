@@ -6,7 +6,7 @@ const host='medarstore.vercel.app',origin='https://'+host,db='https://fixture.su
 const cookie='__Host-medar-session=fixture.token.sig';
 const milk={productId:'prom-1',revision:7,published:true,salesUnit:'kilogram',stockQuantityMilli:2500,availableUnits:0,reservedUnits:2,issuedUnits:1};
 const hidden={...milk,productId:'prom-2',published:false,availableUnits:null};
-const unknown={...milk,productId:'prom-3',stockQuantityMilli:null,availableUnits:null,reservedUnits:0,issuedUnits:0};
+const unknown={...milk,productId:'prom-3',stockQuantityMilli:null,availableUnits:0,reservedUnits:0,issuedUnits:0};
 const fresh={...milk,productId:'prom-4',reservedUnits:0,issuedUnits:0,availableUnits:2};
 const snapshot={snapshotAt:'2026-12-18T20:00:00.004567+00:00',mode:'sandbox',rows:[milk,hidden,unknown,fresh]};
 const q=(ids=['prom-1','prom-2','prom-3','prom-4'])=>'?'+new URLSearchParams({action:'stock',ids:ids.join(',')});
@@ -71,7 +71,7 @@ test('only PGRST202 can fall back; invalid numbers, nonmember rows and SQL readi
   fixture({status:404,data:{code:'unknown'}}),fixture({status:503}),
   ...[{error:'unavailable'},{...snapshot,snapshotAt:'invalid'},{...snapshot,rows:[milk,milk]},
     {...snapshot,rows:[{...milk,productId:'prom-99'}]},{...snapshot,rows:[{...milk,revision:0}]},
-    {...snapshot,rows:[{...hidden,availableUnits:0}]},{...snapshot,rows:[{...unknown,availableUnits:0}]},
+    {...snapshot,rows:[{...hidden,availableUnits:0}]},{...snapshot,rows:[{...unknown,availableUnits:1}]},
     {...snapshot,rows:[{...milk,availableUnits:1}]},{...snapshot,rows:[{...milk,reservedUnits:-1}]}]
     .map(data=>fixture({data}))]){
    const r=await f.hit();assert.equal(r.statusCode,503);assert.deepEqual(r.body,{error:'unavailable'});

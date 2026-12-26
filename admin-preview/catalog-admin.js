@@ -109,7 +109,7 @@ function readOwnerProjection(data,scope){
   if(!allowedRevision(row.revision)||row.revision<p.revision||row.published!==p.published||row.salesUnit!==p.salesUnit||
     !nullableInteger(row.stockQuantityMilli,1000000000)||!count(row.reservedUnits)||!count(row.issuedUnits)||
     !(row.availableUnits===null||count(row.availableUnits)&&row.availableUnits<=1000000)||
-    ((!p.published||row.stockQuantityMilli===null||p.salesUnit==='piece'&&row.stockQuantityMilli%1000!==0)&&row.availableUnits!==null))continue;
+    ((!p.published)&&row.availableUnits!==null))continue;
   rows.set(id,{key:fingerprint(p),physical:row.stockQuantityMilli,reserved:row.reservedUnits,issued:row.issuedUnits,available:row.availableUnits});
  }
  return {rows,ttl:stockTTL-Math.max(0,age)};
