@@ -511,10 +511,19 @@
       // Paint the selectable tour list before building the large 3D scene.
       // This gives mobile browsers a responsive menu while assets initialize.
       const earlyGrid=document.getElementById('tourGrid');
-      earlyGrid.innerHTML=TOURS.map(t=>'<div class="tour-pill rounded-xl px-2 py-1.5 text-[11px] font-bold">'+t.id+' · '+t.name+'</div>').join('');
+      earlyGrid.innerHTML=TOURS.map((t,i)=>'<button type="button" class="tour-pill rounded-xl px-2 py-1.5 text-[11px] font-bold '+(i===0?'active':'')+'">'+t.id+' · '+t.name+'</button>').join('');
       const earlyStart=document.getElementById('btnStartGame');
-      earlyStart.disabled=true;
-      earlyStart.textContent='Готуємо політ…';
+      let selectedMenuTour=0,earlyStartRequested=false;
+      earlyGrid.querySelectorAll('button').forEach((button,i)=>button.addEventListener('click',()=>{
+        selectedMenuTour=i;
+        earlyGrid.querySelectorAll('button').forEach((item,j)=>item.classList.toggle('active',i===j));
+      }));
+      function queueEarlyStart(){
+        earlyStartRequested=true;
+        earlyStart.disabled=true;
+        earlyStart.textContent='Готуємо політ…';
+      }
+      earlyStart.addEventListener('click',queueEarlyStart);
       await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 
       // =========================================================================
@@ -1284,7 +1293,6 @@
       const sunnyCloudMat = makeMat({ useLighting:false, diffuse: '#FFFFFF', diffuseMap: sunnyCloudTex, emissive: '#FFFBEB', emissiveIntensity: 0.75, emissiveFromDiffuse:true, blend: pc.BLEND_NORMAL, opacity: 0.58, opacityFromDiffuse: true, depthWrite: false, cull: pc.CULLFACE_NONE });
       const stormCloudMat = makeMat({ diffuse: '#64748B', diffuseMap: stormCloudTex, blend: pc.BLEND_NORMAL, opacity: 0.92, opacityFromDiffuse: true, depthWrite: false, cull: pc.CULLFACE_NONE });
       const smokeMat = makeMat({ diffuse: '#CBD5E1', diffuseMap: sunnyCloudTex, blend: pc.BLEND_NORMAL, opacity: 0.52, opacityFromDiffuse: true, depthWrite: false, cull: pc.CULLFACE_NONE });
-      const boltMat = makeMat({ diffuse: '#FFFFFF', emissive: '#FEF08A', emissiveIntensity: 3.4, gloss: 0.9 });
 
       const SEASON_LEAF_MATS = {
         spring: makeMat({ diffuse: '#F0F7E8', useVertexColor:true, diffuseMap: makeLeafSprigTex('spring'), alphaTest: 0.27, gloss: 0.28, cull: pc.CULLFACE_NONE }),
@@ -1830,13 +1838,43 @@
       // Volumetric Sky Clouds + Storm Lightning Pool
       const skyClouds = [];
       const stormBoltEnt = new pc.Entity('StormBolt'); skyline.addChild(stormBoltEnt);
-      [[0, 14, -52], [-1.4, 9, -52], [0.8, 5, -52], [-0.9, 0.5, -52]].forEach((p, i, arr) => {
-        if (i < arr.length - 1) {
-          const b = addMesh('SB', geoCyl, boltMat, stormBoltEnt, false);
-          b.setLocalPosition((p[0] + arr[i + 1][0]) * 0.5, (p[1] + arr[i + 1][1]) * 0.5, p[2]);
-          b.setLocalEulerAngles(0, 0, i % 2 === 0 ? -18 : 22); b.setLocalScale(0.28, 5.2, 0.28);
+      function lightningMesh(seed,width){
+        const positions=[],indices=[];
+        let x=(seed-1)*6,y=20;
+        const points=[[x,y]];
+        for(let i=1;i<=11;i++){
+          x+=1.45*Math.sin(seed*7+i*3.7)+.55*Math.sin(seed*13+i*8.3);
+          y=20-i*1.65;
+          points.push([x,y]);
         }
-      });
+        function segment(a,b,w){
+          const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy)||1;
+          const px=-dy/length*w,pY=dx/length*w,n=positions.length/3;
+          positions.push(a[0]-px,a[1]-pY,-52,a[0]+px,a[1]+pY,-52,
+            b[0]+px*.73,b[1]+pY*.73,-52,b[0]-px*.73,b[1]-pY*.73,-52);
+          indices.push(n,n+1,n+2,n,n+2,n+3);
+        }
+        for(let i=0;i<11;i++)segment(points[i],points[i+1],width*(1-i/17));
+        for(const k of [3,6,8]){
+          const a=points[k],dir=k%2?1:-1;
+          const b=[a[0]+dir*(2+seed*.45),a[1]-2.2];
+          const c=[b[0]+dir*1.45,b[1]-2.4];
+          segment(a,b,width*.48);segment(b,c,width*.3);
+        }
+        const mesh=new pc.Mesh(dev);
+        mesh.setPositions(positions);mesh.setNormals(Array.from({length:positions.length/3},()=>[0,0,1]).flat());
+        mesh.setIndices(indices);mesh.update();
+        return keepMesh(mesh);
+      }
+      const boltCoreMat=makeMat({diffuse:'#F3FCFF',emissive:'#B9E7FF',emissiveIntensity:2.5,useLighting:false,cull:pc.CULLFACE_NONE});
+      const boltGlowMat=makeMat({diffuse:'#8BCBFF',useLighting:false,blend:pc.BLEND_ADDITIVEALPHA,opacity:.26,cull:pc.CULLFACE_NONE});
+      const boltVariants=[];
+      for(let i=0;i<3;i++){
+        const group=new pc.Entity('LightningShape');stormBoltEnt.addChild(group);
+        addMesh('LightningHalo',lightningMesh(i+1,.32),boltGlowMat,group,false);
+        addMesh('LightningCore',lightningMesh(i+1,.06),boltCoreMat,group,false);
+        boltVariants.push(group);
+      }
       stormBoltEnt.enabled = false;
 
       for (let i = 0; i < 14; i++) {
@@ -3849,13 +3887,12 @@
         });
       }
 
-      let selectedMenuTour = 0;
       const tourGrid = document.getElementById('tourGrid');
       tourGrid.replaceChildren();
       TOURS.forEach((t, i) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'tour-pill rounded-xl px-2 py-1.5 text-left flex items-center gap-1.5 min-w-0' + (i === 0 ? ' active' : '');
+        b.className = 'tour-pill rounded-xl px-2 py-1.5 text-left flex items-center gap-1.5 min-w-0' + (i === selectedMenuTour ? ' active' : '');
         if(t.mechanicId==='harbour') b.style.gridColumn='1 / -1';
         b.innerHTML = '<span class="tour-num">' + t.id + '</span><span class="text-[11px] font-bold leading-tight truncate flex-1">' + t.name + '</span><span class="tour-chk ' + (clearedTours.has(t.id) ? '' : 'hidden') + ' text-emerald-500 text-[11px] font-black shrink-0">✓</span>';
         b.addEventListener('click', () => {
@@ -3872,9 +3909,9 @@
         tourGrid.appendChild(b);
       });
 
+      earlyStart.removeEventListener('click',queueEarlyStart);
       document.getElementById('btnStartGame').addEventListener('click', () => { ensureAudio(); startTour(selectedMenuTour, false); });
-      earlyStart.disabled=false;
-      earlyStart.textContent='Почати політ';
+      if(!earlyStartRequested){earlyStart.disabled=false;earlyStart.textContent='Почати політ';}
       document.getElementById('btnCloseMenu').addEventListener('click', () => {
         if (state.mode === 'paused') {
           resetFrameStats(); state.mode = 'playing';
@@ -3990,15 +4027,14 @@
       }
 
       // Initial Menu Preview Scene
-      updateMenuBrief(0);
-      applyTourEnvironment(TOURS[0]);
-      for (let z = -14; z >= -98; z -= 14) populateScenicSlice(z, TOURS[0]);
+      let elapsed = 0, scenicAccum = 0, waveAccum = 0;
+      updateMenuBrief(selectedMenuTour);
+      applyTourEnvironment(TOURS[selectedMenuTour]);
+      for (let z = -14; z >= -98; z -= 14) populateScenicSlice(z, TOURS[selectedMenuTour]);
 
       // =========================================================================
       // 8. MAIN 60FPS PLAYCANVAS UPDATE LOOP
       // =========================================================================
-      let elapsed = 0, scenicAccum = 0, waveAccum = 0;
-
       // Keep the entire playable width in view, including the wings at either edge.
       // Only a viewport resize changes the projection. Steering moves the bee alone.
       function frameFlight(){
@@ -4324,9 +4360,17 @@
 
         // Lightning is animated independently of the stationary clouds.
         if (tour.weather === 'storm') {
-          const cyc = elapsed % 3.4;
-          stormBoltEnt.enabled = (cyc > 0.2 && cyc < 0.34) || (cyc > 0.42 && cyc < 0.52);
-          sunLight.light.intensity = stormBoltEnt.enabled ? 3.8 : 1.45;
+          const cycle=Math.floor(elapsed/4.8),phase=elapsed%4.8;
+          const onset=.45+1.45*(.5+.5*sin(cycle*17.23));
+          const first=phase>=onset && phase<onset+.11;
+          const echo=phase>=onset+.18 && phase<onset+.255;
+          stormBoltEnt.enabled=first || echo;
+          boltVariants.forEach((bolt,i)=>bolt.enabled=i===cycle%boltVariants.length);
+          sunLight.light.color=hexColor(stormBoltEnt.enabled?'#DDF4FF':tour.sun);
+          sunLight.light.intensity=first?3.6:echo?2.4:1.45;
+          fillLight.light.intensity=first?1.9:echo?1.25:.72;
+        } else if(fillLight.light.intensity!==.72){
+          fillLight.light.intensity=.72;
         }
 
         // Animate 3D Trail & Pickup Burst Particles
@@ -4372,6 +4416,7 @@
           });
         }
       });
+      if(earlyStartRequested){ensureAudio();startTour(selectedMenuTour,false);}
     });
   </script>
 </body>
