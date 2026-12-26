@@ -2293,7 +2293,15 @@
         }
         const shine=makeMat({diffuse:'#FFAD58',useLighting:false,opacity:.46,blend:pc.BLEND_ADDITIVEALPHA,cull:pc.CULLFACE_NONE});
         const reflection=addMesh('Sun glitter',path.finish(),shine,worldRoot,false);
-        return {mat,surface,depth,reflection};
+        const foam=new Surface();
+        for(let i=0;i<210;i++){
+          const z=12-i*.9, x=13+2.1*sin(i*1.13), w=.15+.23*(1+sin(i*4.3));
+          foam.grid(1,1,(t,u)=>foam.point(x+w*(u-.5),.035,z+t*.46,0xa5e6ea,.75));
+          foam.grid(1,1,(t,u)=>foam.point(-x+w*(u-.5),.035,z+t*.46,0xa5e6ea,.75));
+        }
+        const foamMat=makeMat({diffuse:'#B7EDF0',useLighting:false,blend:pc.BLEND_ADDITIVEALPHA,opacity:.34,cull:pc.CULLFACE_NONE});
+        const foamEnt=addMesh('SeaFoam',foam.finish(),foamMat,worldRoot,false);
+        return {mat,surface,depth,reflection,foam:foamEnt};
       }
       let bay=null;
       let travel=0;
@@ -2424,6 +2432,20 @@
           sailboat.grid(1,12,(t,u)=>sailboat.point(-2.25+4.5*u,.83+side*.1,side*(.72+.16*sin(Math.PI*u)),brass));
           sailboat.grid(1,6,(t,u)=>sailboat.point(side*.52,1.2+u*1.4,.16+u*.04,ivory));
         }
+        // Wooden deck planks, cabin portholes and the rigging stay in one mesh.
+        for(let i=0;i<8;i++){
+          const x=-2.3+i*.65;
+          sailboat.grid(1,1,(t,u)=>sailboat.point(x+u*.53,.85,.64*(t*2-1),i%2?0x987047:0xb38b5c));
+        }
+        for(const side of [-1,1])for(let i=0;i<5;i++){
+          const x=-1.7+i*.83;
+          sailboat.oval(x,.52,side*.91,.095,.095,.04,0xe5c174,6);
+        }
+        const rope=0xb99a70;
+        for(const side of [-1,1])for(let i=0;i<5;i++){
+          const target=side*(2.1+i*.15);
+          sailboat.grid(1,3,(t,u)=>sailboat.point(target*t,7.2*(1-t)+.78*t,.02+(u-.5)*.018,rope));
+        }
         const rocks=new Surface();
         for(let j=0;j<3;j++)for(let i=0;i<9;i++){
           const k=i+9*j;
@@ -2439,7 +2461,10 @@
         shaft.grid(1,24,(t,u)=>shaft.point(t*34,(.38+3*t)*cos(tau*u),(.38+3*t)*sin(tau*u),ivory));
         const glow=makeMat({diffuse:'#FF8A00',emissive:'#FF8C00',emissiveIntensity:.65,useLighting:false,cull:pc.CULLFACE_NONE});
         const mist=makeMat({diffuse:'#FFF7B8',useLighting:false,blend:pc.BLEND_ADDITIVEALPHA,opacity:.15,cull:pc.CULLFACE_NONE});
-        return {red:buoy(red),green:buoy(0x00aaa1),tower:tower.finish(),towerDetails:towerDetails.finish(),boat:sailboat.finish(),
+        const wreck=new Surface();
+        wreck.oval(0,0,0,.65,.34,.72,0x4c382c,10);
+        for(let i=0;i<6;i++)wreck.oval((i-2.5)*.22,.22,.1,.11,.19,.12,0x9b7851,6);
+        return {red:buoy(red),green:buoy(0x00aaa1),tower:tower.finish(),towerDetails:towerDetails.finish(),boat:sailboat.finish(),wreck:wreck.finish(),
           rocks:rocks.finish(),hoop:hoop.finish(),shaft:shaft.finish(),glow,mist};
       }
 
@@ -3100,6 +3125,12 @@
             smokeList.push({ ent: sm, t: i / 5 });
           }
           y = 2.6; rad = 1.35;
+        } else if (kind === 'driftwood') {
+          const wood=addMesh('FloatingWreck',portMeshes.wreck,plantMat,e,true);
+          wood.setLocalScale(1.2,1.2,1.2);
+          const warning=addMesh('WarningStripe',geoBox,goldLidMat,e,false);
+          warning.setLocalPosition(0,.22,.5);warning.setLocalScale(.95,.13,.12);
+          rad=1.05;
         } else if (kind === 'cone') {
           // Botanical 24-Scale Phyllotactic Carpathian Pinecone + Woody Stalk + Spruce Needle Tuft!
           const cn = addMesh('PC', geoSphere, leatherMat, e, true); cn.setLocalScale(0.46, 0.96, 0.46);
@@ -3276,7 +3307,7 @@
         const sea=tour.mechanicId==='harbour';
         river.enabled=tour.id===3;
         if(sea && !bay) bay=makeBay();
-        if(bay) bay.surface.enabled=bay.depth.enabled=bay.reflection.enabled=sea;
+        if(bay) bay.surface.enabled=bay.depth.enabled=bay.reflection.enabled=bay.foam.enabled=sea;
         valley.enabled=!sea;
         snowTiles.forEach(tile=>tile.enabled=tour.id===8);
         groundEnt.enabled=![3,8,11].includes(tour.id);
@@ -3390,7 +3421,14 @@
 
       let waveCounter = 0;
       function populateGameplayWave(z, tour) {
-        if(tour.mechanicId==='harbour') return;
+        if(tour.mechanicId==='harbour') {
+          waveCounter++;
+          if(waveCounter%3===0){
+            const x=waveCounter%2 ? -2.8 : 2.8;
+            activeHazards.push(spawnHazard('driftwood',x,2.3,z-6));
+          }
+          return;
+        }
         waveCounter++;
         const mech = tour.mechanicId;
         const prog = state.dist / Math.max(1, tour.length);
@@ -4076,6 +4114,9 @@
               const hf = Math.sin(elapsed * 60) * 32 + 10;
               h.wings.forEach(w => w.ent.setLocalEulerAngles(0, 0, w.side * hf));
               h.ent.setPosition(nx, ny, nz);
+            } else if (h.kind === 'driftwood') {
+              h.ent.setPosition(nx,2.25+.12*Math.sin(elapsed*2+h.ph),nz);
+              h.ent.setLocalEulerAngles(0,elapsed*18+h.ph*25,9*Math.sin(elapsed*1.5+h.ph));
             } else if (h.kind === 'cone') {
               if (nz > -38) ny = Math.max(0.6, p.y - safeDt * 4.4);
               h.ent.setPosition(nx, ny, nz); h.ent.rotateLocal(safeDt * 120, 0, safeDt * 80);
