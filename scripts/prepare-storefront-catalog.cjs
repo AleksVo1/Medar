@@ -82,14 +82,14 @@ swap('    function renderRoute() {', `    function renderRoute() {
 require('./connect-published-catalog.cjs')(swap,when);
 require('./connect-catalog-pages.cjs')(swap);
 // Keep the non-pickup checkout intact. Pickup needs the durable CRM contract, not just COD readiness.
-swap('src="./checkout/card-checkout.js"', 'src="./checkout/card-checkout.js?crm=11"');
-swap('  <script src="./checkout/card-checkout.js?crm=11"></script>',
-  '  <script src="./checkout/card-checkout.js?crm=11"></script>\n  <script src="./checkout/draft-hold.js?v=4"></script>');
-const pickupGuard = "sharedCartKind()==='shared' && checkoutPayment()==='cod' && ui.checkout.carrier==='pickup'";
+swap('src="./checkout/card-checkout.js"', 'src="./checkout/card-checkout.js?crm=12"');
+swap('  <script src="./checkout/card-checkout.js?crm=12"></script>',
+  '  <script src="./checkout/card-checkout.js?crm=12"></script>\n  <script src="./checkout/draft-hold.js?v=5"></script>');
+const pickupGuard = "sharedCartKind()==='shared' && checkoutPayment()==='cod'";
 // Expand existing branches only. The public checkout's labels and messages remain untouched.
 swap('      const eligible=Boolean(supportedCheckoutItems());',
      `      const pickupFlow=(${pickupGuard}), svc=window.MedarCardCheckout;
-      const pickupBlocked=pickupFlow && catalogAvailable!==null && svc?.pickupReady?.()===false;
+      const pickupBlocked=pickupFlow && catalogAvailable!==null && svc?.carrierReady?.(ui.checkout.carrier)===false;
       const draft=window.MedarDraftHold, draftId=draft?.canUse(store.cart);
       const advice=pickupFlow && !draftId && !svc?.uncertainPickup?.() ? (svc?.pickupAdvice?.(supportedCheckoutItems()) ?? 'ok') : 'ok';
       const eligible=Boolean(supportedCheckoutItems()) && (draft?.checkoutReady(store.cart) ?? true) && !pickupBlocked && advice==='ok';`);

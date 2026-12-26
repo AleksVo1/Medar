@@ -104,7 +104,7 @@
       const pay=o.reviewRequired?'review':cardPay[o.state];
       return {number,channel:'site',delivery:carriers[o.carrier],status:'—',pay,fulfil:'',method:'Картка онлайн',amount:uah.format(o.totalMinor/100)};
     }
-    if(source==='pickup')return {number,channel:'site',delivery:carriers.pickup,status:orderStates[o.state],pay:'unpaid',fulfil:o.state,method:'—',amount:uah.format(o.totalMinor/100)};
+    if(source==='pickup')return {number,channel:'site',delivery:carriers[o.carrier||'pickup'],status:orderStates[o.state],pay:'unpaid',fulfil:o.state,method:'При отриманні',amount:uah.format(o.totalMinor/100)};
     const channel=o.ch==='Каса Одеса'?'pos':o.ch==='Сайт'?'site':'';
     const pay=o.paySt==='Повернено'?'refunded':channel==='pos'&&o.paySt==='Оплачено в магазині'?'paid':'';
     const method=typeof o.pay==='string'&&!/liqpay/i.test(o.pay)?o.pay:'—';
@@ -251,6 +251,7 @@
     const left=element('section',undefined,'mo-detail-items'),right=element('section',undefined,'mo-detail-delivery');left.append(element('h3','Товари в замовленні'));right.append(element('h3','Доставка та документи'));fragment.append(left,right);
     if(source==='pickup'){
       fact(facts,'Покупець',o.recipient.name);fact(facts,'Телефон',o.recipient.phone);
+      for(const [key,label] of [['city','Місто'],['point','Адреса / відділення'],['building','Будинок'],['postcode','Індекс'],['type','Тип доставки'],['tariff','Тариф']])if(o.delivery?.[key])fact(facts,label,o.delivery[key]);
     }
     if(source==='local'&&typeof o.cust==='string'&&o.cust)fact(facts,'Покупець',o.cust);
     fact(facts,'№ замовлення',s.number);

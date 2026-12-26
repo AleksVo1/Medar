@@ -2,14 +2,14 @@
   'use strict';
   const key='medar-checkout-draft-v1', token=/^[A-Za-z0-9_-]{43}$/;
   let config=null,configAt=0,configPending=null,busy=null,submitted=null,discarded=Promise.resolve(),listener=null;
-  const clientKey='medar-cart-client-v1';
+  const clientKey='medar-cart-client-v2';
   let clientId=null;
   function cartClient(){
     if(clientId)return clientId;
-    try{clientId=localStorage.getItem(clientKey);}catch{}
+    try{clientId=sessionStorage.getItem(clientKey);}catch{}
     if(!/^[a-f0-9-]{36}$/i.test(clientId||'')){
       clientId=crypto.randomUUID();
-      try{localStorage.setItem(clientKey,clientId);}catch{}
+      try{sessionStorage.setItem(clientKey,clientId);}catch{}
     }
     return clientId;
   }
@@ -150,7 +150,7 @@
               const data=await api('draft-status',undefined,before.id);
               if(row!==before)return;
               const timing=deadline(data,before);
-              if(!['held','released','converted','expired'].includes(data.state))return;
+              if(!timing || !['held','released','converted','expired'].includes(data.state))return;
               save({...row,...timing,state:data.state});
               if(data.state==='expired'||data.state==='released'){expireNow();return;}
             }else{
@@ -159,7 +159,7 @@
               if(!token.test(data?.id||'') || !timing)return;
               const next={...before,...timing,id:data.id,state:timing.localEnd>Date.now()?'held':'expired'};
               if(row?.requestId===before.requestId){save(next);if(next.state==='expired')expireNow();}
-              else if(!row)discard(next);
+              else discard(next);
             }
           }catch(error){
             if(row===before && error.message==='conflict' && before.id){
@@ -201,14 +201,17 @@
     try{
       const settings=await configure();
       if(!settings?.enabled || !settings?.available){listener?.(false);return null;}
+      if(row?.requestId!==reqId)return null;
       const data=await api('draft-reserve',{requestId:reqId,clientId:cartClient(),items});
       const timing=deadline(data);
+      if(row?.requestId!==reqId){discard(data);return null;}
       if(!token.test(data?.id||'') || !timing){listener?.(false);return null;}
       const next={snapshot,requestId:reqId,...timing,id:data.id,state:timing.localEnd>Date.now()?'held':'expired'};
       save(next);
       listener?.(false);
       return next.state==='held'?next.id:null;
     }catch{
+      if(row?.requestId!==reqId)return null;
       save(null);
       listener?.(false);
       return null;

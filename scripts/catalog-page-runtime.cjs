@@ -89,6 +89,7 @@ function toggleCatalogSizeMenu(event) {
 function pickCatalogSize(value) {
   closeCatalogSizeMenu();
   changeCatalogSize(value);
+  document.getElementById('catalog-page-size')?.focus();
 }
 function changeCatalogSize(value) {
   const control=document.getElementById('catalog-page-size');
@@ -107,7 +108,17 @@ function changeCatalogSize(value) {
 if(typeof window !== 'undefined' && typeof document !== 'undefined' && !window.__medarCatalogSizeBound){
   window.__medarCatalogSizeBound=true;
   document.addEventListener('click',e=>{if(!e.target.closest?.('.medar-pg-size-wrap'))closeCatalogSizeMenu();});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCatalogSizeMenu();});
+  document.addEventListener('keydown',e=>{
+    if(!e.target.closest?.('.medar-pg-size-wrap'))return;
+    const btn=document.getElementById('catalog-page-size'),menu=document.getElementById('catalog-page-size-menu');
+    if(e.key==='Escape'){e.preventDefault();closeCatalogSizeMenu();btn?.focus();return;}
+    if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+    e.preventDefault();if(menu.hidden)toggleCatalogSizeMenu();
+    const options=[...menu.querySelectorAll('[data-size]')];
+    let i=options.indexOf(document.activeElement);
+    i=e.key==='Home'?0:e.key==='End'?options.length-1:(i+(e.key==='ArrowDown'?1:-1)+options.length)%options.length;
+    options[i]?.focus();
+  });
 }
 // Refreshes can replace the active control while catalog/stock requests settle.
 // Restore only the same control in the same container, never a different product.

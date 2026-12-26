@@ -40,7 +40,7 @@ const COPY = {
       {q: 'Чи є в меді «Медар» цукор або термічна обробка?', a: 'Ні. Весь мед у каталозі — чистий сирий продукт без додавання цукру, нагрівання й ультрафільтрації, тому зберігає природні ферменти й аромат.'}
     ],
     productFaq: (name, priceUah, available) => [
-      {q: `Чи є зараз у наявності ${name} і яка ціна?`, a: `${available ? 'Так, товар у наявності.' : 'Наразі товар тимчасово відсутній.'} Актуальна ціна — ${priceUah}. Оформити замовлення можна онлайн карткою або післяплатою.`},
+      {q: `Чи є зараз у наявності ${name} і яка ціна?`, a: `${available ? 'Так, товар у наявності.' : 'Наразі товар тимчасово відсутній.'} Актуальна ціна — ${priceUah}. ${available ? 'Оформити замовлення можна з оплатою при отриманні. Інші доступні способи показано під час оформлення.' : 'Замовлення стане доступним після поповнення запасів.'}`},
       {q: 'Як швидко відправляєте замовлення по Україні?', a: 'Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. При сумі від 1 100 ₴ доставка безкоштовна.'},
       {q: 'Чи можна забрати замовлення самовивозом в Одесі?', a: 'Так, у крамничці «Медар» на просп. Князя Володимира Великого, 137г (Пн–Сб 09:00–18:00, Нд 09:00–17:00) безкоштовно за 15 хвилин після оформлення.'}
     ],
@@ -223,11 +223,11 @@ const localizedCategoryName = (cat, lang) => {
 };
 
 const safeImageUrl = (raw, origin) => {
-  if (typeof raw !== 'string' || !raw.trim()) return `${origin}/assets/hero_featured.webp`;
+  if (typeof raw !== 'string' || !raw.trim()) return `${origin}/assets/logo_medar.webp`;
   const val = raw.trim();
   if (val.startsWith('/')) return `${origin}${val}`;
   if (/^https:\/\//i.test(val)) return val;
-  return `${origin}/assets/hero_featured.webp`;
+  return `${origin}/assets/logo_medar.webp`;
 };
 
 const shell = ({origin, lang = 'uk', ukPath, ruPath, title, description, canonical, ogType = 'website', ogImage, jsonLd, body}) => {

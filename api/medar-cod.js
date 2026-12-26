@@ -133,7 +133,9 @@ function handlerFactory(env=process.env,request=fetch) {
             try{draftAvailable=base===true&&await draft.ready(env,rpc);}catch{/* schema unavailable */}
             pickupAvailable=pickupAvailable&&draftAvailable;
           }
-          return send(200,{...availabilityDTO,pickupCrm:true,pickupAvailable,
+          let deliveryAvailable=false;
+          try{deliveryAvailable=base===true&&!crm.paused(env)&&await rpc('delivery_ready_v1')===true&&(!draft.enabled(env)||draftAvailable);}catch{}
+          return send(200,{...availabilityDTO,pickupCrm:true,pickupAvailable,deliveryAvailable,
             ...(draft.enabled(env)?{draftEnabled:true,draftAvailable}:{})});
         }
         return send(200,availabilityDTO);
@@ -171,14 +173,15 @@ function handlerFactory(env=process.env,request=fetch) {
       const id = mac(action === 'catalog-start' ? 'catalog-guest-handle' : 'guest-handle',data.requestId.toLowerCase());
       const items = data.items.slice().sort((a,b)=>a.productId === b.productId
         ? a.variantIndex - b.variantIndex : a.productId < b.productId ? -1 : 1);
-      const useCrm=action==='catalog-start'&&data.carrier==='pickup'&&crm.enabled(env);
+      const useCrm=action==='catalog-start'&&crm.enabled(env);
       phase = 'pickup_ready';
-      if(useCrm&&!await crm.pickupReady(env,rpc))return fail503('pickup_not_ready');
+      if(useCrm&&!(data.carrier==='pickup'?await crm.pickupReady(env,rpc):!crm.paused(env)&&await rpc('delivery_ready_v1')===true))return fail503('pickup_not_ready');
       const recipient=normalize(data.carrier,data.fulfillment);
       phase = useCrm ? 'pickup_create_rpc' : 'order_rpc';
-      const order=useCrm?await rpc(draftRequired?'pickup_create_v2':'pickup_create_v1',{
-        p_hash:digest(id),p_request_hash:mac('pickup-request',JSON.stringify([items.map(x=>[x.productId,x.variantIndex,x.quantity]),recipient,data.promoCode??null,data.expectedDiscountMinor??0]),'hex'),
-        p_items:items,p_name:recipient.name,p_phone:recipient.phone,p_promo:data.promoCode??null,p_discount:data.expectedDiscountMinor??0,...lease
+      const order=useCrm?await rpc(data.carrier==='pickup'?(draftRequired?'pickup_create_v2':'pickup_create_v1'):(draftRequired?'delivery_create_v2':'delivery_create_v1'),{
+        p_hash:digest(id),p_request_hash:mac('pickup-request',JSON.stringify([items.map(x=>[x.productId,x.variantIndex,x.quantity]),recipient,data.promoCode??null,data.expectedDiscountMinor??0,...(data.carrier==='pickup'?[]:[data.carrier])]),'hex'),
+        p_items:items,p_name:recipient.name,p_phone:recipient.phone,p_promo:data.promoCode??null,p_discount:data.expectedDiscountMinor??0,...lease,
+        ...(data.carrier==='pickup'?{}:{p_carrier:data.carrier,p_delivery:recipient.delivery})
       }):await rpc(draftRequired?'order_v4':action==='catalog-start'&&crm.enabled(env)?'order_v3':'order_v2',{p_hash:digest(id),p_carrier:data.carrier,p_items:items,p_shared:action==='catalog-start',p_details_hash:mac('fulfillment',JSON.stringify(normalize(data.carrier,data.fulfillment)),'hex'),p_promo:data.promoCode??null,p_discount:data.expectedDiscountMinor??0,...lease});
       if (errors.has(order?.error)) return fail(errors.get(order.error),order.error);
       if (order?.status !== 'unpaid' || typeof order.created !== 'boolean' || order.error)
@@ -191,8 +194,8 @@ function handlerFactory(env=process.env,request=fetch) {
           carrier:data.carrier,
           name:recipient?.name||'',
           phone:recipient?.phone||'',
-          city:data.fulfillment?.city||'',
-          point:data.fulfillment?.point||'',
+          city:recipient.delivery.city||'',
+          point:recipient.delivery.point||'',
           items,
           promoCode:data.promoCode||'',
           discountMinor:data.expectedDiscountMinor??0

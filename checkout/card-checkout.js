@@ -56,13 +56,13 @@
     const data=await request({action:'availability'},undefined,codUrl);
     return data?.available===true && data.mode==='sandbox';
   }
-  let pickupReady=false,pickupCrm=false,checkedAt=0,lastPickup=null;
+  let pickupReady=false,deliveryReady=false,pickupCrm=false,checkedAt=0,lastPickup=null;
   let pickupStock=null,stockRequest=null,stockAt=0,stockFailed=false,uncertain='';
   const uncertainKey='medar-pickup-attempt';
   function uncertainPickup(){try{return sessionStorage.getItem(uncertainKey)||uncertain;}catch{return uncertain;}}
   function rememberAttempt(value){uncertain=value;try{if(value)sessionStorage.setItem(uncertainKey,value);else sessionStorage.removeItem(uncertainKey);}catch{}}
   async function refreshPickupStock(force=false){
-    if(!pickupCrm || !pickupReady)return;
+    if(!pickupCrm || (!pickupReady&&!deliveryReady))return;
     if(stockRequest)return stockRequest;
     if(!force && Date.now()-stockAt<15000)return;
     stockRequest=(async()=>{
@@ -97,13 +97,14 @@
     pickupReady=false;
     const data=await request({action:'catalog-availability'},undefined,codUrl);
     pickupCrm=data?.pickupCrm===true;
+    deliveryReady=data?.available===true&&data.mode==='sandbox'&&(!pickupCrm||data.deliveryAvailable===true);
     pickupReady=data?.available===true && data.mode==='sandbox' && (!pickupCrm || data.pickupAvailable===true);
     checkedAt=Date.now();
     return data?.available===true && data.mode==='sandbox';
   }
   async function startCatalog(requestId,items,carrier,fulfillment,promoCode,expectedDiscountMinor,draftId) {
-    const crm=carrier==='pickup' && pickupCrm;
-    if(crm && !pickupReady)throw Error('order unavailable');
+    const crm=pickupCrm;
+    if(crm && !(carrier==='pickup'?pickupReady:deliveryReady))throw Error('order unavailable');
     // Recovery of one submitted request must still work when it consumed the last unit.
     if(crm && !draftId && uncertainPickup()!==requestId){
       await refreshPickupStock();
@@ -117,7 +118,7 @@
       if(e.message==='insufficient_stock')await refreshPickupStock(true);
     }throw e;}
     if(!tokenPattern.test(data?.id||'') || data.mode!=='sandbox' || data.status!=='unpaid')throw Error('order unavailable');
-    if(carrier==='pickup' && (pickupCrm || Object.hasOwn(data,'orderNumber'))){
+    if(pickupCrm || Object.hasOwn(data,'orderNumber')){
       if(!/^M-[0-9]{1,18}$/.test(data.orderNumber || ''))throw Error('order unavailable');
       lastPickup={id:data.id,number:data.orderNumber};
       try{sessionStorage.setItem(receiptKey,JSON.stringify(lastPickup));}catch{}
@@ -249,7 +250,7 @@
     document.addEventListener('visibilitychange',reconcile);
     void reconcile();
   }
-  window.MedarCardCheckout=Object.freeze({availability,start,status,details,showHoldClock,stopHoldClock:()=>stopHoldClock(),mountBasketHold,stopBasketHold:()=>stopBasketHold(),rememberBasketHold,currentBasketHold,forgetBasketHold,hosted,catalogCardAvailability,startCatalogCard,codAvailability,startCod,codStatus,catalogAvailability,startCatalog,pickupReady:()=>pickupReady,catalogFresh:()=>Date.now()-checkedAt<30000,pickupNumber,refreshPickupStock,pickupAdvice,uncertainPickup});
+  window.MedarCardCheckout=Object.freeze({availability,start,status,details,showHoldClock,stopHoldClock:()=>stopHoldClock(),mountBasketHold,stopBasketHold:()=>stopBasketHold(),rememberBasketHold,currentBasketHold,forgetBasketHold,hosted,catalogCardAvailability,startCatalogCard,codAvailability,startCod,codStatus,catalogAvailability,startCatalog,pickupReady:()=>pickupReady,carrierReady:carrier=>carrier==='pickup'?pickupReady:deliveryReady,catalogFresh:()=>Date.now()-checkedAt<30000,pickupNumber,refreshPickupStock,pickupAdvice,uncertainPickup});
 })();
 
 // Delivery and contact inputs are confined to the sandbox storefront.

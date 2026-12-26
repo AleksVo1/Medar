@@ -231,3 +231,12 @@ test('SSR product page applies Admin free_shipping_kop and product_discounts fro
   assert.match(res.body, /"price":"279"/);
   assert.match(res.body, /950 ₴/);
 });
+test('catalog shortcuts select the category tree; gifts use the published bundle storefront', async () => {
+ const handler=handlerFactory(env,mockFetch);
+ const honey=mockRes();await handler({method:'GET',url:'/catalog/?cat=honey'},honey);
+ assert.equal(honey.statusCode,200);assert.match(honey.body,/prom-12345/);
+ const absent=mockRes();await handler({method:'GET',url:'/catalog/?cat=999999'},absent);
+ assert.equal(absent.statusCode,200);assert.doesNotMatch(absent.body,/href="\/product\/prom-12345\/"/);
+ const gifts=mockRes();await handler({method:'GET',url:'/catalog/?cat=gifts'},gifts);
+ assert.equal(gifts.statusCode,302);assert.equal(gifts.headers.get('location'),'/#/catalog?cat=gifts');
+});

@@ -1,4 +1,4 @@
--- Synthetic only; verifies scope, conservative identity matching and bounded keyset pages.
+-- Synthetic only; verifies scope, phone identity matching (migration 202612230010) and bounded keyset pages.
 begin;
 set local plpgsql.check_asserts=on;
 do $$
@@ -20,15 +20,15 @@ begin
  r:=public.medar_cod_customers_v1(null);
  page2:=public.medar_cod_customers_v1((r->>'nextBefore')::bigint);
  rows:=(r->'customers')||(page2->'customers');
- assert jsonb_array_length(r->'customers')=25 and jsonb_array_length(page2->'customers')=4 and page2->'nextBefore'='null';
- assert (select count(distinct x->>'id')=29 from jsonb_array_elements(rows) x);
- assert (select count(*)=1 from jsonb_array_elements(rows) x where x->>'id'=anchor::text and (x->>'orderCount')::int=27);
- assert (select count(*)=2 from jsonb_array_elements(rows) x where x->>'phone'='+380500000000');
+ assert jsonb_array_length(r->'customers')=25 and jsonb_array_length(page2->'customers')=3 and page2->'nextBefore'='null';
+ assert (select count(distinct x->>'id')=28 from jsonb_array_elements(rows) x);
+ assert (select count(*)=1 from jsonb_array_elements(rows) x where x->>'id'=anchor::text and (x->>'orderCount')::int=28);
+ assert (select count(*)=1 from jsonb_array_elements(rows) x where x->>'phone'='+380500000000');
  r:=public.medar_cod_customer_history_v1(anchor,null);page2:=public.medar_cod_customer_history_v1(anchor,(r->>'nextBefore')::bigint);
  rows:=(r->'orders')||(page2->'orders');
- assert jsonb_array_length(r->'orders')=25 and jsonb_array_length(page2->'orders')=2 and page2->'nextBefore'='null';
- assert (select count(distinct x->>'id')=27 from jsonb_array_elements(rows) x);
- assert (rows->26->>'id')::uuid=anchor and rows::text !~ 'receipt_hash|cost|phone|request_hash';
+ assert jsonb_array_length(r->'orders')=25 and jsonb_array_length(page2->'orders')=3 and page2->'nextBefore'='null';
+ assert (select count(distinct x->>'id')=28 from jsonb_array_elements(rows) x);
+ assert (rows->27->>'id')::uuid=anchor and rows::text !~ 'receipt_hash|cost|phone|request_hash';
  assert r->'orders'->0->'lines'='[{"productId":"prod-1","variantIndex":0,"name":"Мед","quantity":1,"salesUnit":"piece"}]'::jsonb;
  assert public.medar_cod_customer_history_v1(later_id,null)='{"error":"not_found"}'::jsonb;
  assert public.medar_cod_customer_history_v1(gen_random_uuid(),null)='{"error":"not_found"}'::jsonb;

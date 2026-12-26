@@ -20,6 +20,13 @@ function safeUrl(value,local=false) {
 }
 function template(text,path) {
   // Relative shell links are independent of a trailing slash or legacy index.html.
+  text=text.replace(/<span class="hidden sm:inline">Кошик<\/span>/g,
+    '<span class="hidden sm:inline">Кошик</span><span data-blog-cart-count aria-label="Кількість товарів">0</span>');
+  text=text.replace('<div class="flex items-center gap-1.5 sm:gap-2">',
+    '<div class="flex items-center gap-1.5 sm:gap-2"><a href="/catalog?focus=search" aria-label="Пошук" class="w-9 h-9 flex items-center justify-center">⌕</a>');
+  text=text.replace(/(<a href="(?:\.\.\/)+index\.html#\/catalog\?cat=gifts"[^>]*>Бокси<\/a>)/,
+    '<a href="/bdzhilka/" class="nav-link px-3.5 py-1.5 rounded-full">Бджілка Медар</a>');
+  text=text.replace('</head>', '<style>@media(max-width:374px){nav.liquid-glass-nav{gap:2px;padding:0 6px}nav.liquid-glass-nav img{max-width:96px}nav.liquid-glass-nav>div:last-child{flex-shrink:0;gap:2px}nav.liquid-glass-nav a.btn-ink{padding:8px}}</style><script defer src="/assets/blog-cart-count.js"></script></head>');
   return text.replace('<head>', '<head>\n<base href="'+esc(path)+'">')
     .replaceAll('https://aleksvo1.github.io/Medar',origin)
     .replace(/href="(?:\.\.\/)+index\.html#\/catalog"/g,'href="/catalog"')

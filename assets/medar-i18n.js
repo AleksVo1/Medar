@@ -933,7 +933,7 @@
 
   const FLAGS = {
     uk: '<svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><rect width="16" height="6" fill="#0057B7"/><rect y="6" width="16" height="6" fill="#FFD700"/></svg>',
-    ru: '<span class="medar-lang__emoji" aria-hidden="true">💩</span>'
+    ru: '<span class="medar-lang__emoji" aria-hidden="true">🌐</span>'
   };
   const LABELS = {
     uk: { code: 'UA', name: 'Українська' },

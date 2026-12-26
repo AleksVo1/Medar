@@ -104,7 +104,7 @@
             "name": "Як швидко відправляєте замовлення і які способи оплати?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата: карткою онлайн, післяплата при отриманні або при самовивозі в Одесі. Від 1 000 ₴ — доставка безкоштовна."
+              "text": "Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата при отриманні. Доступні способи оплати показано під час оформлення. Від 1 100 ₴ — доставка безкоштовна."
             }
           },
           {
@@ -112,7 +112,7 @@
             "name": "Чи можна забрати замовлення самовивозом у магазині в Одесі?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Так! У нашій фірмовій крамничці на просп. Князя Володимира Великого, 137г (колишн. Добровольського) з понеділка по суботу 09:00–18:00, а в неділю 09:00–17:00 можна безкоштовно забрати замовлення вже за 15 хвилин після оформлення або обрати готовий подарунковий бокс на місці."
+              "text": "Так! У нашій фірмовій крамничці на просп. Князя Володимира Великого, 137г (колишн. Добровольського) з понеділка по суботу 09:00–18:00, а в неділю 09:00–17:00 можна безкоштовно забрати замовлення після підтвердження готовності менеджером або обрати готовий подарунковий бокс на місці."
             }
           }
         ]
@@ -1051,6 +1051,15 @@
     .gift-card__cta { background:#1e1a17; color:#fff; border:0; border-radius:999px; padding:11px 18px; font-weight:600; font-size:13px; cursor:pointer; white-space:nowrap; transition:background .15s ease; }
     .gift-card__cta:hover { background:#c96e18; }
     @media (max-width:420px) { .gift-card { padding:12px; border-radius:20px; } .gift-card__media { aspect-ratio:16/9; } }
+  @media(max-width:767px){#medar-bees-3d-canvas{display:none!important}}
+    @media(max-width:374px){
+      #medar-store-nav nav{padding-left:8px;padding-right:8px;gap:4px}
+      #medar-store-nav #nav-brand-logo{max-width:96px;height:auto}
+      #medar-store-nav .medar-lang__trigger{padding:0 6px;gap:2px}
+      #medar-store-nav .medar-lang__trigger-flag,#medar-store-nav .medar-lang__chevron{display:none}
+      #medar-store-nav nav>div:last-child{flex-shrink:0;gap:2px}
+      #medar-store-nav nav>div:last-child>a{padding-left:8px;padding-right:8px}
+    }
   </style>
 </head>
 <body>
@@ -1890,7 +1899,8 @@
       });
       const homeGiftLink = document.getElementById('home-gift-guide-link');
       if (homeGiftLink) {
-        homeGiftLink.setAttribute('href', routeHref(show ? '/catalog?cat=gifts' : '/contacts'));
+        homeGiftLink.style.display=show?'':'none';
+        homeGiftLink.setAttribute('href', routeHref('/catalog?cat=gifts'));
       }
     }
     function refreshHomeGiftSets() {
@@ -2098,7 +2108,7 @@
         desc = 'Умови публічної оферти, оформлення та виконання замовлень у медовій крамничці «Медар» в Одесі та з доставкою по Україні.';
       } else if (path === '/payment-returns') {
         title = 'Оплата, доставка та повернення | Медова крамничка «Медар»';
-        desc = `Доставка Новою Поштою та Укрпоштою по Україні, безкоштовна доставка від ${freeShippingLimit().toLocaleString('uk-UA')} ₴, самовивіз в Одесі, оплата карткою онлайн або при отриманні.`;
+        desc = `Доставка Новою Поштою та Укрпоштою по Україні, безкоштовна доставка від ${freeShippingLimit().toLocaleString('uk-UA')} ₴, самовивіз в Одесі, оплата при отриманні.`;
       } else if (path === '/privacy') {
         title = 'Політика конфіденційності | Медова крамничка «Медар»';
         desc = 'Порядок обробки та захисту персональних даних клієнтів медової крамнички «Медар».';
@@ -2228,6 +2238,7 @@
         if (params.has('consistency')) ui.filters.consistency = params.get('consistency') || 'all';
         main.innerHTML = viewCatalog();
         attachCatalogListeners();
+        if(params.get('focus')==='search' && !samePage)openSearchModal();
       } else if (path.startsWith('/product/')) {
         const pid = path.replace('/product/', '');
         const foundProduct = getP(pid);
@@ -2434,8 +2445,8 @@
       const faqs = [
         { q: 'Чи не розіб’ється скляна банка під час доставки Новою Поштою або Укрпоштою?', a: 'Кожну скляну банку ми загортаємо у багатошаровий повітряний захист та щільний гофрокартон із фіксаторами. Якщо банка все ж пошкодиться в дорозі — безкоштовно надішлемо нову в той же день.' },
         { q: 'Звідки мед і чи справді він без цукру та нагрівання?', a: 'Працюємо з 2018 року та відбираємо чистий сирий мед без цукру, нагрівання й фільтрації, з контролем вологості та смаку кожної партії.' },
-        { q: 'Як швидко відправляєте замовлення і які способи оплати?', a: `Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата: карткою онлайн, післяплата при отриманні або при самовивозі в Одесі. Від ${freeShippingLimit().toLocaleString('uk-UA')} ₴ — доставка безкоштовна.` },
-        { q: 'Чи можна забрати замовлення самовивозом у магазині в Одесі?', a: 'Так! У нашій фірмовій крамничці на просп. Князя Володимира Великого, 137г (колишн. Добровольського) з понеділка по суботу 09:00–18:00, а в неділю 09:00–17:00 можна безкоштовно забрати замовлення вже за 15 хвилин після оформлення або обрати готовий подарунковий бокс на місці.' }
+        { q: 'Як швидко відправляєте замовлення і які способи оплати?', a: `Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата при отриманні. Доступні способи оплати показано під час оформлення. Від ${freeShippingLimit().toLocaleString('uk-UA')} ₴ — доставка безкоштовна.` },
+        { q: 'Чи можна забрати замовлення самовивозом у магазині в Одесі?', a: 'Так! У нашій фірмовій крамничці на просп. Князя Володимира Великого, 137г (колишн. Добровольського) з понеділка по суботу 09:00–18:00, а в неділю 09:00–17:00 можна безкоштовно забрати замовлення після підтвердження готовності менеджером або обрати готовий подарунковий бокс на місці.' }
       ];
 
       return `
@@ -2640,12 +2651,12 @@
           <div class="bento-surface rounded-[28px] p-6 space-y-3">
             <div class="w-10 h-10 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#B45309] font-extrabold text-sm">03</div>
             <h3 class="text-base font-extrabold text-[#111113]">Зручна оплата без ризику</h3>
-            <p class="text-xs text-[#52525B] leading-relaxed">Оплата карткою онлайн (Visa / Mastercard), післяплата при отриманні або розрахунок у крамничці в Одесі.</p>
+            <p class="text-xs text-[#52525B] leading-relaxed">Оплата при отриманні. Доступні способи — під час оформлення.</p>
           </div>
           <div class="bento-surface rounded-[28px] p-6 space-y-3">
             <div class="w-10 h-10 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#B45309] font-extrabold text-sm">04</div>
             <h3 class="text-base font-extrabold text-[#111113]">Фірмова крамничка в Одесі</h3>
-            <p class="text-xs text-[#52525B] leading-relaxed">Не лише онлайн — забирайте замовлення самовивозом за 15 хвилин щодня без оплати доставки або обирайте готові бокси на місці.</p>
+            <p class="text-xs text-[#52525B] leading-relaxed">Не лише онлайн — забирайте замовлення самовивозом після підтвердження готовності без оплати доставки або обирайте готові бокси на місці.</p>
           </div>
         </div>
       </section>
@@ -2660,11 +2671,11 @@
           <p class="text-xs text-[#6E6E73]">Натисніть сценарій — відкриємо підібрані позиції у каталозі</p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <a href="#/catalog?cat=honey" class="group bento-product rounded-[28px] p-6 flex flex-col justify-between gap-5">
+          <a href="#/catalog?cat=48659107" class="group bento-product rounded-[28px] p-6 flex flex-col justify-between gap-5">
             <div class="space-y-2">
               <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white text-[#111113]">Щодня та дітям</span>
               <h3 class="text-lg font-extrabold text-[#111113] pt-1">Ніжні монофлорні сорти</h3>
-              <p class="text-xs text-[#52525B]">Прозора біла акація без алергенів та насичений гречаний ліміт для імунітету.</p>
+              <p class="text-xs text-[#52525B]">Ніжний акацієвий мед та гречаний мед із насиченим смаком і ароматом.</p>
             </div>
             <span class="text-xs font-bold text-[#B45309] group-hover:translate-x-1 transition inline-block">Відкрити сорти →</span>
           </a>
@@ -2751,7 +2762,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Крамничка в Одесі • Самовивіз 0 ₴</span>
               </div>
-              <h3 class="section-title text-xl sm:text-2xl font-extrabold text-[#111113]">Швидкий самовивіз за 15 хвилин та готовий вибір подарункових боксів</h3>
+              <h3 class="section-title text-xl sm:text-2xl font-extrabold text-[#111113]">Самовивіз після підтвердження готовності та готовий вибір подарункових боксів</h3>
               <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
                 <div class="text-xs text-[#3F3F46] space-y-1">
                   <div><strong class="text-[#111113]">Адреса:</strong> просп. Князя Володимира Великого, 137г (колишн. Добровольського)</div>
@@ -3379,7 +3390,7 @@
           <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D9] space-y-1.5">
             <div class="font-bold text-[#1C1917] text-sm">Крамничка в Одесі та оплата</div>
             <div>• <strong>Графік:</strong> Пн–Сб: 09:00–18:00 · Нд: 09:00–17:00</div>
-            <div>• <strong>Оплата:</strong> карткою онлайн (Visa / Mastercard) або при отриманні</div>
+            <div>• <strong>Оплата:</strong> при отриманні; карткою онлайн — якщо цей спосіб доступний під час оформлення</div>
             <div>• <strong>Телефон:</strong> +380 (99) 623-52-83</div>
           </div>
         </div>`;
@@ -3422,7 +3433,7 @@
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg>
                 </button>
               </div>
-              <img id="medar-pdp-photo" referrerpolicy="no-referrer" src="${activeImg}" alt="${p.name}" onclick="openPdpLightbox()" class="${isMainCutout?'medar-pdp-cutout':''}" />
+              <img id="medar-pdp-photo" onerror="this.onerror=null;this.src='/assets/logo_medar.webp';this.alt='Фото товару готується'" referrerpolicy="no-referrer" src="${activeImg}" alt="${p.name}" onclick="openPdpLightbox()" class="${isMainCutout?'medar-pdp-cutout':''}" />
               ${photoCaption ? `<span class="medar-pdp-caption">${liveProduct ? photoCaption : escapeDeliveryText(photoCaption)}</span>` : ''}
             </div>
           </div>
@@ -3497,7 +3508,7 @@
                 <div class="w-8 h-8 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9] flex items-center justify-center shrink-0 text-[#B86B14]">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 </div>
-                <div><div class="font-bold text-[#1C1917]">Безпечна оплата</div><div class="text-[#6B625B] mt-0.5">Карткою онлайн (Visa / Mastercard) або при отриманні.</div></div>
+                <div><div class="font-bold text-[#1C1917]">Безпечна оплата</div><div class="text-[#6B625B] mt-0.5">При отриманні; онлайн — якщо доступно під час оформлення.</div></div>
               </div>
             </div>
 
@@ -3604,7 +3615,7 @@
               <div class="bento-surface rounded-[24px] p-5 space-y-1.5">
                 <div class="text-xs font-bold text-[#6E6E73]">Доставка та оплата</div>
                 <div class="text-sm font-extrabold text-[#111113]">Нова Пошта • Укрпошта</div>
-                <div class="text-xs text-[#6E6E73]">Картка онлайн · Післяплата · Самовивіз</div>
+                <div class="text-xs text-[#6E6E73]">Оплата при отриманні</div>
               </div>
             </div>
           </div>
@@ -3894,7 +3905,7 @@
             </div>
 
             <a href="#/checkout" class="hidden lg:flex items-center justify-center gap-2 w-full h-12 rounded-2xl text-white text-sm font-bold">Перейти до оформлення →</a>
-            <div class="text-[11px] text-[#6E6359] text-center leading-relaxed">Доставка: ${carrierFull} · Оплата карткою або при отриманні</div>
+            <div class="text-[11px] text-[#6E6359] text-center leading-relaxed">Доставка: ${carrierFull} · Оплата при отриманні</div>
           </aside>
         </div>
 
@@ -4381,7 +4392,11 @@
       const freeShipLeft = freeLimit > 0 ? Math.max(0, freeLimit - afterDiscount) : 0;
       const freeShipPct = c.carrier === 'pickup' || freeLimit <= 0 ? 100 : Math.min(100, Math.round((afterDiscount / freeLimit) * 100));
       const pickupSlot = c.pickupSlot || 'Сьогодні після 14:00';
-      const pickupSlots = ['Сьогодні після 14:00', 'Завтра 09:00–13:00', 'Завтра 13:00–18:00'];
+      const kyivNow = new Date(new Date().toLocaleString('en-US', {timeZone:'Europe/Kyiv'}));
+      const tomorrow = new Date(kyivNow); tomorrow.setDate(tomorrow.getDate()+1);
+      const closes = kyivNow.getDay()===0?17:18;
+      const pickupSlots = [...(kyivNow.getHours()<closes?['Сьогодні до '+closes+':00']:[]), 'Завтра 09:00–13:00', 'Завтра 13:00–'+(tomorrow.getDay()===0?'17':'18')+':00'];
+      if(!pickupSlots.includes(c.pickupSlot))c.pickupSlot=pickupSlots[0];
       const cartIds = new Set(store.cart.filter(it => it.type === 'prod').map(it => it.prodId));
       const upsellItems = store.products.filter(p => p.ch?.site && p.variants?.length && !cartIds.has(p.id) && canRequest(p, 0, 1)).slice(0, 4);
 
@@ -5222,7 +5237,7 @@
 
             <h2>4. Ціна товару, порядок розрахунків та доставка</h2>
             <p>4.1. Усі ціни на сайті вказані в національній валюті України — гривні (₴). Ціна на вже підтверджене Замовлення фіксується та не змінюється.</p>
-            <p>4.2. Оплата здійснюється банківською карткою онлайн (Visa / Mastercard), післяплатою при отриманні у відділенні перевізника або готівкою/карткою при самовивозі в Одесі.</p>
+            <p>4.2. Оплата здійснюється при отриманні або іншим способом, доступним під час оформлення замовлення.</p>
             <p>4.3. Передача Замовлення службі доставки здійснюється щодня (при оформленні до 16:00 — у день замовлення; після 16:00 — наступного дня). Ризик випадкового знищення або пошкодження Товару переходить до Покупця з моменту фактичного отримання та підписання товарно-транспортної накладної.</p>
 
             <h2>5. Права та обов’язки сторін</h2>
@@ -5246,7 +5261,7 @@
           updated: 'Актуальна редакція 2026 • ЗУ «Про захист прав споживачів» № 1023-XII та Постанова КМУ № 172',
           bodyHtml: `
             <h2>1. Способи оплати та фіскалізація</h2>
-            <p>1.1. Оплата здійснюється у гривнях банківською карткою онлайн (Visa / Mastercard), післяплатою при отриманні або готівкою/карткою при самовивозі в Одесі.</p>
+            <p>1.1. Оплата здійснюється у гривнях. Доступні способи, зокрема оплата при отриманні, зазначаються під час оформлення замовлення.</p>
 
 
             <h2>2. Умови та строки доставки</h2>
@@ -5254,7 +5269,7 @@
             <ul>
               <li><strong>Нова Пошта</strong> (відділення, поштомат, адресна кур’єрська доставка) — орієнтовний строк доставки 1–2 робочі дні, вартість за тарифами перевізника (від 70 ₴).</li>
               <li><strong>Укрпошта</strong> (Експрес або Стандарт) — орієнтовний строк доставки 2–4 робочі дні, вартість за тарифами перевізника (від 45 ₴).</li>
-              <li><strong>Самовивіз у м. Одеса</strong> (просп. Князя Володимира Великого, 137г) — безкоштовно, готовність замовлення від 15 хвилин у робочі години (Пн–Сб 09:00–18:00, Нд 09:00–17:00).</li>
+              <li><strong>Самовивіз у м. Одеса</strong> (просп. Князя Володимира Великого, 137г) — безкоштовно, готовність замовлення підтверджує менеджер у робочі години (Пн–Сб 09:00–18:00, Нд 09:00–17:00).</li>
             </ul>
             <p>2.2. При сумі замовлення від <strong>${freeShippingLimit().toLocaleString('uk-UA')} ₴</strong> доставка до відділення чи поштомату Нової Пошти або Укрпошти здійснюється за рахунок Продавця (безкоштовно для Покупця).</p>
 

@@ -3,6 +3,7 @@
   'use strict';
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   if (document.getElementById('medar-bees-3d-canvas')) return;
+  if (window.matchMedia?.('(max-width: 767px)').matches) return;
 
   function loadThree(cb) {
     if (window.THREE && window.THREE.WebGLRenderer) { cb(window.THREE); return; }

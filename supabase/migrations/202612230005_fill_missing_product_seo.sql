@@ -30,7 +30,8 @@ SET seo_description_uk = LEFT(
   160
 )
 FROM public.medar_products p
-LEFT JOIN public.medar_prom_catalog_categories c ON c.id = m.category_id
+JOIN public.medar_prom_catalog_products source ON source.product_id = p.id
+LEFT JOIN public.medar_prom_catalog_categories c ON c.id = source.category_id
 WHERE p.id = m.product_id
   AND m.archived_at IS NULL
   AND (m.seo_description_uk IS NULL OR BTRIM(m.seo_description_uk) = '');

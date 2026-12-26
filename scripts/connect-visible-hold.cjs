@@ -3,7 +3,7 @@
 // shared design document and the standalone GitHub Pages source unchanged.
 module.exports = function connectVisibleHold(swap) {
   const icon='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>';
-  const infoText='Товари зарезервовано на 15 хвилин. Якщо не завершити оформлення, вони автоматично видаляться з кошика, щоб повернутися на склад.';
+  const infoText='Товари зарезервовано на 15 хвилин. Після завершення строку оновіть резерв, щоб перевірити наявність і продовжити оформлення.';
   const infoBtn=`<span class="medar-hold-info"><button type="button" class="medar-hold-info__btn" aria-label="${infoText}" onclick="const t=this.nextElementSibling;if(t)t.toggleAttribute('data-open')">i</button><span class="medar-hold-info__tip" role="tooltip">${infoText}</span></span>`;
   const timer=(id,heading)=>`<span id="${id}" data-med-hold role="timer" aria-labelledby="${heading}" aria-live="off" hidden>${icon}<time></time></span>`;
   const basketTimer=scope=>`<div data-basket-hold class="mt-2 inline-flex flex-wrap items-center gap-2" hidden>
@@ -19,7 +19,7 @@ module.exports = function connectVisibleHold(swap) {
        '    function persist() { window.MedarDraftHold?.cartChanged(store.cart); window.MedarCardCheckout?.currentBasketHold?.(store.cart); MedarStore.save(store); updateNavCartCount(); }');
   swap('      updateRouteSeo(path, activeProduct);',`      if(path==='/cart' || path==='/checkout'){
         const slot=main.querySelector('[data-basket-hold]'),svc=window.MedarCardCheckout;
-        const onHoldExpire=()=>{if(!store.cart.length)return;store.cart=[];persist();if(typeof toast==='function')toast('Час резерву (15 хв) вичерпано — товари видалено з кошика.','err');renderRoute();};
+        const onHoldExpire=undefined;
         if(svc?.currentBasketHold(store.cart)){
           if(path==='/cart' || checkoutPayment()==='card')svc.mountBasketHold(slot,()=>store.cart);
         }else if(slot && sharedCartKind()==='shared' && svc){

@@ -24,11 +24,12 @@ let serial=0;
 try{
  await db.initialise();await db.start();const a=await add(),b=await add();
  await a.query('create role anon;create role authenticated;create role service_role bypassrls');
+ await a.query(`create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]); create table storage.objects(id uuid,bucket_id text,name text);`);
  const dir=path.join(root,'supabase/migrations'),migrations=(await readdir(dir)).filter(x=>x.endsWith('.sql')).sort();
- for(const m of migrations) await a.query(await readFile(path.join(dir,m),'utf8'));
+ for(const m of migrations){try{await a.query(await readFile(path.join(dir,m),'utf8'));}catch(e){throw new Error(m+': '+e.message,{cause:e});}}
  console.log('PASS fresh migration chain',migrations.length,'on',await run(a,'show server_version'));
  for(const fixture of ['checkout-order-v2.sql','shared-card.sql','catalog-sandbox-cart.sql','card-orders-read.sql','customer-history.sql','repeat-quote.sql','owner-stock-snapshot.sql','shared-contact-inbox.sql']){
-  await test('prior contract: '+fixture,async()=>a.query(await readFile(path.join(root,'test/sql',fixture),'utf8')));
+  await test('prior contract: '+fixture,async()=>{try{await a.query(await readFile(path.join(root,'test/sql',fixture),'utf8'));}finally{await a.query('rollback');}});
  }
  async function seed(n=10){const numeric=String(912000+(++serial)),id='prom-'+numeric;
   await a.query('insert into medar_prom_catalog_categories(id,name) values ($1,$2)',[numeric,id]);
@@ -103,6 +104,7 @@ try{
  assert.equal(grants,false);
  const dto=JSON.stringify(await run(a,'select medar_cod_pickup_stock_v1()'));assert.ok(!dto.includes(phone)&&!dto.includes('costMinor')&&!dto.includes(name));
  });
+ const {default:deliveryTests}=await import('./check-delivery-crm.mjs');await deliveryTests({a,b,test,seed,reset,items,hash,run,get,move,name,phone});
  if(process.env.QA_DRAFT_SQL==='1'){const {default:draftTests}=await import('./check-drafts-independent.mjs');await draftTests({a,b,test,seed,reset,items,hash,run,get,move,name,phone});}
  if(process.env.QA_PICKUP_BROWSER==='1'){await test('independent Chromium customer + seller / actual JS routes / actual SQL RPCs',async()=>{await reset();const p=await seed(2);const {default:browserTest}=await import('./check-pickup-browser-bridge.mjs');await browserTest(a,p,staff);});}
  console.log('Independent cases:',success,'passed;',failures.length,'failed');if(failures.length)process.exitCode=1;

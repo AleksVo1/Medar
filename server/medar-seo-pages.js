@@ -240,6 +240,17 @@ function handlerFactory(env = process.env, request = fetch) {
 
       const freeStr = settings.freeShippingUah.toLocaleString('uk-UA');
       if (view === 'catalog') {
+        const category=query.get('cat');
+        if(category==='gifts'){
+          res.statusCode=302;res.setHeader('Location',(lang==='ru'?'/?lang=ru':'/')+'#/catalog?cat=gifts');
+          return res.end();
+        }
+        if(category && category!=='all'){
+          const patterns={honey:/^(?:мед натуральний|натуральн(?:ий|і) мед)/iu,cream:/^крем[- ]мед/iu,apitherapy:/^настоянк|^апітерапі/iu};
+          const ids=new Set(catalog.categories.filter(c=>c.id===category||(Object.hasOwn(patterns,category)&&patterns[category].test(c.name))).map(c=>c.id));
+          let size=-1;while(size!==ids.size){size=ids.size;for(const c of catalog.categories)if(ids.has(c.parentId))ids.add(c.id);}
+          catalog={...catalog,products:catalog.products.filter(p=>ids.has(p.categoryId))};
+        }
         return send(200, renderCatalog(catalog, env, lang).replaceAll('1 100', freeStr));
       }
 

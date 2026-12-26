@@ -680,9 +680,19 @@
         console.warn('WebGPU init fallback to WebGL2:', gpuErr);
       }
       if (!app) {
-        app = new pc.Application(canvas, {
-          graphicsDeviceOptions: { antialias: true, alpha: false, powerPreference: 'high-performance' }
-        });
+        try {
+          app = new pc.Application(canvas, {
+            graphicsDeviceOptions: { antialias: true, alpha: false, powerPreference: 'high-performance' }
+          });
+        } catch {
+          document.getElementById('sceneLoadingBee')?.remove();
+          const message='Гра потребує WebGL 2 або WebGPU. Увімкніть апаратне прискорення браузера або відкрийте гру на іншому пристрої.';
+          const banner=document.getElementById('errBanner');
+          if(banner){banner.textContent=message;banner.setAttribute('role','alert');banner.classList.remove('hidden');}
+          const start=document.getElementById('btnStartGame');
+          if(start){start.disabled=true;start.textContent='3D-графіка недоступна';}
+          return;
+        }
       }
       app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
       app.setCanvasResolution(pc.RESOLUTION_AUTO);

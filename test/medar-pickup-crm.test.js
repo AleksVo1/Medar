@@ -11,7 +11,7 @@ const order={id:reqid,number:'M-1',sequence:1,createdAt:'2026-01-01T00:00:00Z',s
 const cookie={cookie:'__Host-medar-session=signed.synthetic.test'};
 function fixture(settings={},mock={}){
  const env={VERCEL_ENV:'production',MEDAR_DB_SECRET_KEY:'sb_secret_fixture',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_fixture',SUPABASE_URL:db,MEDAR_OWNER_IDS:owner,MEDAR_SELLER_IDS:seller,MEDAR_CRM_PICKUP_ENABLED:'true',...settings};
- const values={catalog_ready_v2:true,pickup_ready_v2:true,pickup_create_v1:{created:true,status:'unpaid',orderNumber:'M-1',leak:fulfillment},status:'unpaid',order_v2:{created:true,status:'unpaid'},order_v3:{created:true,status:'unpaid'},pickup_list_v1:{orders:[order],nextBefore:null},pickup_stock_v1:{adjustments:[{productId:'fixture',availableUnits:0,private:123}]},pickup_transition_v1:{order:{...order,state:'ready',revision:2}},pickup_payment_review_v1:{cases:[]},'auth/v1/user':{id:seller,email_confirmed_at:'2026-01-01'},...mock};
+ const values={catalog_ready_v2:true,pickup_ready_v2:true,delivery_ready_v1:true,delivery_create_v1:{created:true,status:'unpaid',orderNumber:'M-3'},pickup_create_v1:{created:true,status:'unpaid',orderNumber:'M-1',leak:fulfillment},status:'unpaid',order_v2:{created:true,status:'unpaid'},order_v3:{created:true,status:'unpaid'},pickup_list_v1:{orders:[order],nextBefore:null},pickup_stock_v1:{adjustments:[{productId:'fixture',availableUnits:0,private:123}]},pickup_transition_v1:{order:{...order,state:'ready',revision:2}},pickup_payment_review_v1:{cases:[]},'auth/v1/user':{id:seller,email_confirmed_at:'2026-01-01'},...mock};
  const calls=[];
  const handler=handlerFactory(env,async(url,options)=>{
    const key=url===db+'/auth/v1/user'?'auth/v1/user':url.replace(db+'/rest/v1/rpc/medar_cod_','');
@@ -23,7 +23,7 @@ function fixture(settings={},mock={}){
 }
 test('opt-in requires both migrations and a ready pickup; default checkout stays legacy',async()=>{
  const off=fixture({MEDAR_CRM_PICKUP_ENABLED:undefined});assert.equal((await off.hit('catalog-start',body)).statusCode,201);assert.deepEqual(off.calls.map(x=>x.key),['order_v2']);
- const partial=fixture({}, {pickup_ready_v2:undefined});assert.deepEqual((await partial.hit('catalog-availability')).body,{available:true,mode:'sandbox',pickupCrm:true,pickupAvailable:false});assert.equal((await partial.hit('catalog-start',body)).statusCode,503);assert.ok(!partial.calls.some(x=>x.key==='order_v2'||x.key==='pickup_create_v1'));
+ const partial=fixture({}, {pickup_ready_v2:undefined});assert.deepEqual((await partial.hit('catalog-availability')).body,{available:true,mode:'sandbox',pickupCrm:true,pickupAvailable:false,deliveryAvailable:true});assert.equal((await partial.hit('catalog-start',body)).statusCode,503);assert.ok(!partial.calls.some(x=>x.key==='order_v2'||x.key==='pickup_create_v1'));
  const paused=fixture({MEDAR_CRM_PICKUP_DISABLED:'true'});assert.equal((await paused.hit('catalog-start',body)).statusCode,503);assert.equal(paused.calls.length,0);
 });
 test('pickup encodes stable retries, public DTO exposes no contact, private UUID or cost',async()=>{
@@ -56,9 +56,11 @@ test('staff writes require same origin + exact action; request cannot impersonat
  f.values.pickup_transition_v1={error:'conflict'};assert.equal((await f.hit('order-transition',change,cookie)).statusCode,409);
  assert.equal((await f.hit('payment-review')).statusCode,401);assert.deepEqual((await f.hit('payment-review',null,cookie)).body,{cases:[]});
 });
-test('nonpickup opted-in catalog chooses reciprocal stock guard; simple legacy still unaffected',async()=>{
+test('delivery catalog persists recipient and address in CRM; legacy endpoint remains compatible',async()=>{
  const f=fixture(),data={...body,carrier:'ukrposhta',fulfillment:{...fulfillment,delivery:{city:'Одеса',cityRef:'123',tariff:'standard',point:'Відділення',postcode:'65123'}}};
- assert.equal((await f.hit('catalog-start',data)).statusCode,201);assert.equal(f.calls.at(-1).key,'order_v3');
+ assert.equal((await f.hit('catalog-start',data)).statusCode,201);assert.equal(f.calls.at(-1).key,'delivery_create_v1');
+ assert.deepEqual(f.calls.at(-1).args.p_delivery,data.fulfillment.delivery);
+ assert.equal(f.calls.at(-1).args.p_phone,'+380500000000');
  assert.equal((await f.hit('start',data)).statusCode,201);assert.equal(f.calls.at(-1).key,'order_v2');
 });
 
@@ -181,4 +183,17 @@ test('31 confirms reserve only in a complete returned row; both v1/v2 may yield 
  const unavailable=await modern.hit('pickup-stock');
  assert.equal(unavailable.statusCode,503);assert.deepEqual(unavailable.body,{error:'unavailable'});
  assert.ok(!modern.calls.some(c=>c.key==='pickup_stock_v1'));
+});
+
+test('all postal modes persist normalized delivery and share CRM numbering; missing migration never falls back',async()=>{
+ for(const [carrier,delivery] of [...['branch','postomat','courier'].map(type=>['novaposhta',{city:'Одеса',cityRef:'city',type,point:'QA',...(type==='courier'?{building:'12'}:{})}]),...['express','standard'].map(tariff=>['ukrposhta',{city:'Одеса',cityRef:'123',tariff,point:'QA',postcode:'65123'}])]){
+  const f=fixture(),data={...body,carrier,fulfillment:{...fulfillment,delivery}};
+  const first=await f.hit('catalog-start',data);
+  assert.equal(first.statusCode,201);assert.equal(first.body.orderNumber,'M-3');
+  assert.equal(f.calls.at(-1).args.p_carrier,carrier);assert.deepEqual(f.calls.at(-1).args.p_delivery,delivery);
+  assert.doesNotMatch(JSON.stringify(first.body),/Одеса|65123|380500000000/);
+  const missing=fixture({}, {delivery_create_v1:undefined});
+  assert.equal((await missing.hit('catalog-start',data)).statusCode,503);
+  assert.ok(!missing.calls.some(x=>/^order_v/.test(x.key)));
+ }
 });

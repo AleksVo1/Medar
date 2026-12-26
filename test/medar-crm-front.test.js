@@ -6,7 +6,7 @@ const {runInNewContext}=require('node:vm');
 const {handlerFactory}=require('../api/medar-admin');
 const owner='11111111-1111-4111-8111-111111111111',seller='22222222-2222-4222-8222-222222222222';
 const id='o'.repeat(32),requestId='12345678-1234-4234-9234-123456789abc';
-const ready={available:true,mode:'sandbox',pickupCrm:true,pickupAvailable:true};
+const ready={available:true,mode:'sandbox',pickupCrm:true,pickupAvailable:true,deliveryAvailable:true};
 const storedReceipt={id,status:'unpaid',mode:'sandbox'};
 const checkout=readFileSync(require.resolve('../checkout/card-checkout.js'),'utf8');
 function client(replies,stored=new Map()){
@@ -24,10 +24,10 @@ test('unchanged flag-off availability accepts legacy receipt, does not invent nu
   assert.equal(await c.api.catalogAvailability(),true);assert.equal(c.api.pickupReady(),true);assert.equal(await start(c),id);
   assert.equal(c.api.pickupNumber(id),'');assert.equal(c.stored.size,0);
 });
-test('explicitly unavailable pickup sends no order, delivery COD remains unchanged',async()=>{
-  const c=client([{...ready,pickupAvailable:false},storedReceipt]);
+test('unavailable CRM blocks all carriers without legacy fallback',async()=>{
+  const c=client([{...ready,pickupAvailable:false,deliveryAvailable:false},storedReceipt]);
   assert.equal(await c.api.catalogAvailability(),true);assert.equal(c.api.pickupReady(),false);
-  await assert.rejects(start(c));assert.equal(c.calls.length,1);assert.equal(await start(c,'novaposhta'),id);
+  await assert.rejects(start(c));assert.equal(c.calls.length,1);await assert.rejects(start(c,'novaposhta'));assert.equal(c.calls.length,1);
 });
 test('successful server order persists reference only, receipt survives reload',async()=>{
   const c=client([ready,{adjustments:[]},{...storedReceipt,orderNumber:'M-10001'},storedReceipt]);
@@ -53,8 +53,8 @@ test('pickup absolute remaining quantity counts repeated items once without muta
   assert.equal(c.api.pickupAdvice([lines[0],lines[0]]),'low');
   await assert.rejects(c.api.startCatalog(requestId,[lines[0],lines[0]],'pickup',fulfillment),/insufficient_stock/);
   assert.equal(c.calls.filter(x=>x.init.body).length,0);
-  // Delivery COD is not capped by the simulated pickup ledger.
-  assert.equal(await c.api.startCatalog(requestId,[lines[0],lines[0]],'novaposhta',fulfillment),id);
+  // Delivery and pickup share the same inventory ledger.
+  await assert.rejects(c.api.startCatalog(requestId,[lines[0],lines[0]],'novaposhta',fulfillment),/insufficient_stock/);
 });
 test('new attempt fails closed on stock API failure; recovering the exact prior ID is exempt',async()=>{
   const c=client([ready,{adjustments:[]},{http:503,json:{error:'unavailable'}}]);
@@ -80,4 +80,10 @@ test('both verified staff roles see optional shared queue with legacy table and 
 test('disabled, unauthenticated or unassigned users are not given CRM panel',async()=>{
   for(const cfg of [{flag:'false',role:owner},{flag:'true',cookie:false},{flag:'true',role:'unassigned'}]){
     const r=await admin(cfg);assert.doesNotMatch(r.body,/id="crm-pickups"|crm-orders\.js/);}
+});
+
+test('postal CRM remains available when pickup is disabled',async()=>{
+ const c=client([{...ready,pickupAvailable:false},{adjustments:[]},{...storedReceipt,orderNumber:'M-9'}]);
+ await c.api.catalogAvailability();assert.equal(c.api.carrierReady('pickup'),false);assert.equal(c.api.carrierReady('novaposhta'),true);
+ assert.equal(await start(c,'novaposhta'),id);assert.equal(c.api.pickupNumber(id),'M-9');
 });

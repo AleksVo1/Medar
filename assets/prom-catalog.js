@@ -31,7 +31,7 @@
 
   // Match the site's existing shortcuts to the published category tree.
   const shortcuts = [
-    ['honey', /^мед\b/iu], ['cream', /^крем[- ]мед/iu],
+    ['honey', /^(?:мед натуральний|натуральн(?:ий|і) мед)/iu], ['cream', /^крем[- ]мед/iu],
     ['gifts', /^подарунков|^бокс/iu],
     ['apitherapy', /^настоянк|^апітерапі|^мазі|^фітосироп|^бджолиний підмор|^прополіс|^фітосвічк|^свічки ректальні/iu]
   ];
@@ -102,7 +102,7 @@
       const product = {
         id:row.id, name:escape(name), sku:escape(sku), desc:escape(description), sub:'',
         cat:group.id, catName:escape(group.name), ch:{site:true}, reviews:[],
-        img:gallery[0] || './assets/logo_medar.webp', gallery, pairings:features,
+        img:gallery[0] || '/assets/logo_medar.webp', gallery, pairings:features,
         variants:[{label:units.get(row.salesUnit), price:row.priceMinor / 100, stock:0}]
       };
       metadata.set(product, {
