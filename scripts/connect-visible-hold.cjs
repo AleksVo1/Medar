@@ -3,7 +3,7 @@
 // shared design document and the standalone GitHub Pages source unchanged.
 module.exports = function connectVisibleHold(swap) {
   const icon='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>';
-  const infoText='Товари зарезервовано на 15 хвилин. Після завершення строку оновіть резерв, щоб перевірити наявність і продовжити оформлення.';
+  const infoText='Товари зарезервовано на 15 хвилин. Після завершення строку товари видаляються з кошика та повертаються у вільний залишок.';
   const infoBtn=`<span class="medar-hold-info"><button type="button" class="medar-hold-info__btn" aria-label="${infoText}" onclick="const t=this.nextElementSibling;if(t)t.toggleAttribute('data-open')">i</button><span class="medar-hold-info__tip" role="tooltip">${infoText}</span></span>`;
   const timer=(id,heading)=>`<span id="${id}" data-med-hold role="timer" aria-labelledby="${heading}" aria-live="off" hidden>${icon}<time></time></span>`;
   const basketTimer=scope=>`<div data-basket-hold class="mt-2 inline-flex flex-wrap items-center gap-2" hidden>
@@ -15,11 +15,22 @@ module.exports = function connectVisibleHold(swap) {
     const heading='<h1 class="display-title text-3xl sm:text-4xl font-extrabold text-[#111113]">'+title+'</h1>';
     swap(heading,heading.replace('<h1 ','<h1 id="'+scope+'-hold-title" ')+'\n          '+basketTimer(scope));
   }
+  swap('    let store = MedarStore.load();', `    let store = MedarStore.load();
+    window.MedarDraftHold?.watchExpiry(()=>store.cart,()=>{
+      store.cart=[];persist();
+      if(typeof toast==='function')toast('Резерв завершився. Товари повернено у вільний залишок.','warn');
+      renderRoute();
+    });`);
   swap('    function persist() { MedarStore.save(store); updateNavCartCount(); }',
        '    function persist() { window.MedarDraftHold?.cartChanged(store.cart); window.MedarCardCheckout?.currentBasketHold?.(store.cart); MedarStore.save(store); updateNavCartCount(); }');
   swap('      updateRouteSeo(path, activeProduct);',`      if(path==='/cart' || path==='/checkout'){
         const slot=main.querySelector('[data-basket-hold]'),svc=window.MedarCardCheckout;
-        const onHoldExpire=undefined;
+        const onHoldExpire=()=>{
+          if(!store.cart.length)return;
+          store.cart=[];persist();
+          if(typeof toast==='function')toast('Резерв завершився. Товари повернено у вільний залишок.','warn');
+          renderRoute();
+        };
         if(svc?.currentBasketHold(store.cart)){
           if(path==='/cart' || checkoutPayment()==='card')svc.mountBasketHold(slot,()=>store.cart);
         }else if(slot && sharedCartKind()==='shared' && svc){

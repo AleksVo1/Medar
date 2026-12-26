@@ -95,6 +95,7 @@
     let stopped=false,checking=false,expiring=false;
     const expireNow=()=>{
       if(expiring||!row||row.id===submitted||row.state==='converted')return false;
+      if(row.snapshot!==signature(normalize(getCart())))return false;
       expiring=true;
       if(typeof onExpire==='function'){
         save(null);
@@ -217,5 +218,16 @@
       return null;
     }
   }
-  window.MedarDraftHold=Object.freeze({mount,cartChanged,canUse,checkoutReady,restrict,begin,end,recover});
+  function watchExpiry(getCart,onExpire){
+    const check=()=>{
+      if(!row || row.state!=='held' || row.id===submitted || !Number.isFinite(row.localEnd) || row.localEnd>Date.now())return;
+      if(row.snapshot!==signature(normalize(getCart())))return;
+      save(null);onExpire();
+    };
+    window.addEventListener('pageshow',check);
+    document.addEventListener('visibilitychange',check);
+    setInterval(check,1000);
+    setTimeout(check,0);
+  }
+  window.MedarDraftHold=Object.freeze({mount,cartChanged,canUse,checkoutReady,restrict,begin,end,recover,watchExpiry});
 })();

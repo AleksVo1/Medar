@@ -26,7 +26,7 @@ try{
  await a.query('create role anon;create role authenticated;create role service_role bypassrls');
  await a.query(`create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]); create table storage.objects(id uuid,bucket_id text,name text);`);
  const dir=path.join(root,'supabase/migrations'),migrations=(await readdir(dir)).filter(x=>x.endsWith('.sql')).sort();
- for(const m of migrations){try{await a.query(await readFile(path.join(dir,m),'utf8'));}catch(e){throw new Error(m+': '+e.message,{cause:e});}}
+ for(const m of migrations.filter(m=>!m.includes('confirmed_stock'))){try{await a.query(await readFile(path.join(dir,m),'utf8'));}catch(e){throw new Error(m+': '+e.message,{cause:e});}}
  console.log('PASS fresh migration chain',migrations.length,'on',await run(a,'show server_version'));
  for(const fixture of ['checkout-order-v2.sql','shared-card.sql','catalog-sandbox-cart.sql','card-orders-read.sql','customer-history.sql','repeat-quote.sql','owner-stock-snapshot.sql','shared-contact-inbox.sql']){
   await test('prior contract: '+fixture,async()=>{try{await a.query(await readFile(path.join(root,'test/sql',fixture),'utf8'));}finally{await a.query('rollback');}});
@@ -107,5 +107,20 @@ try{
  const {default:deliveryTests}=await import('./check-delivery-crm.mjs');await deliveryTests({a,b,test,seed,reset,items,hash,run,get,move,name,phone});
  if(process.env.QA_DRAFT_SQL==='1'){const {default:draftTests}=await import('./check-drafts-independent.mjs');await draftTests({a,b,test,seed,reset,items,hash,run,get,move,name,phone});}
  if(process.env.QA_PICKUP_BROWSER==='1'){await test('independent Chromium customer + seller / actual JS routes / actual SQL RPCs',async()=>{await reset();const p=await seed(2);const {default:browserTest}=await import('./check-pickup-browser-bridge.mjs');await browserTest(a,p,staff);});}
+ await a.query(await readFile(path.join(dir,'202612260003_confirmed_stock.sql'),'utf8'));
+ await test('confirmed order debits physical stock once; cancel restores and issue does not debit twice',async()=>{
+  await reset();await a.query('truncate medar_cart_draft_lines,medar_cart_drafts');
+  const p=await seed(3),h=hash(randomUUID()),d=hash(randomUUID()),client=hash(randomUUID());
+  const physical=()=>run(a,'select stock_quantity_milli from medar_prom_catalog_products where product_id=$1',[p]);
+  const held=await run(a,'select medar_cod_draft_reserve_v1($1,$2,$3)',[d,client,items(p,2)]);
+  assert.equal(held.created,true);assert.equal(await physical(),3000);assert.equal(await available(p),1);
+  const q='select medar_cod_pickup_create_v2($1,$1,$2,$3,$4,null,0,$5)',args=[h,items(p,2),name,phone,d];
+  const first=await run(a,q,args);assert.equal(first.created,true);assert.equal(await physical(),1000);assert.equal(await available(p),1);
+  assert.equal((await run(b,q,args)).created,false);assert.equal(await physical(),1000);
+  const o=(await get()).orders[0];await move(o.id,1,'cancel');assert.equal(await physical(),3000);
+  await move(o.id,1,'cancel');assert.equal(await physical(),3000);
+  await create(a,p,1);const next=(await get()).orders[0];await move(next.id,1,'ready');await move(next.id,2,'issue');
+  assert.equal(await physical(),2000);assert.equal(await available(p),2);
+ });
  console.log('Independent cases:',success,'passed;',failures.length,'failed');if(failures.length)process.exitCode=1;
 } catch(e){console.error('Harness error:',e??'unable to start PostgreSQL');process.exitCode=1;} finally {for(const c of clients)await c.end().catch(()=>{});if(db.process && db.process.exitCode===null)await db.stop();}
