@@ -5,7 +5,7 @@ module.exports = function connectPublishedCatalog(swap, when) {
   swap('<script src="./shared-data.js"></script>', `<script src="./shared-data.js"></script>
   <script src="./assets/shared-stock.js"></script>
   <script src="./assets/prom-catalog.js?v=photos2"></script>
-  <link rel="stylesheet" href="./assets/prom-catalog.css" />
+  <link rel="stylesheet" href="./assets/prom-catalog.css?v=bee1" />
   <link rel="stylesheet" href="./assets/card-mini-dialog.css?v=2" />`);
   swap('    let store = MedarStore.load();', `    let store = MedarStore.load();
     let localProducts = store.products;
@@ -136,9 +136,9 @@ module.exports = function connectPublishedCatalog(swap, when) {
       }`);
   // An unknown product stays non-indexable even while the catalogue is loading.
   swap('main.innerHTML = prod ? viewProduct(prod) : ', `main.innerHTML = prod ? viewProduct(prod) :
-          catalogPending ? '<div class="prom-loading" aria-busy="true"></div>' : `);
+          catalogPending ? beeLoaderHtml('Завантажуємо сторінку товару…', 'prom-loading prom-loading--page') : `);
   swap('function emptyCatalogHtml() {', `function emptyCatalogHtml() {
-      if (catalogPending && !store.products.length) return '<div class="prom-loading" aria-busy="true"></div>';`);
+      if (catalogPending && !store.products.length) return beeLoaderHtml('Завантажуємо каталог…', 'prom-loading');`);
   swap('const SEO_BASE_URL = \'https://aleksvo1.github.io/Medar/\';', "const SEO_BASE_URL = location.origin + '/';");
   swap('      document.title = title;', `      const details = published.meta(prod);
       if (details) { title = details.title; desc = details.summary; }

@@ -44,9 +44,101 @@ button.mc-chip {cursor:pointer}.mc-chip[data-out] {text-decoration:line-through}
 #home-bestsellers-grid.medar-desktop-rail > .medar-product-card {flex:0 0 clamp(176px,66vw,231.25px);min-width:0}
 #related-products-grid.medar-desktop-rail > .medar-product-card {flex:0 0 clamp(170px,62vw,223.75px);min-width:0}
 @media(prefers-reduced-motion:reduce){.medar-product-card,.medar-product-card .prod-photo {transition:none!important;transform:none!important}}
-/* Keep the existing card layout, including the compact rails, but reserve
-   space for long category names and wide packaging labels. */
-.prom-loading { min-height: 12rem; border-radius: 28px; background: #f5f5f7; }
+/* Circular flying honeybee loading indicator */
+.prom-loading,
+.medar-bee-loader {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 13.5rem;
+  padding: 2rem 1.25rem;
+  border-radius: 28px;
+  border: 1px solid #eae0d2;
+  background: radial-gradient(circle at 50% 38%, #fffdf8 0%, #faf6ef 100%);
+  box-shadow: 0 10px 28px -18px rgba(84, 49, 12, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  text-align: center;
+}
+.prom-loading--page {
+  max-width: 1240px;
+  margin: 0 auto;
+  min-height: 18rem;
+}
+.medar-bee-loader--rail {
+  flex: 1 1 100%;
+  min-height: 13rem;
+}
+.medar-bee-loader--compact {
+  min-height: 0;
+  width: auto;
+  padding: 0.25rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: 0.35rem;
+}
+.medar-bee-loader--compact[hidden] {
+  display: none !important;
+}
+.medar-bee-loader__svg {
+  width: 78px;
+  height: 78px;
+  overflow: visible;
+  display: block;
+  flex: none;
+}
+.medar-bee-loader--compact .medar-bee-loader__svg {
+  width: 58px;
+  height: 58px;
+}
+.medar-bee-loader__label {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #5c4630;
+}
+.medar-bee-loader__rotor {
+  transform-origin: 42px 42px;
+  animation: medar-bee-orbit 2.05s linear infinite;
+}
+.medar-bee-loader__bob {
+  animation: medar-bee-bob 0.52s ease-in-out infinite alternate;
+}
+.medar-bee-loader__wing-b {
+  transform-origin: 41.5px 9.6px;
+  animation: medar-bee-flap-b 0.095s ease-in-out infinite alternate;
+}
+.medar-bee-loader__wing-f {
+  transform-origin: 42.6px 9.8px;
+  animation: medar-bee-flap-f 0.095s ease-in-out infinite alternate;
+}
+@keyframes medar-bee-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes medar-bee-bob {
+  from { transform: translateY(-1.1px); }
+  to { transform: translateY(1.1px); }
+}
+@keyframes medar-bee-flap-b {
+  from { transform: rotate(-14deg) scaleY(0.92); }
+  to { transform: rotate(16deg) scaleY(1.06); }
+}
+@keyframes medar-bee-flap-f {
+  from { transform: rotate(16deg) scaleY(1.05); }
+  to { transform: rotate(-18deg) scaleY(0.88); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .medar-bee-loader__rotor { animation-duration: 6s; }
+  .medar-bee-loader__bob,
+  .medar-bee-loader__wing-b,
+  .medar-bee-loader__wing-f { animation: none; }
+}
 [data-prom-card], [data-prom-detail], #search-modal-body { overflow-wrap: anywhere; }
 [data-prom-detail] img { object-fit:contain; }
 [data-prom-detail] .prom-thumbs { overflow-x: auto; padding: 3px; scroll-snap-type: x proximity; }

@@ -40,8 +40,8 @@ module.exports = function connectCatalogPages(swap) {
       const panel=catalogWindow(list);
       grid.innerHTML=panel.items.length ? panel.items.map(productCardHtml).join('') : emptyCatalogHtml();
       document.getElementById('catalog-pager').innerHTML=catalogPager(panel);`);
-  swap('  <link rel="stylesheet" href="./assets/prom-catalog.css" />',
-       `  <link rel="stylesheet" href="./assets/prom-catalog.css" />
+  swap('  <link rel="stylesheet" href="./assets/prom-catalog.css?v=bee1" />',
+       `  <link rel="stylesheet" href="./assets/prom-catalog.css?v=bee1" />
   <style>
     #catalog-grid{scroll-margin-top:6rem}
     #catalog-footer{display:grid;gap:.85rem;padding:1rem 0;border-top:1px solid #EAE0D2}

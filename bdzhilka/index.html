@@ -254,6 +254,34 @@
         <span id="briefMissionPill" class="px-2 py-0.5 rounded-md bg-amber-100 text-[#9A570E] text-[10px] font-extrabold shrink-0">🎯 12</span>
       </div>
 
+      <div id="sceneLoadingBee" role="status" aria-live="polite" class="mt-2.5 rounded-2xl bg-[#FFFDF8] border border-[#EAE0D2] px-3 py-2 flex items-center justify-center gap-2.5">
+        <style>
+          #sceneLoadingBee .b-rotor{transform-origin:42px 42px;animation:bOrbit 1.95s linear infinite}
+          #sceneLoadingBee .b-wing{transform-origin:42px 9.6px;animation:bFlap .095s ease-in-out infinite alternate}
+          @keyframes bOrbit{to{transform:rotate(360deg)}}
+          @keyframes bFlap{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+        </style>
+        <svg width="38" height="38" viewBox="0 0 84 84" aria-hidden="true" class="shrink-0 overflow-visible">
+          <circle cx="42" cy="42" r="30" fill="none" stroke="#D97706" stroke-opacity="0.28" stroke-width="1.8" stroke-dasharray="4 6"/>
+          <circle cx="42" cy="42" r="9.5" fill="#FEF3C7" fill-opacity="0.75"/>
+          <circle cx="42" cy="42" r="2.8" fill="#F59E0B"/>
+          <g class="b-rotor">
+            <circle cx="42" cy="42" r="30" fill="none" stroke="#F59E0B" stroke-width="2.6" stroke-opacity="0.55" stroke-linecap="round" stroke-dasharray="30 165" transform="rotate(202 42 42)"/>
+            <g transform="rotate(7 42 12)">
+              <g class="b-wing"><ellipse cx="39.6" cy="5.7" rx="5.3" ry="2.7" transform="rotate(-24 39.6 5.7)" fill="#FFFFFF" fill-opacity="0.86" stroke="#B48A5A" stroke-opacity="0.45" stroke-width="0.7"/></g>
+              <ellipse cx="36" cy="12.4" rx="5.3" ry="3.9" transform="rotate(-5 36 12.4)" fill="#F59E0B" stroke="#4A2606" stroke-opacity="0.5" stroke-width="0.7"/>
+              <path d="M33.4 9.3c.7 2 .7 4.2 0 6.2M35.9 8.8c.7 2.4.7 4.8 0 7.2M38.4 9.2c.6 2.1.6 4.3 0 6.4" stroke="#23150B" stroke-width="1.5" stroke-linecap="round"/>
+              <ellipse cx="42.2" cy="12" rx="3.4" ry="3.2" fill="#D97706" stroke="#3D240E" stroke-opacity="0.45" stroke-width="0.6"/>
+              <g class="b-wing"><ellipse cx="42.8" cy="5.3" rx="6.1" ry="3.1" transform="rotate(18 42.8 5.3)" fill="#FFFBEB" fill-opacity="0.92" stroke="#9A7E5E" stroke-opacity="0.52" stroke-width="0.75"/></g>
+              <circle cx="46.5" cy="11.9" r="2.6" fill="#23160C"/>
+              <circle cx="47.6" cy="11.1" r="0.5" fill="#FFFFFF"/>
+              <path d="M47.8 9.8c.8-1.4 1.9-2.1 3.1-2.3M46.9 9.6c.4-1.4 1.2-2.3 2.2-2.8" stroke="#23160C" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+            </g>
+          </g>
+        </svg>
+        <span class="text-xs font-bold text-[#784712]">Завантажуємо 3D-світ пасіки…</span>
+      </div>
+
       <button id="btnStartGame" type="button" class="btn-honey w-full mt-3 rounded-2xl px-4 py-2.5 text-sm font-black tracking-wide">Почати політ</button>
     </div>
   </div>
@@ -3911,6 +3939,7 @@
       });
 
       earlyStart.removeEventListener('click',queueEarlyStart);
+      document.getElementById('sceneLoadingBee')?.remove();
       document.getElementById('btnStartGame').addEventListener('click', () => { ensureAudio(); startTour(selectedMenuTour, false); });
       if(!earlyStartRequested){earlyStart.disabled=false;earlyStart.textContent='Почати політ';}
       document.getElementById('btnCloseMenu').addEventListener('click', () => {

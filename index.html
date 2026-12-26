@@ -717,7 +717,8 @@
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=3" />
-  <script defer src="./assets/medar-i18n.js?v=34"></script>
+  <script defer src="./assets/medar-i18n.js?v=35"></script>
+  <script>document.documentElement.classList.add('medar-booting');</script>
   <style id="medar-missing-utilities-css">
     .bg-\[\#391E0C\] { background-color: #391E0C; }
     .bg-\[\#F1E8DA\] { background-color: #F1E8DA; }
@@ -737,6 +738,35 @@
     }
     @media (min-width: 1280px) {
       .xl\:col-span-3 { grid-column: span 3 / span 3; }
+    }
+    #medar-boot-loader { display: none; }
+    html.medar-booting #medar-boot-loader { display: flex; }
+    html.medar-booting #app-main > section { display: none; }
+    .prom-loading, .medar-bee-loader {
+      grid-column: 1 / -1; width: 100%; min-height: 13.5rem; padding: 2rem 1.25rem;
+      border-radius: 28px; border: 1px solid #EAE0D2;
+      background: radial-gradient(circle at 50% 38%, #FFFDF8 0%, #FAF6EF 100%);
+      box-shadow: 0 10px 28px -18px rgba(84, 49, 12, 0.14);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.65rem; text-align: center;
+    }
+    .prom-loading--page { max-width: 1240px; margin: 0 auto; min-height: 18rem; }
+    .medar-bee-loader--rail { flex: 1 1 100%; min-height: 13rem; }
+    .medar-bee-loader--compact { min-height: 0; width: auto; padding: 0.25rem 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 0.35rem; }
+    .medar-bee-loader--compact[hidden] { display: none !important; }
+    .medar-bee-loader__svg { width: 78px; height: 78px; overflow: visible; display: block; flex: none; }
+    .medar-bee-loader--compact .medar-bee-loader__svg { width: 58px; height: 58px; }
+    .medar-bee-loader__label { margin: 0; font-size: 0.8125rem; font-weight: 700; letter-spacing: -0.01em; color: #5C4630; }
+    .medar-bee-loader__rotor { transform-origin: 42px 42px; animation: medar-bee-orbit 2.05s linear infinite; }
+    .medar-bee-loader__bob { animation: medar-bee-bob 0.52s ease-in-out infinite alternate; }
+    .medar-bee-loader__wing-b { transform-origin: 41.5px 9.6px; animation: medar-bee-flap-b 0.095s ease-in-out infinite alternate; }
+    .medar-bee-loader__wing-f { transform-origin: 42.6px 9.8px; animation: medar-bee-flap-f 0.095s ease-in-out infinite alternate; }
+    @keyframes medar-bee-orbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes medar-bee-bob { from { transform: translateY(-1.1px); } to { transform: translateY(1.1px); } }
+    @keyframes medar-bee-flap-b { from { transform: rotate(-14deg) scaleY(0.92); } to { transform: rotate(16deg) scaleY(1.06); } }
+    @keyframes medar-bee-flap-f { from { transform: rotate(16deg) scaleY(1.05); } to { transform: rotate(-18deg) scaleY(0.88); } }
+    @media (prefers-reduced-motion: reduce) {
+      .medar-bee-loader__rotor { animation-duration: 6s; }
+      .medar-bee-loader__bob, .medar-bee-loader__wing-b, .medar-bee-loader__wing-f { animation: none; }
     }
   </style>
   <style>
@@ -1095,6 +1125,39 @@
 
   <!-- DYNAMIC PAGE VIEWPORT -->
   <main id="app-main" class="min-h-[82vh]" style="padding-top:88px;">
+    <div id="medar-boot-loader" class="medar-bee-loader prom-loading--page" role="status" aria-live="polite" aria-busy="true">
+      <svg class="medar-bee-loader__svg" viewBox="0 0 84 84" aria-hidden="true">
+        <circle cx="42" cy="42" r="30" fill="none" stroke="#D97706" stroke-opacity="0.26" stroke-width="1.5" stroke-dasharray="3.5 5.5" stroke-linecap="round"/>
+        <circle cx="42" cy="42" r="10.5" fill="#FEF3C7" fill-opacity="0.65"/>
+        <path d="M42 34.4l6.6 3.8v7.6L42 49.6l-6.6-3.8v-7.6z" fill="#FFFBEB" stroke="#E59A1A" stroke-width="1.35" stroke-linejoin="round"/>
+        <circle cx="42" cy="42" r="2.5" fill="#F59E0B"/>
+        <g class="medar-bee-loader__rotor">
+          <circle cx="42" cy="42" r="30" fill="none" stroke="#F59E0B" stroke-width="2.2" stroke-opacity="0.52" stroke-linecap="round" stroke-dasharray="30 165" transform="rotate(202 42 42)"/>
+          <circle cx="42" cy="42" r="30" fill="none" stroke="#FBBF24" stroke-width="1.3" stroke-opacity="0.32" stroke-linecap="round" stroke-dasharray="46 155" transform="rotate(184 42 42)"/>
+          <g class="medar-bee-loader__bob" transform="rotate(7 42 12)">
+            <g class="medar-bee-loader__wing-b">
+              <ellipse cx="39.5" cy="5.8" rx="5.2" ry="2.7" transform="rotate(-24 39.5 5.8)" fill="#FFFFFF" fill-opacity="0.84" stroke="#B48A5A" stroke-opacity="0.45" stroke-width="0.7"/>
+            </g>
+            <path d="M40.2 15.8l-2 2.4M43.2 15.8l-.6 2.5" stroke="#2C1D10" stroke-width="1.05" stroke-linecap="round" opacity="0.75"/>
+            <circle cx="38.2" cy="18" r="1.15" fill="#FACC15"/>
+            <ellipse cx="36" cy="12.4" rx="5.2" ry="3.8" transform="rotate(-5 36 12.4)" fill="#F59E0B" stroke="#4A2606" stroke-opacity="0.5" stroke-width="0.7"/>
+            <path d="M33.4 9.3c.7 2 .7 4.2 0 6.2M35.9 8.8c.7 2.4.7 4.8 0 7.2M38.4 9.2c.6 2.1.6 4.3 0 6.4" stroke="#23150B" stroke-width="1.45" stroke-linecap="round"/>
+            <path d="M33.2 10.6c2-.7 4.4-.7 6.3 0" stroke="#FEF08A" stroke-opacity="0.65" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+            <ellipse cx="42.2" cy="12" rx="3.4" ry="3.2" fill="#D97706" stroke="#3D240E" stroke-opacity="0.45" stroke-width="0.6"/>
+            <ellipse cx="42" cy="11.2" rx="2.1" ry="1.4" fill="#FBBF24" fill-opacity="0.55"/>
+            <g class="medar-bee-loader__wing-f">
+              <ellipse cx="42.8" cy="5.4" rx="6.1" ry="3.1" transform="rotate(18 42.8 5.4)" fill="#FFFBEB" fill-opacity="0.9" stroke="#9A7E5E" stroke-opacity="0.52" stroke-width="0.75"/>
+              <path d="M40.5 4.8c2-.7 4.2-.5 5.8.5" stroke="#FFFFFF" stroke-width="0.85" stroke-linecap="round" fill="none"/>
+            </g>
+            <circle cx="46.5" cy="11.9" r="2.55" fill="#23160C"/>
+            <circle cx="47.4" cy="11.4" r="0.95" fill="#0F0905"/>
+            <circle cx="47.7" cy="11.05" r="0.45" fill="#FFFFFF"/>
+            <path d="M47.8 9.8c.8-1.4 1.9-2.1 3.1-2.3M46.9 9.6c.4-1.4 1.2-2.3 2.2-2.8" stroke="#23160C" stroke-width="0.85" fill="none" stroke-linecap="round"/>
+          </g>
+        </g>
+      </svg>
+      <p class="medar-bee-loader__label">Завантажуємо…</p>
+    </div>
     <section class="max-w-[960px] mx-auto px-4 sm:px-6 py-12 space-y-4">
       <h1 class="display-title text-3xl sm:text-5xl font-extrabold text-[#111113]">Медова крамничка «Медар» — натуральний мед в Одесі та по Україні</h1>
       <p class="text-base text-[#52525B] leading-relaxed">Сирий натуральний мед без цукру, нагрівання та ультрафільтрації з 2018 року: акацієвий і гречаний мед, повітряний крем-мед, горіхи в меді, подарункові бокси та бджолопродукти.</p>
@@ -1314,6 +1377,42 @@
       if (inp) { inp.value = term; inp.focus(); }
       renderSearchModal();
     }
+    function beeOrbitSvgHtml() {
+      return `<svg class="medar-bee-loader__svg" viewBox="0 0 84 84" aria-hidden="true">
+        <circle cx="42" cy="42" r="30" fill="none" stroke="#D97706" stroke-opacity="0.26" stroke-width="1.5" stroke-dasharray="3.5 5.5" stroke-linecap="round"/>
+        <circle cx="42" cy="42" r="10.5" fill="#FEF3C7" fill-opacity="0.65"/>
+        <path d="M42 34.4l6.6 3.8v7.6L42 49.6l-6.6-3.8v-7.6z" fill="#FFFBEB" stroke="#E59A1A" stroke-width="1.35" stroke-linejoin="round"/>
+        <circle cx="42" cy="42" r="2.5" fill="#F59E0B"/>
+        <g class="medar-bee-loader__rotor">
+          <circle cx="42" cy="42" r="30" fill="none" stroke="#F59E0B" stroke-width="2.2" stroke-opacity="0.52" stroke-linecap="round" stroke-dasharray="30 165" transform="rotate(202 42 42)"/>
+          <circle cx="42" cy="42" r="30" fill="none" stroke="#FBBF24" stroke-width="1.3" stroke-opacity="0.32" stroke-linecap="round" stroke-dasharray="46 155" transform="rotate(184 42 42)"/>
+          <g class="medar-bee-loader__bob" transform="rotate(7 42 12)">
+            <g class="medar-bee-loader__wing-b">
+              <ellipse cx="39.5" cy="5.8" rx="5.2" ry="2.7" transform="rotate(-24 39.5 5.8)" fill="#FFFFFF" fill-opacity="0.84" stroke="#B48A5A" stroke-opacity="0.45" stroke-width="0.7"/>
+            </g>
+            <path d="M40.2 15.8l-2 2.4M43.2 15.8l-.6 2.5" stroke="#2C1D10" stroke-width="1.05" stroke-linecap="round" opacity="0.75"/>
+            <circle cx="38.2" cy="18" r="1.15" fill="#FACC15"/>
+            <ellipse cx="36" cy="12.4" rx="5.2" ry="3.8" transform="rotate(-5 36 12.4)" fill="#F59E0B" stroke="#4A2606" stroke-opacity="0.5" stroke-width="0.7"/>
+            <path d="M33.4 9.3c.7 2 .7 4.2 0 6.2M35.9 8.8c.7 2.4.7 4.8 0 7.2M38.4 9.2c.6 2.1.6 4.3 0 6.4" stroke="#23150B" stroke-width="1.45" stroke-linecap="round"/>
+            <path d="M33.2 10.6c2-.7 4.4-.7 6.3 0" stroke="#FEF08A" stroke-opacity="0.65" stroke-width="0.9" fill="none" stroke-linecap="round"/>
+            <ellipse cx="42.2" cy="12" rx="3.4" ry="3.2" fill="#D97706" stroke="#3D240E" stroke-opacity="0.45" stroke-width="0.6"/>
+            <ellipse cx="42" cy="11.2" rx="2.1" ry="1.4" fill="#FBBF24" fill-opacity="0.55"/>
+            <g class="medar-bee-loader__wing-f">
+              <ellipse cx="42.8" cy="5.4" rx="6.1" ry="3.1" transform="rotate(18 42.8 5.4)" fill="#FFFBEB" fill-opacity="0.9" stroke="#9A7E5E" stroke-opacity="0.52" stroke-width="0.75"/>
+              <path d="M40.5 4.8c2-.7 4.2-.5 5.8.5" stroke="#FFFFFF" stroke-width="0.85" stroke-linecap="round" fill="none"/>
+            </g>
+            <circle cx="46.5" cy="11.9" r="2.55" fill="#23160C"/>
+            <circle cx="47.4" cy="11.4" r="0.95" fill="#0F0905"/>
+            <circle cx="47.7" cy="11.05" r="0.45" fill="#FFFFFF"/>
+            <path d="M47.8 9.8c.8-1.4 1.9-2.1 3.1-2.3M46.9 9.6c.4-1.4 1.2-2.3 2.2-2.8" stroke="#23160C" stroke-width="0.85" fill="none" stroke-linecap="round"/>
+          </g>
+        </g>
+      </svg>`;
+    }
+    function beeLoaderHtml(label = 'Завантажуємо…', cls = 'medar-bee-loader') {
+      const safe = String(label || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      return `<div class="${cls}" role="status" aria-live="polite" aria-busy="true">${beeOrbitSvgHtml()}${safe ? `<p class="medar-bee-loader__label">${safe}</p>` : ''}</div>`;
+    }
     function renderSearchModal() {
       const inp = document.getElementById('global-search-input');
       const body = document.getElementById('search-modal-body');
@@ -1355,7 +1454,7 @@
                 </div>
               </div>`;
             }).join('')}
-          </div>` : `
+          </div>` : (typeof catalogPending === 'boolean' && catalogPending && !store.products.length) ? beeLoaderHtml('Завантажуємо каталог…') : `
           <div class="text-center py-8 space-y-2">
             <div class="text-sm font-bold text-[#111113]">Нічого не знайдено за запитом «${inp.value}»</div>
             <div class="text-xs text-[#6E6E73]">Спробуйте «акація», «крем-мед» або оберіть категорію в каталозі.</div>
@@ -2111,6 +2210,7 @@
       const railSelector = path.startsWith('/product/') ? '#related-products-grid' : '.medar-card-rail';
       const previousRail = samePage ? document.querySelector(railSelector)?.scrollLeft : null;
       syncBrandLogos();
+      document.documentElement.classList.remove('medar-booting');
       document.getElementById('medar-store-nav').hidden = path === '/checkout';
       document.getElementById('medar-checkout-nav').hidden = path !== '/checkout';
       highlightNav(path, params);
@@ -2132,7 +2232,9 @@
         const pid = path.replace('/product/', '');
         const foundProduct = getP(pid);
         const prod = foundProduct || store.products[0];
-        if (!prod) {
+        if (!prod && typeof catalogPending === 'boolean' && catalogPending) {
+          main.innerHTML = `<section class="max-w-[1240px] mx-auto px-4 sm:px-6 py-8">${beeLoaderHtml('Завантажуємо сторінку товару…', 'prom-loading prom-loading--page')}</section>`;
+        } else if (!prod) {
           main.innerHTML = `<section class="max-w-[820px] mx-auto px-4 sm:px-6 py-16 text-center space-y-4">
             <h1 class="display-title text-2xl sm:text-3xl font-extrabold text-[#1C1917]">Товар не знайдено</h1>
             <p class="text-sm text-[#57534E]">Можливо, позицію знято з публікації або каталог ще завантажується.</p>
@@ -2286,9 +2388,17 @@
       const grid=document.getElementById('home-bestsellers-grid');
       if (!grid) return;
       const products=getHomeBestsellers(), section=grid.closest('section');
-      section.hidden=!products.length;
+      const loading = typeof catalogPending === 'boolean' && catalogPending && !products.length;
+      section.hidden = !products.length && !loading;
       const total=section.querySelector('[data-catalog-count]');
       if(total)total.textContent=store.products.filter(p=>p.ch.site).length;
+      if (loading) {
+        if (!grid.querySelector('.medar-bee-loader')) {
+          grid.innerHTML = beeLoaderHtml('Завантажуємо улюблені смаки…', 'medar-bee-loader medar-bee-loader--rail');
+        }
+        return;
+      }
+      grid.querySelector('.medar-bee-loader')?.remove();
       const cards=products.map(productCardHtml);
       // Keep existing DOM/images/position when unrelated inventory changes.
       const nodes=new Map(Array.from(grid.children,c=>[c.dataset.productId,c]));
@@ -4826,6 +4936,7 @@
             <div class="medar-status-logo-wrap">
               <img id="status-brand-logo" src="./assets/logo_medar.webp?v=honey3d2" alt="Медар" class="medar-status-logo" />
             </div>
+            <div id="checkout-bee-loader" class="medar-bee-loader medar-bee-loader--compact">${beeOrbitSvgHtml()}</div>
             <span id="checkout-status-badge" class="medar-status-badge" data-state="loading">Перевірка статусу</span>
             <h1 id="checkout-result-title">Дякуємо! Замовлення оформлено</h1>
             <p id="checkout-result" role="status"></p>
@@ -4883,6 +4994,7 @@
     }
     function setOrderStatusVisual(state, token) {
       const badgeEl=document.getElementById('checkout-status-badge');
+      const beeLoaderEl=document.getElementById('checkout-bee-loader');
       const titleEl=document.getElementById('checkout-result-title');
       const hintEl=document.getElementById('checkout-result-hint');
       const infoTitleEl=document.getElementById('checkout-info-title');
@@ -4924,6 +5036,7 @@
       };
       const key=meta[state]?state:'error';
       const m=meta[key];
+      if(beeLoaderEl)beeLoaderEl.hidden=key!=='loading';
 
       let delIcon='📦';
       let infoTitle='Доставка';
