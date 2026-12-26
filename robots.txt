@@ -5,5 +5,9 @@ Disallow: /admin.html
 Disallow: /Medar/admin.html
 Disallow: /admin-preview/
 Disallow: /Medar/admin-preview/
+Disallow: /cart
+Disallow: /checkout
+Disallow: /order-success
+Disallow: /repeat
 
 Sitemap: https://aleksvo1.github.io/Medar/sitemap.xml

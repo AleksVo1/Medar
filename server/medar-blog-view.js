@@ -62,16 +62,31 @@ function list(articles) {
       '<div class="copy"><p class="eyebrow">'+esc(d.category)+'</p><h2 class="section-title"><a href="'+url+'">'+esc(d.title)+'</a></h2>'+
       '<p class="desc">'+esc(d.description)+'</p><a class="btn-glass" href="'+url+'" aria-label="Читати: '+esc(d.title)+'">Читати статтю <span aria-hidden="true">→</span></a></div></article>';
   }).join('');
-  return dataScript(shell.replace(/<div class="blog-grid">[\s\S]*?<\/main>/,()=>'<div class="blog-grid">'+cards+'</div></main>'),
+  return dataScript(shell.replace(/<div class="blog-grid">[\s\S]*?(?:<!-- \/blog-grid -->|<\/main>)/,(m)=>m.endsWith('<!-- /blog-grid -->')?'<div class="blog-grid">'+cards+'</div><!-- /blog-grid -->':'<div class="blog-grid">'+cards+'</div></main>'),
     {'@context':'https://schema.org','@graph':[
       {'@type':'Blog',name:'Блог медової крамнички «Медар»',url:origin+'/blog/',inLanguage:'uk-UA'},
+      {'@type':'BreadcrumbList',itemListElement:[
+        {'@type':'ListItem',position:1,name:'Головна',item:origin+'/'},
+        {'@type':'ListItem',position:2,name:'Блог',item:origin+'/blog/'}
+      ]},
+      {'@type':'FAQPage',mainEntity:[
+        {'@type':'Question',name:'Як відрізнити натуральний сирий мед від перегрітого?',acceptedAnswer:{'@type':'Answer',text:'Натуральний сирий мед з часом природно кристалізується, має виразний квітковий аромат без карамельної гіркоти й не розшаровується на рідку воду та осад.'}},
+        {'@type':'Question',name:'Як правильно зберігати мед і карпатські трави вдома?',acceptedAnswer:{'@type':'Answer',text:'Мед зберігайте у щільно закритій скляній тарі за температури +10…+20 °C подалі від сонця, а карпатський іван-чай — у сухому темному місці без сторонніх запахів.'}}
+      ]},
       {'@type':'ItemList',itemListElement:articles.map(({slug,published},i)=>({'@type':'ListItem',position:i+1,url:origin+articlePath(slug),name:published.title}))}
     ]});
+}
+function fitBlogTitle(raw, suffix=' | Блог Медар', max=60) {
+  const clean=String(raw||'').replace(/\s+/g,' ').trim();
+  const full=clean+suffix;
+  if(full.length<=max) return full;
+  if(clean.length<=max) return clean;
+  return clean.slice(0,max-1).trimEnd()+'…';
 }
 function detail(row) {
   const {slug,published:d}=row;
   const pathname=articlePath(slug), url=origin+pathname, img=safeUrl(d.image,true);
-  const title=d.title+' | Блог Медар';
+  const title=fitBlogTitle(d.title);
   let shell=template(read('chomu-med-krystalizuietsia'),pathname)
     .replace(/<title>.*?<\/title>/,()=>'<title>'+esc(title)+'</title>')
     .replace(/<link rel="canonical" href="[^"]*">/,()=>'<link rel="canonical" href="'+url+'">');
@@ -85,13 +100,20 @@ function detail(row) {
     figure(d,true)+'<div class="prose">'+prose(d.body)+(sources.length?'<section class="sources bento-surface rounded-2xl" aria-labelledby="sources-heading">'+
       '<h2 id="sources-heading">Першоджерело</h2><ul><li>'+sources.join('</li><li>')+'</li></ul></section>':'')+'</div></article>';
   shell=shell.replace(/(<main id="main"[^>]*>)[\s\S]*?<\/main>/,(_,main)=>main+content+'</main>');
-  return dataScript(shell,{'@context':'https://schema.org','@type':'BlogPosting',headline:d.title,
-    description:d.description,image:img.startsWith('/')?origin+img:img,url,mainEntityOfPage:url,inLanguage:'uk-UA',
-    articleSection:d.category,datePublished:date(row.published_at),dateModified:date(row.published_updated_at),
-    author:{'@type':'Organization',name:byline,url:origin+'/'},publisher:{'@type':'Organization',name:byline,url:origin+'/'}});
+  return dataScript(shell,{'@context':'https://schema.org','@graph':[
+    {'@type':'BlogPosting',headline:d.title,
+      description:d.description,image:img.startsWith('/')?origin+img:img,url,mainEntityOfPage:url,inLanguage:'uk-UA',
+      articleSection:d.category,datePublished:date(row.published_at),dateModified:date(row.published_updated_at),
+      author:{'@type':'Organization',name:byline,url:origin+'/'},publisher:{'@type':'Organization',name:byline,url:origin+'/'}},
+    {'@type':'BreadcrumbList',itemListElement:[
+      {'@type':'ListItem',position:1,name:'Головна',item:origin+'/'},
+      {'@type':'ListItem',position:2,name:'Блог',item:origin+'/blog/'},
+      {'@type':'ListItem',position:3,name:d.title,item:url}
+    ]}
+  ]});
 }
 function sitemap(articles) {
-  const paths=[['/',null],['/catalog/',null],['/blog/',null],['/bdzhilka/',null],...articles.map(a=>[articlePath(a.slug),date(a.published_updated_at)])];
+  const paths=[['/',null],['/catalog/',null],['/blog/',null],...articles.map(a=>[articlePath(a.slug),date(a.published_updated_at)])];
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
     paths.map(([p,d])=>'<url><loc>'+esc(origin+p)+'</loc>'+(d?'<lastmod>'+esc(d)+'</lastmod>':'')+'</url>').join('')+'</urlset>';
 }

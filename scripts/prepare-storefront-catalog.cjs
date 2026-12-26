@@ -131,6 +131,7 @@ html = html
   .replace(/href="#\/((?:catalog|product\/|contacts|cart|checkout|order-success|terms|payment-returns|privacy|repeat)[^"]*)"/g, 'href="/$1"')
   .replace('href="#${href}"', 'href="${routeHref(href)}"')
   .replace(/(<(?:link|script|img)\b[^>]*?\b(?:href|src)=")\.\//g, '$1/')
+  .replace(/href="\.\/((?:blog|bdzhilka)\/[^"]*)"/g, 'href="/$1"')
   .replace(/url\('\.\/assets\//g, "url('/assets/")
   .replace(/'\.\/assets\/(hero_featured|hero_tabletop|prod_giftbox|logo_medar)\.webp/g, "'/assets/$1.webp");
 fs.writeFileSync(target,html);

@@ -46,7 +46,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(?i).*(googlebot|bingbot|yandex|duckduckbot|slurp|baiduspider|twitterbot|facebookexternalhit|facebot|linkedinbot|telegrambot|whatsapp|viber|discordbot|slackbot|applebot|petalbot|ahrefsbot|semrushbot|gptbot|claudebot|perplexitybot|oai-searchbot).*"
+          "value": "(?i).*(googlebot|google-inspectiontool|google-extended|googleother|bingbot|yandex|duckduckbot|slurp|baiduspider|twitterbot|facebookexternalhit|facebot|meta-externalagent|linkedinbot|telegrambot|whatsapp|viber|discordbot|slackbot|applebot|petalbot|ahrefsbot|semrushbot|gptbot|oai-searchbot|chatgpt-user|claudebot|claude-searchbot|claude-user|perplexitybot|perplexity-user|chrome-lighthouse).*"
         }
       ],
       "destination": "/api/medar-blog?view=catalog"
@@ -57,7 +57,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(?i).*(googlebot|bingbot|yandex|duckduckbot|slurp|baiduspider|twitterbot|facebookexternalhit|facebot|linkedinbot|telegrambot|whatsapp|viber|discordbot|slackbot|applebot|petalbot|ahrefsbot|semrushbot|gptbot|claudebot|perplexitybot|oai-searchbot).*"
+          "value": "(?i).*(googlebot|google-inspectiontool|google-extended|googleother|bingbot|yandex|duckduckbot|slurp|baiduspider|twitterbot|facebookexternalhit|facebot|meta-externalagent|linkedinbot|telegrambot|whatsapp|viber|discordbot|slackbot|applebot|petalbot|ahrefsbot|semrushbot|gptbot|oai-searchbot|chatgpt-user|claudebot|claude-searchbot|claude-user|perplexitybot|perplexity-user|chrome-lighthouse).*"
         }
       ],
       "destination": "/api/medar-blog?view=catalog"
@@ -68,7 +68,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(?i).*(googlebot|bingbot|yandex|duckduckbot|slurp|baiduspider|twitterbot|facebookexternalhit|facebot|linkedinbot|telegrambot|whatsapp|viber|discordbot|slackbot|applebot|petalbot|ahrefsbot|semrushbot|gptbot|claudebot|perplexitybot|oai-searchbot).*"
+          "value": "(?i).*(googlebot|google-inspectiontool|google-extended|googleother|bingbot|yandex|duckduckbot|slurp|baiduspider|twitterbot|facebookexternalhit|facebot|meta-externalagent|linkedinbot|telegrambot|whatsapp|viber|discordbot|slackbot|applebot|petalbot|ahrefsbot|semrushbot|gptbot|oai-searchbot|chatgpt-user|claudebot|claude-searchbot|claude-user|perplexitybot|perplexity-user|chrome-lighthouse).*"
         }
       ],
       "destination": "/api/medar-blog?view=product&id=:id"
@@ -79,7 +79,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": "(?i).*(googlebot|bingbot|yandex|duckduckbot|slurp|baiduspider|twitterbot|facebookexternalhit|facebot|linkedinbot|telegrambot|whatsapp|viber|discordbot|slackbot|applebot|petalbot|ahrefsbot|semrushbot|gptbot|claudebot|perplexitybot|oai-searchbot).*"
+          "value": "(?i).*(googlebot|google-inspectiontool|google-extended|googleother|bingbot|yandex|duckduckbot|slurp|baiduspider|twitterbot|facebookexternalhit|facebot|meta-externalagent|linkedinbot|telegrambot|whatsapp|viber|discordbot|slackbot|applebot|petalbot|ahrefsbot|semrushbot|gptbot|oai-searchbot|chatgpt-user|claudebot|claude-searchbot|claude-user|perplexitybot|perplexity-user|chrome-lighthouse).*"
         }
       ],
       "destination": "/api/medar-blog?view=product&id=:id"
@@ -204,6 +204,18 @@
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    },
+    {
+      "source": "/catalog(.*)",
+      "headers": [
+        { "key": "Vary", "value": "User-Agent" }
+      ]
+    },
+    {
+      "source": "/product/(.*)",
+      "headers": [
+        { "key": "Vary", "value": "User-Agent" }
       ]
     }
   ],

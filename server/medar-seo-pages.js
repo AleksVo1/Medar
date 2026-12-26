@@ -147,6 +147,7 @@ function handlerFactory(env = process.env, request = fetch) {
   return async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'same-origin');
+    res.setHeader('Vary', 'User-Agent');
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
 
     const method = req.method;

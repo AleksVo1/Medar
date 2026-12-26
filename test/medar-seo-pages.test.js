@@ -118,6 +118,7 @@ test('sitemap-products.xml includes /catalog/ and valid product URLs', async () 
   const res = mockRes();
   await handler({method: 'GET', url: '/sitemap-products.xml'}, res);
   assert.equal(res.statusCode, 200);
+  assert.equal(res.headers.get('vary'), 'User-Agent');
   assert.equal(res.headers.get('content-type'), 'application/xml; charset=utf-8');
   assert.match(res.body, /https:\/\/medar\.ua\/catalog\/<\/loc>/);
   assert.match(res.body, /https:\/\/medar\.ua\/product\/prom-12345\/<\/loc>/);
@@ -125,7 +126,7 @@ test('sitemap-products.xml includes /catalog/ and valid product URLs', async () 
 
   const blogXml = sitemap([{slug: 'chomu-med-krystalizuietsia', published_updated_at: '2026-12-24'}]);
   assert.match(blogXml, /\/catalog\/<\/loc>/);
-  assert.match(blogXml, /\/bdzhilka\/<\/loc>/);
+  assert.doesNotMatch(blogXml, /\/bdzhilka\/<\/loc>/);
   assert.match(blogXml, /\/blog\/articles\/chomu-med-krystalizuietsia\/<\/loc>/);
 
   const delegated = mockRes();
