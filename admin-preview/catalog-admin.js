@@ -92,7 +92,7 @@ function applyOwnerSnapshot(mode,rows=new Map(),ttl=0,key=''){
  clearOwnerRows();ownerMode=mode;ownerRows=rows;ownerKey=key;
  if(ttl>0){
   ownerUntil=clock()+ttl;
-  ownerExpiry=setTimeout(()=>{clearOwnerRows();repaintStock();},ttl);
+  ownerExpiry=setTimeout(()=>{clearOwnerRows();repaintStock();scheduleOwner({fresh:true});},ttl);
  }
  repaintStock();
 }
@@ -106,7 +106,7 @@ function readOwnerProjection(data,scope){
   const id=row?.productId,p=scope.get(id);
   if(!p||seen.has(id))fail();
   seen.add(id);
-  if(row.revision!==p.revision||row.published!==p.published||row.salesUnit!==p.salesUnit||
+  if(!allowedRevision(row.revision)||row.revision<p.revision||row.published!==p.published||row.salesUnit!==p.salesUnit||
     !nullableInteger(row.stockQuantityMilli,1000000000)||!count(row.reservedUnits)||!count(row.issuedUnits)||
     !(row.availableUnits===null||count(row.availableUnits)&&row.availableUnits<=1000000)||
     ((!p.published||row.stockQuantityMilli===null||p.salesUnit==='piece'&&row.stockQuantityMilli%1000!==0)&&row.availableUnits!==null))continue;
@@ -214,7 +214,7 @@ function drawStock(node,p,owner,reading=stockReadings(p,owner)){
   dd.setAttribute('data-stock-'+key,'');dd.classList.toggle('med-stock-unknown',n==null);
   pair.append(element('dt','med-stock-name',label),dd);list.append(pair);
  }
- if(owner){add('physical','На складі',physical);add('reserved','Зарезервовано',reserved);}
+ if(owner){add('physical','На складі',sellable??physical);add('reserved','Зарезервовано',reserved);}
  else{add('sellable','На складі',sellable);}
  const caption=element('p','med-stock-note',note);caption.dataset.stockNote='';caption.hidden=!note;
  node.replaceChildren(list,caption);

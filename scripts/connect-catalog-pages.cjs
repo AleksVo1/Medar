@@ -15,7 +15,7 @@ module.exports = function connectCatalogPages(swap) {
             </div>
             <div id="catalog-footer">
               <div class="medar-pg-summary">
-                <span id="cat-count" role="status" class="text-xs font-semibold text-[#6E6E73] tabular">Знайдено: \${list.length}</span>
+                <span id="cat-count" role="status" class="text-xs font-semibold text-[#6E6E73] tabular">Знайдено: \${totalCount}</span>
                 <div class="medar-pg-size">
                   <span>Показати товари</span>
                   <div class="medar-pg-size-wrap">

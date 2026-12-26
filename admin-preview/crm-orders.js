@@ -44,6 +44,13 @@
   const cardId=v=>typeof v==='string' && /^[0-9a-f]{32}$/.test(v);
   const rows=new Map(), stateLabel={new:'Нове',ready:'Готово до видачі',issued:'Видано',cancelled:'Скасовано'};
   const actionLabel={ready:'Готово до видачі',issue:'Видати',cancel:'Скасувати'};
+  function workflowLabel(order,labels,key){
+    if(['novaposhta','ukrposhta'].includes(order.carrier)){
+      const postal={ready:'Готово до відправлення',issue:'Позначити як відправлене',issued:'Відправлено'};
+      if(postal[key])return postal[key];
+    }
+    return labels[key];
+  }
   const actions={new:['ready','cancel'],ready:['issue','cancel'],issued:[],cancelled:[]};
   const date=new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',dateStyle:'short',timeStyle:'short'});
   const uah=new Intl.NumberFormat('uk-UA',{style:'currency',currency:'UAH',currencyDisplay:'narrowSymbol',minimumFractionDigits:0});
@@ -134,7 +141,7 @@
     topline.append(element('strong',s.number));
     if(entry.source==='shared-pos')topline.append(element('span','Оплату записано вручну','mo-badge'));
     else if(s.pay)topline.append(badge(known(payFilters,s.pay),s.pay));
-    if(s.fulfil)topline.append(badge(known(fulfilFilters,s.fulfil),s.fulfil));
+    if(s.fulfil)topline.append(badge(workflowLabel(entry.o,fulfilFilters,s.fulfil),s.fulfil));
     const buyer=entry.source==='pickup'?entry.o.recipient?.name:entry.source==='local'?entry.o.cust:null;
     title.append(topline,element('small',[typeof buyer==='string'?buyer:'',visibleDate(entry),known(channels,s.channel),s.delivery].filter(v=>v&&v!=='—').join(' · ')+sourceText(entry)));
     const arrow=element('span',undefined,'mo-arrow');arrow.setAttribute('aria-hidden','true');
@@ -170,7 +177,24 @@
       reset.hidden=!filtered;
     }
   }
+  function renderMovements(){
+    if(!ledger)return;
+    let list=ledger.querySelector('[data-order-movements]');
+    if(!list){list=element('div');list.dataset.orderMovements='';ledger.append(list);}
+    const changes=[];
+    for(const order of rows.values()){
+      if(!order.stockDebited)continue;
+      for(const event of order.events.filter(e=>e.type==='created'||e.type==='cancelled')){
+        for(const line of order.lines){
+          const delta=event.type==='created'?'−':'+';
+          changes.push({at:event.at,text:order.number+' · '+line.name+' · '+delta+line.quantity+' '+({piece:'шт.',kilogram:'кг','100g':'× 100 г'})[line.salesUnit]});
+        }
+      }
+    }
+    list.replaceChildren(...changes.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).map(x=>element('p',timestamp(x.at)+' · '+x.text,'crm-meta')));
+  }
   function render(){
+    renderMovements();
     if(accessDenied||!started||pane.classList.contains('hidden')){shown=[];list.replaceChildren();count.hidden=empty.hidden=true;count.textContent='';count.removeAttribute('aria-label');scope.textContent='';updateControls();return;}
     const all=entries(), oldFocus=document.activeElement, focusedEntry=list.contains(oldFocus)?shown[Number(oldFocus.dataset.orderOpen)]:null;
     const hadDetailFocus=dialog.contains(oldFocus)&&!dialog.hidden;
@@ -259,7 +283,7 @@
     const left=element('section',undefined,'mo-detail-items'),right=element('section',undefined,'mo-detail-delivery');left.append(element('h3','Товари в замовленні'));right.append(element('h3','Доставка та документи'));fragment.append(left,right);
     if(source==='pickup'){
       fact(facts,'Покупець',o.recipient.name);fact(facts,'Телефон',o.recipient.phone);
-      for(const [key,label] of [['city','Місто'],['point','Адреса / відділення'],['building','Будинок'],['postcode','Поштовий індекс']])if(o.delivery?.[key])fact(facts,label,o.delivery[key]);
+      for(const [key,label] of [['pickupSlot','Час самовивозу'],['city','Місто'],['point','Адреса / відділення'],['building','Будинок'],['postcode','Поштовий індекс']])if(o.delivery?.[key])fact(facts,label,o.delivery[key]);
       fact(facts,'Спосіб доставки',deliveryChoice('type',o.delivery?.type));
       fact(facts,'Варіант доставки Укрпоштою',deliveryChoice('tariff',o.delivery?.tariff));
     }
@@ -270,7 +294,7 @@
     fact(facts,'Спосіб оплати',source==='local'&&typeof o.pay==='string'&&!/liqpay/i.test(o.pay)&&o.pay||s.method);
     if(source==='shared-pos')fact(facts,'Статус оплати','Оплату записано вручну');
     else if(s.pay)fact(facts,'Статус оплати',badge(known(payFilters,s.pay),s.pay));
-    if(s.fulfil)fact(facts,'Виконання',badge(known(fulfilFilters,s.fulfil),s.fulfil,true));
+    if(s.fulfil)fact(facts,'Виконання',badge(workflowLabel(entry.o,fulfilFilters,s.fulfil),s.fulfil,true));
     if(source==='card'&&s.pay==='pending')fact(facts,'Оплата карткою',cardLabels[o.state]);
     if(source==='pickup'&&Number.isSafeInteger(o.discountMinor)&&o.discountMinor>0)fact(facts,'Знижка',uah.format(o.discountMinor/100));
     right.append(facts);
@@ -283,12 +307,12 @@
     }
     if(source==='pickup'&&o.events.length){
       const li=element('ol',undefined,'mo-events');
-      for(const e of o.events){const label=e&&(e.type==='created'?stateLabel.new:known(stateLabel,e.type));if(label&&label!=='—')li.append(element('li',label+' · '+timestamp(e.at)));}
+      for(const e of o.events){const label=e&&(e.type==='created'?stateLabel.new:workflowLabel(o,stateLabel,e.type));if(label&&label!=='—')li.append(element('li',label+' · '+timestamp(e.at)));}
       if(li.childElementCount)right.append(element('h3','Події'),li);
     }
     const bar=element('div',undefined,'crm-actions');
     if(source==='pickup')for(const action of actions[o.state]){
-      const b=element('button',actionLabel[action]);b.type='button';b.dataset.action=action;b.dataset.id=o.id;b.disabled=busy;bar.append(b);
+      const b=element('button',workflowLabel(o,actionLabel,action));b.type='button';b.dataset.action=action;b.dataset.id=o.id;b.disabled=busy;bar.append(b);
     }
     if(source==='local'&&id&&unique&&adminUi.role==='owner'&&Array.isArray(o.items)&&o.items.every(Boolean)&&canRestoreOrder(o)){
       const b=element('button','Refund');b.type='button';b.dataset.localRefund=id;bar.append(b);
@@ -401,7 +425,7 @@
       feedback.textContent='Не вдалося завантажити замовлення.';
     }finally{if(gen===epoch){lock(false);refreshScope();}}
   }
-  function confirmTransition(action, label){
+  function confirmTransition(action, label,o){
     return new Promise(resolve=>{
       const existing=document.getElementById('mo-confirm-dialog');
       if(existing)existing.remove();
@@ -420,12 +444,12 @@
       const title=document.createElement('h3');
       title.id='mo-confirm-title';
       title.className='mo-confirm-title';
-      title.textContent=actionLabel[action]+' · '+label+'?';
+      title.textContent=workflowLabel(o,actionLabel,action)+' · '+label+'?';
       const desc=document.createElement('p');
       desc.className='mo-confirm-desc';
       desc.textContent=isCancel
         ?'Замовлення буде скасовано, а резерв товарів звільниться.'
-        :'Замовлення буде позначено як видане клієнту.';
+        :(o.carrier==='pickup'?'Замовлення буде позначено як видане клієнту.':'Підтвердіть передачу замовлення перевізнику.');
       const btns=document.createElement('div');
       btns.className='mo-confirm-actions';
       const noBtn=document.createElement('button');
@@ -435,7 +459,7 @@
       const yesBtn=document.createElement('button');
       yesBtn.type='button';
       yesBtn.className='mo-confirm-btn '+(isCancel?'mo-confirm-btn--danger':'mo-confirm-btn--primary');
-      yesBtn.textContent=isCancel?'Скасувати':'Видати';
+      yesBtn.textContent=workflowLabel(o,actionLabel,action);
       btns.append(noBtn,yesBtn);
       const body=document.createElement('div');
       body.className='mo-confirm-card';
@@ -455,20 +479,20 @@
       dlg.addEventListener('cancel',e=>{e.preventDefault();done(false);});
       dlg.addEventListener('click',e=>{if(e.target===dlg)done(false);});
       if(typeof dlg.showModal==='function'){dlg.showModal();yesBtn.focus();}
-      else done(window.confirm(actionLabel[action]+' · '+label+'?'));
+      else done(window.confirm(workflowLabel(o,actionLabel,action)+' · '+label+'?'));
     });
   }
   async function transition(btn){
     const o=rows.get(btn.dataset.id),action=btn.dataset.action;
     if(accessDenied || busy || current?.source!=='pickup' || current.id!==o?.id || !o || !actions[o.state].includes(action))return;
-    if(action!=='ready' && !(await confirmTransition(action,MedarOrderLabels.display(o,'pickup'))))return;
+    if(action!=='ready' && !(await confirmTransition(action,MedarOrderLabels.display(o,'pickup'),o)))return;
     const gen=epoch;lock(true);detailStatus.textContent='…';close.focus({preventScroll:true});let stale=false;
     try{
       const data=await api('order-transition',{body:{id:o.id,revision:o.revision,action}});
       if(gen!==epoch)return;
       if(!safeOrder(data.order)||data.order.id!==o.id)throw Error('invalid order');
       rows.set(o.id,data.order);render();window.dispatchEvent(new Event('medar:orders-changed'));
-      const message=MedarOrderLabels.display(data.order,'pickup')+' · '+stateLabel[data.order.state];(!dialog.hidden&&current?.id===o.id?detailStatus:feedback).textContent=message;
+      const message=MedarOrderLabels.display(data.order,'pickup')+' · '+workflowLabel(data.order,stateLabel,data.order.state);(!dialog.hidden&&current?.id===o.id?detailStatus:feedback).textContent=message;
     }catch(err){
       if(gen!==epoch)return;stale=err.status===409;if(denied(err))signalDenied();
       (!dialog.hidden&&current?.id===o.id?detailStatus:feedback).textContent='Не вдалося зберегти замовлення. Спробуйте ще раз.';

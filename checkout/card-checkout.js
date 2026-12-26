@@ -454,7 +454,7 @@
     const c=ui.checkout;
     const messages={carrier:'Оберіть спосіб доставки.',city:'Оберіть місто.',cityRef:'Оберіть місто.',point:'Оберіть адресу зі списку.',postcode:'Введіть індекс із п’яти цифр.',building:'Введіть номер будинку.',name:'Введіть прізвище та ім’я.',phone:'Введіть коректний номер телефону.',type:'Оберіть спосіб доставки.',tariff:'Оберіть тариф.',delivery:'Перевірте адресу доставки.'};
     const payload=()=>{
-      const delivery=c.carrier==='pickup'?{}:c.carrier==='novaposhta'?
+      const delivery=c.carrier==='pickup'?(c.pickupSlot?{pickupSlot:c.pickupSlot}:{}):c.carrier==='novaposhta'?
         {city:c.npCity,cityRef:c.npCityRef,type:c.npType,point:c.npBranch,...(c.npType==='courier'?{building:c.building}:{})}:
         {city:c.upCity,cityRef:String(c.upCityId||''),tariff:c.upTariff,point:c.upBranch,postcode:c.upIndex};
       return {name:c.contactName,phone:c.contactPhone,delivery};
@@ -476,6 +476,7 @@
         const recipient=window.MedarFulfillment.validate('pickup',{name:c.recName,phone:c.recPhone,delivery:{}});
         if(recipient.errors.includes('name'))r.errors.push('recName');
         if(recipient.errors.includes('phone'))r.errors.push('recPhone');
+        if(!recipient.errors.length){r.data.name=recipient.data.name;r.data.phone=recipient.data.phone;}
       }
       return r;
     };
@@ -503,7 +504,7 @@
         const region=document.getElementById(scope+'-errors');
         if(!region)continue;
         const visibleErrors=attempted[scope]?errors:errors.filter(k=>touched.has(k));
-        const errorText=k=>k==='email' ? form.querySelector(selectors(k))?.validationMessage :
+        const errorText=k=>k==='email' ? 'Введіть коректну електронну адресу.' :
           messages[k==='recName'?'name':k==='recPhone'?'phone':k];
         const message=[...new Set(visibleErrors.map(errorText).filter(Boolean))].join(' ');
         if(region.textContent!==message)region.textContent=message;

@@ -27,7 +27,8 @@
     const need = (key,val) => { if (!val) errors.push(key); else out[key] = val; };
     if (!fields(f,['name','phone','delivery']) || !plain(f.delivery)) errors.push('delivery');
     if (carrier==='pickup') {
-      if (!fields(d, [])) errors.push('delivery');
+      if (!fields(d, ['pickupSlot'])) errors.push('delivery');
+      if ('pickupSlot' in d) need('pickupSlot',clean(d.pickupSlot,80));
     } else if (carrier==='novaposhta' || carrier==='ukrposhta') {
       const np = carrier==='novaposhta';
       const allowed = np ? ['city','cityRef','type','point',...(d.type==='courier'?['building']:[])] : ['city','cityRef','tariff','point','postcode'];
