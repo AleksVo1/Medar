@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='48'%3E%F0%9F%90%9D%3C/text%3E%3C/svg%3E" />
-  <title>Бджілка Медар · 10 турів медового польоту</title>
-  <meta name="description" content="Міні-гра «Бджілка Медар» — 10 турів медового польоту від медової крамнички «Медар» в Одесі." />
+  <title>Бджілка Медар · 11 турів медового польоту</title>
+  <meta name="description" content="Міні-гра «Бджілка Медар» — 11 турів медового польоту від медової крамнички «Медар» в Одесі." />
   <link rel="canonical" href="https://aleksvo1.github.io/Medar/bdzhilka/" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="uk_UA" />
-  <meta property="og:title" content="Бджілка Медар — 10 турів медового польоту" />
-  <meta property="og:description" content="Збирайте нектар у 10 рівнях гри від медової крамнички «Медар»." />
+  <meta property="og:title" content="Бджілка Медар — 11 турів медового польоту" />
+  <meta property="og:description" content="Збирайте нектар у 11 рівнях гри від медової крамнички «Медар»." />
   <meta property="og:url" content="https://aleksvo1.github.io/Medar/bdzhilka/" />
   <meta property="og:image" content="https://aleksvo1.github.io/Medar/assets/hero_featured.webp" />
   <script type="application/ld+json">
@@ -20,8 +20,8 @@
       {
         "@type": "VideoGame",
         "@id": "https://aleksvo1.github.io/Medar/bdzhilka/#game",
-        "name": "Бджілка Медар — 10 турів медового польоту",
-        "description": "Браузерна міні-гра від медової крамнички «Медар» в Одесі: збирайте нектар у 10 рівнях польоту.",
+        "name": "Бджілка Медар — 11 турів медового польоту",
+        "description": "Браузерна міні-гра від медової крамнички «Медар» в Одесі: збирайте нектар у 11 рівнях польоту.",
         "url": "https://aleksvo1.github.io/Medar/bdzhilka/",
         "image": "https://aleksvo1.github.io/Medar/assets/hero_featured.webp",
         "inLanguage": "uk-UA",
@@ -145,7 +145,7 @@
     <!-- Left: Tour & Progress -->
     <div class="glass rounded-2xl px-3.5 py-2.5 min-w-[210px] sm:min-w-[260px] pointer-events-auto">
       <div class="flex items-center justify-between gap-2">
-        <span id="hudTourBadge" class="px-2 py-0.5 rounded-md bg-amber-100 text-[#9A570E] text-[10px] font-extrabold uppercase tracking-wider">Тур 1 / 10</span>
+        <span id="hudTourBadge" class="px-2 py-0.5 rounded-md bg-amber-100 text-[#9A570E] text-[10px] font-extrabold uppercase tracking-wider">Тур 1 / 11</span>
         <span id="hudDistText" class="text-[11px] font-bold text-[#6B625B]">0 / 320 м</span>
       </div>
       <div id="hudTourName" class="text-xs sm:text-sm font-black text-[#1C1917] mt-1 truncate">Весняна акацієва пасіка</div>
@@ -228,13 +228,13 @@
   </div>
   <div id="toastLayer" class="fixed inset-0 z-30 pointer-events-none overflow-hidden"></div>
 
-  <!-- Compact 10-Tour Menu Overlay -->
+  <!-- Compact 11-Tour Menu Overlay -->
   <div id="menuOverlay" class="fixed inset-0 z-40 flex items-center justify-center p-3 bg-stone-950/35 backdrop-blur-[3px]">
     <div class="glass rounded-3xl p-4 sm:p-5 max-w-lg w-full max-h-[90vh] overflow-y-auto">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
           <h1 class="text-xl sm:text-2xl font-black text-[#1C1917] leading-tight tracking-tight">🍯 Бджілка Медар</h1>
-          <p class="text-xs sm:text-[13px] font-medium text-[#6B625B] mt-0.5 leading-snug">Медовий політ · 10 турів</p>
+          <p class="text-xs sm:text-[13px] font-medium text-[#6B625B] mt-0.5 leading-snug">Медовий політ · 11 турів</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0 pt-0.5">
           <a href="../" class="inline-flex items-center justify-center gap-1 leading-none text-xs font-bold px-2.5 py-1.5 rounded-lg border border-[#EAE3D9] text-[#6B625B] hover:border-[#B86B14] hover:text-[#1C1917] transition whitespace-nowrap"><svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg><span>На сайт</span></a>
@@ -244,6 +244,7 @@
 
       <div id="tourGrid" class="grid grid-cols-2 gap-1.5 mt-3"></div>
 
+      <p id="harbourStory" class="hidden mt-2 text-xs leading-snug text-stone-700"></p>
       <div id="tourBriefCard" class="mt-2.5 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D9] px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
         <div class="flex items-center gap-1.5 min-w-0">
           <span id="briefVarietyDot" class="w-3 h-3 rounded-full border border-black/20 shrink-0" style="background:#F5E29C"></span>
@@ -378,10 +379,10 @@
           taste: 'Сяючий золотий резерв + асорті сортів', perk: '+400 очок, +2 комбо та +50% ривку'
         }
       };
-      const TOUR_VARIETY_IDS = ['acacia', 'sunflower', 'linden', 'meadow', 'buckwheat', 'mountain', 'pine_honeydew', 'cream', 'chestnut', 'royal_fair'];
+      const TOUR_VARIETY_IDS = ['acacia', 'sunflower', 'linden', 'meadow', 'buckwheat', 'mountain', 'pine_honeydew', 'cream', 'chestnut', 'royal_fair', 'acacia'];
 
       // =========================================================================
-      // 1. 10 DISTINCT BIOME TOURS CONFIGURATION (No Promo Codes!)
+      // 1. 11 DISTINCT BIOME TOURS CONFIGURATION (No Promo Codes!)
       // =========================================================================
       const TOURS = [
         {
@@ -487,12 +488,22 @@
           id: 10, name: 'Великий Ярмарок «Медар»', season: 'spring', treeStyle: 'deciduous', road: 'fair',
           sky: '#FCD8A4', fog: '#FDE4BE', sun: '#FFBD59', sunI: 2.65, amb: [0.54, 0.45, 0.34],
           speed: 25.0, length: 580, weather: 'petals', wind: 0.9, hazards: ['hornet', 'smoker', 'web', 'cone'], decor: ['lantern', 'windmill', 'cart', 'sunflower'],
-          chapter: 'Фінал · Тріумф на Ярмарку «Медар»',
+          chapter: 'Акт X · Тріумф на Ярмарку «Медар»',
           scenario: 'Святкові прапорці й аромат свіжого меду! Попереду 3-актний гала-спринт: розгін, ройовий штурм шершнів і Золотий коридор до фінішу.',
-          mechanic: '🏆 3-актний фінал — 0–35% розгін, 35–70% «Ройовий штурм шершнів», 70–100% «Золотий коридор Чемпіона» з подвійними баночками!',
+          mechanic: '🏆 Ярмаркова гонка — 0–35% розгін, 35–70% «Ройовий штурм шершнів», 70–100% «Золотий коридор Чемпіона» з подвійними баночками!',
           mechanicId: 'fair_finale',
           missionLabel: 'Ярмаркові баночки', missionType: 'jars', missionTarget: 4, missionBonus: 750,
           midEventDist: 0.35, midEventTitle: '⚔️ Акт 2: Ройовий штурм!', midEventDesc: 'Елітні шершні перекрили шлях — проривайся ривком!'
+        },
+        {
+          id: 11, name: 'Вогонь Одеського маяка', season: 'summer', treeStyle: 'coast', road: 'river',
+          sky: '#EB8F82', fog: '#FFD9A6', sun: '#FFD0A2', sunI: 2.1, amb: [.51,.44,.49],
+          speed: 21, length: 578, weather: 'clear', wind: 0, hazards: [], decor: [],
+          chapter: 'Фінал · Чорне море',
+          scenario: 'Після ярмарку над бухтою згустився туман. Маяк згас. Збери світло з буїв, щоб вітрильник знайшов дорогу до порту.',
+          mechanic: 'Пролети крізь 5 із 8 золотих кілець між буями, щоб засвітити маяк.',
+          mechanicId: 'harbour', missionLabel: 'Світлові брами', missionType: 'gates', missionTarget: 5, missionBonus: 900,
+          midEventDist: .45, midEventTitle: 'Туман над бухтою', midEventDesc: 'Стеж за кільцями між буями. Наступне піднялося над водою!'
         }
       ];
 
@@ -1667,8 +1678,18 @@
         const grad=ctx.createLinearGradient(0,105,0,420);
         grad.addColorStop(0,tour.fog);
         grad.addColorStop(.48,({1:'#7DB5DB',2:'#74B5DD',3:'#66B6DD',7:'#72A5C6',8:'#9CBAD8'})[tour.id] || tour.sky);
-        grad.addColorStop(1,({9:'#080C22',6:'#171F36',4:'#977F90',5:'#908788',10:'#BF7972'})[tour.id] || '#3479AC');
+        grad.addColorStop(1,({9:'#080C22',6:'#171F36',4:'#977F90',5:'#908788',10:'#BF7972',11:'#453D78'})[tour.id] || '#3479AC');
         ctx.fillStyle=grad; ctx.fillRect(0,0,1024,512);
+        if(tour.mechanicId==='harbour'){
+          // Compensate for the aspect of the sky plane so the solar disc stays round.
+          ctx.save();
+          ctx.translate(537,153); ctx.scale(1,2.04);
+          const glow=ctx.createRadialGradient(0,0,0,0,0,31);
+          glow.addColorStop(0,'#ffffe9'); glow.addColorStop(.15,'#fff7c7');
+          glow.addColorStop(.17,'#ffc371'); glow.addColorStop(.38,'#ff975988');
+          glow.addColorStop(1,'#ff6c3100');
+          ctx.fillStyle=glow;ctx.fillRect(-32,-32,64,64);ctx.restore();
+        }
         backdrop.render.meshInstances[0].material=tour.id===9?stars:skyMat;
         skyTex.upload();
         valleyMat.diffuse=hexColor(({winter:'#B6C8DD',river:'#227E9C',night:'#222842',autumn:'#725933'})[tour.road] || '#516535');
@@ -2206,6 +2227,59 @@
       const river=addMesh('River',waterGrid,waterMat,worldRoot,false);
       river.setPosition(0,-.04,-80);
       river.render.receiveShadows=false;
+      // Tileable, elongated wavelets. Both browser renderers use the same standard
+      // material. Surface UVs follow flight distance, reflections follow the light.
+      function makeBay(){
+        const c=document.createElement('canvas');
+        c.width=1024;c.height=512;
+        const ctx=c.getContext('2d',{willReadFrequently:true});
+        const pixels=ctx.createImageData(c.width,c.height);
+        const field=new Float32Array(128*256);
+        let seed=71;
+        for(let i=0;i<field.length;i++){
+          seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+          field[i]=seed/4294967296;
+        }
+        function sample(x,y,w,h){
+          x*=w;y*=h;
+          const i=Math.floor(x),j=Math.floor(y);
+          const a=i&(w-1),b=(i+1)&(w-1),l=(j&(h-1))*128,k=((j+1)&(h-1))*128;
+          let u=x-i,v=y-j;
+          u=u*u*(3-2*u);v=v*v*(3-2*v);
+          return (field[l+a]*(1-u)+field[l+b]*u)*(1-v)+(field[k+a]*(1-u)+field[k+b]*u)*v;
+        }
+        for(let j=0;j<512;j++)for(let i=0;i<1024;i++){
+          const u=i/1024,v=j/512;
+          const f=sample(u,v,16,32);
+          const y=v+.026*f+.004*sin(12*tau*u);
+          const wave=.52*sample(u,y,32,64)+.33*sample(u,y,64,128)+.15*sample(u,y,128,256);
+          const light=Math.max(0,wave-.48),glint=light*light*6;
+          const p=(j*1024+i)*4;
+          pixels.data[p]=15+wave*45+glint*212;
+          pixels.data[p+1]=46+wave*86+glint*102;
+          pixels.data[p+2]=76+wave*100+glint*55;
+          pixels.data[p+3]=255;
+        }
+        ctx.putImageData(pixels,0,0);
+        const mat=makeMat({diffuse:'#FFFFFF',diffuseMap:canvasToTex(c,true),tiling:[8,16],useLighting:false});
+        const mesh=keepMesh(pc.Mesh.fromGeometry(dev,new pc.PlaneGeometry({
+          halfExtents:new pc.Vec2(160,100),widthSegments:1,lengthSegments:1
+        })));
+        const surface=addMesh('BlackSea',mesh,mat,worldRoot,false);
+        surface.setPosition(0,-.045,-80);
+        // Broken highlights align with the setting sun across the bay.
+        const path=new Surface();
+        for(let i=0;i<620;i++){
+          const t=i/620,z=-t*99;
+          const x=(7-z)*.115+sin(i*8.3)*(1+t*3)*cos(i*.69);
+          const width=(.3+.25*cos(i*4))*(.45+3*t);
+          path.grid(1,1,(u,v)=>path.point(x+(u-.5)*width,.025,z+v*.095,0xffbf64));
+        }
+        const shine=makeMat({diffuse:'#FFAD58',useLighting:false,opacity:.46,blend:pc.BLEND_ADDITIVEALPHA,cull:pc.CULLFACE_NONE});
+        const reflection=addMesh('Sun glitter',path.finish(),shine,worldRoot,false);
+        return {mat,surface,reflection};
+      }
+      let bay=null;
       let travel=0;
 
       // Snow is a continuous periodic height field. The raised shoulders merge into the forest.
@@ -2242,12 +2316,176 @@
           const period=roadLength/groundEnt.render.meshInstances[0].material.diffuseMapTiling.y;
           groundEnt.setPosition(0,0,-75+distance%period);
         }
+        if(bay?.surface.enabled){
+          bay.mat.diffuseMapOffset.set(.004*Math.sin(elapsed*.48),-(distance+.46*elapsed)/12.5);
+          bay.mat.update();
+          bay.reflection.setPosition(.12*sin(elapsed*2),0,.14*cos(elapsed*3));
+        }
         if(river.enabled){
           waterMat.setParameter('flowTime',elapsed);
           waterMat.setParameter('travel',travel);
         }
         if(snowTiles[0].enabled) snowTiles.forEach((tile,i)=>tile.setPosition(0,0,travel%64-i*64));
       }
+      // The course uses distance, never elapsed time, so dashing cannot skip a gate.
+      const seaRoute = [
+        [70,0,2.4], [132,-2.8,2], [194,2.4,3.5], [256,3.2,2.1],
+        [318,-1.8,4], [380,-3.3,2.2], [442,2.8,3.7], [504,0,2.5]
+      ];
+      const gateRadius=1.65;
+      let harbour=null, portMeshes=null;
+
+      function buildPortMeshes(){
+        const ivory=0xffefd1, red=0xe23729, navy=0x163452, brass=0xffb435;
+        // Revolved profiles with a separately coloured band at each change of radius.
+        function band(m,y,h,r,R,tone,x=0,z=0,n=24){
+          m.grid(1,n,(t,u)=>{
+            const radius=r+(R-r)*t, a=-tau*u;
+            m.point(x+radius*cos(a),y+h*t,z+radius*sin(a),tone,.84+.16*t);
+          });
+        }
+        function buoy(tone){
+          const m=new Surface();
+          band(m,-.26,.53,.35,.59,tone);
+          band(m,.27,.1,.59,.6,navy);
+          band(m,.37,.23,.6,.32,tone);
+          band(m,.6,.13,.32,.28,ivory);
+          band(m,.73,.51,.28,.13,tone);
+          band(m,1.24,.06,.2,.19,navy);
+          band(m,1.3,.19,.14,.14,brass);
+          band(m,1.49,.14,.19,0,tone);
+          return m.finish();
+        }
+        const tower=new Surface();
+        band(tower,-.3,1.4,3.35,2.85,navy);
+        band(tower,1.1,.33,2.85,2.2,ivory);
+        for(let i=0;i<5;i++){
+          const r=2.2-i*.2;
+          band(tower,1.43+2*i,2,r,r-.2,i%2?red:ivory);
+          tower.oval(0,2.45+2*i,r-.12,.27,.48,.13,navy);
+        }
+        band(tower,11.43,.56,1.2,1.96,navy);
+        band(tower,11.99,.12,1.96,.01,brass);
+        for(let i=0;i<16;i++){
+          const a=tau*i/16;
+          band(tower,12,.9,.04,.04,navy,1.8*cos(a),1.8*sin(a),5);
+          if(i%2===0) band(tower,12,2,.07,.07,navy,cos(a),sin(a),6);
+        }
+        band(tower,12.85,.08,1.84,1.84,navy);
+        band(tower,14,.16,1.4,1.4,navy);
+        band(tower,14.16,1.15,1.43,.08,red);
+        band(tower,15.31,.68,.06,.04,brass);
+        const sailboat=new Surface();
+        // Tapered hull with raised gunwales and two bowed canvas sails.
+        sailboat.grid(24,16,(t,u)=>{
+          const a=tau*u, w=sin(Math.PI*t)**.66;
+          sailboat.point(6*t-3,.37+.54*sin(a)+.32*(1-w),1.05*w*cos(a),
+            sin(a)>.67?ivory:sin(a)>.41?red:navy);
+        });
+        band(sailboat,.7,7,.065,.032,navy);
+        for(const side of [-1,1]){
+          sailboat.grid(12,8,(t,u)=>{
+            const span=side<0?2.65:2.28;
+            sailboat.point(side*(.09+u*span*(1-t)),1.23+t*(side>0?6.1:5.25)+u*.35*(1-t),
+              .56*sin(Math.PI*u)*(1-t*t),side<0?0xff922e:ivory,.78+.22*sin(Math.PI*u));
+          });
+        }
+        sailboat.grid(3,6,(t,u)=>sailboat.point(u*1.2,7.62-.55*t*(1-u),.13*sin(u*7),red));
+        const rocks=new Surface();
+        for(let j=0;j<3;j++)for(let i=0;i<9;i++){
+          const k=i+9*j;
+          rocks.oval((j-1)*1.38+.3*cos(k),j===1?.46:-.16,i*1.6-6.4,
+            1.22,.84+.42*sin(k*5),1.52,[0x685953,0x565465,0x91786a,0x494b56][k%4],7);
+        }
+        const hoop=new Surface();
+        hoop.grid(56,8,(t,u)=>{
+          const r=gateRadius+.105*cos(tau*u);
+          hoop.point(r*cos(t*tau),r*sin(t*tau),.105*sin(tau*u),ivory);
+        });
+        const shaft=new Surface();
+        shaft.grid(1,24,(t,u)=>shaft.point(t*34,(.38+3*t)*cos(tau*u),(.38+3*t)*sin(tau*u),ivory));
+        const glow=makeMat({diffuse:'#FF8A00',emissive:'#FF8C00',emissiveIntensity:.65,useLighting:false,cull:pc.CULLFACE_NONE});
+        const mist=makeMat({diffuse:'#FFF7B8',useLighting:false,blend:pc.BLEND_ADDITIVEALPHA,opacity:.15,cull:pc.CULLFACE_NONE});
+        return {red:buoy(red),green:buoy(0x00aaa1),tower:tower.finish(),boat:sailboat.finish(),
+          rocks:rocks.finish(),hoop:hoop.finish(),shaft:shaft.finish(),glow,mist};
+      }
+
+      function initHarbour(tour){
+        const m=portMeshes ||= buildPortMeshes();
+        const tower=addMesh('OdesaLight',m.tower,plantMat,dynamicRoot,true);
+        const lamp=addMesh('Lens',geoSphere,m.glow,tower,false);
+        lamp.setLocalPosition(0,13,0); lamp.setLocalScale(1.85,1.85,1.85);
+        const beam=addMesh('Beacon',m.shaft,m.mist,tower,false);
+        beam.setLocalPosition(0,13,0);
+        const gates=seaRoute.map(([distance,x,y])=>{
+          const ring=addMesh('LightGate',m.hoop,m.glow,dynamicRoot,false);
+          for(const side of [-1,1]){
+            const marker=addMesh('Marker',side<0?m.red:m.green,plantMat,ring,false);
+            marker.setLocalPosition(side*2.18,-y,0);
+          }
+          ring.setPosition(x,y,-distance);
+          return {ring,distance,x,y,passed:false};
+        });
+        harbour={tower,beam,lamp,gates};
+        updateHarbour(tour,0);
+      }
+
+      function updateHarbour(tour,distance){
+        const {tower,beam,lamp,gates}=harbour;
+        const remaining=tour.length-distance;
+        const lit=state.missionDone && state.mode!=='menu';
+        const preview=state.mode==='menu';
+        // Preserve the tower's angular size beyond the camera's far plane.
+        const depth=preview?42:remaining+24;
+        const eye=camera.getPosition();
+        const scale=Math.min(1,(eye.z+85)/(eye.z+depth));
+        tower.setLocalScale(scale,scale,scale);
+        tower.setPosition(-8*scale,eye.y*(1-scale),eye.z-(eye.z+depth)*scale);
+        lamp.enabled=beam.enabled=lit || preview;
+        beam.setLocalEulerAngles(0,-25-38*sin(elapsed*1.7),-18);
+        app.scene.fog.start=64-26*pc.math.clamp((distance-235)/80,0,1);
+
+        for(const gate of gates){
+          const dz=distance-gate.distance;
+          gate.ring.enabled=!gate.passed && dz>=-110;
+          if(!gate.ring.enabled)continue;
+          gate.ring.setPosition(gate.x,gate.y,dz);
+          if(dz<0)continue;
+          gate.passed=true;
+          gate.ring.enabled=false;
+          if(Math.hypot(state.beeX-gate.x,state.beeY-gate.y)>gateRadius){
+            showToast('Браму пропущено','bg-slate-700 text-white');
+            continue;
+          }
+          state.gates++;
+          state.score+=120;
+          emitBurst(gate.x,gate.y,0,12,false);
+          if(state.gates===tour.missionTarget){
+            checkTourMission(tour);
+            showScenarioBanner('Одеська бухта','Маяк засвітився!','Проведи вітрильник до порту.',2200);
+          }else{
+            sfxPower();
+            showToast('✦ Світло зібрано · +120','bg-amber-300 text-slate-900');
+          }
+        }
+      }
+
+      function harbourSlice(z,row){
+        const side=row%2?-1:1;
+        const m=portMeshes;
+        if(row%3===1 && (side>0 || Math.abs(row*14-TOURS[state.tourIdx].length-24)>8)){
+          const boat=addMesh('Sailboat',m.boat,plantMat,dynamicRoot,false);
+          boat.setPosition(side*(9+row%3),0,z);
+          boat.setEulerAngles(0,side*26,0);
+          activeProps.push(boat);
+        }
+        if(row%6<3){
+          const wall=addMesh('Breakwater',m.rocks,plantMat,dynamicRoot,false);
+          wall.setPosition(-side*14,0,z);
+          activeProps.push(wall);
+        }
+      }
+
       const lilyMesh=new Surface();
       flowerHead(lilyMesh,0,.13,0,.42,0xffc9db,1.3);
       const lilyBloom=lilyMesh.finish();
@@ -2893,6 +3131,7 @@
       let activeCollectibles = [], activeHazards = [], activeProps = [], activeWindmills = [], finishArchEnt = null;
 
       function clearDynamicWorld() {
+        harbour=null;
         const kids = dynamicRoot.children.slice();
         for (let i = 0; i < kids.length; i++) kids[i].destroy();
         activeCollectibles = []; activeHazards = []; activeProps = []; activeWindmills = []; finishArchEnt = null;
@@ -2919,6 +3158,7 @@
       }
 
       function getMissionValue(tour) {
+        if (tour.missionType === 'gates') return state.gates;
         if (tour.missionType === 'nectar') return state.tourNectar;
         if (tour.missionType === 'jars') return state.tourJars;
         if (tour.missionType === 'combo') return state.maxCombo;
@@ -2940,6 +3180,9 @@
       function updateMenuBrief(tourIdx) {
         const t = TOURS[tourIdx] || TOURS[0];
         const v = HONEY_VARIETIES[TOUR_VARIETY_IDS[tourIdx] || 'meadow'];
+        const story=document.getElementById('harbourStory');
+        story.classList.toggle('hidden',t.mechanicId!=='harbour');
+        story.textContent=t.scenario;
         const pill = document.getElementById('briefMissionPill');
         if (pill) pill.textContent = '🎯 ' + t.missionLabel + ': ' + t.missionTarget;
         const vDot = document.getElementById('briefVarietyDot');
@@ -2952,7 +3195,7 @@
 
       function updateHUD() {
         const tour = TOURS[state.tourIdx];
-        document.getElementById('hudTourBadge').textContent = 'Тур ' + tour.id + ' / 10';
+        document.getElementById('hudTourBadge').textContent = 'Тур ' + tour.id + ' / ' + TOURS.length;
         document.getElementById('hudTourName').textContent = tour.name;
         document.getElementById('hudDistText').textContent = Math.floor(state.dist) + ' / ' + tour.length + ' м';
         document.getElementById('hudProgressBar').style.width = Math.min(100, (state.dist / tour.length) * 100) + '%';
@@ -2993,27 +3236,31 @@
       function applyTourEnvironment(tour) {
         scenicRow=0;
         travel=0;
+        const sea=tour.mechanicId==='harbour';
         river.enabled=tour.id===3;
+        if(sea && !bay) bay=makeBay();
+        if(bay) bay.surface.enabled=bay.reflection.enabled=sea;
+        valley.enabled=!sea;
         snowTiles.forEach(tile=>tile.enabled=tour.id===8);
-        groundEnt.enabled=![3,8].includes(tour.id);
+        groundEnt.enabled=![3,8,11].includes(tour.id);
         valley.setPosition(0,tour.id===3 || tour.id===8 ? -1.4 : -.32,-87);
         // The custom ridges bypass scene fog. In the smoke tour, let the terrain
         // and the distant trees fade into the same haze without a dark cutoff.
-        horizonMountains.enabled=tour.id!==5;
-        horizonMountains.setLocalScale(1,[.44,.24,.67,.46,.35,1.24,1.08,1.15,.78,.38][tour.id-1],1);
+        horizonMountains.enabled=tour.id!==5 && !sea;
+        horizonMountains.setLocalScale(1,[.44,.24,.67,.46,.35,1.24,1.08,1.15,.78,.38,.2][tour.id-1],1);
         horizonMountains.setPosition(16*Math.sin(tour.id*2),0,0);
         // Match the haze to the foothills to avoid bleaching distant foliage.
         const haze=hexColor(['#8DA3AA','#99ADB1','#94B4BF','#B39A86','#BCA78E',
-          '#3F4A5C','#829AA3','#B9CBDC','#1E254D','#C9A681'][tour.id-1]);
+          '#3F4A5C','#829AA3','#B9CBDC','#1E254D','#C9A681','#E5ABA0'][tour.id-1]);
         rockShader.setParameter('haze',new Float32Array([haze.r,haze.g,haze.b]));
         rockShader.setParameter('daylight',tour.id===9?.22:tour.id===6?.52:1);
         rockShader.setParameter('snowline',tour.id===8?9:tour.id===7||tour.id===6?22:54);
         rockShader.setParameter('sunSide',tour.id%2?-.92:.92);
         // Newly generated scenery enters behind the fog, even on wide screens.
         app.scene.fog.type=pc.FOG_LINEAR;
-        app.scene.fog.start=[65,70,64,63,44,56,65,58,68,68][tour.id-1];
-        app.scene.fog.end=[116,118,115,115,106,110,116,113,118,118][tour.id-1];
-        sunLight.setEulerAngles([43,62,54,26,21,38,37,29,48,23][tour.id-1],tour.id%2?38:-47,0);
+        app.scene.fog.start=[65,70,64,63,44,56,65,58,68,68,64][tour.id-1];
+        app.scene.fog.end=[116,118,115,115,106,110,116,113,118,118,116][tour.id-1];
+        sunLight.setEulerAngles([43,62,54,26,21,38,37,29,48,23,14][tour.id-1],tour.id%2?38:-47,0);
         camera.camera.clearColor = hexColor(tour.sky);
         app.scene.fog.color = haze;
         paintSky(tour);
@@ -3026,7 +3273,8 @@
         const isStorm = tour.weather === 'storm';
         skyClouds.forEach(puffs => puffs.forEach(p => { p.render.meshInstances[0].material = (isStorm || tour.id === 9) ? stormCloudMat : sunnyCloudMat; }));
         stormBoltEnt.enabled = false;
-        const showBeams = tour.id!==5 && (tour.weather === 'clear' || tour.weather === 'petals' || tour.weather === 'leaves' || tour.weather === 'breeze');
+        if(sea) initHarbour(tour);
+        const showBeams = !sea && tour.id!==5 && (tour.weather === 'clear' || tour.weather === 'petals' || tour.weather === 'leaves' || tour.weather === 'breeze');
         sunBeams.forEach(sb => { sb.enabled = showBeams; });
 
         // Configure weather particles
@@ -3051,6 +3299,7 @@
       let scenicRow=0;
       function populateScenicSlice(z, tour) {
         const row=scenicRow++;
+        if(tour.mechanicId==='harbour') return harbourSlice(z,row);
         [-1,1].forEach(side=>{
           landmark(tour,z,side,row);
           if(![3,6,8].includes(tour.id)){
@@ -3104,6 +3353,7 @@
 
       let waveCounter = 0;
       function populateGameplayWave(z, tour) {
+        if(tour.mechanicId==='harbour') return;
         waveCounter++;
         const mech = tour.mechanicId;
         const prog = state.dist / Math.max(1, tour.length);
@@ -3272,6 +3522,7 @@
         state.tourJars = 0; state.tourNectar = 0; state.combo = 0; state.comboTimer = 0;
         state.lives = 3; state.shield = false; state.boostTimer = 0; state.dashEnergy = 100; state.invulnTimer = 0;
         state.dist = 0; state.beeX = 0; state.beeY = 2.4; state.targetX = 0; state.targetY = 2.4;
+        state.gates = 0;
         state.dashBreaks = 0; state.maxCombo = 0; state.missionDone = false;
         state.midEventFired = false; state.lateEventFired = false;
         state.gustTimer = 0; state.gustActive = false; state.gustDir = 1; state.eventTimer = 0; state.creamStabilizeTimer = 0;
@@ -3291,6 +3542,11 @@
         clearDynamicWorld();
         applyTourEnvironment(tour);
 
+        if(harbour){
+          for(const [d,x,y] of seaRoute){
+            for(const lead of [16,8]) activeCollectibles.push(spawnCollectible('nectar',x,y,-d+lead));
+          }
+        }
         // Pre-populate scenic corridor & first waves
         for (let z = 0; z >= -sceneryDepth; z -= 14) populateScenicSlice(z, tour);
         for (let z = -26; z >= -110; z -= 18) populateGameplayWave(z, tour);
@@ -3339,13 +3595,20 @@
         if (isFinalTour) {
           sfxWin();
           document.getElementById('resIcon').textContent = '🏆';
-          document.getElementById('resBadge').textContent = isGrandVictory ? 'Усі 10 турів пройдено!' : 'Фінальний тур пройдено!';
-          document.getElementById('resTitle').textContent = 'Чемпіон Ярмарку «Медар»!';
-          document.getElementById('resSubtitle').textContent = isGrandVictory
-            ? 'Ви успішно провели бджілку через усі 10 біомів та зібрали найкращий врожай натурального меду.'
-            : 'Ви пройшли фінальний тур. Щоб подолати всі біоми, почніть із першого туру.';
-          document.getElementById('btnResPrimary').textContent = 'Зіграти з 1-го туру';
-          document.getElementById('btnResPrimary').onclick = () => startTour(0, false);
+          document.getElementById('resBadge').textContent = isGrandVictory ? 'Усі 11 турів пройдено!' : 'Фінальний тур пройдено!';
+          document.getElementById('resTitle').textContent = state.missionDone ? 'Маяк світить!' : 'Політ над бухтою завершено';
+          document.getElementById('resSubtitle').textContent = state.missionDone
+            ? 'Вітрильник побачив промінь і повернувся до порту. Дякуємо, бджілко!'
+            : 'Світлові брами — ' + state.gates + ' із 8. Для маяка потрібно 5. Спробуй ще раз!';
+          const restart=document.getElementById('btnResPrimary');
+          restart.textContent = state.missionDone ? 'Зіграти з 1-го туру' : 'Повторити політ над бухтою';
+          restart.onclick = () => {
+            if (state.missionDone) return startTour(0,false);
+            state.score=state.tourStartScore;
+            state.totalJars=state.tourStartJars;
+            state.completedTours--;
+            startTour(state.tourIdx,true);
+          };
         } else if (won) {
           sfxWin();
           document.getElementById('resIcon').textContent = '🍯';
@@ -3372,7 +3635,7 @@
         document.getElementById('resNectar').textContent = state.tourNectar;
       }
 
-      // --- Saved Completed Tours (localStorage) & Crisp 10-Tour Selector Grid ---
+      // --- Saved Completed Tours (localStorage) & Crisp 11-Tour Selector Grid ---
       let clearedTours = new Set();
       try {
         const raw = localStorage.getItem('medar_cleared_tours_v1');
@@ -3396,6 +3659,7 @@
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'tour-pill rounded-xl px-2 py-1.5 text-left flex items-center gap-1.5 min-w-0' + (i === 0 ? ' active' : '');
+        if(t.mechanicId==='harbour') b.style.gridColumn='1 / -1';
         b.innerHTML = '<span class="tour-num">' + t.id + '</span><span class="text-[11px] font-bold leading-tight truncate flex-1">' + t.name + '</span><span class="tour-chk ' + (clearedTours.has(t.id) ? '' : 'hidden') + ' text-emerald-500 text-[11px] font-black shrink-0">✓</span>';
         b.addEventListener('click', () => {
           selectedMenuTour = i;
@@ -3696,7 +3960,8 @@
           }
 
           // Advance Distance & Spawn Finish Arch near Tour End
-          if (!finishArchEnt && state.dist >= tour.length - 85) {
+          if(harbour) updateHarbour(tour,state.dist);
+          if (!harbour && !finishArchEnt && state.dist >= tour.length - 85) {
             finishArchEnt = spawnFinishArch(-(tour.length - state.dist));
           }
           if (finishArchEnt) {
@@ -3838,6 +4103,10 @@
             e.treeLod=null;
           }
           let lilyY=p.y;
+          if(e.name==='Sailboat'){
+            lilyY=.085*sin(elapsed*1.6+p.x);
+            e.setLocalEulerAngles(0,Math.sign(p.x)*26,3*sin(elapsed+p.x));
+          }
           if(e.name==='Lily'){
             lilyY=.025+.024*sin(elapsed*2+p.x+nz-travel);
             e.setLocalEulerAngles(3*sin(elapsed+p.x),0,2*cos(elapsed+nz-travel));
