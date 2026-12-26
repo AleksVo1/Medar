@@ -102,7 +102,17 @@
     },
     {
       "source": "/contacts",
+      "has": [{"type":"query","key":"lang","value":"ru"}],
+      "destination": "/contacts-ru-page.html"
+    },
+    {
+      "source": "/contacts",
       "destination": "/contacts-page.html"
+    },
+    {
+      "source": "/contacts/",
+      "has": [{"type":"query","key":"lang","value":"ru"}],
+      "destination": "/contacts-ru-page.html"
     },
     {
       "source": "/contacts/",
@@ -134,7 +144,17 @@
     },
     {
       "source": "/terms",
+      "has": [{"type":"query","key":"lang","value":"ru"}],
+      "destination": "/terms-ru-page.html"
+    },
+    {
+      "source": "/terms",
       "destination": "/terms-page.html"
+    },
+    {
+      "source": "/terms/",
+      "has": [{"type":"query","key":"lang","value":"ru"}],
+      "destination": "/terms-ru-page.html"
     },
     {
       "source": "/terms/",
@@ -142,7 +162,17 @@
     },
     {
       "source": "/payment-returns",
+      "has": [{"type":"query","key":"lang","value":"ru"}],
+      "destination": "/payment-returns-ru-page.html"
+    },
+    {
+      "source": "/payment-returns",
       "destination": "/payment-returns-page.html"
+    },
+    {
+      "source": "/payment-returns/",
+      "has": [{"type":"query","key":"lang","value":"ru"}],
+      "destination": "/payment-returns-ru-page.html"
     },
     {
       "source": "/payment-returns/",
@@ -150,7 +180,17 @@
     },
     {
       "source": "/privacy",
+      "has": [{"type":"query","key":"lang","value":"ru"}],
+      "destination": "/privacy-ru-page.html"
+    },
+    {
+      "source": "/privacy",
       "destination": "/privacy-page.html"
+    },
+    {
+      "source": "/privacy/",
+      "has": [{"type":"query","key":"lang","value":"ru"}],
+      "destination": "/privacy-ru-page.html"
     },
     {
       "source": "/privacy/",
@@ -166,11 +206,11 @@
     },
     {
       "source": "/ru",
-      "destination": "/api/medar-blog?view=home-ru"
+      "destination": "/home-ru.html"
     },
     {
       "source": "/ru/",
-      "destination": "/api/medar-blog?view=home-ru"
+      "destination": "/home-ru.html"
     },
     {
       "source": "/ru/catalog",

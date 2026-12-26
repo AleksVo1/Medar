@@ -53,6 +53,11 @@ function handlerFactory(env=process.env,request=fetch) {
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','same-origin');
     function out(code,data,type='application/json; charset=utf-8'){
+      if (type.startsWith('text/html') && query.get('lang')==='ru' && typeof data==='string') {
+        const {translateText}=require('../assets/medar-i18n');
+        data=data.replace(/<title>(.*?)<\/title>/,(_,title)=>'<title>'+translateText(title,'ru')+'</title>')
+          .replace(/(<link rel="canonical" href="[^"]+)"/,'$1?lang=ru"');
+      }
       res.statusCode=code;res.setHeader('Content-Type',type);return res.end(typeof data==='string'?data:JSON.stringify(data));
     }
     const fail=(code,error)=>out(code,{error});

@@ -260,7 +260,7 @@ module.exports = function installMedarMiniCard() {
     lastProduct = p;
     lastStock = label;
     const metadata = shared ? published.meta(p) : null;
-    const name = shared ? (metadata?.name || decode(p.name)) : p.name;
+    const name = shared ? decode(p.name) : p.name;
     detail.textContent = name;
     kicker.textContent = decode(String(p.catName || 'Медар'));
     const rt = Number(p.rating), rv = Number(p.reviewsCount);

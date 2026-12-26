@@ -423,15 +423,16 @@
   }
   function loadBanner(){
     if(!bannerForm)return;
-    const b=(typeof store==='object'&&store?.promoBanner)||{enabled:false,badge:'',text:'',linkText:'',linkUrl:'',badgeRu:'',textRu:'',linkTextRu:'',closable:true,showDot:true};
+    const b=(typeof store==='object'&&store?.promoBanner)||{...bannerPresets.boxes,enabled:false};
+    const translatedField = key => b[key+'Ru'] || Object.values(bannerPresets).find(preset => preset[key] === b[key])?.[key+'Ru'] || '';
     if(bannerEn)bannerEn.checked=Boolean(b.enabled);
     if(bannerBadge)bannerBadge.value=typeof b.badge==='string'?b.badge:'';
     if(bannerTxt)bannerTxt.value=typeof b.text==='string'?b.text:'';
     if(bannerLinkTxt)bannerLinkTxt.value=typeof b.linkText==='string'?b.linkText:'';
     if(bannerLinkUrl)bannerLinkUrl.value=typeof b.linkUrl==='string'?b.linkUrl:'';
-    if(bannerBadgeRu)bannerBadgeRu.value=typeof b.badgeRu==='string'?b.badgeRu:'';
-    if(bannerTxtRu)bannerTxtRu.value=typeof b.textRu==='string'?b.textRu:'';
-    if(bannerLinkTxtRu)bannerLinkTxtRu.value=typeof b.linkTextRu==='string'?b.linkTextRu:'';
+    if(bannerBadgeRu)bannerBadgeRu.value=translatedField('badge');
+    if(bannerTxtRu)bannerTxtRu.value=translatedField('text');
+    if(bannerLinkTxtRu)bannerLinkTxtRu.value=translatedField('linkText');
     if(bannerClosable)bannerClosable.checked=b.closable!==false;
     if(bannerDot)bannerDot.checked=b.showDot!==false;
     renderBannerPreview();
@@ -442,7 +443,14 @@
     bannerForm.addEventListener('change',renderBannerPreview);
     bannerForm.querySelectorAll('[data-banner-preset]').forEach(btn=>{
       btn.addEventListener('click',()=>{
-        const p=bannerPresets[btn.dataset.bannerPreset];if(!p)return;
+        const preset=btn.dataset.bannerPreset;
+        const p={...bannerPresets[preset]};
+        if (!p.text) return;
+        if (preset==='shipping' && saved?.delivery) {
+          const limit=savedFree().toLocaleString('uk-UA');
+          p.text=p.text.replace('1 000',limit);
+          p.textRu=p.textRu.replace('1 000',limit);
+        }
         if(bannerBadge)bannerBadge.value=p.badge;
         if(bannerTxt)bannerTxt.value=p.text;
         if(bannerLinkTxt)bannerLinkTxt.value=p.linkText;

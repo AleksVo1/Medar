@@ -161,6 +161,10 @@
       (p.variants || []).reduce((n,v) => Math.max(n, Number(v.price) || 0),max),800);
     return Math.ceil(limit / 10) * 10;
   }
+  if (typeof window === 'undefined' && typeof module !== 'undefined') {
+    module.exports = {cleanCategoryDisplayName};
+    return;
+  }
   window.MedarPublished = Object.freeze({
     load, merge, categories, maxPrice, has:stockFree, isCanonicalId, isOwnedPhoto,
     availabilityLabel(product) {

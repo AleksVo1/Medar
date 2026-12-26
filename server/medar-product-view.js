@@ -2,6 +2,9 @@
 
 const {productId, match} = require('./medar-prom-catalog-projection');
 
+const {cleanCategoryDisplayName} = require('../assets/prom-catalog');
+const {translateText} = require('../assets/medar-i18n');
+
 const DEFAULT_ORIGIN = 'https://medarstore.vercel.app';
 
 const getOrigin = env => String((env && env.SITE_URL) || process.env.SITE_URL || DEFAULT_ORIGIN).trim().replace(/\/+$/, '');
@@ -126,7 +129,7 @@ const COPY = {
     productDescFallback: name => `${name} в медовой лавке «Медар» (Одесса). Доставка по Украине от 1 100 грн бесплатно.`,
     shippingItems: [
       '<strong>Доставка:</strong> Новая Почта и Укрпочта (отправка до 16:00 в тот же день). Бесплатно от 1 100 ₴.',
-      '<strong>Самовывоз в Одессе:</strong> просп. Князя Владимира Великого, 137г — через 15 мин после оформления.',
+      '<strong>Самовывоз в Одессе:</strong> просп. Князя Владимира Великого, 137г — после подтверждения готовности менеджером.',
       '<strong>Оплата:</strong> доступные способы указаны при оформлении.'
     ],
     notFoundTitle: 'Товар не найден | Медар',
@@ -218,7 +221,7 @@ const localizedProduct = (product, lang) => {
 
 const localizedCategoryName = (cat, lang) => {
   if (!cat) return '';
-  if (normLang(lang) === 'ru' && cat.nameRu && cat.nameRu.trim()) return cat.nameRu.trim();
+  if (normLang(lang) === 'ru') return cat.nameRu?.trim() || translateText(cleanCategoryDisplayName(cat.name), 'ru');
   return cat.name || '';
 };
 

@@ -155,7 +155,7 @@ module.exports = function connectPublishedCatalog(swap, when) {
 
   // Match category descendants and preserve the site's existing category shortcuts.
   swap('...(MedarStore.CATEGORIES || []).map(c => ({ id: c.id, l: c.label }))',
-       '...published.categories(store.products).map(c => ({ id:c.id, l:c.label, depth:c.depth || 0 }))');
+       '...published.categories(store.products).map(c => ({ id:c.id, l:escapeDeliveryText(window.MedarI18n?.category(c.id, decodeDisplayText(c.label)) || decodeDisplayText(c.label)), depth:c.depth || 0 }))');
   swap('p.ch.site && p.cat === cid','p.ch.site && published.matches(p,cid)');
   swap("f.cat !== 'all' && p.cat !== f.cat","f.cat !== 'all' && !published.matches(p,f.cat)");
   swap('<span class="leading-snug">${c.l}</span>', '<span class="leading-snug" style="overflow-wrap:anywhere;padding-inline-start:${Math.min(c.depth || 0,3)*10}px">${c.l}</span>');
@@ -170,8 +170,8 @@ module.exports = function connectPublishedCatalog(swap, when) {
   swap('min="150" max="800" step="10"', 'min="0" max="${published.maxPrice(store.products)}" step="10"');
   swap("setFilter('maxPrice', 800)", "setFilter('maxPrice', ${published.maxPrice(store.products)})");
   swap('value="${f.q}"', 'value="${escapeDeliveryText(f.q)}"');
-  swap('if (q && !p.name.toLowerCase().includes(q)', 'if (q && !published.meta(p)?.search.includes(q) && !p.name.toLowerCase().includes(q)');
-  swap('p.ch.site && (!q ||', 'p.ch.site && (!q || published.meta(p)?.search.includes(q) || published.meta(p)?.description.toLowerCase().includes(q) ||');
+  swap('if (q && !p.name.toLowerCase().includes(q)', 'if (q && !window.MedarI18n?.matchesSearch(p,q) && !published.meta(p)?.search.includes(q) && !p.name.toLowerCase().includes(q)');
+  swap('p.ch.site && (!q ||', 'p.ch.site && (!q || window.MedarI18n?.matchesSearch(p,q) || published.meta(p)?.search.includes(q) || published.meta(p)?.description.toLowerCase().includes(q) ||');
 
   // Imported items display their source gallery, real unit/price and attributes.
   // The reusable product card is emitted separately by prepare-storefront-catalog.

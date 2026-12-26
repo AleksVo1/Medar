@@ -508,7 +508,7 @@
         const visibleErrors=attempted[scope]?errors:errors.filter(k=>touched.has(k));
         const errorText=k=>k==='email' ? 'Введіть коректну електронну адресу.' :
           messages[k==='recName'?'name':k==='recPhone'?'phone':k];
-        const message=[...new Set(visibleErrors.map(errorText).filter(Boolean))].join(' ');
+        const message=[...new Set(visibleErrors.map(errorText).filter(Boolean).map(text => window.MedarI18n?.t(text) || text))].join(' ');
         if(region.textContent!==message)region.textContent=message;
         const invalid=new Set(controls(form,visibleErrors));
         for(const node of controls(form,scope==='delivery'?['carrier','type','tariff','city','point','building','postcode']:contactKeys)){

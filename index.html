@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Купити натуральний мед в Одесі | Крамничка «Медар»</title>
-  <meta name="description" content="Натуральний сирий мед з 2018 року: акацієвий, гречаний, крем-мед, горіхи в меді й бджолопродукти. Крамничка в Одесі, безкоштовна доставка від 1 000 ₴." />
+  <meta name="description" content="Натуральний сирий мед з 2018 року: акацієвий, гречаний, крем-мед, горіхи в меді й бджолопродукти. Крамничка в Одесі. Доставка по Україні." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://aleksvo1.github.io/Medar/" />
   <link rel="alternate" hreflang="uk-UA" href="https://aleksvo1.github.io/Medar/" />
@@ -104,7 +104,7 @@
             "name": "Як швидко відправляєте замовлення і які способи оплати?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата при отриманні. Доступні способи оплати показано під час оформлення. Від 1 100 ₴ — доставка безкоштовна."
+              "text": "Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата при отриманні. Доступні способи оплати показано під час оформлення."
             }
           },
           {
@@ -717,7 +717,7 @@
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=3" />
-  <script defer src="./assets/medar-i18n.js?v=35"></script>
+  <script defer src="./assets/medar-i18n.js?v=36"></script>
   <script>document.documentElement.classList.add('medar-booting');</script>
   <style id="medar-missing-utilities-css">
     .bg-\[\#391E0C\] { background-color: #391E0C; }
@@ -1171,7 +1171,7 @@
       <h1 class="display-title text-3xl sm:text-5xl font-extrabold text-[#111113]">Медова крамничка «Медар» — натуральний мед в Одесі та по Україні</h1>
       <p class="text-base text-[#52525B] leading-relaxed">Сирий натуральний мед без цукру, нагрівання та ультрафільтрації з 2018 року: акацієвий і гречаний мед, повітряний крем-мед, горіхи в меді, подарункові бокси та бджолопродукти.</p>
       <ul class="text-sm text-[#52525B] space-y-1">
-        <li><strong>Доставка:</strong> Нова Пошта та Укрпошта по Україні (відправка в день замовлення до 16:00, безкоштовно від 1 000 ₴).</li>
+        <li><strong>Доставка:</strong> Нова Пошта та Укрпошта по Україні (відправка в день замовлення до 16:00).</li>
         <li><strong>Самовивіз в Одесі:</strong> просп. Князя Володимира Великого, 137г (Пн–Сб 09:00–18:00, Нд 09:00–17:00).</li>
         <li><strong>Телефон:</strong> <a href="tel:+380996235283">+380 99 623 52 83</a></li>
       </ul>
@@ -1448,7 +1448,7 @@
       if (clearBtn) clearBtn.classList.toggle('hidden', !q);
 
       const giftMatches=q?getPublishedGiftSets(q):[];
-      const quickTags = ['Акація', 'Обліпиха', 'Горіхи', 'Бокс', 'Суглоби', 'Гречаний'];
+      const quickTags = ['Акація', 'Обліпиха', 'Горіхи', 'Бокс', 'Суглоби', 'Гречаний'].map(tag => window.MedarI18n?.t(tag) || tag);
       const matches = store.products.filter(p => p.ch.site && (!q ||
         p.name.toLowerCase().includes(q) ||
         p.sub.toLowerCase().includes(q) ||
@@ -1461,7 +1461,7 @@
           <span class="text-[11px] font-bold text-[#8E8E93] mr-1">${q ? `Знайдено: ${matches.length+giftMatches.length}` : 'Популярні запити:'}</span>
           ${quickTags.map(t => `<button type="button" onclick="quickSearchTerm('${t}')" class="px-3 py-1 rounded-full bg-[#F5F5F7] hover:bg-[#111113] hover:text-white text-[11px] font-semibold transition cursor-pointer">${t}</button>`).join('')}
         </div>
-        ${giftMatches.map(set=>`<a href="#/catalog?cat=gifts" onclick="closeSearchModal()" class="block rounded-xl p-3 font-semibold">${escGiftHtml(set.name)} · ${Math.round(Number(set.priceUah))} ₴</a>`).join('')}
+        ${giftMatches.map(set=>`<a href="#/catalog?cat=gifts" onclick="closeSearchModal()" class="block rounded-xl p-3 font-semibold">${escGiftHtml(window.MedarI18n?.getLang() === 'ru' && set.nameRu || set.name)} · ${Math.round(Number(set.priceUah))} ₴</a>`).join('')}
         ${matches.length||giftMatches.length ? `
           <div class="space-y-2 pt-1">
             ${matches.map(p => {
@@ -1812,7 +1812,7 @@
         const path = (pathPart || '/').replace(/\/+$/, '') || '/';
         return { path, params };
       }
-      const rawPath = location.pathname === '/index.html' ? '/' : (location.pathname || '/');
+      const rawPath = ['/index.html','/ru','/ru/'].includes(location.pathname) ? '/' : (location.pathname || '/');
       const path = rawPath === '/' ? '/' : (rawPath.replace(/\/+$/, '') || '/');
       const params = new URLSearchParams(location.search || '');
       return { path, params };
@@ -1880,7 +1880,7 @@
       return raw.filter(s => {
         if (!s || s.published === false || !Array.isArray(s.items) || !s.items.length || !s.name) return false;
         if (!q) return true;
-        const hay = ['бокс подарунковий набір', s.name, s.description, ...s.items.map(it => it.name)].join(' ').toLowerCase();
+        const hay = ['бокс подарунковий набір подарочный набор', s.name, s.nameRu, s.descriptionRu, s.description, ...s.items.map(it => it.name)].join(' ').toLowerCase();
         return hay.includes(q);
       });
     }
@@ -2024,8 +2024,8 @@
             try { localStorage.setItem(GIFT_SETS_LS_KEY, JSON.stringify(data.sets)); } catch {}
             syncGiftNavVisibility();
             refreshHomeGiftSets();
-            if (typeof renderCatalogGridOnly === 'function' && document.getElementById('catalog-grid')) {
-              renderCatalogGridOnly();
+            if (document.getElementById('catalog-grid')) {
+              renderRoute();
             }
           }
         })
@@ -2093,7 +2093,7 @@
       const robotsValue = isNoindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
 
       let title = 'Купити натуральний мед в Одесі | Крамничка «Медар»';
-      let desc = 'Натуральний сирий мед з 2018 року: акацієвий, гречаний, крем-мед, горіхи в меді й бджолопродукти. Крамничка в Одесі, безкоштовна доставка від 1 000 ₴.';
+      let desc = 'Натуральний сирий мед з 2018 року: акацієвий, гречаний, крем-мед, горіхи в меді й бджолопродукти. Крамничка в Одесі. Доставка по Україні.';
       const seoRouteUrl = (r) => {
         if (r === '/') return SEO_BASE_URL;
         if (useHashRouting()) return `${SEO_BASE_URL}#${r}`;
@@ -3090,8 +3090,8 @@
         ...(MedarStore.CATEGORIES || []).map(c => ({ id: c.id, l: c.label }))
       ];
       const countByCat = (cid) => cid === 'all'
-        ? store.products.filter(p => p.ch.site).length
-        : store.products.filter(p => p.ch.site && p.cat === cid).length;
+        ? store.products.filter(p => p.ch.site).length + getPublishedGiftSets().length
+        : store.products.filter(p => p.ch.site && p.cat === cid).length + (cid === 'gifts' ? getPublishedGiftSets().length : 0);
       const vols = [
         { id: 'all', l: 'Будь-який' }, { id: '100', l: '100 мл' }, { id: '200', l: '200 мл' }, { id: '350', l: '350 мл' }, { id: '550', l: '550 мл' }, { id: 'box', l: 'Бокс / Набір' }
       ];
@@ -4393,9 +4393,9 @@
             ${caption ? `<div class="text-[11px] text-[#6B625B] break-words leading-tight">${escapeDeliveryText(caption)}</div>` : ''}
             <div class="flex items-center justify-between gap-1 mt-1">
               <div class="inline-flex items-center bg-white border border-[#EAE3D9] rounded-lg">
-                <button type="button" data-co-action="-1" onclick="changeCheckoutLine(this,${i},-1)" class="w-7 h-7 flex items-center justify-center font-bold cursor-pointer">−</button>
+                <button type="button" aria-label="Зменшити кількість" data-co-action="-1" onclick="changeCheckoutLine(this,${i},-1)" class="w-7 h-7 flex items-center justify-center font-bold cursor-pointer">−</button>
                 <span class="font-bold tabular px-1.5 text-[11px]">${it.qty}</span>
-                <button type="button" data-co-action="1" ${canMore?'':'disabled'} onclick="changeCheckoutLine(this,${i},1)" class="w-7 h-7 flex items-center justify-center font-bold cursor-pointer disabled:opacity-35">+</button>
+                <button type="button" aria-label="Збільшити кількість" data-co-action="1" ${canMore?'':'disabled'} onclick="changeCheckoutLine(this,${i},1)" class="w-7 h-7 flex items-center justify-center font-bold cursor-pointer disabled:opacity-35">+</button>
               </div>
               <span class="font-extrabold text-[#1C1917] tabular">${hasDisc ? `<s class="text-[10px] font-medium text-[#78716C] mr-1">${oldAmount} ₴</s>` : ''}${amount} ₴</span>
             </div>
@@ -4764,7 +4764,7 @@
           }
           const typing = document.activeElement?.matches?.('input, textarea, select, [contenteditable="true"]');
           const p = parseRoute().path;
-          if(!typing && (p==='/' || p==='/checkout' || p==='/cart' || p==='/payment-returns' || p.startsWith('/product/'))) renderRoute();
+          if(p==='/payment-returns' || (!typing && (p==='/' || p==='/checkout' || p==='/cart' || p.startsWith('/product/')))) renderRoute();
         } catch {}
         finally { deliverySettingsRequest = null; }
       })();

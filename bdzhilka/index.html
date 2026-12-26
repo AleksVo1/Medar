@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
+  <script>
+    const requestedGameLang = new URLSearchParams(location.search).get('lang');
+    let gameLang = 'uk';
+    try { gameLang = localStorage.getItem('medar_lang') || 'uk'; } catch {}
+    if (['uk', 'ru'].includes(requestedGameLang)) {
+      gameLang = requestedGameLang;
+      try { localStorage.setItem('medar_lang', gameLang); } catch {}
+    }
+    document.documentElement.lang = gameLang;
+    const gameText = (uk, ru) => gameLang === 'ru' ? ru : uk;
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='48'%3E%F0%9F%90%9D%3C/text%3E%3C/svg%3E" />
@@ -238,6 +249,7 @@
           <p class="text-xs sm:text-[13px] font-medium text-[#6B625B] mt-0.5 leading-snug">Медовий політ · 11 турів</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0 pt-0.5">
+          <select id="game-language" aria-label="Мова гри / Язык игры"><option value="uk">UA</option><option value="ru">RU</option></select>
           <a href="../" class="inline-flex items-center justify-center gap-1 leading-none text-xs font-bold px-2.5 py-1.5 rounded-lg border border-[#EAE3D9] text-[#6B625B] hover:border-[#B86B14] hover:text-[#1C1917] transition whitespace-nowrap"><svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg><span>На сайт</span></a>
           <button id="btnCloseMenu" type="button" class="hidden text-xs font-bold px-2.5 py-1 rounded-lg border border-[#EAE3D9] hover:border-[#B86B14]">✕</button>
         </div>
@@ -321,15 +333,73 @@
   <div id="errBanner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-rose-900 text-white text-xs font-mono px-4 py-2 rounded-xl shadow-lg max-w-md"></div>
 
   <script>
+    const gameLanguageSelect = document.getElementById('game-language');
+    gameLanguageSelect.value = gameLang;
+    gameLanguageSelect.addEventListener('change', () => {
+      const url = new URL(location.href);
+      url.searchParams.set('lang', gameLanguageSelect.value);
+      location.assign(url.href);
+    });
+    if (gameLang === 'ru') {
+      const labels = {
+        "Бджілка Медар · 11 турів медового польоту": "Пчёлка Медар · 11 туров медового полёта",
+        "Міні-гра «Бджілка Медар» — 11 турів медового польоту від медової крамнички «Медар» в Одесі.": "Мини-игра «Пчёлка Медар» — 11 туров медового полёта от медовой лавки «Медар» в Одессе.",
+        "Бджілка Медар — 11 турів медового польоту": "Пчёлка Медар — 11 туров медового полёта",
+        "Збирайте нектар у 11 рівнях гри від медової крамнички «Медар».": "Собирайте нектар на 11 уровнях игры от медовой лавки «Медар».",
+        "Весняна акацієва пасіка": "Весенняя акациевая пасека",
+        "🎯 Місія туру": "🎯 Миссия тура",
+        "Рахунок": "Счёт",
+        "Сорт туру": "Сорт тура",
+        "Акацієвий": "Акациевый",
+        "Життя": "Жизни",
+        "⚡ РИВОК": "⚡ РЫВОК",
+        "Якість графіки": "Качество графики",
+        "Низька": "Низкое",
+        "Середня": "Среднее",
+        "Висока": "Высокое",
+        "Вимкнути звук": "Выключить звук",
+        "WASD / Стрілки": "WASD / Стрелки",
+        "або": "или",
+        "миша/палець": "мышь/палец",
+        "— політ ·": "— полёт ·",
+        "Пробіл": "Пробел",
+        "— медовий ривок": "— медовый рывок",
+        "Веди пальцем, щоб керувати польотом": "Веди пальцем, чтобы управлять полётом",
+        "Медовий ривок": "Медовый рывок",
+        "Акт I · Сценарій": "Акт I · Сценарий",
+        "Пробудження пасіки": "Пробуждение пасеки",
+        "🍯 Бджілка Медар": "🍯 Пчёлка Медар",
+        "Медовий політ · 11 турів": "Медовый полёт · 11 туров",
+        "Акацієвий мед": "Акациевый мёд",
+        "Завантажуємо 3D-світ пасіки…": "Загружаем 3D-мир пасеки…",
+        "Почати політ": "Начать полёт",
+        "Тур пройдено": "Тур пройден",
+        "Обрати тур": "Выбрать тур",
+        "Наступний тур →": "Следующий тур →",
+        "🍯 Замовити справжній мед у крамничці «Медар»": "🍯 Заказать настоящий мёд в лавке «Медар»"
+      };
+      const localize = value => Object.hasOwn(labels, value.trim()) ? value.replace(value.trim(), labels[value.trim()]) : value;
+      document.title = localize(document.title);
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!node.parentElement.closest('script,style')) node.nodeValue = localize(node.nodeValue);
+      }
+      for (const attr of ['aria-label', 'title', 'content']) {
+        for (const el of document.querySelectorAll('[' + attr + ']')) el.setAttribute(attr, localize(el.getAttribute(attr)));
+      }
+    }
+  </script>
+  <script>
     window.addEventListener('error', function (e) {
       const b = document.getElementById('errBanner');
-      if (b) { b.textContent = 'Помилка: ' + (e.message || e); b.classList.remove('hidden'); }
+      if (b) { b.textContent = gameText('Помилка: ', "Ошибка: ") + (e.message || e); b.classList.remove('hidden'); }
     });
 
     window.addEventListener('load', async function () {
       if (typeof pc === 'undefined') {
         const b = document.getElementById('errBanner');
-        b.textContent = 'Не вдалося завантажити PlayCanvas CDN. Перевірте інтернет.';
+        b.textContent = gameText('Не вдалося завантажити PlayCanvas CDN. Перевірте інтернет.', "Не удалось загрузить PlayCanvas CDN. Проверьте подключение к интернету.");
         b.classList.remove('hidden');
         return;
       }
@@ -339,74 +409,74 @@
       // =========================================================================
       const HONEY_VARIETIES = {
         acacia: {
-          id: 'acacia', name: 'Акацієвий мед', short: 'Акацієвий',
-          labelTitle: 'АКАЦІЄВИЙ МЕД', labelNote: 'НІЖНИЙ ВЕСНЯНИЙ · ОДЕСА',
+          id: 'acacia', name: gameText('Акацієвий мед', "Акациевый мёд"), short: gameText('Акацієвий', "Акациевый"),
+          labelTitle: gameText('АКАЦІЄВИЙ МЕД', "АКАЦИЕВЫЙ МЁД"), labelNote: gameText('НІЖНИЙ ВЕСНЯНИЙ · ОДЕСА', "НЕЖНЫЙ ВЕСЕННИЙ · ОДЕССА"),
           color: '#F6E5A2', emissive: '#D4A820', emissiveI: 0.36, gloss: 0.98, accent: '#C89B2B',
           points: 200, effect: 'combo_extend',
-          taste: 'Світло-солом’яний, прозорий, ніжний', perk: 'подовжує таймер комбо до 4.8 с'
+          taste: gameText('Світло-солом’яний, прозорий, ніжний', "Светло-соломенный, прозрачный, нежный"), perk: gameText('подовжує таймер комбо до 4.8 с', "продлевает таймер комбо до 4,8 с")
         },
         sunflower: {
-          id: 'sunflower', name: 'Соняшниковий мед', short: 'Соняшниковий',
-          labelTitle: 'СОНЯШНИКОВИЙ МЕД', labelNote: 'СТЕПОВИЙ ВРОЖАЙ · УКРАЇНА',
+          id: 'sunflower', name: gameText('Соняшниковий мед', "Подсолнечный мёд"), short: gameText('Соняшниковий', "Подсолнечный"),
+          labelTitle: gameText('СОНЯШНИКОВИЙ МЕД', "ПОДСОЛНЕЧНЫЙ МЁД"), labelNote: gameText('СТЕПОВИЙ ВРОЖАЙ · УКРАЇНА', "СТЕПНОЙ УРОЖАЙ · УКРАИНА"),
           color: '#FACC15', emissive: '#D97706', emissiveI: 0.45, gloss: 0.94, accent: '#D97706',
           points: 220, effect: 'dash_charge',
-          taste: 'Яскраво-жовтий, густий, сонячний', perk: '+45% заряду Медового ривку'
+          taste: gameText('Яскраво-жовтий, густий, сонячний', "Ярко-жёлтый, густой, солнечный"), perk: gameText('+45% заряду Медового ривку', "+45% заряда Медового рывка")
         },
         linden: {
-          id: 'linden', name: 'Липовий мед', short: 'Липовий',
-          labelTitle: 'ЛИПОВИЙ МЕД', labelNote: 'АРОМАТНИЙ ЦВІТ · КЛАСИКА',
+          id: 'linden', name: gameText('Липовий мед', "Липовый мёд"), short: gameText('Липовий', "Липовый"),
+          labelTitle: gameText('ЛИПОВИЙ МЕД', "ЛИПОВЫЙ МЁД"), labelNote: gameText('АРОМАТНИЙ ЦВІТ · КЛАСИКА', "АРОМАТНЫЙ ЦВЕТ · КЛАССИКА"),
           color: '#DEC94E', emissive: '#8E9B1B', emissiveI: 0.38, gloss: 0.96, accent: '#65A30D',
           points: 240, effect: 'shield_or_bonus',
-          taste: 'Золотистий із легким липовим полиском', perk: 'активує Щит-росу (або +60 очок)'
+          taste: gameText('Золотистий із легким липовим полиском', "Золотистый, с лёгким липовым отливом"), perk: gameText('активує Щит-росу (або +60 очок)', "активирует Щит-росу (или +60 очков)")
         },
         meadow: {
-          id: 'meadow', name: 'Лугове різнотрав’я', short: 'Різнотрав’я',
-          labelTitle: 'ЛУГОВЕ РІЗНОТРАВ’Я', labelNote: 'ПОЛЬОВІ КВІТИ · ЯРМАРОК',
+          id: 'meadow', name: gameText('Лугове різнотрав’я', "Луговое разнотравье"), short: gameText('Різнотрав’я', "Разнотравье"),
+          labelTitle: gameText('ЛУГОВЕ РІЗНОТРАВ’Я', "ЛУГОВОЕ РАЗНОТРАВЬЕ"), labelNote: gameText('ПОЛЬОВІ КВІТИ · ЯРМАРОК', "ПОЛЕВЫЕ ЦВЕТЫ · ЯРМАРКА"),
           color: '#E08E1B', emissive: '#B45309', emissiveI: 0.44, gloss: 0.96, accent: '#B86B14',
           points: 240, effect: 'combo_plus2',
-          taste: 'Класичний теплий бурштин, духмяний', perk: 'одразу +2 до множника комбо'
+          taste: gameText('Класичний теплий бурштин, духмяний', "Тёплый янтарный цвет и душистый аромат"), perk: gameText('одразу +2 до множника комбо', "сразу +2 к множителю комбо")
         },
         buckwheat: {
-          id: 'buckwheat', name: 'Гречаний мед', short: 'Гречаний',
-          labelTitle: 'ГРЕЧАНИЙ МЕД', labelNote: 'ТЕМНИЙ ТЕРПКИЙ · АНТИОКСИДАНТ',
+          id: 'buckwheat', name: gameText('Гречаний мед', "Гречишный мёд"), short: gameText('Гречаний', "Гречишный"),
+          labelTitle: gameText('ГРЕЧАНИЙ МЕД', "ГРЕЧИШНЫЙ МЁД"), labelNote: gameText('ТЕМНИЙ ТЕРПКИЙ · АНТИОКСИДАНТ', "ТЁМНЫЙ ТЕРПКИЙ · АНТИОКСИДАНТ"),
           color: '#63290E', emissive: '#8A3412', emissiveI: 0.48, gloss: 0.94, accent: '#7C2D12',
           points: 280, effect: 'mini_dash',
-          taste: 'Темно-коричневий, пряний, карамельний', perk: 'миттєвий ривок 1.6 с крізь дим'
+          taste: gameText('Темно-коричневий, пряний, карамельний', "Тёмно-коричневый, пряный, карамельный"), perk: gameText('миттєвий ривок 1.6 с крізь дим', "мгновенный рывок сквозь дым на 1,6 с")
         },
         mountain: {
-          id: 'mountain', name: 'Гірський мед', short: 'Гірський',
-          labelTitle: 'ГІРСЬКИЙ МЕД', labelNote: 'КАРПАТСЬКІ ПОЛОНИНИ',
+          id: 'mountain', name: gameText('Гірський мед', "Горный мёд"), short: gameText('Гірський', "Горный"),
+          labelTitle: gameText('ГІРСЬКИЙ МЕД', "ГОРНЫЙ МЁД"), labelNote: gameText('КАРПАТСЬКІ ПОЛОНИНИ', "КАРПАТСКИЕ ГОРНЫЕ ЛУГА"),
           color: '#B85A14', emissive: '#92400E', emissiveI: 0.46, gloss: 0.95, accent: '#1D4ED8',
           points: 280, effect: 'heal_or_bonus',
-          taste: 'Мідно-бурштиновий, насичений травами', perk: 'відновлює +1 ❤️ життя (або +120 очок)'
+          taste: gameText('Мідно-бурштиновий, насичений травами', "Медно-янтарный, с насыщенным ароматом трав"), perk: gameText('відновлює +1 ❤️ життя (або +120 очок)', "восстанавливает +1 ❤️ жизнь (или +120 очков)")
         },
         pine_honeydew: {
-          id: 'pine_honeydew', name: 'Хвойний падевий мед', short: 'Падевий',
-          labelTitle: 'ХВОЙНИЙ ПАДЕВИЙ', labelNote: 'РІДКІСНИЙ СМЕРЕКОВИЙ',
+          id: 'pine_honeydew', name: gameText('Хвойний падевий мед', "Хвойный падевый мёд"), short: gameText('Падевий', "Падевый"),
+          labelTitle: gameText('ХВОЙНИЙ ПАДЕВИЙ', "ХВОЙНЫЙ ПАДЕВЫЙ"), labelNote: gameText('РІДКІСНИЙ СМЕРЕКОВИЙ', "РЕДКИЙ ЕЛОВЫЙ"),
           color: '#2F4F24', emissive: '#3F6B1E', emissiveI: 0.45, gloss: 0.96, accent: '#15803D',
           points: 300, effect: 'shield_and_dash',
-          taste: 'Темно-смарагдово-бронзовий, смолистий', perk: 'Щит-роса + 30% заряду ривку'
+          taste: gameText('Темно-смарагдово-бронзовий, смолистий', "Тёмный, изумрудно-бронзовый, смолистый"), perk: gameText('Щит-роса + 30% заряду ривку', "Щит-роса и 30% заряда рывка")
         },
         cream: {
-          id: 'cream', name: 'Крем-мед (збитий)', short: 'Крем-мед',
-          labelTitle: 'КРЕМ-МЕД ЗБИТИЙ', labelNote: 'НІЖНИЙ ПЕРЛИННИЙ · ЗИМА',
+          id: 'cream', name: gameText('Крем-мед (збитий)', "Крем-мёд (взбитый)"), short: gameText('Крем-мед', "Крем-мёд"),
+          labelTitle: gameText('КРЕМ-МЕД ЗБИТИЙ', "ВЗБИТЫЙ КРЕМ-МЁД"), labelNote: gameText('НІЖНИЙ ПЕРЛИННИЙ · ЗИМА', "НЕЖНЫЙ ЖЕМЧУЖНЫЙ · ЗИМА"),
           color: '#FAF0D7', emissive: '#D8C496', emissiveI: 0.34, gloss: 0.70, accent: '#0284C7',
           points: 300, effect: 'ice_stabilize',
-          taste: 'Перлинно-вершковий, шовковисто-ніжний', perk: 'знімає крижаний дрифт на 3.5 с'
+          taste: gameText('Перлинно-вершковий, шовковисто-ніжний', "Жемчужно-сливочный, нежный и шелковистый"), perk: gameText('знімає крижаний дрифт на 3.5 с', "снимает ледяной занос на 3,5 с")
         },
         chestnut: {
-          id: 'chestnut', name: 'Каштановий мед', short: 'Каштановий',
-          labelTitle: 'КАШТАНОВИЙ МЕД', labelNote: 'БЛАГОРОДНИЙ ТЕМНИЙ',
+          id: 'chestnut', name: gameText('Каштановий мед', "Каштановый мёд"), short: gameText('Каштановий', "Каштановый"),
+          labelTitle: gameText('КАШТАНОВИЙ МЕД', "КАШТАНОВЫЙ МЁД"), labelNote: gameText('БЛАГОРОДНИЙ ТЕМНИЙ', "БЛАГОРОДНЫЙ ТЁМНЫЙ"),
           color: '#4F1B12', emissive: '#88231A', emissiveI: 0.52, gloss: 0.95, accent: '#4338CA',
           points: 320, effect: 'full_dash',
-          taste: 'Глибокий рубіново-коньячний, виразний', perk: 'повний 100% заряд Медового ривку'
+          taste: gameText('Глибокий рубіново-коньячний, виразний', "Насыщенный рубиново-коньячный цвет"), perk: gameText('повний 100% заряд Медового ривку', "полностью заряжает Медовый рывок")
         },
         royal_fair: {
-          id: 'royal_fair', name: 'Царський мед «Медар»', short: 'Царський',
-          labelTitle: 'ЦАРСЬКИЙ МЕД', labelNote: 'СВЯТКОВИЙ ЯРМАРОК · ОДЕСА',
+          id: 'royal_fair', name: gameText('Царський мед «Медар»', "Царский мёд «Медар»"), short: gameText('Царський', "Царский"),
+          labelTitle: gameText('ЦАРСЬКИЙ МЕД', "ЦАРСКИЙ МЁД"), labelNote: gameText('СВЯТКОВИЙ ЯРМАРОК · ОДЕСА', "ПРАЗДНИЧНАЯ ЯРМАРКА · ОДЕССА"),
           color: '#F59E0B', emissive: '#FBBF24', emissiveI: 0.62, gloss: 0.99, accent: '#9333EA',
           points: 400, effect: 'royal_feast',
-          taste: 'Сяючий золотий резерв + асорті сортів', perk: '+400 очок, +2 комбо та +50% ривку'
+          taste: gameText('Сяючий золотий резерв + асорті сортів', "Сияющий золотой запас и ассорти сортов"), perk: gameText('+400 очок, +2 комбо та +50% ривку', "+400 очков, +2 комбо и +50% заряда рывка")
         }
       };
       const TOUR_VARIETY_IDS = ['acacia', 'sunflower', 'linden', 'meadow', 'buckwheat', 'mountain', 'pine_honeydew', 'cream', 'chestnut', 'royal_fair', 'acacia'];
@@ -416,124 +486,124 @@
       // =========================================================================
       const TOURS = [
         {
-          id: 1, name: 'Весняна акацієва пасіка', season: 'spring', treeStyle: 'deciduous', road: 'spring',
+          id: 1, name: gameText('Весняна акацієва пасіка', "Весенняя акациевая пасека"), season: 'spring', treeStyle: 'deciduous', road: 'spring',
           sky: '#D9EEFB', fog: '#E8F4FA', sun: '#FFF5DB', sunI: 2.25, amb: [0.46, 0.48, 0.42],
           speed: 15.5, length: 640, weather: 'petals', wind: 0.0, hazards: ['web'], decor: ['hive', 'flower'],
-          chapter: 'Акт I · Пробудження пасіки',
-          scenario: 'Перший теплий ранок сезону: молода бджілка-розвідниця вилітає з одеської пасіки зібрати найніжніший акацієвий взяток.',
-          mechanic: '🌸 Квітковий серпантин — плавні хвилі нектару; на 50% траси починається «Цвітіння акації» з подвійними стрічками.',
+          chapter: gameText('Акт I · Пробудження пасіки', "Акт I · Пробуждение пасеки"),
+          scenario: gameText('Перший теплий ранок сезону: молода бджілка-розвідниця вилітає з одеської пасіки зібрати найніжніший акацієвий взяток.', "Первое тёплое утро сезона. Молодая пчёлка-разведчица вылетает с одесской пасеки за нежным акациевым нектаром."),
+          mechanic: gameText('🌸 Квітковий серпантин — плавні хвилі нектару; на 50% траси починається «Цвітіння акації» з подвійними стрічками.', "🌸 Цветочный серпантин — плавные волны нектара. На середине трассы начинается «Цветение акации» с двойными лентами."),
           mechanicId: 'acacia_serpentine',
-          missionLabel: 'Зібрати нектар', missionType: 'nectar', missionTarget: 12, missionBonus: 250,
-          midEventDist: 0.50, midEventTitle: '🌸 Цвітіння акації!', midEventDesc: 'Подвійний потік нектару — тримай комбо!'
+          missionLabel: gameText('Зібрати нектар', "Собрать нектар"), missionType: 'nectar', missionTarget: 12, missionBonus: 250,
+          midEventDist: 0.50, midEventTitle: gameText('🌸 Цвітіння акації!', "🌸 Цветение акации!"), midEventDesc: gameText('Подвійний потік нектару — тримай комбо!', "Двойной поток нектара — держи комбо!")
         },
         {
-          id: 2, name: 'Соняшникова долина', season: 'summer', treeStyle: 'sunfield', road: 'summer',
+          id: 2, name: gameText('Соняшникова долина', "Подсолнечная долина"), season: 'summer', treeStyle: 'sunfield', road: 'summer',
           sky: '#C4E5FA', fog: '#E6F2FA', sun: '#FFF0B8', sunI: 2.45, amb: [0.50, 0.47, 0.36],
           speed: 17.0, length: 720, weather: 'clear', wind: 0.0, hazards: ['web', 'hornet'], decor: ['windmill', 'sunflower', 'hive'],
-          chapter: 'Акт II · Золотий лабіринт',
-          scenario: 'Безкрає поле соняшників нагріло повітря до термічних потоків — але патрулі шершнів уже чатують на здобич.',
-          mechanic: '☀️ Сонячні терміки — теплий потік підіймає вгору до золотих арок, а на 45% атакують парні шершні-розвідники.',
+          chapter: gameText('Акт II · Золотий лабіринт', "Акт II · Золотой лабиринт"),
+          scenario: gameText('Безкрає поле соняшників нагріло повітря до термічних потоків — але патрулі шершнів уже чатують на здобич.', "Над бескрайним полем подсолнухов поднимаются тёплые потоки воздуха, а патрули шершней уже поджидают добычу."),
+          mechanic: gameText('☀️ Сонячні терміки — теплий потік підіймає вгору до золотих арок, а на 45% атакують парні шершні-розвідники.', "☀️ Солнечные термики поднимают тебя к золотым аркам. На 45% пути шершни-разведчики атакуют парами."),
           mechanicId: 'sunflower_thermal',
-          missionLabel: 'Досягти комбо', missionType: 'combo', missionTarget: 4, missionBonus: 300,
-          midEventDist: 0.45, midEventTitle: '🐝 Патруль розвідників!', midEventDesc: 'Парні шершні йдуть зигзагом — тримай висоту!'
+          missionLabel: gameText('Досягти комбо', "Набрать комбо"), missionType: 'combo', missionTarget: 4, missionBonus: 300,
+          midEventDist: 0.45, midEventTitle: gameText('🐝 Патруль розвідників!', "🐝 Патруль разведчиков!"), midEventDesc: gameText('Парні шершні йдуть зигзагом — тримай висоту!', "Шершни летят парами зигзагом — держи высоту!")
         },
         {
-          id: 3, name: 'Річкова переправа', season: 'summer', treeStyle: 'riverbank', road: 'river',
+          id: 3, name: gameText('Річкова переправа', "Речная переправа"), season: 'summer', treeStyle: 'riverbank', road: 'river',
           sky: '#B5E2FA', fog: '#D4EFFC', sun: '#FFF7E0', sunI: 2.35, amb: [0.42, 0.50, 0.52],
           speed: 18.0, length: 780, weather: 'breeze', wind: 1.6, hazards: ['web', 'hornet'], decor: ['lily', 'cattail', 'bridgepost'],
-          chapter: 'Акт III · Поромники на течії',
-          scenario: 'Шлях до ярмарку перетинає широка річка: поривчастий бриз гойдає місток, а медові баночки летять над самою водою.',
-          mechanic: '🌬️ Змінний річковий бриз — вітер міняє напрямок кожні 4 с; пірнай низько над водою за баночками, поки шершні зверху.',
+          chapter: gameText('Акт III · Поромники на течії', "Акт III · Паромщики на течении"),
+          scenario: gameText('Шлях до ярмарку перетинає широка річка: поривчастий бриз гойдає місток, а медові баночки летять над самою водою.', "Дорогу к ярмарке пересекает широкая река. Порывистый бриз раскачивает мостик, а баночки мёда летят над самой водой."),
+          mechanic: gameText('🌬️ Змінний річковий бриз — вітер міняє напрямок кожні 4 с; пірнай низько над водою за баночками, поки шершні зверху.', "🌬️ Речной бриз меняет направление каждые 4 с. Ныряй за баночками, пока шершни наверху."),
           mechanicId: 'river_skimmer',
-          missionLabel: 'Баночки над річкою', missionType: 'jars', missionTarget: 2, missionBonus: 350,
-          midEventDist: 0.50, midEventTitle: '🌊 Річковий бриз посилився!', midEventDesc: 'Баночки низько над водою — пірнай обережно!'
+          missionLabel: gameText('Баночки над річкою', "Баночки над рекой"), missionType: 'jars', missionTarget: 2, missionBonus: 350,
+          midEventDist: 0.50, midEventTitle: gameText('🌊 Річковий бриз посилився!', "🌊 Речной бриз усилился!"), midEventDesc: gameText('Баночки низько над водою — пірнай обережно!', "Баночки низко над водой — ныряй осторожно!")
         },
         {
-          id: 4, name: 'Старий ярмарковий шлях', season: 'autumn', treeStyle: 'deciduous', road: 'autumn',
+          id: 4, name: gameText('Старий ярмарковий шлях', "Старая ярмарочная дорога"), season: 'autumn', treeStyle: 'deciduous', road: 'autumn',
           sky: '#F8D4AC', fog: '#F6DCBE', sun: '#FFAD55', sunI: 2.50, amb: [0.50, 0.38, 0.28],
           speed: 19.0, length: 840, weather: 'leaves', wind: 0.8, hazards: ['hornet', 'web', 'smoker'], decor: ['cart', 'fence', 'windmill'],
-          chapter: 'Акт IV · Караван купців',
-          scenario: 'Осіння бруківка веде повз купецькі вози: застояне павутиння перекриває вузькі ворота, тож час прориватися ривком!',
-          mechanic: '⚡ Таранний прорив — вузькі ворота з павутиння з зарядкою ривку перед ними; на 55% — «Ярмарковий обоз» баночок.',
+          chapter: gameText('Акт IV · Караван купців', "Акт IV · Караван купцов"),
+          scenario: gameText('Осіння бруківка веде повз купецькі вози: застояне павутиння перекриває вузькі ворота, тож час прориватися ривком!', "Осенняя мостовая ведёт мимо купеческих повозок. Паутина перекрывает узкие ворота — пора прорываться рывком!"),
+          mechanic: gameText('⚡ Таранний прорив — вузькі ворота з павутиння з зарядкою ривку перед ними; на 55% — «Ярмарковий обоз» баночок.', "⚡ Таранный прорыв — заряжай рывок перед воротами из паутины. На 55% пути появится ярмарочный обоз с баночками."),
           mechanicId: 'merchant_gate',
-          missionLabel: 'Пробити ривком', missionType: 'dashBreaks', missionTarget: 2, missionBonus: 350,
-          midEventDist: 0.55, midEventTitle: '🛒 Ярмарковий обоз!', midEventDesc: 'Тисни Пробіл — пробивай перешкоди й хапай баночки!'
+          missionLabel: gameText('Пробити ривком', "Пробить рывком"), missionType: 'dashBreaks', missionTarget: 2, missionBonus: 350,
+          midEventDist: 0.55, midEventTitle: gameText('🛒 Ярмарковий обоз!', "🛒 Ярмарочный обоз!"), midEventDesc: gameText('Тисни Пробіл — пробивай перешкоди й хапай баночки!', "Жми пробел, пробивай преграды и хватай баночки!")
         },
         {
-          id: 5, name: 'Пасіка в диму', season: 'autumn', treeStyle: 'deciduous', road: 'autumn',
+          id: 5, name: gameText('Пасіка в диму', "Пасека в дыму"), season: 'autumn', treeStyle: 'deciduous', road: 'autumn',
           sky: '#DEC6A8', fog: '#D9C2A6', sun: '#FFA447', sunI: 2.05, amb: [0.46, 0.40, 0.34],
           speed: 20.0, length: 880, weather: 'clear', wind: 0.5, hazards: ['smoker', 'smoker', 'hornet'], decor: ['cart', 'fence'],
-          chapter: 'Акт V · Завіса пасічника',
-          scenario: 'Осінній збір меду в розпалі — пасічники розпалили димарі вздовж усієї траси, затягнувши нижній ешелон димом.',
-          mechanic: '💨 Димарна завіса — тримай верхній ешелон над димом і пірнай униз лише за сотами; на 50% — подвійні димарі + щити.',
+          chapter: gameText('Акт V · Завіса пасічника', "Акт V · Завеса пасечника"),
+          scenario: gameText('Осінній збір меду в розпалі — пасічники розпалили димарі вздовж усієї траси, затягнувши нижній ешелон димом.', "Осенний сбор мёда в разгаре. Вдоль трассы пасечники разожгли дымари, и внизу всё затянуло дымом."),
+          mechanic: gameText('💨 Димарна завіса — тримай верхній ешелон над димом і пірнай униз лише за сотами; на 50% — подвійні димарі + щити.', "💨 Дымовая завеса — держись выше дыма, ныряй только за сотами. На середине трассы появятся парные дымари и щиты."),
           mechanicId: 'smoke_canopy',
-          missionLabel: 'Нектар крізь дим', missionType: 'nectar', missionTarget: 15, missionBonus: 400,
-          midEventDist: 0.50, midEventTitle: '💨 Подвійне обкурювання!', midEventDesc: 'Тримайся вище диму й хапай щит-росу!'
+          missionLabel: gameText('Нектар крізь дим', "Нектар сквозь дым"), missionType: 'nectar', missionTarget: 15, missionBonus: 400,
+          midEventDist: 0.50, midEventTitle: gameText('💨 Подвійне обкурювання!', "💨 Двойное окуривание!"), midEventDesc: gameText('Тримайся вище диму й хапай щит-росу!', "Держись выше дыма и хватай щит-росу!")
         },
         {
-          id: 6, name: 'Грозовий перевал', season: 'summer', treeStyle: 'spruce', road: 'autumn',
+          id: 6, name: gameText('Грозовий перевал', "Грозовой перевал"), season: 'summer', treeStyle: 'spruce', road: 'autumn',
           sky: '#2A364F', fog: '#374561', sun: '#94A3B8', sunI: 1.25, amb: [0.22, 0.26, 0.36],
           speed: 21.0, length: 920, weather: 'storm', wind: 2.2, hazards: ['hornet', 'cone', 'web'], decor: ['cabin', 'fence'],
-          chapter: 'Акт VI · Око бурі',
-          scenario: 'На гірському перевалі насувається карпатська гроза: шквали збивають із курсу, а блискавки освітлюють мокрі смереки.',
-          mechanic: '⛈️ Цикл шквалів — кожні 5 с налітає шквал із прискоренням і шишками, а в «оці бурі» між ними чекають баночки й щити.',
+          chapter: gameText('Акт VI · Око бурі', "Акт VI · Око бури"),
+          scenario: gameText('На гірському перевалі насувається карпатська гроза: шквали збивають із курсу, а блискавки освітлюють мокрі смереки.', "На горный перевал надвигается карпатская гроза. Шквалы сбивают с курса, а молнии освещают мокрые ели."),
+          mechanic: gameText('⛈️ Цикл шквалів — кожні 5 с налітає шквал із прискоренням і шишками, а в «оці бурі» між ними чекають баночки й щити.', "⛈️ Каждые 5 с налетает шквал с ускорением и шишками. В затишье между шквалами тебя ждут баночки и щиты."),
           mechanicId: 'storm_squall',
-          missionLabel: 'Зберегти життя', missionType: 'lives', missionTarget: 2, missionBonus: 450,
-          midEventDist: 0.48, midEventTitle: '⛈️ Пік грозового фронту!', midEventDesc: 'Лови затишшя між шквалами й бережи крила!'
+          missionLabel: gameText('Зберегти життя', "Сохранить жизни"), missionType: 'lives', missionTarget: 2, missionBonus: 450,
+          midEventDist: 0.48, midEventTitle: gameText('⛈️ Пік грозового фронту!', "⛈️ Пик грозового фронта!"), midEventDesc: gameText('Лови затишшя між шквалами й бережи крила!', "Лови затишье между шквалами и береги крылья!")
         },
         {
-          id: 7, name: 'Карпатський смерековий ліс', season: 'summer', treeStyle: 'spruce', road: 'summer',
+          id: 7, name: gameText('Карпатський смерековий ліс', "Карпатский еловый лес"), season: 'summer', treeStyle: 'spruce', road: 'summer',
           sky: '#AED9EE', fog: '#CDE6F2', sun: '#FFF3D4', sunI: 2.25, amb: [0.36, 0.45, 0.40],
           speed: 22.0, length: 980, weather: 'clear', wind: 0.7, hazards: ['cone', 'web', 'hornet'], decor: ['cabin', 'hive'],
-          chapter: 'Акт VII · Смерековий каньйон',
-          scenario: 'Після грози сонце пробиває хмари над віковічними карпатськими смереками — та мокрі шишки зриваються прямо з верховіть!',
-          mechanic: '🌲 Карпатський шишкопад — на 40% та 72% з верховіть сиплеться шахова хвиля шишок; між ними — лісові медові баночки.',
+          chapter: gameText('Акт VII · Смерековий каньйон', "Акт VII · Еловый каньон"),
+          scenario: gameText('Після грози сонце пробиває хмари над віковічними карпатськими смереками — та мокрі шишки зриваються прямо з верховіть!', "После грозы солнце пробивается сквозь тучи над вековыми карпатскими елями. Мокрые шишки срываются прямо с верхушек!"),
+          mechanic: gameText('🌲 Карпатський шишкопад — на 40% та 72% з верховіть сиплеться шахова хвиля шишок; між ними — лісові медові баночки.', "🌲 На 40% и 72% пути шишки падают в шахматном порядке. Между ними можно собрать лесные баночки мёда."),
           mechanicId: 'pinecone_cascade',
-          missionLabel: 'Лісові баночки', missionType: 'jars', missionTarget: 3, missionBonus: 450,
-          midEventDist: 0.40, midEventTitle: '🌲 Карпатський шишкопад!', midEventDesc: 'Увага вгору — шишки сипляться з верховіть!'
+          missionLabel: gameText('Лісові баночки', "Лесные баночки"), missionType: 'jars', missionTarget: 3, missionBonus: 450,
+          midEventDist: 0.40, midEventTitle: gameText('🌲 Карпатський шишкопад!', "🌲 Карпатский шишкопад!"), midEventDesc: gameText('Увага вгору — шишки сипляться з верховіть!', "Смотри вверх — шишки падают с верхушек!")
         },
         {
-          id: 8, name: 'Зимовий переліт', season: 'winter', treeStyle: 'snowpine', road: 'winter',
+          id: 8, name: gameText('Зимовий переліт', "Зимний перелёт"), season: 'winter', treeStyle: 'snowpine', road: 'winter',
           sky: '#C8DFF4', fog: '#E2EEF9', sun: '#EDF6FF', sunI: 2.20, amb: [0.56, 0.60, 0.68],
           speed: 23.0, length: 1020, weather: 'snow', wind: 1.9, hazards: ['cone', 'hornet', 'smoker'], decor: ['cabin', 'windmill', 'fence'],
-          chapter: 'Акт VIII · Крижаний занос',
-          scenario: 'Високогірний перевал засипало снігом: крижаний вітер створює інерцію польоту, і кожен поворот потребує точного розрахунку.',
-          mechanic: '❄️ Крижаний дрифт — керування має плавну інерцію на льоду; «Медовий ривок» миттєво стабілізує політ!',
+          chapter: gameText('Акт VIII · Крижаний занос', "Акт VIII · Ледяной занос"),
+          scenario: gameText('Високогірний перевал засипало снігом: крижаний вітер створює інерцію польоту, і кожен поворот потребує точного розрахунку.', "Высокогорный перевал засыпало снегом. Ледяной ветер придаёт полёту инерцию, и каждый поворот требует точного расчёта."),
+          mechanic: gameText('❄️ Крижаний дрифт — керування має плавну інерцію на льоду; «Медовий ривок» миттєво стабілізує політ!', "❄️ Ледяной занос — на льду повороты плавные, с инерцией. Медовый рывок сразу стабилизирует полёт!"),
           mechanicId: 'ice_drift',
-          missionLabel: 'Зимові баночки', missionType: 'jars', missionTarget: 2, missionBonus: 500,
-          midEventDist: 0.52, midEventTitle: '❄️ Заметіль на перевалі!', midEventDesc: 'Закладай маневр завчасно — крижаний дрифт!'
+          missionLabel: gameText('Зимові баночки', "Зимние баночки"), missionType: 'jars', missionTarget: 2, missionBonus: 500,
+          midEventDist: 0.52, midEventTitle: gameText('❄️ Заметіль на перевалі!', "❄️ Метель на перевале!"), midEventDesc: gameText('Закладай маневр завчасно — крижаний дрифт!', "Начинай манёвр заранее — ледяной занос!")
         },
         {
-          id: 9, name: 'Нічні сутінки та світлячки', season: 'autumn', treeStyle: 'spruce', road: 'night',
+          id: 9, name: gameText('Нічні сутінки та світлячки', "Ночные сумерки и светлячки"), season: 'autumn', treeStyle: 'spruce', road: 'night',
           sky: '#141936', fog: '#1E254D', sun: '#818CF8', sunI: 1.15, amb: [0.16, 0.19, 0.34],
           speed: 24.0, length: 1080, weather: 'firefly', wind: 1.1, hazards: ['hornet', 'smoker', 'cone', 'web'], decor: ['lantern', 'cabin', 'hive'],
-          chapter: 'Акт IX · Стежка світлячків',
-          scenario: 'Ніч опустилася на шлях перед самим ярмарком — лише живі вогники світлячків підсвічують безпечну траєкторію крізь темряву.',
-          mechanic: '✨ Світловий коридор — тримайся звивистої лінії нектару поміж темних загроз і отримуй x2 заряд Медового ривку!',
+          chapter: gameText('Акт IX · Стежка світлячків', "Акт IX · Тропа светлячков"),
+          scenario: gameText('Ніч опустилася на шлях перед самим ярмарком — лише живі вогники світлячків підсвічують безпечну траєкторію крізь темряву.', "Перед самой ярмаркой дорогу накрыла ночь. Только живые огоньки светлячков указывают безопасный путь сквозь тьму."),
+          mechanic: gameText('✨ Світловий коридор — тримайся звивистої лінії нектару поміж темних загроз і отримуй x2 заряд Медового ривку!', "✨ Световой коридор — следуй за извилистой линией нектара в темноте и получай двойной заряд Медового рывка!"),
           mechanicId: 'firefly_corridor',
-          missionLabel: 'Нектар у темряві', missionType: 'nectar', missionTarget: 20, missionBonus: 550,
-          midEventDist: 0.50, midEventTitle: '✨ Танець світлячків!', midEventDesc: 'Тримайся світлової лінії — енергія ривку x2!'
+          missionLabel: gameText('Нектар у темряві', "Нектар в темноте"), missionType: 'nectar', missionTarget: 20, missionBonus: 550,
+          midEventDist: 0.50, midEventTitle: gameText('✨ Танець світлячків!', "✨ Танец светлячков!"), midEventDesc: gameText('Тримайся світлової лінії — енергія ривку x2!', "Держись светлой линии — энергия рывка x2!")
         },
         {
-          id: 10, name: 'Великий Ярмарок «Медар»', season: 'spring', treeStyle: 'deciduous', road: 'fair',
+          id: 10, name: gameText('Великий Ярмарок «Медар»', "Большая ярмарка «Медар»"), season: 'spring', treeStyle: 'deciduous', road: 'fair',
           sky: '#FCD8A4', fog: '#FDE4BE', sun: '#FFBD59', sunI: 2.65, amb: [0.54, 0.45, 0.34],
           speed: 25.0, length: 1160, weather: 'petals', wind: 0.9, hazards: ['hornet', 'smoker', 'web', 'cone'], decor: ['lantern', 'windmill', 'cart', 'sunflower'],
-          chapter: 'Акт X · Тріумф на Ярмарку «Медар»',
-          scenario: 'Святкові прапорці й аромат свіжого меду! Попереду 3-актний гала-спринт: розгін, ройовий штурм шершнів і Золотий коридор до фінішу.',
-          mechanic: '🏆 Ярмаркова гонка — 0–35% розгін, 35–70% «Ройовий штурм шершнів», 70–100% «Золотий коридор Чемпіона» з подвійними баночками!',
+          chapter: gameText('Акт X · Тріумф на Ярмарку «Медар»', "Акт X · Триумф на ярмарке «Медар»"),
+          scenario: gameText('Святкові прапорці й аромат свіжого меду! Попереду 3-актний гала-спринт: розгін, ройовий штурм шершнів і Золотий коридор до фінішу.', "Праздничные флажки и аромат свежего мёда! Впереди спринт в три этапа: разгон, штурм роя шершней и золотой коридор к финишу."),
+          mechanic: gameText('🏆 Ярмаркова гонка — 0–35% розгін, 35–70% «Ройовий штурм шершнів», 70–100% «Золотий коридор Чемпіона» з подвійними баночками!', "🏆 Ярмарочная гонка — 0–35% разгон, 35–70% штурм роя шершней, 70–100% золотой коридор чемпиона с двойными баночками!"),
           mechanicId: 'fair_finale',
-          missionLabel: 'Ярмаркові баночки', missionType: 'jars', missionTarget: 4, missionBonus: 750,
-          midEventDist: 0.35, midEventTitle: '⚔️ Акт 2: Ройовий штурм!', midEventDesc: 'Елітні шершні перекрили шлях — проривайся ривком!'
+          missionLabel: gameText('Ярмаркові баночки', "Ярмарочные баночки"), missionType: 'jars', missionTarget: 4, missionBonus: 750,
+          midEventDist: 0.35, midEventTitle: gameText('⚔️ Акт 2: Ройовий штурм!', "⚔️ Акт 2: Штурм роя!"), midEventDesc: gameText('Елітні шершні перекрили шлях — проривайся ривком!', "Элитные шершни перекрыли путь — прорывайся рывком!")
         },
         {
-          id: 11, name: 'Вогонь Одеського маяка', season: 'summer', treeStyle: 'coast', road: 'river',
+          id: 11, name: gameText('Вогонь Одеського маяка', "Огонь Одесского маяка"), season: 'summer', treeStyle: 'coast', road: 'river',
           sky: '#EB8F82', fog: '#FFD9A6', sun: '#FFD0A2', sunI: 2.1, amb: [.51,.44,.49],
           speed: 21, length: 1156, weather: 'clear', wind: .65, hazards: ['driftwood','cargo'], decor: [],
-          chapter: 'Фінал · Чорне море',
-          scenario: 'Після ярмарку над бухтою згустився туман. Маяк згас. Збери світло з буїв, щоб вітрильник знайшов дорогу до порту.',
-          mechanic: '🌊 Бухта → туман → маяк: збирай нектар і баночки, оминай уламки та вантаж, пройди 5 із 8 світлових брам.',
-          mechanicId: 'harbour', missionLabel: 'Світлові брами', missionType: 'gates', missionTarget: 5, missionBonus: 900,
-          midEventDist: .42, midEventTitle: 'Туман над бухтою', midEventDesc: 'Поміж кораблями з’явилися уламки та плавучий вантаж!'
+          chapter: gameText('Фінал · Чорне море', "Финал · Чёрное море"),
+          scenario: gameText('Після ярмарку над бухтою згустився туман. Маяк згас. Збери світло з буїв, щоб вітрильник знайшов дорогу до порту.', "После ярмарки над бухтой сгустился туман. Маяк погас. Собери свет с буёв, чтобы парусник нашёл дорогу в порт."),
+          mechanic: gameText('🌊 Бухта → туман → маяк: збирай нектар і баночки, оминай уламки та вантаж, пройди 5 із 8 світлових брам.', "🌊 Бухта → туман → маяк: собирай нектар и баночки, обходи обломки и груз, пройди 5 из 8 световых ворот."),
+          mechanicId: 'harbour', missionLabel: gameText('Світлові брами', "Световые ворота"), missionType: 'gates', missionTarget: 5, missionBonus: 900,
+          midEventDist: .42, midEventTitle: gameText('Туман над бухтою', "Туман над бухтой"), midEventDesc: gameText('Поміж кораблями з’явилися уламки та плавучий вантаж!', "Между кораблями появились обломки и плавучий груз!")
         }
       ];
 
@@ -550,7 +620,7 @@
       function queueEarlyStart(){
         earlyStartRequested=true;
         earlyStart.disabled=true;
-        earlyStart.textContent='Готуємо політ…';
+        earlyStart.textContent=gameText('Готуємо політ…', "Готовим полёт…");
       }
       earlyStart.addEventListener('click',queueEarlyStart);
       await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
@@ -686,11 +756,11 @@
           });
         } catch {
           document.getElementById('sceneLoadingBee')?.remove();
-          const message='Гра потребує WebGL 2 або WebGPU. Увімкніть апаратне прискорення браузера або відкрийте гру на іншому пристрої.';
+          const message=gameText('Гра потребує WebGL 2 або WebGPU. Увімкніть апаратне прискорення браузера або відкрийте гру на іншому пристрої.', "Для игры нужен WebGL 2 или WebGPU. Включите аппаратное ускорение в браузере или откройте игру на другом устройстве.");
           const banner=document.getElementById('errBanner');
           if(banner){banner.textContent=message;banner.setAttribute('role','alert');banner.classList.remove('hidden');}
           const start=document.getElementById('btnStartGame');
-          if(start){start.disabled=true;start.textContent='3D-графіка недоступна';}
+          if(start){start.disabled=true;start.textContent=gameText('3D-графіка недоступна', "3D-графика недоступна");}
           return;
         }
       }
@@ -1457,7 +1527,7 @@
       const archSignC = document.createElement('canvas'); archSignC.width = 512; archSignC.height = 160;
       const asx = archSignC.getContext('2d'); asx.fillStyle = '#9A570E'; asx.fillRect(0, 0, 512, 160);
       asx.strokeStyle = '#FDE68A'; asx.lineWidth = 8; asx.strokeRect(10, 10, 492, 140);
-      asx.fillStyle = '#FFFDF5'; asx.font = 'bold 52px Georgia, serif'; asx.textAlign = 'center'; asx.fillText('ЯРМАРОК МЕДАР', 256, 100);
+      asx.fillStyle = '#FFFDF5'; asx.font = 'bold 52px Georgia, serif'; asx.textAlign = 'center'; asx.fillText(gameText('ЯРМАРОК МЕДАР', "ЯРМАРКА МЕДАР"), 256, 100);
       const archSignMat = makeMat({ diffuse: '#FFFFFF', diffuseMap: canvasToTex(archSignC, false, false), gloss: 0.28 });
 
       // Shared Pre-Built Meshes (Fast Instantiation & High FPS!)
@@ -2687,7 +2757,7 @@
           gate.passed=true;
           gate.ring.enabled=false;
           if(Math.hypot(state.beeX-gate.x,state.beeY-gate.y)>gateRadius){
-            showToast('Браму пропущено','bg-slate-700 text-white');
+            showToast(gameText('Браму пропущено', "Ворота пропущены"),'bg-slate-700 text-white');
             continue;
           }
           state.gates++;
@@ -2695,10 +2765,10 @@
           emitBurst(gate.x,gate.y,0,12,false);
           if(state.gates===tour.missionTarget){
             checkTourMission(tour);
-            showScenarioBanner('Одеська бухта','Маяк засвітився!','Проведи вітрильник до порту.',2200);
+            showScenarioBanner(gameText('Одеська бухта', "Одесская бухта"),gameText('Маяк засвітився!', "Маяк зажёгся!"),gameText('Проведи вітрильник до порту.', "Проведи парусник в порт."),2200);
           }else{
             sfxPower();
-            showToast('✦ Світло зібрано · +120','bg-amber-300 text-slate-900');
+            showToast(gameText('✦ Світло зібрано · +120', "✦ Свет собран · +120"),'bg-amber-300 text-slate-900');
           }
         }
       }
@@ -3433,7 +3503,7 @@
           state.missionDone = true;
           state.score += tour.missionBonus;
           sfxWin();
-          showToast('🎯 Місію виконано! +' + tour.missionBonus, 'bg-emerald-500 text-white');
+          showToast(gameText('🎯 Місію виконано! +', "🎯 Миссия выполнена! +") + tour.missionBonus, 'bg-emerald-500 text-white');
         }
       }
 
@@ -3467,11 +3537,11 @@
           let extra = '';
           if (tour.mechanicId === 'river_skimmer') extra = state.gustDir > 0 ? ' · 🌬️→' : ' · ←🌬️';
           else if (tour.mechanicId === 'storm_squall' && state.gustActive) extra = ' · ⛈️ ШКВАЛ';
-          else if (tour.mechanicId === 'ice_drift') extra = state.boostTimer > 0 ? ' · 🔥 Стабільно' : ' · ❄️ Дрифт';
+          else if (tour.mechanicId === 'ice_drift') extra = state.boostTimer > 0 ? gameText(' · 🔥 Стабільно', " · 🔥 Стабильно") : ' · ❄️ Дрифт';
           mTxt.textContent = (mOk && tour.missionType !== 'lives' ? '✅ ' : '🎯 ') + tour.missionLabel + extra;
           mPrg.textContent = tour.missionType === 'lives'
-            ? (mOk ? '≥' + tour.missionTarget + ' ❤️' : 'Втрачено')
-            : (mOk ? 'Виконано!' : Math.min(mVal, tour.missionTarget) + '/' + tour.missionTarget);
+            ? (mOk ? '≥' + tour.missionTarget + ' ❤️' : gameText('Втрачено', "Потеряно"))
+            : (mOk ? gameText('Виконано!', "Выполнено!") : Math.min(mVal, tour.missionTarget) + '/' + tour.missionTarget);
           mPrg.className = 'font-extrabold tabular-nums shrink-0 ' + (mOk ? 'text-emerald-600' : 'text-[#9A570E]');
         }
         document.getElementById('hudScore').textContent = state.score;
@@ -3827,7 +3897,7 @@
         document.getElementById('errBanner').classList.add('hidden');
         document.getElementById('menuOverlay').classList.add('hidden');
         document.getElementById('btnCloseMenu').classList.add('hidden');
-        document.getElementById('btnStartGame').textContent = 'Почати політ';
+        document.getElementById('btnStartGame').textContent = gameText('Почати політ', "Начать полёт");
         document.getElementById('resultOverlay').classList.add('hidden');
         document.getElementById('hud').classList.remove('hidden');
         document.getElementById('bottomHud').classList.remove('hidden');
@@ -3850,10 +3920,10 @@
         const mb = document.getElementById('resMissionBadge');
         if (mb) {
           if (won && state.missionDone) {
-            mb.textContent = '🎯 Місію «' + tour.missionLabel + '» виконано! (+' + tour.missionBonus + ' очок)';
+            mb.textContent = gameText('🎯 Місію «', "🎯 Миссия «") + tour.missionLabel + gameText('» виконано! (+', "» выполнена! (+") + tour.missionBonus + gameText(' очок)', " очков)");
             mb.className = 'mt-2.5 inline-block px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold';
           } else if (won) {
-            mb.textContent = '🎯 Місію туру не виконано (' + tour.missionLabel + ': ' + getMissionValue(tour) + '/' + tour.missionTarget + ')';
+            mb.textContent = gameText('🎯 Місію туру не виконано (', "🎯 Миссия тура не выполнена (") + tour.missionLabel + ': ' + getMissionValue(tour) + '/' + tour.missionTarget + ')';
             mb.className = 'mt-2.5 inline-block px-3 py-1 rounded-xl bg-amber-100 text-[#9A570E] text-xs font-bold';
           } else {
             mb.className = 'hidden';
@@ -3868,13 +3938,13 @@
         if (isFinalTour) {
           sfxWin();
           document.getElementById('resIcon').textContent = '🏆';
-          document.getElementById('resBadge').textContent = isGrandVictory ? 'Усі 11 турів пройдено!' : 'Фінальний тур пройдено!';
-          document.getElementById('resTitle').textContent = state.missionDone ? 'Маяк світить!' : 'Політ над бухтою завершено';
+          document.getElementById('resBadge').textContent = isGrandVictory ? gameText('Усі 11 турів пройдено!', "Все 11 туров пройдены!") : gameText('Фінальний тур пройдено!', "Финальный тур пройден!");
+          document.getElementById('resTitle').textContent = state.missionDone ? gameText('Маяк світить!', "Маяк светит!") : gameText('Політ над бухтою завершено', "Полёт над бухтой завершён");
           document.getElementById('resSubtitle').textContent = state.missionDone
-            ? 'Вітрильник побачив промінь і повернувся до порту. Дякуємо, бджілко!'
-            : 'Світлові брами — ' + state.gates + ' із 8. Для маяка потрібно 5. Спробуй ще раз!';
+            ? gameText('Вітрильник побачив промінь і повернувся до порту. Дякуємо, бджілко!', "Парусник увидел луч и вернулся в порт. Спасибо, пчёлка!")
+            : gameText('Світлові брами — ', "Световые ворота — ") + state.gates + gameText(' із 8. Для маяка потрібно 5. Спробуй ще раз!', " из 8. Для маяка нужно 5. Попробуй ещё раз!");
           const restart=document.getElementById('btnResPrimary');
-          restart.textContent = state.missionDone ? 'Зіграти з 1-го туру' : 'Повторити політ над бухтою';
+          restart.textContent = state.missionDone ? gameText('Зіграти з 1-го туру', "Играть с 1-го тура") : gameText('Повторити політ над бухтою', "Повторить полёт над бухтой");
           restart.onclick = () => {
             if (state.missionDone) return startTour(0,false);
             state.score=state.tourStartScore;
@@ -3885,18 +3955,18 @@
         } else if (won) {
           sfxWin();
           document.getElementById('resIcon').textContent = '🍯';
-          document.getElementById('resBadge').textContent = 'Тур ' + tour.id + ' пройдено!';
+          document.getElementById('resBadge').textContent = 'Тур ' + tour.id + gameText(' пройдено!', " пройден!");
           document.getElementById('resTitle').textContent = tour.name;
-          document.getElementById('resSubtitle').textContent = 'Попереду Тур ' + (tour.id + 1) + ': ' + TOURS[state.tourIdx + 1].name + '.';
-          document.getElementById('btnResPrimary').textContent = 'Наступний тур →';
+          document.getElementById('resSubtitle').textContent = gameText('Попереду Тур ', "Впереди тур ") + (tour.id + 1) + ': ' + TOURS[state.tourIdx + 1].name + '.';
+          document.getElementById('btnResPrimary').textContent = gameText('Наступний тур →', "Следующий тур →");
           document.getElementById('btnResPrimary').onclick = () => startTour(state.tourIdx + 1, true);
         } else {
           sfxHit();
           document.getElementById('resIcon').textContent = '🐝';
-          document.getElementById('resBadge').textContent = 'Бджілка втомилась';
-          document.getElementById('resTitle').textContent = 'Спробуй ще раз!';
-          document.getElementById('resSubtitle').textContent = 'Ви пролетіли ' + Math.floor(state.dist) + ' м у турі «' + tour.name + '».';
-          document.getElementById('btnResPrimary').textContent = 'Повторити тур';
+          document.getElementById('resBadge').textContent = gameText('Бджілка втомилась', "Пчёлка устала");
+          document.getElementById('resTitle').textContent = gameText('Спробуй ще раз!', "Попробуй ещё раз!");
+          document.getElementById('resSubtitle').textContent = gameText('Ви пролетіли ', "Вы пролетели ") + Math.floor(state.dist) + gameText(' м у турі «', " м в туре «") + tour.name + '».';
+          document.getElementById('btnResPrimary').textContent = gameText('Повторити тур', "Повторить тур");
           document.getElementById('btnResPrimary').onclick = () => {
             state.score = state.tourStartScore;
             state.totalJars = state.tourStartJars;
@@ -3951,7 +4021,7 @@
       earlyStart.removeEventListener('click',queueEarlyStart);
       document.getElementById('sceneLoadingBee')?.remove();
       document.getElementById('btnStartGame').addEventListener('click', () => { ensureAudio(); startTour(selectedMenuTour, false); });
-      if(!earlyStartRequested){earlyStart.disabled=false;earlyStart.textContent='Почати політ';}
+      if(!earlyStartRequested){earlyStart.disabled=false;earlyStart.textContent=gameText('Почати політ', "Начать полёт");}
       document.getElementById('btnCloseMenu').addEventListener('click', () => {
         if (state.mode === 'paused') {
           resetFrameStats(); state.mode = 'playing';
@@ -3959,7 +4029,7 @@
           document.getElementById('menuOverlay').classList.add('hidden');
           document.getElementById('hud').classList.remove('hidden');
           document.getElementById('bottomHud').classList.remove('hidden');
-          document.getElementById('btnStartGame').textContent = 'Почати політ';
+          document.getElementById('btnStartGame').textContent = gameText('Почати політ', "Начать полёт");
         }
       });
       document.getElementById('btnPause').addEventListener('click', () => {
@@ -3970,7 +4040,7 @@
           selectedMenuTour = state.tourIdx;
           tourGrid.querySelectorAll('button').forEach((el, j) => el.classList.toggle('active', j === selectedMenuTour));
           updateMenuBrief(selectedMenuTour);
-          document.getElementById('btnStartGame').textContent = 'Почати обраний тур заново';
+          document.getElementById('btnStartGame').textContent = gameText('Почати обраний тур заново', "Начать выбранный тур заново");
           document.getElementById('btnCloseMenu').classList.remove('hidden');
           document.getElementById('menuOverlay').classList.remove('hidden');
         }
@@ -3978,7 +4048,7 @@
       document.getElementById('btnResSecondary').addEventListener('click', () => {
         document.getElementById('resultOverlay').classList.add('hidden');
         document.getElementById('btnCloseMenu').classList.add('hidden');
-        document.getElementById('btnStartGame').textContent = 'Почати політ';
+        document.getElementById('btnStartGame').textContent = gameText('Почати політ', "Начать полёт");
         document.getElementById('menuOverlay').classList.remove('hidden');
         state.mode = 'menu';
         syncAmbientAudio();
@@ -3990,7 +4060,7 @@
         soundOn = !soundOn;
         const button = document.getElementById('btnAudio');
         button.textContent = soundOn ? '🔊' : '🔇';
-        button.setAttribute('aria-label', soundOn ? 'Вимкнути звук' : 'Увімкнути звук');
+        button.setAttribute('aria-label', soundOn ? gameText('Вимкнути звук', "Выключить звук") : gameText('Увімкнути звук', "Включить звук"));
         button.setAttribute('aria-pressed', String(soundOn));
         syncAmbientAudio();
       });
@@ -4000,7 +4070,7 @@
         state.dashEnergy = Math.max(0, state.dashEnergy - 45);
         state.boostTimer = Math.max(state.boostTimer, 1.85);
         sfxDash(); triggerVignette('rgba(250, 204, 21, 0.55)'); emitBurst(state.beeX, state.beeY, 0.4, 10, false);
-        showToast('⚡ Медовий ривок!', 'bg-amber-400 text-[#1C1917]');
+        showToast(gameText('⚡ Медовий ривок!', "⚡ Медовый рывок!"), 'bg-amber-400 text-[#1C1917]');
       }
       const dashButton = document.getElementById('btnDash');
       // A second finger may not generate a click while steering.
@@ -4143,12 +4213,12 @@
           if (tour.mechanicId === 'pinecone_cascade' && !state.lateEventFired && tourProg >= 0.72) {
             state.lateEventFired = true;
             state.eventTimer = 7.5;
-            showScenarioBanner(tour.chapter, '🌲 Друга хвиля шишкопаду!', 'Смереки густішають — тримайся між шишками!', 2800);
+            showScenarioBanner(tour.chapter, gameText('🌲 Друга хвиля шишкопаду!', "🌲 Вторая волна шишкопада!"), gameText('Смереки густішають — тримайся між шишками!', "Ели растут гуще — держись между шишками!"), 2800);
           }
           if (tour.mechanicId === 'fair_finale' && !state.lateEventFired && tourProg >= 0.70) {
             state.lateEventFired = true;
             state.eventTimer = 10.0;
-            showScenarioBanner('Фінал · Акт 3', '🏆 Золотий коридор Чемпіона!', 'Збирай подвійні баночки «Медар» до фінішної брами!', 3200);
+            showScenarioBanner(gameText('Фінал · Акт 3', "Финал · Акт 3"), gameText('🏆 Золотий коридор Чемпіона!', "🏆 Золотой коридор чемпиона!"), gameText('Збирай подвійні баночки «Медар» до фінішної брами!', "Собирай двойные баночки «Медар» до финишных ворот!"), 3200);
             sfxWin();
           }
 
@@ -4162,7 +4232,7 @@
             if (state.gustTimer >= 4.0) {
               state.gustTimer = 0;
               state.gustDir = -state.gustDir;
-              showToast(state.gustDir > 0 ? '🌬️ Бриз дме праворуч →' : '🌬️ ← Бриз дме ліворуч', 'bg-sky-600 text-white');
+              showToast(state.gustDir > 0 ? gameText('🌬️ Бриз дме праворуч →', "🌬️ Бриз дует вправо →") : gameText('🌬️ ← Бриз дме ліворуч', "🌬️ ← Бриз дует влево"), 'bg-sky-600 text-white');
             }
             state.targetX += state.gustDir * (state.eventTimer > 0 ? 2.2 : 1.45) * safeDt;
           } else if (tour.mechanicId === 'storm_squall') {
@@ -4170,10 +4240,10 @@
             state.gustTimer += safeDt;
             if (!state.gustActive && state.gustTimer >= 5.0) {
               state.gustActive = true; state.gustTimer = 0; state.gustDir = Math.random() < 0.5 ? -1 : 1;
-              showToast('⛈️ ШКВАЛ! Тримай курс!', 'bg-slate-800 text-amber-300');
+              showToast(gameText('⛈️ ШКВАЛ! Тримай курс!', "⛈️ ШКВАЛ! Держи курс!"), 'bg-slate-800 text-amber-300');
             } else if (state.gustActive && state.gustTimer >= 3.2) {
               state.gustActive = false; state.gustTimer = 0;
-              showToast('🌤️ Око бурі — хапай баночки!', 'bg-sky-600 text-white');
+              showToast(gameText('🌤️ Око бурі — хапай баночки!', "🌤️ Око бури — хватай баночки!"), 'bg-sky-600 text-white');
             }
             if (state.gustActive) state.targetX += state.gustDir * 3.2 * safeDt;
           } else if (tour.wind > 0) {
@@ -4275,26 +4345,26 @@
                 const dashMult = tour.mechanicId === 'firefly_corridor' ? 2.0 : 1.0;
                 emitBurst(p.x, c.baseY, 0, c.kind === 'jar' ? 14 : 8, c.kind === 'shield');
                 if (c.kind === 'nectar') { state.score += 25 * mult; state.tourNectar++; state.dashEnergy = Math.min(100, state.dashEnergy + 12 * dashMult); sfxPickup(state.combo); }
-                else if (c.kind === 'comb') { state.score += 75 * mult; state.tourNectar += 3; state.dashEnergy = Math.min(100, state.dashEnergy + 22 * dashMult); sfxPickup(state.combo + 2); showToast('+' + (75 * mult) + ' Соти!', 'bg-amber-400 text-[#1C1917]'); }
+                else if (c.kind === 'comb') { state.score += 75 * mult; state.tourNectar += 3; state.dashEnergy = Math.min(100, state.dashEnergy + 22 * dashMult); sfxPickup(state.combo + 2); showToast('+' + (75 * mult) + gameText(' Соти!', " Соты!"), 'bg-amber-400 text-[#1C1917]'); }
                 else if (c.kind === 'jar') {
                   const hv = HONEY_VARIETIES[c.varietyId] || HONEY_VARIETIES.meadow;
                   const pts = hv.points * mult;
                   state.score += pts; state.tourJars++; state.totalJars++; sfxJar();
                   let perkTag = '';
-                  if (hv.effect === 'combo_extend') { state.comboTimer = 4.8; perkTag = ' · Комбо 4.8с'; }
-                  else if (hv.effect === 'dash_charge') { state.dashEnergy = Math.min(100, state.dashEnergy + 45); perkTag = ' · +45% Ривок'; }
+                  if (hv.effect === 'combo_extend') { state.comboTimer = 4.8; perkTag = gameText(' · Комбо 4.8с', " · Комбо 4,8 с"); }
+                  else if (hv.effect === 'dash_charge') { state.dashEnergy = Math.min(100, state.dashEnergy + 45); perkTag = gameText(' · +45% Ривок', " · +45% Рывок"); }
                   else if (hv.effect === 'shield_or_bonus') { if (!state.shield) { state.shield = true; perkTag = ' · 🛡️ Щит!'; } else { state.score += 60; perkTag = ' · +60 Бонус'; } }
                   else if (hv.effect === 'combo_plus2') { state.combo += 2; if (state.combo > state.maxCombo) state.maxCombo = state.combo; perkTag = ' · +2 Комбо!'; }
-                  else if (hv.effect === 'mini_dash') { state.boostTimer = Math.max(state.boostTimer, 1.6); perkTag = ' · ⚡ Ривок!'; }
+                  else if (hv.effect === 'mini_dash') { state.boostTimer = Math.max(state.boostTimer, 1.6); perkTag = gameText(' · ⚡ Ривок!', " · ⚡ Рывок!"); }
                   else if (hv.effect === 'heal_or_bonus') { if (state.lives < 3) { state.lives++; perkTag = ' · +1 ❤️!'; } else { state.score += 120; perkTag = ' · +120 Бонус'; } }
                   else if (hv.effect === 'shield_and_dash') { state.shield = true; state.dashEnergy = Math.min(100, state.dashEnergy + 30); perkTag = ' · 🛡️ Щит +30%'; }
-                  else if (hv.effect === 'ice_stabilize') { state.creamStabilizeTimer = 3.5; perkTag = ' · ❄️ Стабілізація!'; }
-                  else if (hv.effect === 'full_dash') { state.dashEnergy = 100; perkTag = ' · ⚡ 100% Ривок!'; }
-                  else if (hv.effect === 'royal_feast') { state.combo += 2; if (state.combo > state.maxCombo) state.maxCombo = state.combo; state.dashEnergy = Math.min(100, state.dashEnergy + 50); perkTag = ' · 👑 Царський бонус!'; }
+                  else if (hv.effect === 'ice_stabilize') { state.creamStabilizeTimer = 3.5; perkTag = gameText(' · ❄️ Стабілізація!', " · ❄️ Стабилизация!"); }
+                  else if (hv.effect === 'full_dash') { state.dashEnergy = 100; perkTag = gameText(' · ⚡ 100% Ривок!', " · ⚡ 100% Рывок!"); }
+                  else if (hv.effect === 'royal_feast') { state.combo += 2; if (state.combo > state.maxCombo) state.maxCombo = state.combo; state.dashEnergy = Math.min(100, state.dashEnergy + 50); perkTag = gameText(' · 👑 Царський бонус!', " · 👑 Царский бонус!"); }
                   showToast('🍯 ' + hv.name + ' +' + pts + perkTag, 'bg-[#B86B14] text-white');
                 }
-                else if (c.kind === 'shield') { state.shield = true; sfxPower(); showToast('🛡️ Щит-роса активовано!', 'bg-sky-500 text-white'); }
-                else if (c.kind === 'boost') { state.boostTimer = 3.2; state.dashEnergy = 100; sfxPower(); showToast('⚡ Пилковий вихор!', 'bg-amber-400 text-[#1C1917]'); }
+                else if (c.kind === 'shield') { state.shield = true; sfxPower(); showToast(gameText('🛡️ Щит-роса активовано!', "🛡️ Щит-роса активирован!"), 'bg-sky-500 text-white'); }
+                else if (c.kind === 'boost') { state.boostTimer = 3.2; state.dashEnergy = 100; sfxPower(); showToast(gameText('⚡ Пилковий вихор!', "⚡ Пыльцевой вихрь!"), 'bg-amber-400 text-[#1C1917]'); }
                 checkTourMission(tour);
                 continue;
               }
@@ -4352,14 +4422,14 @@
               if (d < h.rad + 0.45) {
                 h.hit = true;
                 if (state.boostTimer > 0) {
-                  state.score += 60; state.dashBreaks++; shakeTime = 0.18; shakeMag = 0.16; emitBurst(nx, ny, 0, 12, false); sfxPickup(6); showToast('💥 Пробито ривком +60!', 'bg-amber-400 text-[#1C1917]');
+                  state.score += 60; state.dashBreaks++; shakeTime = 0.18; shakeMag = 0.16; emitBurst(nx, ny, 0, 12, false); sfxPickup(6); showToast(gameText('💥 Пробито ривком +60!', "💥 Пробито рывком +60!"), 'bg-amber-400 text-[#1C1917]');
                   checkTourMission(tour);
                   h.ent.destroy(); activeHazards.splice(i, 1); continue;
                 } else if (state.shield) {
-                  state.shield = false; state.invulnTimer = 1.4; sfxPower(); showToast('🛡️ Щит врятував!', 'bg-sky-500 text-white');
+                  state.shield = false; state.invulnTimer = 1.4; sfxPower(); showToast(gameText('🛡️ Щит врятував!', "🛡️ Щит спас!"), 'bg-sky-500 text-white');
                 } else {
                   state.lives--; state.combo = 0; state.invulnTimer = 1.6; shakeTime = 0.35; shakeMag = 0.32; triggerVignette('rgba(225, 29, 72, 0.62)'); sfxHit();
-                  showToast('⚠️ Обережно!', 'bg-rose-600 text-white');
+                  showToast(gameText('⚠️ Обережно!', "⚠️ Осторожно!"), 'bg-rose-600 text-white');
                   if (state.lives <= 0) { updateHUD(); finishTour(false); return; }
                 }
               }

@@ -20,6 +20,8 @@ function safeUrl(value,local=false) {
 }
 function template(text,path) {
   // Relative shell links are independent of a trailing slash or legacy index.html.
+  const url=origin+path;
+  text=text.replace('</head>', '<link rel="alternate" hreflang="uk-UA" href="'+esc(url)+'"><link rel="alternate" hreflang="ru-UA" href="'+esc(url)+'?lang=ru"></head>');
   return text.replace('<head>', '<head>\n<base href="'+esc(path)+'">')
     .replace(/href="(?:\.\.\/)+bdzhilka\/"/g,'href="/bdzhilka/"')
     .replaceAll('https://aleksvo1.github.io/Medar',origin)
