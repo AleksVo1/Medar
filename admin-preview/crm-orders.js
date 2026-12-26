@@ -33,6 +33,14 @@
   const cardLabels={creating:'Провайдер ще не підтвердив оплату.',pending:'Провайдер ще не підтвердив оплату.',
     paid:'Провайдер підтвердив оплату.',failed:'Оплата не пройшла.',expired:'Термін дії рахунку минув.',reversed:'Оплату скасовано.'};
   const carriers={pickup:'Самовивіз',novaposhta:'Нова пошта',ukrposhta:'Укрпошта'};
+  const deliveryChoices={
+    type:{branch:'До відділення',postomat:'До поштомату',courier:'Кур’єром за адресою'},
+    tariff:{express:'Укрпошта Експрес',standard:'Укрпошта Стандарт'}
+  };
+  function deliveryChoice(key,value){
+    const choices=deliveryChoices[key];
+    return typeof value==='string'&&Object.hasOwn(choices,value)?choices[value]:undefined;
+  }
   const cardId=v=>typeof v==='string' && /^[0-9a-f]{32}$/.test(v);
   const rows=new Map(), stateLabel={new:'Нове',ready:'Готово до видачі',issued:'Видано',cancelled:'Скасовано'};
   const actionLabel={ready:'Готово до видачі',issue:'Видати',cancel:'Скасувати'};
@@ -251,7 +259,9 @@
     const left=element('section',undefined,'mo-detail-items'),right=element('section',undefined,'mo-detail-delivery');left.append(element('h3','Товари в замовленні'));right.append(element('h3','Доставка та документи'));fragment.append(left,right);
     if(source==='pickup'){
       fact(facts,'Покупець',o.recipient.name);fact(facts,'Телефон',o.recipient.phone);
-      for(const [key,label] of [['city','Місто'],['point','Адреса / відділення'],['building','Будинок'],['postcode','Індекс'],['type','Тип доставки'],['tariff','Тариф']])if(o.delivery?.[key])fact(facts,label,o.delivery[key]);
+      for(const [key,label] of [['city','Місто'],['point','Адреса / відділення'],['building','Будинок'],['postcode','Поштовий індекс']])if(o.delivery?.[key])fact(facts,label,o.delivery[key]);
+      fact(facts,'Спосіб доставки',deliveryChoice('type',o.delivery?.type));
+      fact(facts,'Варіант доставки Укрпоштою',deliveryChoice('tariff',o.delivery?.tariff));
     }
     if(source==='local'&&typeof o.cust==='string'&&o.cust)fact(facts,'Покупець',o.cust);
     fact(facts,'№ замовлення',s.number);
