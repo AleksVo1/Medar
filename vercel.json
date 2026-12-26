@@ -42,19 +42,127 @@
     },
     {
       "source": "/catalog",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|yandex|duckduckbot|slurp|baiduspider|twitterbot|facebookexternalhit|facebot|linkedinbot|telegrambot|whatsapp|viber|discordbot|slackbot|applebot|petalbot|ahrefsbot|semrushbot|gptbot|claudebot|perplexitybot|oai-searchbot).*"
+        }
+      ],
       "destination": "/api/medar-blog?view=catalog"
     },
     {
       "source": "/catalog/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|yandex|duckduckbot|slurp|baiduspider|twitterbot|facebookexternalhit|facebot|linkedinbot|telegrambot|whatsapp|viber|discordbot|slackbot|applebot|petalbot|ahrefsbot|semrushbot|gptbot|claudebot|perplexitybot|oai-searchbot).*"
+        }
+      ],
       "destination": "/api/medar-blog?view=catalog"
     },
     {
       "source": "/product/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|yandex|duckduckbot|slurp|baiduspider|twitterbot|facebookexternalhit|facebot|linkedinbot|telegrambot|whatsapp|viber|discordbot|slackbot|applebot|petalbot|ahrefsbot|semrushbot|gptbot|claudebot|perplexitybot|oai-searchbot).*"
+        }
+      ],
       "destination": "/api/medar-blog?view=product&id=:id"
     },
     {
       "source": "/product/:id/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(googlebot|bingbot|yandex|duckduckbot|slurp|baiduspider|twitterbot|facebookexternalhit|facebot|linkedinbot|telegrambot|whatsapp|viber|discordbot|slackbot|applebot|petalbot|ahrefsbot|semrushbot|gptbot|claudebot|perplexitybot|oai-searchbot).*"
+        }
+      ],
       "destination": "/api/medar-blog?view=product&id=:id"
+    },
+    {
+      "source": "/catalog",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/catalog/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/product/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/product/:id/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/contacts",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/contacts/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/cart",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/cart/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/checkout",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/checkout/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/order-success",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/order-success/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/terms/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/payment-returns",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/payment-returns/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/privacy/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/repeat",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/repeat/",
+      "destination": "/index.html"
     },
     {
       "source": "/ru",

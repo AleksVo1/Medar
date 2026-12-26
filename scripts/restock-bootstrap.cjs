@@ -39,7 +39,8 @@ module.exports=function bootMedarRestock(messages){
   function load(){
     if(!available)return Promise.resolve(null);
     if(!loadPromise){
-      loadPromise=Promise.all([import('./assets/restock-surfaces.mjs'),import('./assets/restock-email.mjs')])
+      const base=/(^|\.)github\.io$/i.test(location.hostname)?'./assets/':'/assets/';
+      loadPromise=Promise.all([import(base+'restock-surfaces.mjs'),import(base+'restock-email.mjs')])
        .then(([s,r])=>{surfaces=s.createRestockSurfaces({messages});return r;})
        .catch(()=>{loadPromise=null;return null;});
     }

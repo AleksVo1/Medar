@@ -25,8 +25,7 @@ module.exports = function connectPublishedCatalog(swap, when) {
       if(path==='/') { refreshHomeBestsellers(); if(typeof refreshHomeGiftSets==='function')refreshHomeGiftSets(); if(typeof renderHeroSlideDom==='function')renderHeroSlideDom(); updateNavCartCount(); }
       else if (['/cart', '/checkout', '/catalog'].includes(path) || path.startsWith('/product/')) {
         const typing = document.activeElement?.matches?.('input, textarea, select, [contenteditable="true"]');
-        if (path === '/catalog') renderCatalogGridOnly();
-        else if (!typing || path !== '/checkout') renderRoute();
+        if (!typing || path !== '/checkout') renderRoute();
         else updateNavCartCount();
       }
       else updateNavCartCount();
@@ -58,11 +57,14 @@ module.exports = function connectPublishedCatalog(swap, when) {
       });
     }
     refreshSharedStock(true);
-    window.addEventListener('hashchange',()=>{
+    const onSharedStockRoute=()=>{
       const route=parseRoute();
       if(route.path!=='/order-success')refreshSharedStock();
       else if(route.params.has('cod'))refreshSharedStock(true);
-    });
+    };
+    window.addEventListener('hashchange',onSharedStockRoute);
+    window.addEventListener('popstate',onSharedStockRoute);
+    window.addEventListener('medar:routechange',onSharedStockRoute);
     window.addEventListener('pageshow',event=>{if(event.persisted)refreshSharedStock(true);});
     document.addEventListener('visibilitychange',()=>refreshSharedStock());
     setInterval(()=>refreshSharedStock(),15000);
@@ -140,7 +142,7 @@ module.exports = function connectPublishedCatalog(swap, when) {
   swap('const SEO_BASE_URL = \'https://aleksvo1.github.io/Medar/\';', "const SEO_BASE_URL = location.origin + '/';");
   swap('      document.title = title;', `      const details = published.meta(prod);
       if (details) { title = details.title; desc = details.summary; }
-      const url = prod ? SEO_BASE_URL + '#/product/' + encodeURIComponent(prod.id) : SEO_BASE_URL;
+      const url = prod ? (useHashRouting() ? SEO_BASE_URL + '#/product/' + encodeURIComponent(prod.id) : SEO_BASE_URL + 'product/' + encodeURIComponent(prod.id)) : SEO_BASE_URL;
       const image = toAbsoluteSeoUrl(prod?.img);
       document.head.querySelector('link[rel="canonical"]').href = url;
       setMetaTag('property', 'og:url', url);

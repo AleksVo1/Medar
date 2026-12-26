@@ -10,7 +10,7 @@ function swap(before,after){
   html=html.replace(before,()=>after);
 }
 require('./connect-visible-hold.cjs')(swap);
-const unavailable = '<section class="max-w-[760px] mx-auto px-4 sm:px-6 py-16 text-center"><div class="bento-surface rounded-[32px] p-8 space-y-4"><h1 class="section-title text-3xl font-extrabold">Товар недоступний</h1><a href="#/catalog" class="btn-ink inline-block px-6 py-3 rounded-full text-sm font-bold">До каталогу</a></div></section>';
+const unavailable = '<section class="max-w-[760px] mx-auto px-4 sm:px-6 py-16 text-center"><div class="bento-surface rounded-[32px] p-8 space-y-4"><h1 class="section-title text-3xl font-extrabold">Товар недоступний</h1><a href="/catalog" class="btn-ink inline-block px-6 py-3 rounded-full text-sm font-bold">До каталогу</a></div></section>';
 swap('const prod = foundProduct || store.products[0];','const prod = foundProduct?.ch?.site ? foundProduct : null;');
 swap("if (foundProduct && /^[0-9]{1,3}$/.test(variant||'') && prod.variants[Number(variant)]) {",
   "if (prod && /^[0-9]{1,3}$/.test(variant||'') && prod.variants[Number(variant)]) {");
@@ -55,7 +55,7 @@ swap(`      document.getElementById('hero-spot-label').textContent = s.label;
         document.getElementById('hero-spot-title').textContent = product.name;
         document.getElementById('hero-spot-sub').textContent = variant.label || (canRequest(product, vIdx, 1) ? 'В наявності' : '');
         document.getElementById('hero-spot-price').textContent = spotPrice + ' ₴';
-        link.href = \`#/product/\${encodeURIComponent(product.id)}\`;
+        link.href = routeHref(\`/product/\${encodeURIComponent(product.id)}\`);
         link.dataset.heroProdId = product.id;
         link.dataset.heroVIdx = String(vIdx);
       }`);
@@ -74,9 +74,10 @@ if(offerStart<0 || offerEnd<0 || !html.slice(offerStart,offerEnd).includes('href
   throw Error('Retired storefront offer changed');
 swap(html.slice(offerStart,offerEnd),'');
 swap('    function renderRoute() {', `    function renderRoute() {
-      const oldCoursePath = location.hash.slice(1).split('?')[0].replace(/\\/$/, '');
+      const oldCoursePath = parseRoute().path.replace(/\\/$/, '');
       if (oldCoursePath === '/product/api-course-joints') {
-        history.replaceState(history.state, '', '#/catalog?cat=apitherapy');
+        navigateToRoute('/catalog?cat=apitherapy', true);
+        return;
       }`);
 require('./connect-published-catalog.cjs')(swap,when);
 require('./connect-catalog-pages.cjs')(swap);
@@ -125,4 +126,11 @@ swap('class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-poin
      'class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer flex items-center justify-center leading-none" title="Додати" aria-label="Додати у кошик">+</button>');
 require('./connect-repeat-order.cjs')(swap);
 require('./connect-restock.cjs')(swap);
+html = html
+  .replace(/href="#\/"/g, 'href="/"')
+  .replace(/href="#\/((?:catalog|product\/|contacts|cart|checkout|order-success|terms|payment-returns|privacy|repeat)[^"]*)"/g, 'href="/$1"')
+  .replace('href="#${href}"', 'href="${routeHref(href)}"')
+  .replace(/(<(?:link|script|img)\b[^>]*?\b(?:href|src)=")\.\//g, '$1/')
+  .replace(/url\('\.\/assets\//g, "url('/assets/")
+  .replace(/'\.\/assets\/(hero_featured|hero_tabletop|prod_giftbox|logo_medar)\.webp/g, "'/assets/$1.webp");
 fs.writeFileSync(target,html);

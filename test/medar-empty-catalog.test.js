@@ -36,3 +36,20 @@ test('DEFAULT_LOGO uses WebP, FREE_SHIPPING is 1000, and load() normalizes legac
  const custom=state({products:[],branding:{logoUrl:customUrl}});
  assert.equal(custom.branding.logoUrl,customUrl);
 });
+test('prepared storefront build retains sellable helpers, clean / links without #/, and valid script syntax',()=>{
+ const os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process');
+ const tmp=path.join(os.tmpdir(),'medar-build-check-'+process.pid+'.html');
+ try{
+  fs.copyFileSync(path.resolve(__dirname,'../index.html'),tmp);
+  execFileSync(process.execPath,[path.resolve(__dirname,'../scripts/prepare-storefront-catalog.cjs'),tmp]);
+  const built=fs.readFileSync(tmp,'utf8');
+  assert.match(built,/function isProductSellable\(p\)/);
+  assert.match(built,/function isCulinaryTasteProduct\(p\)/);
+  assert.doesNotMatch(built,/href="#\//);
+  for(const m of built.matchAll(/<script(?![^>]*src=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/gi)){
+   assert.doesNotThrow(()=>new vm.Script(m[1]));
+  }
+ }finally{
+  try{fs.unlinkSync(tmp);}catch{}
+ }
+});

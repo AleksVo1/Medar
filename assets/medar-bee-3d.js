@@ -337,8 +337,6 @@
 
       // --- Build Realistic Honeybee Group ---
       // Materials shared across all 3 bees
-      beeRoot.name = 'MedarHoneybee';
-      scene.add(beeRoot);
 
       // Materials
       const chitinDarkMat = new THREE.MeshStandardMaterial({

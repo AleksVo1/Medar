@@ -24,11 +24,15 @@ function catalogHref(page, size=ui.catalogSize) {
   if(f.maxPrice!==published.maxPrice(store.products))params.set('maxPrice',String(f.maxPrice));
   if(size!==20)params.set('size',String(size));
   if(page!==1)params.set('page',String(page));
-  return '#/catalog'+(params.size?'?'+params.toString():'');
+  const route = '/catalog'+(params.size?'?'+params.toString():'');
+  return typeof routeHref === 'function' ? routeHref(route) : '#'+route;
 }
 function writeCatalogLocation(mode) {
   const href=catalogHref(ui.catalogPage);
-  if(href!==location.hash)history[mode](history.state,'',href);
+  const current = (typeof useHashRouting === 'function' && !useHashRouting())
+    ? (location.pathname + location.search)
+    : location.hash;
+  if(href!==current)history[mode](history.state,'',href);
 }
 function catalogWindow(list) {
   const pages=Math.max(1,Math.ceil(list.length/ui.catalogSize)),page=Math.min(ui.catalogPage,pages);
@@ -100,7 +104,7 @@ function changeCatalogSize(value) {
   });
   if(interacting)control?.scrollIntoView({block:'nearest',behavior:'instant'});
 }
-if(!window.__medarCatalogSizeBound){
+if(typeof window !== 'undefined' && typeof document !== 'undefined' && !window.__medarCatalogSizeBound){
   window.__medarCatalogSizeBound=true;
   document.addEventListener('click',e=>{if(!e.target.closest?.('.medar-pg-size-wrap'))closeCatalogSizeMenu();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCatalogSizeMenu();});

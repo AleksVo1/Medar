@@ -11,10 +11,12 @@ module.exports = function productCardHtml(p) {
   const stock = shared ? published.availabilityLabel(p) : !available ? 'Немає в наявності' : Number.isFinite(count) ? `В наявності (${count} шт.)` : 'В наявності';
   const cartQty = store.cart.find(c => c.type==='prod' && c.prodId===p.id && c.vIdx===vi)?.qty || 0;
   const liked = window.MedarMiniCard?.likes(p.id) === true;
-  const href = '#/product/'+encodeURIComponent(p.id).replace(/'/g,'%27');
+  const baseHref = '/product/'+encodeURIComponent(p.id).replace(/'/g,'%27');
+  const href = typeof routeHref === 'function' ? routeHref(baseHref) : '#'+baseHref;
   const selectedHref = vi ? href+'?variant='+vi : href;
   const id = esc(p.id), name=text(p.name), money = n => Number(n).toLocaleString('uk-UA',{minimumFractionDigits:0,maximumFractionDigits:2})+' ₴';
-  const img = shared ? (p.gallery?.[0] || '') : (p.img||'');
+  const rawImg = shared ? (p.gallery?.[0] || '') : (p.img||'');
+  const img = (typeof assetUrl === 'function' && rawImg.startsWith('./')) ? assetUrl(rawImg) : rawImg;
   const image = img && !/(?:^|\/)logo_medar\.(?:png|webp)(?:[?#]|$)/i.test(img) && /^(?:https?:\/\/|\.?\.?\/|assets\/)/i.test(img);
   const media = `<span aria-hidden="true" class="mc-placeholder"><svg viewBox="0 0 100 86" fill="none" focusable="false"><g stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="m35 12 15-9 15 9v18l-15 9-15-9zM19 39l15-9 15 9v18l-15 9-15-9zm32 0 15-9 15 9v18l-15 9-15-9z"/></g></svg>Фото оновлюється</span>`+
     (image ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(img)}" alt="${name}" class="prod-photo" onerror="this.hidden=true" />` : '');

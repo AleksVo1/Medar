@@ -73,7 +73,7 @@ module.exports = function connectVisibleHold(swap) {
       // It never confirms payment; the status API still verifies the result.
       if(!token && !cod && /^rz_[A-Za-z0-9_-]{43}$/.test(invoice?.id||'') && window.MedarCardCheckout?.hosted(invoice.url)){
         token=invoice.id;
-        history.replaceState(null,'','#/order-success?payment='+encodeURIComponent(token));
+        history.replaceState(null,'',routeHref('/order-success?payment='+encodeURIComponent(token)));
       }
       if(reload)reload.onclick=()=>void refreshCheckoutResult(token,cod);
       const safeLink=!cod`);
@@ -129,10 +129,10 @@ module.exports = function connectVisibleHold(swap) {
     const anchor=command+')(pendingCheckout.id,items,carrier,fulfillment,promoCode,expectedDiscountMinor);';
     swap(anchor,anchor.replace('expectedDiscountMinor);','expectedDiscountMinor,draftId);'));
   }
-  swap("          paymentBusy=false;\n          if(parseRoute().path==='/checkout')location.hash=",
+  swap("          paymentBusy=false;\n          if(parseRoute().path==='/checkout')navigateToRoute(",
        `          paymentBusy=false;
           draft?.end(true,draftId);
-          if(parseRoute().path==='/checkout')location.hash=`);
+          if(parseRoute().path==='/checkout')navigateToRoute(`);
   swap('        lastInvoice={url,id,hold};freshlyPrepared=hold?id:null;',
        '        draft?.end(true,draftId);lastInvoice={url,id,hold};freshlyPrepared=hold?id:null;');
   swap("      } catch (err) {\n        paymentBusy=false;",

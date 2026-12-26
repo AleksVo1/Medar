@@ -1576,6 +1576,15 @@
       const stock=window.MedarPublished?.meta(p);
       return vi===0 && stock?.inStock===true && (stock.availableUnits==null || n<=stock.availableUnits);
     }
+    function isProductSellable(p) {
+      return Boolean(p?.variants?.some((_, i) => canRequest(p, i, 1)));
+    }
+    function isCulinaryTasteProduct(p) {
+      const cat = String(p?.catName || '').toLowerCase();
+      const name = String(p?.name || '').toLowerCase();
+      if (/космет|крем під повіки|крем для рук|мазі|мазь|свічки ректаль|фітосвіч|літератур|борошно|шрот|віск|свічк|підмор|настоянк/u.test(cat + ' ' + name)) return false;
+      return /мед|крем-мед|горіх|сухофрукт|суміш|бокс|набір|пряник|цукерк|перг|пилк|забрус|чай|чаї/u.test(cat + ' ' + name);
+    }
     function sharedCartKind() {
       const shared=store.cart.some(it=>isShared(it.prodId) || (it.type==='box' && Array.isArray(it.comps) && it.comps.some(c=>isShared(c?.prodId))));
       return !shared ? 'legacy' : store.cart.every(it=>it.type==='prod' && isShared(it.prodId))?'shared':'mixed';
@@ -1599,13 +1608,83 @@
     }
 
     // =========================================================================
-    // ROUTER
+    // ROUTER (Clean / Path URLs with automatic legacy #/... cleanup)
     // =========================================================================
+    function useHashRouting() {
+      return location.protocol === 'file:' || /(^|\.)github\.io$/i.test(location.hostname);
+    }
+    function assetUrl(rel) {
+      const s = String(rel || '').trim();
+      if (!s) return '';
+      return (!useHashRouting() && s.startsWith('./')) ? s.slice(1) : s;
+    }
+    const SPA_EXACT_ROUTES = new Set(['/', '/index.html', '/catalog', '/contacts', '/cart', '/checkout', '/order-success', '/terms', '/payment-returns', '/privacy', '/repeat']);
+    function isSpaRoutePath(pathname) {
+      const p = String(pathname || '/').replace(/\/+$/, '') || '/';
+      return SPA_EXACT_ROUTES.has(p) || p.startsWith('/product/');
+    }
+    function normalizeCleanUrl() {
+      if (useHashRouting()) return false;
+      const h = location.hash || '';
+      if (!h || /^#\/restock(?:\/|$)/u.test(h)) return false;
+      if (h === '#') {
+        const clean = (location.pathname === '/index.html' ? '/' : (location.pathname || '/')) + (location.search || '');
+        history.replaceState(history.state, '', clean);
+        return true;
+      }
+      if (h.startsWith('#/')) {
+        const raw = h.slice(1);
+        const qIdx = raw.indexOf('?');
+        const hashPath = (qIdx >= 0 ? raw.slice(0, qIdx) : raw) || '/';
+        const hashQuery = qIdx >= 0 ? raw.slice(qIdx + 1) : '';
+        const merged = new URLSearchParams(location.search);
+        for (const [k, v] of new URLSearchParams(hashQuery)) merged.set(k, v);
+        const targetPath = hashPath === '/' ? '/' : (hashPath.replace(/\/+$/, '') || '/');
+        const qs = merged.toString();
+        const nextUrl = targetPath + (qs ? '?' + qs : '');
+        if (location.pathname + location.search + location.hash !== nextUrl) {
+          history.replaceState(history.state, '', nextUrl);
+        }
+        return true;
+      }
+      return false;
+    }
+    function routeHref(route) {
+      const r = String(route || '/').startsWith('/') ? String(route || '/') : '/' + String(route || '');
+      return useHashRouting() ? '#' + r : r;
+    }
+    function navigateToRoute(route, replace = false) {
+      const target = routeHref(route);
+      if (useHashRouting()) {
+        if (replace) history.replaceState(history.state, '', target);
+        else if (location.hash !== target) { location.hash = target; return; }
+        renderRoute();
+        return;
+      }
+      const cur = location.pathname + location.search;
+      if (cur !== target || location.hash) {
+        history[replace ? 'replaceState' : 'pushState'](history.state, '', target);
+      }
+      window.dispatchEvent(new CustomEvent('medar:routechange'));
+      renderRoute();
+    }
     function parseRoute() {
-      const raw = (location.hash || '#/').replace(/^#/, '');
-      const [pathPart, queryPart] = raw.split('?');
-      const params = new URLSearchParams(queryPart || '');
-      const path = pathPart || '/';
+      if (!useHashRouting() && /^#\/restock(?:\/|$)/u.test(location.hash || '')) {
+        const raw = location.hash.slice(1);
+        const [pathPart, queryPart] = raw.split('?');
+        return { path: pathPart || '/', params: new URLSearchParams(queryPart || '') };
+      }
+      normalizeCleanUrl();
+      if (useHashRouting() || (location.hash && location.hash.startsWith('#/'))) {
+        const raw = (location.hash || '#/').replace(/^#/, '');
+        const [pathPart, queryPart] = raw.split('?');
+        const params = new URLSearchParams(queryPart || '');
+        const path = (pathPart || '/').replace(/\/+$/, '') || '/';
+        return { path, params };
+      }
+      const rawPath = location.pathname === '/index.html' ? '/' : (location.pathname || '/');
+      const path = rawPath === '/' ? '/' : (rawPath.replace(/\/+$/, '') || '/');
+      const params = new URLSearchParams(location.search || '');
       return { path, params };
     }
 
@@ -1626,7 +1705,7 @@
 
     function syncBrandLogos() {
       const saved = String(store.branding?.logoUrl || '').trim();
-      const url = saved || './assets/logo_medar.webp?v=honey3d2';
+      const url = assetUrl(saved || './assets/logo_medar.webp?v=honey3d2');
       const navImg = document.getElementById('nav-brand-logo');
       const checkoutImg = document.getElementById('checkout-brand-logo');
       if (checkoutImg && checkoutImg.getAttribute('src') !== url) checkoutImg.setAttribute('src', url);
@@ -1706,13 +1785,13 @@
     function syncGiftNavVisibility() {
       const pending = typeof catalogPending === 'boolean' ? catalogPending : false;
       const show = pending || serverGiftSets === null || hasAvailableGiftBoxes();
-      document.querySelectorAll('[data-nav="gifts"], #mobile-nav a[href="#/catalog?cat=gifts"]').forEach(el => {
+      document.querySelectorAll('[data-nav="gifts"], #mobile-nav a[href="#/catalog?cat=gifts"], #mobile-nav a[href="/catalog?cat=gifts"]').forEach(el => {
         el.hidden = !show;
         el.style.display = show ? '' : 'none';
       });
       const homeGiftLink = document.getElementById('home-gift-guide-link');
       if (homeGiftLink) {
-        homeGiftLink.setAttribute('href', show ? '#/catalog?cat=gifts' : '#/contacts');
+        homeGiftLink.setAttribute('href', routeHref(show ? '/catalog?cat=gifts' : '/contacts'));
       }
     }
     function refreshHomeGiftSets() {
@@ -1746,7 +1825,7 @@
         : `${totalUnits} ${totalUnits === 1 ? 'позиція' : totalUnits < 5 ? 'позиції' : 'позицій'}`;
       const media = boxStyle === 'vector'
         ? `<div class="gift-card__media gift-card__media--vector">🎁`
-        : `<div class="gift-card__media"><img src="./assets/gift_box_${boxStyle}.webp" alt="${escGiftHtml(title)}" loading="lazy" />`;
+        : `<div class="gift-card__media"><img src="${assetUrl(`./assets/gift_box_${boxStyle}.webp`)}" alt="${escGiftHtml(title)}" loading="lazy" />`;
       const listHtml = (s.items || []).map(it => {
         const qty = Math.max(1, Math.round(Number(it.qty) || 1));
         const p = getP(it.productId);
@@ -1868,7 +1947,8 @@
 
       let title = 'Медова крамничка «Медар» — Натуральний мед та бджолопродукти в Одесі';
       let desc = 'Натуральний сирий мед з 2018 року: акацієвий та гречаний мед, крем-мед, горіхи в меді, подарункові бокси й апітерапія. Крамничка в Одесі та доставка по Україні.';
-      let pageUrl = path === '/' ? SEO_BASE_URL : `${SEO_BASE_URL}#${path}`;
+      const seoRouteUrl = (r) => r === '/' ? SEO_BASE_URL : (useHashRouting() ? `${SEO_BASE_URL}#${r}` : `${SEO_BASE_URL}${String(r).replace(/^\//, '')}`);
+      let pageUrl = seoRouteUrl(path);
       let pageImage = `${SEO_BASE_URL}assets/hero_featured.webp`;
       let ogType = 'website';
 
@@ -1888,7 +1968,7 @@
           : `Купити ${prod.name}${priceBit} | Медова крамничка «Медар»`;
         const plainDesc = String(customDesc || prod.desc || prod.sub || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
         desc = (plainDesc || `${prod.name} — натуральна медова продукція від «Медар» в Одесі з доставкою по Україні.`).slice(0, 160);
-        pageUrl = `${SEO_BASE_URL}#/product/${encodeURIComponent(prod.id)}`;
+        pageUrl = seoRouteUrl(`/product/${encodeURIComponent(prod.id)}`);
         pageImage = toAbsoluteSeoUrl(prod.img);
         ogType = 'product';
         if (minPrice > 0) {
@@ -1990,8 +2070,8 @@
           '@type': 'BreadcrumbList',
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: 'Головна', item: SEO_BASE_URL },
-            { '@type': 'ListItem', position: 2, name: 'Каталог', item: `${SEO_BASE_URL}#/catalog` },
-            ...(prod.cat ? [{ '@type': 'ListItem', position: 3, name: prod.catName || 'Категорія', item: `${SEO_BASE_URL}#/catalog?cat=${encodeURIComponent(prod.cat)}` }] : []),
+            { '@type': 'ListItem', position: 2, name: 'Каталог', item: seoRouteUrl('/catalog') },
+            ...(prod.cat ? [{ '@type': 'ListItem', position: 3, name: prod.catName || 'Категорія', item: seoRouteUrl(`/catalog?cat=${encodeURIComponent(prod.cat)}`) }] : []),
             { '@type': 'ListItem', position: prod.cat ? 4 : 3, name: crumbName, item: prodUrl }
           ]
         };
@@ -2098,6 +2178,35 @@
     }
 
     window.addEventListener('hashchange', renderRoute);
+    window.addEventListener('popstate', () => {
+      window.dispatchEvent(new CustomEvent('medar:routechange'));
+      renderRoute();
+    });
+    document.addEventListener('click', (e) => {
+      if (useHashRouting() || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest?.('a[href]');
+      if (!a || a.target || a.hasAttribute('download')) return;
+      const rawHref = a.getAttribute('href') || '';
+      if (!rawHref) return;
+      if (rawHref.startsWith('#/') && !/^#\/restock(?:\/|$)/u.test(rawHref)) {
+        e.preventDefault();
+        navigateToRoute(rawHref.slice(1));
+        return;
+      }
+      if (rawHref.startsWith('#') || /^(?:mailto:|tel:|javascript:)/i.test(rawHref)) return;
+      let url;
+      try { url = new URL(rawHref, location.origin); } catch { return; }
+      if (url.origin !== location.origin) return;
+      if (url.hash && url.hash.startsWith('#/') && !/^#\/restock(?:\/|$)/u.test(url.hash) && (url.pathname === '/' || url.pathname === '/index.html')) {
+        e.preventDefault();
+        navigateToRoute(url.hash.slice(1));
+        return;
+      }
+      if (url.hash || !isSpaRoutePath(url.pathname)) return;
+      e.preventDefault();
+      const targetPath = url.pathname === '/index.html' ? '/' : (url.pathname === '/' ? '/' : (url.pathname.replace(/\/+$/, '') || '/'));
+      navigateToRoute(targetPath + url.search);
+    });
 
     // =========================================================================
     // REUSABLE PRODUCT CARD (BENTO 2026)
@@ -2141,16 +2250,6 @@
             class="btn-ink w-10 h-10 rounded-full flex items-center justify-center text-lg font-medium cursor-pointer" title="Додати у кошик">+</button>
         </div>
       </article>`;
-    }
-
-    function isProductSellable(p) {
-      return Boolean(p?.variants?.some((_, i) => canRequest(p, i, 1)));
-    }
-    function isCulinaryTasteProduct(p) {
-      const cat = String(p?.catName || '').toLowerCase();
-      const name = String(p?.name || '').toLowerCase();
-      if (/космет|крем під повіки|крем для рук|мазі|мазь|свічки ректаль|фітосвіч|літератур|борошно|шрот|віск|свічк|підмор|настоянк/u.test(cat + ' ' + name)) return false;
-      return /мед|крем-мед|горіх|сухофрукт|суміш|бокс|набір|пряник|цукерк|перг|пилк|забрус|чай|чаї/u.test(cat + ' ' + name);
     }
 
     function getHomeBestsellers() {
@@ -2769,7 +2868,7 @@
       store.cart.push({ type: 'box', title: 'Авторський бокс (−10%)', sub: names.join(' + '), price: Math.round(sum * 0.9), comps, qty: 1 });
       persist();
       toast('Авторський бокс додано у кошик!', 'cart');
-      location.hash = '#/cart';
+      navigateToRoute('/cart');
     }
 
     // =========================================================================
@@ -3464,9 +3563,12 @@
       contactRequest?.abort();
       contactRequest = contactAttempt = null;
     }
-    window.addEventListener('hashchange', () => {
+    function onContactRouteChange() {
       if (parseRoute().path !== '/contacts') clearContactRequest();
-    });
+    }
+    window.addEventListener('hashchange', onContactRouteChange);
+    window.addEventListener('popstate', onContactRouteChange);
+    window.addEventListener('medar:routechange', onContactRouteChange);
     window.addEventListener('pagehide', clearContactRequest);
 
     async function submitContactForm(e) {
@@ -4605,7 +4707,7 @@
             try{sessionStorage.removeItem('medar-catalog-request');}catch{}
           }
           paymentBusy=false;
-          if(parseRoute().path==='/checkout')location.hash='#/order-success?cod='+encodeURIComponent(id);
+          if(parseRoute().path==='/checkout')navigateToRoute('/order-success?cod='+encodeURIComponent(id));
           return;
         }
         const {url,id}=await (shared?window.MedarCardCheckout.startCatalogCard:window.MedarCardCheckout.start)(pendingCheckout.id,items,carrier,fulfillment,promoCode,expectedDiscountMinor);
@@ -4617,8 +4719,7 @@
         }catch{}
         paymentBusy=false;
         if(parseRoute().path==='/checkout') {
-          history.replaceState(null,'','#/order-success?payment='+encodeURIComponent(id));
-          renderRoute();
+          navigateToRoute('/order-success?payment='+encodeURIComponent(id), true);
           location.assign(url);
         }
       } catch (err) {
@@ -4643,7 +4744,7 @@
               }
               paymentBusy=false;
               window.MedarDraftHold?.end?.(true,freshDraft);
-              if(parseRoute().path==='/checkout')location.hash='#/order-success?cod='+encodeURIComponent(id);
+              if(parseRoute().path==='/checkout')navigateToRoute('/order-success?cod='+encodeURIComponent(id));
               return;
             }catch{
               window.MedarDraftHold?.end?.(false,freshDraft);
@@ -5337,6 +5438,9 @@
       function safeBannerHref(url) {
         const u = String(url || '').trim();
         if (!u) return '';
+        if (u.startsWith('#/') && !(location.protocol === 'file:' || /(^|\.)github\.io$/i.test(location.hostname))) {
+          return u.slice(1) || '/';
+        }
         if (/^(#|\/|\.\.?\/|https?:\/\/)/i.test(u)) return u;
         return '';
       }
@@ -5353,7 +5457,7 @@
           const badge = (isRu && typeof b?.badgeRu === 'string' && b.badgeRu.trim()) ? b.badgeRu.trim() : badgeRaw;
           const linkTextRaw = b && typeof b.linkText === 'string' ? b.linkText.trim() : '';
           const linkText = (isRu && typeof b?.linkTextRu === 'string' && b.linkTextRu.trim()) ? b.linkTextRu.trim() : linkTextRaw;
-          const linkUrl = safeBannerHref(b?.linkUrl || (linkTextRaw ? '#/catalog' : ''));
+          const linkUrl = safeBannerHref(b?.linkUrl || (linkTextRaw ? '/catalog' : ''));
           const showDot = b?.showDot !== false;
           const closable = b?.closable !== false;
           const dismissKey = JSON.stringify([badgeRaw, textUk, linkTextRaw]);
@@ -5422,8 +5526,11 @@
       }
       renderPromoBanner(true);
       window.addEventListener('storage', () => renderPromoBanner(true));
-      window.addEventListener('hashchange', () => syncPromoBannerOffset(document.getElementById('medar-promo-banner')));
-      window.addEventListener('resize', () => syncPromoBannerOffset(document.getElementById('medar-promo-banner')));
+      const syncBanner = () => syncPromoBannerOffset(document.getElementById('medar-promo-banner'));
+      window.addEventListener('hashchange', syncBanner);
+      window.addEventListener('popstate', syncBanner);
+      window.addEventListener('medar:routechange', syncBanner);
+      window.addEventListener('resize', syncBanner);
       try {
         new MutationObserver(() => {
           const cur = document.documentElement.lang || '';
@@ -5434,6 +5541,6 @@
       } catch {}
     })();
   </script>
-  <script defer src="./assets/medar-bee-3d.js?v=1"></script>
+  <script defer src="./assets/medar-bee-3d.js?v=2"></script>
 </body>
 </html>

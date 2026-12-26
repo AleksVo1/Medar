@@ -23,7 +23,10 @@ module.exports = function installMedarMiniCard() {
     const card = el?.closest?.('[data-mini-id]');
     return card?.dataset.miniId === id ? card : null;
   };
-  const href = (id,vi) => '#/product/'+encodeURIComponent(id).replace(/'/g,'%27')+(vi ? '?variant='+vi : '');
+  const href = (id,vi) => {
+    const r = '/product/'+encodeURIComponent(id).replace(/'/g,'%27')+(vi ? '?variant='+vi : '');
+    return typeof routeHref === 'function' ? routeHref(r) : '#'+r;
+  };
   const button = (card,action) => card?.querySelector('[data-mini-action="'+action+'"]:not(:disabled)');
   function refreshStockCard(p,el) {
     const focused = document.activeElement, trigger = originCard(p.id,el), railOffsets = new Map();
@@ -119,6 +122,8 @@ module.exports = function installMedarMiniCard() {
   const decode = value => String(value ?? '').replace(/&amp;|&lt;|&gt;|&quot;|&#39;/g, match => knownEntities[match]);
   const currency = value => Number(value).toLocaleString('uk-UA',{maximumFractionDigits:2})+' ₴';
   function quickViewLink(id,vi) {
+    const r = '/product/'+encodeURIComponent(id).replace(/'/g,'%27')+(vi ? '?variant='+vi : '');
+    if (typeof navigateToRoute === 'function') { navigateToRoute(r); return; }
     const next = href(id,vi);
     if (location.hash !== next) location.hash = next;
     else renderRoute();
@@ -338,11 +343,14 @@ module.exports = function installMedarMiniCard() {
     }
     return true;
   }
-  window.addEventListener('hashchange',()=> {
+  const closeOnRouteChange = () => {
     if (!dialog?.open) return;
     restore = false;
     dialog.close();
-  });
+  };
+  window.addEventListener('hashchange', closeOnRouteChange);
+  window.addEventListener('popstate', closeOnRouteChange);
+  window.addEventListener('medar:routechange', closeOnRouteChange);
   function follow(e,id,vi,el) {
     // Let product card photo/name links navigate directly to the product page.
     // Quick View remains available via the dedicated button.

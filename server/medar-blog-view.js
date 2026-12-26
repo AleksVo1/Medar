@@ -22,9 +22,9 @@ function template(text,path) {
   // Relative shell links are independent of a trailing slash or legacy index.html.
   return text.replace('<head>', '<head>\n<base href="'+esc(path)+'">')
     .replaceAll('https://aleksvo1.github.io/Medar',origin)
-    .replace(/href="(?:\.\.\/)+index\.html#\/catalog"/g,'href="/catalog/"')
+    .replace(/href="(?:\.\.\/)+index\.html#\/catalog"/g,'href="/catalog"')
     .replace(/href="(?:\.\.\/)+index\.html#\/"/g,'href="/"')
-    .replace(/href="(?:\.\.\/)+index\.html#\//g,'href="/#/');
+    .replace(/href="(?:\.\.\/)+index\.html#\//g,'href="/');
 }
 function date(value) {return typeof value==='string' && /^\d{4}-\d\d-\d\d/.test(value)?value.slice(0,10):'';}
 const byline='Медова крамничка «Медар»';

@@ -13,7 +13,7 @@
  function staff(container,input){
    const items=onlyItems(input?.items);if(!container||!items)return;
    const b=btn(repeat,'');b.removeAttribute('id');container.replaceChildren(b);
-   b.onclick=()=>{try{sessionStorage.setItem(key,JSON.stringify({items,until:Date.now()+120000}));location.assign('/#/repeat');}catch{b.disabled=true;}};
+   b.onclick=()=>{try{sessionStorage.setItem(key,JSON.stringify({items,until:Date.now()+120000}));location.assign('/repeat');}catch{b.disabled=true;}};
  }
  let active=null;
  function staffInput(){
@@ -43,7 +43,7 @@
    const go=btn(repeat,'medar-repeat'),add=btn('Додати у кошик','medar-repeat-add'),msg=document.createElement('p'),list=document.createElement('ul');
    let preview=null,busy=false;
    msg.setAttribute('role','status');list.className='my-2';slot.replaceChildren(go,msg,list);
-   const cartLink=()=>{const a=document.createElement('a');a.href='#/cart';a.className='btn-ink px-5 py-3 rounded-full text-sm font-bold';a.textContent='До кошика';slot.append(a);};
+   const cartLink=()=>{const a=document.createElement('a');a.href=typeof routeHref==='function'?routeHref('/cart'):'/cart';a.className='btn-ink px-5 py-3 rounded-full text-sm font-bold';a.textContent='До кошика';slot.append(a);};
    const paint=rows=>{preview=rows;list.replaceChildren(...rows.map(l=>{
      const li=document.createElement('li');li.textContent=l.name+' · '+l.quantity+' × '+fmt(l.unitPriceMinor)+' / '+units[l.salesUnit];return li;
    }));slot.append(add);go.textContent='Оновити';};
