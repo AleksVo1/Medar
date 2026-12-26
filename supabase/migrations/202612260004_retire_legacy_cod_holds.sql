@@ -1,5 +1,5 @@
--- Legacy COD sandbox receipts have no CRM order or cancellation workflow.
--- Release their temporary holds while preserving the receipts and all active carts.
+-- Release legacy COD holds that have no active or issued CRM order.
+-- Preserve receipts, active carts, card holds and linked CRM orders.
 begin;
 select pg_advisory_xact_lock(686432110008);
 
@@ -9,9 +9,17 @@ begin
  return '{"error":"unavailable"}'::jsonb;
 end $$;
 
-update public.medar_catalog_test_holds
-set expires_at=statement_timestamp()
-where expires_at>statement_timestamp();
+-- Committed holds use infinity and require both commitment fields to be set.
+-- Clear those fields in the same update that expires the orphaned hold.
+update public.medar_catalog_test_holds h
+set expires_at=least(h.expires_at,statement_timestamp()),
+    committed_at=null,
+    lease_deadline_at=null
+where h.expires_at>statement_timestamp()
+  and not exists (
+    select 1 from public.medar_pickup_orders o
+    where o.receipt_hash=h.token_hash and o.state in ('new','ready','issued')
+  );
 
 notify pgrst,'reload schema';
 commit;
