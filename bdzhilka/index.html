@@ -2256,13 +2256,15 @@
           const wave=.52*sample(u,y,32,64)+.33*sample(u,y,64,128)+.15*sample(u,y,128,256);
           const light=Math.max(0,wave-.48),glint=light*light*6;
           const p=(j*1024+i)*4;
-          pixels.data[p]=15+wave*45+glint*212;
-          pixels.data[p+1]=46+wave*86+glint*102;
-          pixels.data[p+2]=76+wave*100+glint*55;
+          // Deep navy base with cool cyan wave crests. This keeps the sea
+          // visually distinct from the warm sunset and shoreline fog.
+          pixels.data[p]=6+wave*18+glint*42;
+          pixels.data[p+1]=30+wave*72+glint*96;
+          pixels.data[p+2]=78+wave*122+glint*148;
           pixels.data[p+3]=255;
         }
         ctx.putImageData(pixels,0,0);
-        const mat=makeMat({diffuse:'#FFFFFF',diffuseMap:canvasToTex(c,true),tiling:[8,16],useLighting:false});
+        const mat=makeMat({diffuse:'#FFFFFF',diffuseMap:canvasToTex(c,true),tiling:[8,16],useLighting:false,cull:pc.CULLFACE_NONE,gloss:.88});
         // A tessellated sea surface gives the bay real depth. The static wave
         // normals catch the sunset while the texture continues to drift below.
         const waveSurface=new Surface(), waveUV=[];
@@ -2275,6 +2277,12 @@
         const mesh=waveSurface.finish(waveUV);
         const surface=addMesh('BlackSea',mesh,mat,worldRoot,false);
         surface.setPosition(0,-.045,-80);
+        // A solid deep-water layer keeps the sea readable even on mobile
+        // GPUs that discard very thin back-facing tessellated surfaces.
+        const depthMat=makeMat({diffuse:'#0B5270',gloss:.9,metalness:.08,cull:pc.CULLFACE_NONE});
+        const depth=addMesh('SeaDepth',geoBox,depthMat,worldRoot,false);
+        depth.setPosition(0,-.10,-80);
+        depth.setLocalScale(320,.12,400);
         // Broken highlights align with the setting sun across the bay.
         const path=new Surface();
         for(let i=0;i<620;i++){
@@ -2285,7 +2293,7 @@
         }
         const shine=makeMat({diffuse:'#FFAD58',useLighting:false,opacity:.46,blend:pc.BLEND_ADDITIVEALPHA,cull:pc.CULLFACE_NONE});
         const reflection=addMesh('Sun glitter',path.finish(),shine,worldRoot,false);
-        return {mat,surface,reflection};
+        return {mat,surface,depth,reflection};
       }
       let bay=null;
       let travel=0;
@@ -2463,9 +2471,11 @@
         const lit=state.missionDone && state.mode!=='menu';
         const preview=state.mode==='menu';
         // Preserve the tower's angular size beyond the camera's far plane.
-        const depth=preview?42:remaining+24;
+        const depth=preview?42:Math.min(remaining+24,110);
         const eye=camera.getPosition();
-        const scale=Math.min(1,(eye.z+85)/(eye.z+depth));
+        // Keep the landmark readable in the distance. Perspective still grows
+        // it as the bee approaches, while the minimum scale preserves detail.
+        const scale=preview ? .86 : pc.math.clamp(.58 + (1 - remaining/tour.length)*.28,.58,.86);
         tower.setLocalScale(scale,scale,scale);
         tower.setPosition(-8*scale,eye.y*(1-scale),eye.z-(eye.z+depth)*scale);
         lamp.enabled=beam.enabled=lit || preview;
@@ -3266,7 +3276,7 @@
         const sea=tour.mechanicId==='harbour';
         river.enabled=tour.id===3;
         if(sea && !bay) bay=makeBay();
-        if(bay) bay.surface.enabled=bay.reflection.enabled=sea;
+        if(bay) bay.surface.enabled=bay.depth.enabled=bay.reflection.enabled=sea;
         valley.enabled=!sea;
         snowTiles.forEach(tile=>tile.enabled=tour.id===8);
         groundEnt.enabled=![3,8,11].includes(tour.id);
