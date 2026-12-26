@@ -91,5 +91,5 @@ module.exports = function connectPickupOrders(html, enabled, posEnabled=false) {
   html = between(html, "document.getElementById('admin-ord-body').innerHTML =",
     "document.getElementById('admin-log-body').innerHTML", "window.dispatchEvent(new Event('medar:local-orders-render'));\n      ");
   return html.replace("store.orders.unshift({ id: num, date: 'Щойно'", "store.orders.unshift({ id: num, createdAt: new Date().toISOString(), date: 'Щойно'")
-    .replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-orders.css?v=orders-parity-5"><script defer src="/admin-preview/crm-orders.js?v=delivery-labels-1"></script></head>');
+    .replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-orders.css?v=orders-grid-6"><script defer src="/admin-preview/crm-orders.js?v=orders-grid-6"></script></head>');
 };

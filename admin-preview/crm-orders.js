@@ -137,15 +137,18 @@
     const card=element('article',undefined,'mo-order-card');card.dataset.source=entry.source;card.dataset.orderId=entry.id;
     const open=element('button',undefined,'mo-order-open');
     open.type='button';open.dataset.orderOpen=String(index);open.setAttribute('aria-label','Деталі замовлення '+s.number);open.setAttribute('aria-expanded','false');
-    const title=element('span',undefined,'mo-card-info'), topline=element('span',undefined,'mo-card-title');
-    topline.append(element('strong',s.number));
-    if(entry.source==='shared-pos')topline.append(element('span','Оплату записано вручну','mo-badge'));
-    else if(s.pay)topline.append(badge(known(payFilters,s.pay),s.pay));
-    if(s.fulfil)topline.append(badge(workflowLabel(entry.o,fulfilFilters,s.fulfil),s.fulfil));
+    const statuses=element('span',undefined,'mo-row-status');
+    if(entry.source==='shared-pos')statuses.append(element('span','Оплату записано вручну','mo-badge'));
+    else if(s.pay)statuses.append(badge(known(payFilters,s.pay),s.pay));
+    if(s.fulfil)statuses.append(badge(workflowLabel(entry.o,fulfilFilters,s.fulfil),s.fulfil));
     const buyer=entry.source==='pickup'?entry.o.recipient?.name:entry.source==='local'?entry.o.cust:null;
-    title.append(topline,element('small',[typeof buyer==='string'?buyer:'',visibleDate(entry),known(channels,s.channel),s.delivery].filter(v=>v&&v!=='—').join(' · ')+sourceText(entry)));
+    const channel=[known(channels,s.channel),s.delivery].filter(v=>v&&v!=='—').join(' · ')+sourceText(entry);
     const arrow=element('span',undefined,'mo-arrow');arrow.setAttribute('aria-hidden','true');
-    open.append(arrow,title,element('b',s.amount,'mo-card-price'));card.append(open);return card;
+    const number=element('strong',s.number,'mo-row-id');
+    number.title=s.number;
+    open.append(arrow,number,element('span',buyer||'—','mo-row-buyer'),element('span',visibleDate(entry),'mo-row-date'),
+      element('span',channel||'—','mo-row-channel'),statuses,element('b',s.amount,'mo-card-price'));
+    card.append(open);return card;
   }
   let shown=[],current=null,opener=null,accessDenied=false;
   const fold=v=>v.toLocaleLowerCase('uk-UA').trim().replace(/^[№#]\s*/,'').replace(/[‐‑–—]/g,'-');
@@ -242,7 +245,13 @@
           }
           layout.append(col);
         }
-      }else matches.forEach(([entry,summary],i)=>layout.append(row(entry,summary,i)));
+      }else{
+        const header=element('div',undefined,'mo-row-header');
+        header.setAttribute('aria-hidden','true');
+        for(const label of ['','Замовлення','Покупець','Дата','Канал · отримання','Статуси','Сума'])header.append(element('span',label));
+        layout.append(header);
+        matches.forEach(([entry,summary],i)=>layout.append(row(entry,summary,i)));
+      }
       list.replaceChildren(layout);
     }else list.replaceChildren();
     drawEmpty(shown.length,Boolean(query||picked||quickGroup!=='all'));
@@ -290,15 +299,17 @@
       fact(facts,'Варіант доставки Укрпоштою',deliveryChoice('tariff',o.delivery?.tariff));
     }
     if(source==='local'&&typeof o.cust==='string'&&o.cust)fact(facts,'Покупець',o.cust);
-    fact(facts,'№ замовлення',s.number);
-    if(!s.fulfil)fact(facts,'Стан замовлення',s.status);
+    const payment=element('section',undefined,'mo-detail-payment'),paymentFacts=element('dl',undefined,'mo-facts');
+    payment.append(element('h3',s.number),paymentFacts);
+    fragment.append(payment);
+    if(!s.fulfil)fact(paymentFacts,'Стан замовлення',s.status);
     fact(facts,'Отримання',source==='local'&&typeof o.delivery==='string'&&o.delivery||s.delivery);
-    fact(facts,'Спосіб оплати',source==='local'&&typeof o.pay==='string'&&!/liqpay/i.test(o.pay)&&o.pay||s.method);
-    if(source==='shared-pos')fact(facts,'Статус оплати','Оплату записано вручну');
-    else if(s.pay)fact(facts,'Статус оплати',badge(known(payFilters,s.pay),s.pay));
-    if(s.fulfil)fact(facts,'Виконання',badge(workflowLabel(entry.o,fulfilFilters,s.fulfil),s.fulfil,true));
-    if(source==='card'&&s.pay==='pending')fact(facts,'Оплата карткою',cardLabels[o.state]);
-    if(source==='pickup'&&Number.isSafeInteger(o.discountMinor)&&o.discountMinor>0)fact(facts,'Знижка',uah.format(o.discountMinor/100));
+    fact(paymentFacts,'Спосіб оплати',source==='local'&&typeof o.pay==='string'&&!/liqpay/i.test(o.pay)&&o.pay||s.method);
+    if(source==='shared-pos')fact(paymentFacts,'Статус оплати','Оплату записано вручну');
+    else if(s.pay)fact(paymentFacts,'Статус оплати',badge(known(payFilters,s.pay),s.pay));
+    if(s.fulfil)fact(paymentFacts,'Виконання',badge(workflowLabel(entry.o,fulfilFilters,s.fulfil),s.fulfil,true));
+    if(source==='card'&&s.pay==='pending')fact(paymentFacts,'Оплата карткою',cardLabels[o.state]);
+    if(source==='pickup'&&Number.isSafeInteger(o.discountMinor)&&o.discountMinor>0)fact(paymentFacts,'Знижка',uah.format(o.discountMinor/100));
     right.append(facts);
     if(source==='local'){
       if(typeof o.summary==='string'&&o.summary)left.append(element('p',o.summary,'crm-meta'));else left.append(element('p','—','crm-meta'));
@@ -307,10 +318,13 @@
       for(const line of o.lines)detailLine(lines,line);
       if(lines.childElementCount)left.append(lines);else left.append(element('p','—','crm-meta'));
     }
+    const total=element('div',undefined,'mo-detail-total');
+    total.append(element('span','Разом'),element('b',s.amount));
+    left.append(total);
     if(source==='pickup'&&o.events.length){
       const li=element('ol',undefined,'mo-events');
       for(const e of o.events){const label=e&&(e.type==='created'?stateLabel.new:workflowLabel(o,stateLabel,e.type));if(label&&label!=='—')li.append(element('li',label+' · '+timestamp(e.at)));}
-      if(li.childElementCount)right.append(element('h3','Події'),li);
+      if(li.childElementCount)payment.append(element('h3','Події'),li);
     }
     const bar=element('div',undefined,'crm-actions');
     if(source==='pickup')for(const action of actions[o.state]){
@@ -319,7 +333,7 @@
     if(source==='local'&&id&&unique&&adminUi.role==='owner'&&Array.isArray(o.items)&&o.items.every(Boolean)&&canRestoreOrder(o)){
       const b=element('button','Refund');b.type='button';b.dataset.localRefund=id;bar.append(b);
     }
-    if(bar.childElementCount)right.append(bar);
+    if(bar.childElementCount)payment.append(bar);
     detail.replaceChildren(fragment);
   }
   function mountDetail(entry){
