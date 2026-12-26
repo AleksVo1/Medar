@@ -14,7 +14,7 @@
         if(typeof row?.productId!=='string'||!product.test(row.productId)||next.has(row.productId)||!units(row.availableUnits))return false;
         const legacy=!Object.hasOwn(row,'reservedUnits')&&!Object.hasOwn(row,'issuedUnits');
         if(!legacy&&(!units(row.reservedUnits)||!units(row.issuedUnits)))return false;
-        next.set(row.productId,Object.freeze({availableUnits:row.availableUnits,
+        next.set(row.productId,Object.freeze({...(data.complete===true?{complete:true}:{}),availableUnits:row.availableUnits,
           ...(legacy?{}:{reservedUnits:row.reservedUnits,issuedUnits:row.issuedUnits})}));
       }
       const diff=JSON.stringify([...next].sort(([a],[b])=>a.localeCompare(b)));

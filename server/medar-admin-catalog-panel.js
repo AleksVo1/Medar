@@ -109,7 +109,7 @@ module.exports = function connectInventoryCatalog(panel) {
         </div>
         <div data-shared-edit data-catalog-inventory class="grid grid-cols-2 gap-2">
           <div class="min-w-0 space-y-1">
-            <label for="ep-published-stock" class="block font-semibold text-[#52525B]">На складі<span id="ep-published-stock-unit"></span></label>
+            <label for="ep-published-stock" class="block font-semibold text-[#52525B]">Обліковий залишок до вирахування резервів і попередніх видач<span id="ep-published-stock-unit"></span></label>
             <input id="ep-published-stock" type="number" inputmode="decimal" min="0" max="1000000" step="0.001"
               class="w-full rounded-xl border border-[#E4E4E7] px-3.5 py-2.5 tabular" />
           </div>

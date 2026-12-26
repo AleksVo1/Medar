@@ -16,6 +16,7 @@
     const base=metadata.get(product);
     const overlay=window.MedarSharedStock?.get(product?.id);
     if(!base||!overlay)return base;
+    if(overlay.complete)return {...base,inStock:overlay.availableUnits>0,availableUnits:overlay.availableUnits};
     const n=base.availableUnits==null?overlay.availableUnits:Math.min(base.availableUnits,overlay.availableUnits);
     return {...base,inStock:base.inStock&&n>0,availableUnits:n};
   }

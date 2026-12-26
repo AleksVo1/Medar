@@ -66,7 +66,7 @@ async function stock({env,rpc,send,fail}){
   const values=await rpc('pickup_stock_v2');
   const units=v=>Number.isSafeInteger(v)&&v>=0;
   if(!Array.isArray(values?.adjustments))return fail(503,'unavailable');
-  return send(200,{adjustments:values.adjustments.map(x=>{
+  return send(200,{...(values.complete===true?{complete:true}:{}),adjustments:values.adjustments.map(x=>{
     if(typeof x.productId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(x.productId)||
       !units(x.availableUnits)||!units(x.reservedUnits)||!units(x.issuedUnits))throw Error('invalid stock');
     return {productId:x.productId,availableUnits:x.availableUnits,reservedUnits:x.reservedUnits,issuedUnits:x.issuedUnits};

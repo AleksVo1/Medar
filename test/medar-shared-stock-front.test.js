@@ -67,3 +67,17 @@ test('GitHub Pages/static host and legacy backend remain untouched',async()=>{
   await legacy.stock.load();assert.equal(legacy.stock.verified(),false);
   assert.equal(legacy.publicCatalog.availabilityLabel(p),'В наявності (10 шт.)');
 });
+
+test('complete inventory refresh handles restock, sale and release on an open product',async()=>{
+  const replies=[15,0,18].map(n=>Promise.resolve(Response.json({
+    complete:true,adjustments:[qty(n,{reservedUnits:0,issuedUnits:0})]
+  })));
+  const h=harness(replies,{availableUnits:0,inStock:false});
+  await h.publicCatalog.load();
+  const [product]=h.publicCatalog.merge([]);
+  for(const n of [15,0,18]){
+    await h.stock.load({force:true});
+    assert.equal(h.publicCatalog.meta(product).availableUnits,n);
+    assert.equal(h.publicCatalog.meta(product).inStock,n>0);
+  }
+});

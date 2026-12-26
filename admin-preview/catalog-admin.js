@@ -214,8 +214,8 @@ function drawStock(node,p,owner,reading=stockReadings(p,owner)){
   dd.setAttribute('data-stock-'+key,'');dd.classList.toggle('med-stock-unknown',n==null);
   pair.append(element('dt','med-stock-name',label),dd);list.append(pair);
  }
- if(owner){add('physical','На складі',sellable??physical);add('reserved','Зарезервовано',reserved);}
- else{add('sellable','На складі',sellable);}
+ if(owner){add('physical','Доступно до замовлення',sellable);add('reserved','Зарезервовано',reserved);}
+ else{add('sellable','Доступно до замовлення',sellable);}
  const caption=element('p','med-stock-note',note);caption.dataset.stockNote='';caption.hidden=!note;
  node.replaceChildren(list,caption);
 }
