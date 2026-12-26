@@ -105,7 +105,7 @@ test('inbox mounts once under existing customers and preserves orders and staff 
     assert.equal(r.body.match(/id="crm-contact-inbox"/g)?.length,1);
     assert.match(r.body, /id="crm-customers"[\s\S]+id="crm-customer-list"[\s\S]+<details id="crm-contact-inbox">[\s\S]+<summary class="font-extrabold">Звернення з сайту<\/summary>/);
     assert.match(r.body, /id="crm-orders-list"/);
-    assert.match(r.body, /crm-contact\.js\?v=1/);
+    assert.match(r.body, /crm-contact\.js\?v=\d+/);
     assert.match(r.body, /id="crm-contact-card" aria-labelledby="crm-contact-topic" hidden/);
   }
 });

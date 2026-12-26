@@ -140,12 +140,14 @@ def run(b,w,role):
             expect(q).to_have_value('Зразок');expect(lst.locator('button[data-id]')).to_have_count(2)
             expect(selected).to_contain_text('Зразок Із Варіанта');expect(selected).to_contain_text('••• 0222')
             expect(selected).not_to_contain_text(UPDATED);expect(selected).not_to_contain_text(SECRET)
-            assert card.evaluate('(c,id)=>c.previousElementSibling?.dataset.id===id',M)
+            expect(selected).to_have_attribute('aria-expanded','true')
+            assert card.evaluate("c=>c.parentElement.matches('.s2-columns')")
             assert searches==sum(a=='crm-customer-search' for a,*_ in events);n+=1
             card.get_by_role('button',name=ADD_NOTE).click();card.get_by_label(NOTES).fill('Рядок <приклад>');state['reply']='success';card.get_by_role('button',name='Зберегти').click();expect(card).to_contain_text('Рядок <приклад>');n+=1
             expect(q).to_have_value('Зразок');expect(lst.locator('button[data-id]')).to_have_count(2)
             assert searches==sum(a=='crm-customer-search' for a,*_ in events)
-            assert card.evaluate('(c,id)=>c.previousElementSibling?.dataset.id===id',M);n+=1
+            expect(selected).to_have_attribute('aria-expanded','true')
+            assert card.evaluate("c=>c.parentElement.matches('.s2-columns')");n+=1
             card.get_by_role('button',name=ADD_NOTE).click();card.get_by_label(NOTES).fill('Не зберігати');state['reply']='conflict';card.get_by_role('button',name='Зберегти').click();expect(card).to_contain_text(CONFLICT);expect(card.get_by_role('button',name='Зберегти')).to_be_disabled();n+=1
             card.get_by_role('button',name='Оновити').click();expect(card).not_to_contain_text('Не зберігати');n+=1
             card.get_by_role('button',name='Редагувати').click();card.get_by_label('Покупець').fill('Інший контакт')

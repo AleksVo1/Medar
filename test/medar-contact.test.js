@@ -6,8 +6,9 @@ const owner='10000000-1111-4111-8111-100000000001',seller='20000000-2222-4222-82
 const id='30000000-3333-4333-8333-300000000003',requestId='40000000-4444-4444-8444-400000000004';
 const contact='@example_handle',topic='Допомога з вибором меду',name='Synthetic Tester',message='Fixture message';
 const body={requestId,name,contact,topic,message,contactWebsite:''};
-const publicRow={id,sequence:1,createdAt:'2026-12-18T20:00:00.001+00:00',topic};
-const detailRow={id,createdAt:publicRow.createdAt,topic,name,contact,message};
+const counts={new:1,done:0};
+const publicRow={id,sequence:1,status:'new',createdAt:'2026-12-18T20:00:00.001+00:00',topic};
+const detailRow={id,status:'new',createdAt:publicRow.createdAt,topic,name,contact,message};
 const cookie={cookie:'__Host-medar-session=fixture.session.synthetic'};
 const pidx='2001:db8::1';
 function fixture({env={},identity=owner,confirmed=true,reply={created:true},status=200}={}){
@@ -71,10 +72,10 @@ test('disabled/missing storage does not claim receipt; conflict and retry header
 test('list reveals only metadata, detail one requested contact, independent of checkout role gates',async()=>{
  for(const identity of [owner,seller]){
   const env={MEDAR_CRM_PICKUP_ENABLED:'false',MEDAR_CHECKOUT_MODE:'off'};
-  const f=fixture({identity,env,reply:{inquiries:[{...publicRow,name,contact,message,request_hash:'private'}],nextBefore:null}});
+  const f=fixture({identity,env,reply:{inquiries:[{...publicRow,name,contact,message,request_hash:'private'}],nextBefore:null,counts}});
   const list=await f.hit('GET','?action=inbox&before=2',null,cookie);
-  assert.equal(list.statusCode,200);assert.deepEqual(list.body,{inquiries:[publicRow],nextBefore:null});
-  assert.deepEqual(f.calls[1].body,{p_before:2});
+  assert.equal(list.statusCode,200);assert.deepEqual(list.body,{inquiries:[publicRow],nextBefore:null,counts});
+  assert.deepEqual(f.calls[1].body,{p_before:2,p_status:null});
   const single=fixture({identity,env,reply:{...detailRow,request_hash:'private'}});
   assert.deepEqual((await single.hit('GET','?action=detail&id='+id,null,cookie)).body,detailRow);
   assert.deepEqual(single.calls[1].body,{p_id:id});
@@ -95,4 +96,28 @@ test('guest, nonstaff, unconfirmed and cross-site users cannot read; invalid bou
  for(const reply of [{inquiries:[publicRow,publicRow],nextBefore:null},{inquiries:[publicRow],nextBefore:1}]){
  const failure=fixture({reply});assert.deepEqual((await failure.hit('GET','?action=inbox',null,cookie)).body,{error:'unavailable'});
  }
+});
+
+test('staff can save a target status and filter the inbox before pagination',async()=>{
+ for(const identity of [seller,owner]){
+  const saved={id,status:'done',counts:{new:0,done:1}};
+  const f=fixture({identity,reply:saved});
+  assert.deepEqual((await f.hit('POST','?action=set-status',{id,status:'done'},cookie)).body,saved);
+  assert.deepEqual(f.calls[1],{path:'/rest/v1/rpc/medar_contact_set_status_v1',body:{p_id:id,p_status:'done'}});
+  const page={inquiries:[{...publicRow,status:'done'}],nextBefore:null,counts:saved.counts};
+  const list=fixture({identity,reply:page});
+  assert.deepEqual((await list.hit('GET','?action=inbox&status=done&before=2',null,cookie)).body,page);
+  assert.deepEqual(list.calls[1].body,{p_before:2,p_status:'done'});
+ }
+ const f=fixture();
+ assert.equal((await f.hit('POST','?action=set-status',{id,status:'done'})).statusCode,401);
+ assert.equal((await f.hit('POST','?action=set-status',{id,status:'done'},{...cookie,origin:undefined})).statusCode,403);
+ assert.equal((await f.hit('GET','?action=inbox&status=unknown',null,cookie)).statusCode,400);
+ assert.equal(f.calls.length,0);
+ for(const data of [{id,status:'unknown'},{id:'bad',status:'done'},{...body,status:'new'}]){
+  assert.equal((await f.hit('POST','?action=set-status',data,cookie)).statusCode,400);
+ }
+ assert.ok(f.calls.every(call=>call.path==='/auth/v1/user'));
+ const missing=fixture({reply:null});
+ assert.equal((await missing.hit('POST','?action=set-status',{id,status:'new'},cookie)).statusCode,404);
 });

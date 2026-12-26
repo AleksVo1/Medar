@@ -93,7 +93,7 @@ function fixture(t) {
         assert.match(auth.get('authorization')||'',/^Bearer /);
         refresh.clear();access.clear();return new Response(null,{status:204});
       case '/rest/v1/rpc/medar_cod_pickup_list_v1': return Response.json({orders:[],nextBefore:null});
-      case '/rest/v1/rpc/medar_contact_inbox_v1': return Response.json({inquiries:[],nextBefore:null});
+      case '/rest/v1/rpc/medar_contact_inbox_v2': return Response.json({inquiries:[],nextBefore:null,counts:{new:0,done:0}});
       case '/rest/v1/rpc/medar_cod_overview_v1': return Response.json({
         mode:'sandbox',range:{days:1,startDay:'2026-12-19',endDay:'2026-12-19',
           startsAt:'2026-12-18T22:00:00Z',endsBefore:'2026-12-19T22:00:00Z',timeZone:'Europe/Kyiv'},

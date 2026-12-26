@@ -19,11 +19,11 @@ module.exports=function stage2Customers(html,enabled,messages=approved){
  if(hasHeaderAction)html=html.replace(headerAction,newCustomer);
  const dir=`<section id="s2-directory" data-label-manual="${esc(messages.manual)}" data-label-notes="${esc(messages.notes)}" data-label-note="${esc(messages.addNote)}" data-label-conflict="${esc(messages.conflict)}" aria-label="Клієнти">
     <div class="s2-tools">
-    <form data-search><label class="mc-search"><span class="mc-sr">Пошук</span><input type="search" placeholder="Пошук" maxlength="120" autocomplete="off"></label><button>Пошук</button></form>
+
     <div role="group" aria-label="Клієнти"><button type="button" data-source="pickup" aria-pressed="true">Самовивіз</button> <button type="button" data-source="manual" aria-pressed="false">${esc(messages.manual)}</button></div>
     ${hasHeaderAction?'':'<button type="button" data-new hidden>Новий клієнт</button>'}<button type="button" data-refresh>Оновити</button></div>
-    <div class="s2-columns"><div><p role="status" data-list-status></p><div data-list></div><button type="button" data-more hidden>Далі</button></div>
-    <section data-card hidden></section></div></section>`;
+    <div class="s2-columns"><div class="mc-directory"><form data-search><label class="mc-search"><span class="mc-sr">Пошук</span><input type="search" placeholder="Ім’я або телефон…" maxlength="120" autocomplete="off"></label><button>Пошук</button></form><p role="status" data-list-status></p><div data-list></div><button type="button" data-more hidden>Далі</button></div>
+    <p class="mc-placeholder">Оберіть клієнта зі списку</p><section data-card hidden></section></div></section>`;
  html=html.replace(/<script defer src="\/admin-preview\/crm-customers\.js(?:\?v=[^"]*)?"><\/script>/,'');
  const anchor=html.indexOf(begin);
  if(anchor>=0){
@@ -35,5 +35,6 @@ module.exports=function stage2Customers(html,enabled,messages=approved){
   if(!html.includes(by))throw Error('customer mount changed');
   html=html.replace(by,'<details id="crm-customers" class="mci-standalone"><summary>Клієнти</summary>'+dir+'</details>');
  }
- return html.replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-customers-stage2.css?v=customer-header-3"><script defer src="/admin-preview/crm-customers-stage2.js?v=customer-header-3"></script></head>');
+ if(!html.includes('/admin-preview/customer-profile.js?'))html=html.replace('</head>','<script defer src="/admin-preview/customer-profile.js?v=1"></script></head>');
+ return html.replace('</head>','<link rel="stylesheet" href="/admin-preview/crm-customers-stage2.css?v=customer-profile-4"><script defer src="/admin-preview/crm-customers-stage2.js?v=customer-profile-4"></script></head>');
 };

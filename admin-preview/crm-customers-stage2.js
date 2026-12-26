@@ -15,6 +15,7 @@ let source='pickup',rows=new Map(),selected=null,dirNext=null,noteNext=null,hist
 const e=(tag,s)=>{const n=document.createElement(tag);if(s!==undefined)n.textContent=s;return n;};
 const btn=(title,fn)=>{const n=e('button',title);n.type='button';n.onclick=fn;return n;};
 const cardHome=card.parentElement;
+let showTotals=null, historyMinor=0;
 function summaryButton(b,c){
  const avatar=e('span',c.name.trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join('').toLocaleUpperCase('uk'));
  avatar.className='mc-avatar';avatar.setAttribute('aria-hidden','true');
@@ -48,6 +49,7 @@ function syncSummary(c){
 function destroyRequest(k){ctls.get(k)?.abort();ctls.delete(k);busy.delete(k);}
 function hideCard(){
  for(const k of ['detail','history','write'])destroyRequest(k);
+ showTotals=null;historyMinor=0;
  ++cardGen;selected=null;revision=0;detailData=null;seenHist.clear();seenNotes.clear();noteNext=histNext=null;lockWrite=false;
  card.hidden=true;card.replaceChildren();cardHome.append(card);
  for(const n of list.querySelectorAll('[aria-pressed=true]')){n.setAttribute('aria-pressed','false');n.setAttribute('aria-expanded','false');}
@@ -123,7 +125,8 @@ async function detail(append=false){
  if(append&&c.revision!==revision){await select(id);return;}
  if(!append){
   if(!syncSummary(c))return;
-  detailData=c;revision=c.revision;const actions=frame(c.name);const tel=e('p',c.phone);card.append(tel);
+  detailData=c;revision=c.revision;const actions=frame(c.name);showTotals=MedarCustomerProfile.render(actions,actions.querySelector('h3'),c,source==='manual'?copy.labelManual:'Самовивіз');
+  if(!c.orderCount)showTotals(0);
   if(canWrite&&source==='manual')actions.append(btn('Редагувати',()=>form('update')));
   if(canWrite)actions.append(btn(copy.labelNote,()=>form('note')));
   const groups=e('div');groups.className='mc-detail-groups';card.append(groups);const notesGroup=e('section');groups.append(notesGroup);const notesEl=e('div');notesEl.dataset.notes='';notesGroup.append(e('h4',copy.labelNotes),notesEl);
@@ -131,7 +134,7 @@ async function detail(append=false){
   const n=btn('Далі',()=>void detail(true));n.dataset.notesMore='';notesGroup.append(n);
   if(source==='pickup'){
    const h=e('div');h.dataset.history='';const hm=btn('Далі',()=>void historyLoad(true));hm.hidden=true;hm.dataset.historyMore='';
-   const purchase=e('section');groups.append(purchase);purchase.append(e('h4','Останні замовлення'),h,hm);void historyLoad();
+   const purchase=e('section');groups.prepend(purchase);purchase.append(e('h4','Історія замовлень'),h,hm);void historyLoad();
   }
  }
  for(const n of notes){if(seenNotes.has(n.id))continue;seenNotes.add(n.id);const a=e('article');a.append(e('p',n.body),e('small',dates.format(Date.parse(n.createdAt))));card.querySelector('[data-notes]').append(a);}
@@ -146,10 +149,11 @@ async function historyLoad(append=false){
  if(r.code!==200||!Array.isArray(arr)||arr.length>25||!cursor(next,before,arr)||!arr.every(o=>o&&okId(o.id)&&o.mode==='sandbox'&&/^M-\d+$/.test(o.number)&&Object.hasOwn(orderStates,o.state)&&moment(o.createdAt)&&num(o.totalMinor)&&Array.isArray(o.lines)&&o.lines.every(l=>txt(l?.name,1,500)&&num(l.quantity,1)))){
   const er=e('p','Немає актуальних даних');er.setAttribute('role','status');target.append(er);return;
  }
- for(const o of arr){if(seenHist.has(o.id))continue;seenHist.add(o.id);const a=e('article');a.append(e('strong',MedarOrderLabels.display(o,'pickup')+' · '+orderStates[o.state]),e('small',dates.format(Date.parse(o.createdAt))+' · '+(o.totalMinor/100).toLocaleString('uk-UA')+' ₴'));
+ for(const o of arr){if(seenHist.has(o.id))continue;seenHist.add(o.id);historyMinor+=o.totalMinor;const a=e('article');a.append(e('strong',MedarOrderLabels.display(o,'pickup')+' · '+orderStates[o.state]),e('small',dates.format(Date.parse(o.createdAt))+' · '+(o.totalMinor/100).toLocaleString('uk-UA')+' ₴'));
  for(const l of o.lines)a.append(e('p',l.name+' × '+l.quantity));
  if(o.lines.length&&o.lines.every(l=>typeof l.productId==='string'&&num(l.variantIndex)&&['piece','kilogram','100g'].includes(l.salesUnit))){const slot=e('div');a.append(slot);window.MedarStaffReorder?.mount(slot,{items:o.lines.map(({productId,variantIndex,quantity,salesUnit})=>({productId,variantIndex,quantity,salesUnit}))});}target.append(a);}
  if(!seenHist.size&&!next)target.textContent='Замовлень поки немає';
+ if(next===null&&seenHist.size===detailData.orderCount)showTotals(historyMinor);
  histNext=next;card.querySelector('[data-history-more]').hidden=next===null;
 }
 function normPhone(v){const x=v.trim().replace(/[\s()-]/g,'');return /^0\d{9}$/.test(x)?'+38'+x:/^380\d{9}$/.test(x)?'+'+x:x;}

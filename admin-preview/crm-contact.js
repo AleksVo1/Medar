@@ -22,7 +22,7 @@
     const sub = document.createElement('p');
     sub.textContent = 'Повідомлення, залишені клієнтами через форму зворотного зв’язку.';
     head.append(h1, sub);
-    root.open = true;
+    root.open = false;
     pane.append(head, root);
     workspace.append(pane);
 
@@ -47,12 +47,13 @@
       if (giftsPane && document.querySelector('#atab-bom[aria-pressed="true"]')) giftsPane.hidden = false;
     };
     tabBtn.addEventListener('click', () => {
-      document.querySelectorAll('#workspace > section, #workspace > div').forEach(el => {
-        if (el.id === 'apanel-inquiries') el.hidden = false;
-        else if (el.id === 'apanel-customers') el.classList.add('hidden');
-        else if (el.id && el.id.startsWith('apanel-')) {
-          if (el.tagName === 'SECTION') el.hidden = true;
-          else el.classList.add('hidden');
+      // Match the visibility mechanism that renderAdmin uses to reopen each panel.
+      workspace.querySelectorAll(':scope > [id^="apanel-"]').forEach(el => {
+        if (el === pane) return;
+        if (['apanel-inv', 'apanel-pos', 'apanel-ord', 'apanel-customers'].includes(el.id)) {
+          el.classList.add('hidden');
+        } else {
+          el.hidden = true;
         }
       });
       const stageKpis = byId('stage-a-kpis');
@@ -91,6 +92,56 @@
   const status = byId('crm-contact-status'), card = byId('crm-contact-card'), fields = byId('crm-contact-fields');
   const heading = byId('crm-contact-topic'), close = byId('crm-contact-close'), detailStatus = byId('crm-contact-detail-status');
   const name = byId('crm-contact-name'), contact = byId('crm-contact-value'), message = byId('crm-contact-message');
+  const search = byId('crm-contact-search'), copy = byId('crm-contact-copy');
+  function filterList() {
+    const term = search.value.trim().toLocaleLowerCase('uk');
+    let matches = 0;
+    for (const [id, row] of rows) {
+      const match = row.topic.toLocaleLowerCase('uk').includes(term);
+      row.button.parentElement.hidden = !match;
+      if (match) matches++;
+      else if (selected === id) closeDetail();
+    }
+    if (rows.size) status.textContent = matches ? '' : 'Звернень не знайдено';
+  }
+  search.addEventListener('input', filterList);
+  copy.addEventListener('click', async () => {
+    const id = selected;
+    try {
+      await navigator.clipboard.writeText(contact.textContent);
+      if (selected === id) copy.textContent = 'Скопійовано';
+    } catch {
+      if (selected === id) detailStatus.textContent = 'Скопіюйте контакт вручну';
+    }
+  });
+  const toggle = byId('crm-contact-toggle');
+  const filters = [...root.querySelectorAll('[data-filter]')];
+  const labels = {all:'Усі', new:'Нові', done:'Опрацьовані'};
+  const validStatus = value => value === 'new' || value === 'done';
+  let filter = 'all', totals = null, saveRequest = null;
+  function renderFilters() {
+    for (const button of filters) {
+      const key = button.dataset.filter;
+      button.setAttribute('aria-pressed', String(key === filter));
+      button.textContent = labels[key] + (totals ? ' (' + (key === 'all' ? totals.new + totals.done : totals[key]) + ')' : '');
+    }
+  }
+  for (const button of filters) button.addEventListener('click', () => {
+    if (filter === button.dataset.filter || !available() || saveRequest) return;
+    filter = button.dataset.filter;
+    reset();
+    void loadList();
+  });
+  function setRowStatus(row, value) {
+    row.status = value;
+    row.button.dataset.status = value;
+    row.button.querySelector('.mci-person small').textContent = value === 'new' ? 'Нове' : 'Опрацьовано';
+  }
+  function showToggle(value) {
+    toggle.hidden = false;
+    toggle.dataset.status = value;
+    toggle.textContent = value === 'new' ? 'Позначити опрацьованим' : 'Повернути в нові';
+  }
   const issue = 'Не вдалося завантажити звернення.';
   const empty = 'Звернень поки немає.';
   const format = new Intl.DateTimeFormat('uk-UA', {dateStyle:'short', timeStyle:'short', timeZone:'Europe/Kyiv'});
@@ -103,7 +154,9 @@
   const visible = () => standalone ? (root.open && !pane.hidden && !document.hidden) : (root.open && customers.open && !pane.classList.contains('hidden') && !document.hidden);
   const available = () => visible() && !revoked;
   function renderControls() {
-    refresh.disabled = more.disabled = revoked;
+    toggle.disabled = Boolean(saveRequest || listRequest);
+    for (const button of filters) button.disabled = Boolean(saveRequest || revoked);
+    refresh.disabled = more.disabled = Boolean(saveRequest || revoked);
     refresh.setAttribute('aria-disabled',String(revoked || Boolean(listRequest)));
     more.setAttribute('aria-disabled',String(revoked || Boolean(listRequest)));
     more.hidden = cursor === null;
@@ -112,9 +165,14 @@
   }
   function closeDetail(restore = false) {
     const row = rows.get(selected)?.button;
+    saveRequest?.abort();
+    saveRequest = null;
+    toggle.hidden = true;
     detailRequest?.abort();
     detailRequest = null;
     selected = null;
+    byId('crm-contact-avatar').textContent = byId('crm-contact-date').textContent = '';
+    copy.textContent = 'Копіювати';
     card.hidden = fields.hidden = true;
     heading.textContent = detailStatus.textContent = name.textContent = contact.textContent = message.textContent = '';
     row?.setAttribute('aria-expanded','false');
@@ -127,18 +185,22 @@
     closeDetail();
     cursor = null;
     rows.clear();
+    totals = null;
+    renderFilters();
     list.replaceChildren();
     status.textContent = '';
     renderControls();
   }
-  async function request(action, param, controller) {
+  async function request(action, param, controller, body) {
     const url = new URL('/api/medar-contact', location.origin);
     url.searchParams.set('action', action);
     if (param) url.searchParams.set(...param);
+    if (action === 'inbox' && filter !== 'all') url.searchParams.set('status', filter);
     const timeout = setTimeout(() => controller.abort(), 12000);
     try {
       const response = await fetch(url, {
-        method:'GET', mode:'same-origin', credentials:'same-origin', cache:'no-store',
+        method:body ? 'POST' : 'GET', headers:body ? {'Content-Type':'application/json'} : undefined,
+        body:body ? JSON.stringify(body) : undefined, mode:'same-origin', credentials:'same-origin', cache:'no-store',
         redirect:'error', signal:controller.signal
       });
       if (!response.ok) throw Object.assign(new Error(), {status:response.status});
@@ -149,14 +211,15 @@
   }
   function parseList(data, before) {
     if (!Array.isArray(data?.inquiries) || data.inquiries.length > 50) throw Error();
+    if (![data.counts?.new,data.counts?.done].every(n => Number.isSafeInteger(n) && n >= 0)) throw Error();
     const ids = new Set();
     let edge = before ?? Infinity;
-    const entries = data.inquiries.map(({id,createdAt,topic,sequence}) => {
-      if (!uuid(id) || ids.has(id) || (before !== null && rows.has(id)) ||
+    const entries = data.inquiries.map(({id,createdAt,topic,sequence,status}) => {
+      if (!validStatus(status) || (filter !== 'all' && status !== filter) || !uuid(id) || ids.has(id) || (before !== null && rows.has(id)) ||
           !actualDate(createdAt) || !actualText(topic,100) || !pos(sequence) || sequence >= edge) throw Error();
       edge = sequence;
       ids.add(id);
-      return {id,createdAt,topic};
+      return {id,createdAt,topic,status};
     });
     if (!(data.nextBefore === null || (entries.length === 50 && data.nextBefore === edge))) throw Error();
     return {entries,next:data.nextBefore};
@@ -190,7 +253,9 @@
     button.append(avatar, person, metric);
     li.append(button);
     list.append(li);
-    rows.set(row.id, { topic: row.topic, button });
+    const entry = {topic:row.topic, button};
+    setRowStatus(entry, row.status);
+    rows.set(row.id, entry);
   }
   function revoke() {
     const focus = root.contains(document.activeElement);
@@ -219,8 +284,11 @@
       if (listRequest !== controller || !available() || controller.signal.aborted) return;
       const {entries,next} = parseList(data,before);
       entries.forEach(draw);
+      totals = data.counts;
+      renderFilters();
       cursor = next;
-      status.textContent = rows.size ? '' : empty;
+      status.textContent = rows.size ? '' : filter === 'all' ? empty : 'Звернень із цим статусом немає.';
+      filterList();
       if (append && document.activeElement === more) {
         if (entries.length) rows.get(entries[0].id)?.button.focus();
         else if (cursor === null) (list.querySelector('li:last-child button') || refresh).focus();
@@ -242,6 +310,8 @@
     const row = rows.get(id);
     row.button.setAttribute('aria-expanded','true');
     heading.textContent = row.topic;
+    byId('crm-contact-avatar').textContent = row.button.querySelector('.mci-avatar').textContent;
+    byId('crm-contact-date').textContent = 'Отримано ' + row.button.querySelector('time').textContent + ' · Сайт';
     card.hidden = false;
     detailStatus.textContent = '…';
     const controller = new AbortController();
@@ -251,8 +321,11 @@
     try {
       const data = await request('detail', ['id',id], controller);
       if (detailRequest !== controller || selected !== id || !available() || controller.signal.aborted) return;
-      if (data?.id !== id || data.topic !== row.topic || !actualText(data.name,80) ||
+      if (data?.id !== id || !validStatus(data.status) || data.topic !== row.topic || !actualText(data.name,80) ||
           !actualText(data.contact,80) || !actualText(data.message,2000)) throw Error();
+      if (filter !== 'all' && data.status !== filter) {reset();void loadList();return;}
+      setRowStatus(row, data.status);
+      showToggle(data.status);
       name.textContent = data.name;
       contact.textContent = data.contact;
       message.textContent = data.message;
@@ -267,7 +340,35 @@
       }
     }
   }
-  function hide() {reset();if (!standalone) root.open = false;}
+  toggle.addEventListener('click', async () => {
+    if (!selected || !available() || saveRequest || listRequest) return;
+    const id = selected, row = rows.get(id), previous = row.status;
+    const desired = previous === 'new' ? 'done' : 'new';
+    const controller = new AbortController();
+    saveRequest = controller;
+    renderControls();
+    detailStatus.textContent = 'Збереження…';
+    try {
+      const saved = await request('set-status', null, controller, {id,status:desired});
+      if (saveRequest !== controller || !available()) return;
+      if (saved?.id !== id || saved.status !== desired || ![saved.counts?.new,saved.counts?.done].every(n => Number.isSafeInteger(n) && n >= 0)) throw Error();
+      if (filter !== 'all') {
+        void loadList();
+        filters.find(button => button.dataset.filter === filter).focus();
+        return;
+      }
+      setRowStatus(row, desired);
+      showToggle(desired);
+      totals = saved.counts;
+      renderFilters();
+      detailStatus.textContent = 'Статус збережено.';
+    } catch (error) {
+      if (saveRequest === controller && !deny(error)) detailStatus.textContent = 'Не вдалося підтвердити зміну статусу. Оновіть список або спробуйте ще раз.';
+    } finally {
+      if (saveRequest === controller) {saveRequest = null;renderControls();}
+    }
+  });
+  function hide() {search.value = '';reset();if (!standalone) root.open = false;}
   root.addEventListener('toggle', () => {
     if (available()) void loadList();
     else if (visible() && revoked) status.textContent = issue;
@@ -284,8 +385,8 @@
   card.addEventListener('keydown', event => {
     if (event.key === 'Escape') {event.preventDefault();closeDetail(true);}
   });
-  new MutationObserver(() => {if (pane.classList.contains('hidden')) hide();})
-    .observe(pane,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(() => {if (pane.hidden || pane.classList.contains('hidden')) hide();})
+    .observe(pane,{attributes:true,attributeFilter:['class','hidden']});
   window.addEventListener('medar:staff-access-denied',revoke);
   window.addEventListener('medar:staff-logout',hide);
   window.addEventListener('pagehide',hide);

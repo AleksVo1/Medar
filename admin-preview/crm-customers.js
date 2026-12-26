@@ -21,6 +21,7 @@
   const orderOK = o => o && uuid(o.id) && o.mode === 'sandbox' && /^M-\d+$/.test(o.number) && Object.hasOwn(states,o.state) &&
     ts(o.createdAt) && Number.isSafeInteger(o.totalMinor) && o.totalMinor >= 0 && Array.isArray(o.lines) &&
     o.lines.every(l => l && text(l.name) && typeof l.quantity === 'number' && Number.isFinite(l.quantity) && l.quantity > 0);
+  let showTotals = null;
   let selected = null;const cardHome=card.parentElement,query=byId('crm-customer-query');
   const available = () => root.open && !pane.classList.contains('hidden') && !document.hidden;
   function stream(){return {next:null,controller:null,items:new Map()};}
@@ -35,6 +36,9 @@
     }
   }
   function closeCard(){
+    showTotals = null;
+    card.querySelector('.crm-head').prepend(name);
+    card.querySelectorAll('.mc-profile-avatar,.mc-identity,.mc-profile-metrics').forEach(node=>node.remove());
     clear(hist);selected=null;cardHome.append(card);name.textContent='';phone.textContent='';history.replaceChildren();histStatus.textContent='';card.hidden=true;
     for(const b of list.children){b.setAttribute('aria-pressed','false');b.setAttribute('aria-expanded','false');}
     controls();
@@ -83,6 +87,9 @@
         if(s.items.has(row.id))continue;
         s.items.set(row.id,row);if(isDir)drawContact(row);else drawOrder(row);
       }
+      if(!isDir && next===null && hist.items.size===dir.items.get(key)?.orderCount){
+        showTotals([...hist.items.values()].reduce((sum,order)=>sum+order.totalMinor,0));
+      }
       s.next=next;feedback.textContent=s.items.size?'':'Нічого не знайдено';if(isDir&&query?.value.trim())filter();
     }catch(e){
       if(s.controller!==ctl||!available())return;
@@ -105,7 +112,7 @@
   list.addEventListener('click',e=>{
     const b=e.target.closest('button[data-customer-id]');if(!b || !list.contains(b))return;
     const c=dir.items.get(b.dataset.customerId);if(!c)return;
-    if(selected===c.id){closeCard();b.focus();return;}closeCard();selected=c.id;name.textContent=c.name;phone.textContent=c.phone;b.setAttribute('aria-pressed','true');b.setAttribute('aria-expanded','true');card.hidden=false;
+    if(selected===c.id){closeCard();b.focus();return;}closeCard();selected=c.id;name.textContent=c.name;showTotals=MedarCustomerProfile.render(card.querySelector('.crm-head'),name,c,'Самовивіз');b.setAttribute('aria-pressed','true');b.setAttribute('aria-expanded','true');card.hidden=false;
     name.focus();void load(hist);
   });
   back.addEventListener('click',()=>{const prev=selected;closeCard();const b=[...list.children].find(x=>x.dataset.customerId===prev);(b||refresh).focus();});
