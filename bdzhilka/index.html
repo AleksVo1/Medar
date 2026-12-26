@@ -499,14 +499,23 @@
         {
           id: 11, name: 'Вогонь Одеського маяка', season: 'summer', treeStyle: 'coast', road: 'river',
           sky: '#EB8F82', fog: '#FFD9A6', sun: '#FFD0A2', sunI: 2.1, amb: [.51,.44,.49],
-          speed: 21, length: 1156, weather: 'clear', wind: 0, hazards: [], decor: [],
+          speed: 21, length: 1156, weather: 'clear', wind: .65, hazards: ['driftwood','cargo'], decor: [],
           chapter: 'Фінал · Чорне море',
           scenario: 'Після ярмарку над бухтою згустився туман. Маяк згас. Збери світло з буїв, щоб вітрильник знайшов дорогу до порту.',
-          mechanic: 'Пролети крізь 5 із 8 золотих кілець між буями, щоб засвітити маяк.',
+          mechanic: '🌊 Бухта → туман → маяк: збирай нектар і баночки, оминай уламки та вантаж, пройди 5 із 8 світлових брам.',
           mechanicId: 'harbour', missionLabel: 'Світлові брами', missionType: 'gates', missionTarget: 5, missionBonus: 900,
-          midEventDist: .45, midEventTitle: 'Туман над бухтою', midEventDesc: 'Стеж за кільцями між буями. Наступне піднялося над водою!'
+          midEventDist: .42, midEventTitle: 'Туман над бухтою', midEventDesc: 'Поміж кораблями з’явилися уламки та плавучий вантаж!'
         }
       ];
+
+      // Paint the selectable tour list before building the large 3D scene.
+      // This gives mobile browsers a responsive menu while assets initialize.
+      const earlyGrid=document.getElementById('tourGrid');
+      earlyGrid.innerHTML=TOURS.map(t=>'<div class="tour-pill rounded-xl px-2 py-1.5 text-[11px] font-bold">'+t.id+' · '+t.name+'</div>').join('');
+      const earlyStart=document.getElementById('btnStartGame');
+      earlyStart.disabled=true;
+      earlyStart.textContent='Готуємо політ…';
+      await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 
       // =========================================================================
       // 2. AUDIO ENGINE (Orchestral-folk OST + dynamic bee wings + Web Audio SFX)
@@ -2251,27 +2260,62 @@
         }
         for(let j=0;j<512;j++)for(let i=0;i<1024;i++){
           const u=i/1024,v=j/512;
-          const f=sample(u,v,16,32);
-          const y=v+.026*f+.004*sin(12*tau*u);
-          const wave=.52*sample(u,y,32,64)+.33*sample(u,y,64,128)+.15*sample(u,y,128,256);
-          const light=Math.max(0,wave-.48),glint=light*light*6;
+          // Long broken crests follow the horizon. Smooth noise changes their
+          // width and direction without leaving square cells in the water.
+          const drift=sample(u,v,8,16)-.5;
+          const bend=.11*sin(tau*(u*2+v))+.14*drift;
+          const phase=tau*(v*5+bend+u);
+          const broad=.5+.5*sin(phase);
+          const detail=.5+.5*sin(phase*2+2.4*sample(u,v,32,64));
+          const variation=sample(u,v,32,64);
+          const crest=Math.pow(Math.max(0,broad-.48),1.5)*.9*(.55+.7*variation);
+          const glint=Math.pow(Math.max(0,detail-.75),3)*1.2*(.4+.6*variation);
           const p=(j*1024+i)*4;
-          // Deep navy base with cool cyan wave crests. This keeps the sea
-          // visually distinct from the warm sunset and shoreline fog.
-          pixels.data[p]=6+wave*18+glint*42;
-          pixels.data[p+1]=30+wave*72+glint*96;
-          pixels.data[p+2]=78+wave*122+glint*148;
+          const shade=.5+.5*sin(phase+variation*tau);
+          pixels.data[p]=20+shade*15+crest*32+glint*35;
+          pixels.data[p+1]=91+shade*28+crest*75+glint*65;
+          pixels.data[p+2]=137+shade*35+crest*81+glint*80;
           pixels.data[p+3]=255;
         }
         ctx.putImageData(pixels,0,0);
-        const mat=makeMat({diffuse:'#FFFFFF',diffuseMap:canvasToTex(c,true),tiling:[8,16],useLighting:false,cull:pc.CULLFACE_NONE,gloss:.88});
+        const normalsCanvas=document.createElement('canvas');
+        normalsCanvas.width=256;normalsCanvas.height=128;
+        const normalsCtx=normalsCanvas.getContext('2d');
+        const normals=normalsCtx.createImageData(256,128);
+        function waveHeight(u,v){
+          const warp=.11*sin(tau*(u*2+v))+.14*(sample(u,v,8,16)-.5);
+          const phase=tau*(v*5+warp+u);
+          return .65*sin(phase)+.25*sin(phase*2+2.4*sample(u,v,32,64));
+        }
+        for(let y=0;y<128;y++)for(let x=0;x<256;x++){
+          const u=x/256,v=y/128;
+          const dx=waveHeight(u+1/256,v)-waveHeight(u-1/256,v);
+          const dz=waveHeight(u,v+1/128)-waveHeight(u,v-1/128);
+          const nx=-dx*.9,nz=-dz*.6,len=Math.hypot(nx,nz,1);
+          const p=(y*256+x)*4;
+          normals.data[p]=128+127*nx/len;
+          normals.data[p+1]=128+127*nz/len;
+          normals.data[p+2]=128+127/len;
+          normals.data[p+3]=255;
+        }
+        normalsCtx.putImageData(normals,0,0);
+        const mat=makeMat({diffuse:'#FFFFFF',diffuseMap:canvasToTex(c,true),tiling:[8,16],cull:pc.CULLFACE_NONE,
+          metalness:.08,gloss:.73,clearCoat:.7,clearCoatGloss:.8});
+        const waveNormals=new pc.Texture(dev,{format:pc.PIXELFORMAT_RGBA8,mipmaps:true,
+          minFilter:pc.FILTER_LINEAR_MIPMAP_LINEAR,magFilter:pc.FILTER_LINEAR,
+          addressU:pc.ADDRESS_REPEAT,addressV:pc.ADDRESS_REPEAT});
+        waveNormals.setSource(normalsCanvas);
+        mat.normalMap=waveNormals;
+        mat.normalMapTiling=new pc.Vec2(8,16);
+        mat.bumpiness=.38;
+        mat.update();
         // A tessellated sea surface gives the bay real depth. The static wave
         // normals catch the sunset while the texture continues to drift below.
         const waveSurface=new Surface(), waveUV=[];
-        waveSurface.grid(120,64,(t,u)=>{
+        waveSurface.grid(160,96,(t,u)=>{
           const x=-160+320*u, z=-120+240*t;
-          const swell=.035*sin(x*.115+z*.07)+.022*cos(x*.21-z*.13)+.012*sin(z*.31);
-          waveSurface.point(x,-.045+swell,z,0xffffff,.82+.18*cos(x*.05+z*.03));
+          const swell=.075*sin(x*.25+z*.48)+.045*cos(x*.45-z*.8)+.02*sin(z*1.2+x*.3);
+          waveSurface.point(x,-.04+swell,z,0xffffff,.88+.12*cos(x*.1+z*.15));
           // The material already tiles the texture; duplicating that scale in
           // the UVs made the sea look like a tiny repeating checkerboard.
           waveUV.push(u,t);
@@ -2279,12 +2323,14 @@
         const mesh=waveSurface.finish(waveUV);
         const surface=addMesh('BlackSea',mesh,mat,worldRoot,false);
         surface.setPosition(0,0,-80);
+        surface.render.receiveShadows=false;
         // A solid deep-water layer keeps the sea readable even on mobile
         // GPUs that discard very thin back-facing tessellated surfaces.
         const depthMat=makeMat({diffuse:'#0B5270',gloss:.9,metalness:.08,cull:pc.CULLFACE_NONE});
         const depth=addMesh('SeaDepth',geoBox,depthMat,worldRoot,false);
-        depth.setPosition(0,-.19,-80);
+        depth.setPosition(0,-.34,-80);
         depth.setLocalScale(320,.12,400);
+        depth.render.receiveShadows=false;
         // Broken highlights align with the setting sun across the bay.
         const path=new Surface();
         for(let i=0;i<620;i++){
@@ -2343,7 +2389,11 @@
           groundEnt.setPosition(0,0,-75+distance%period);
         }
         if(bay?.surface.enabled){
-          bay.mat.diffuseMapOffset.set(.004*Math.sin(elapsed*.48),-(distance+.46*elapsed)/12.5);
+          // 240 world units carry 16 texture repeats: one repeat per 15 m.
+          // Scrolling by distance/15 matches the bee's forward flight exactly.
+          const offset=-distance/15;
+          bay.mat.diffuseMapOffset.set(0,offset);
+          bay.mat.normalMapOffset.set(.004*Math.sin(elapsed*.48),offset);
           bay.mat.update();
           bay.reflection.setPosition(.12*sin(elapsed*2),0,.14*cos(elapsed*3));
         }
@@ -2430,6 +2480,32 @@
         sailboat.grid(3,6,(t,u)=>sailboat.point(u*1.2,7.62-.55*t*(1-u),.13*sin(u*7),red));
         // Deck cabin, stern rail and rigging add depth to the silhouettes.
         sailboat.grid(1,1,(t,u)=>sailboat.point(-.82+1.64*u,1.02,.38+t*.28,navy));
+        // A raised wheelhouse and layered hull remain recognisable as a boat
+        // when seen from either side of the narrow mobile viewport.
+        sailboat.oval(-1.35,1.14,0,.86,.43,.63,ivory,12);
+        sailboat.oval(-1.35,1.52,0,.97,.10,.72,navy,10);
+        for(const side of [-1,1]){
+          sailboat.oval(-1.38,1.2,side*.57,.40,.18,.045,0x335a74,10);
+          sailboat.oval(-.88,1.2,side*.49,.14,.17,.05,0x335a74,8);
+          sailboat.grid(3,24,(t,u)=>{
+            const x=-2.85+5.7*u,beam=Math.pow(Math.max(0,sin(Math.PI*u)),.66);
+            sailboat.point(x,.06+.44*t,side*(1.05*beam+.012),t>.58?0xb87b44:0x234762);
+          });
+          sailboat.grid(1,24,(t,u)=>{
+            const x=-2.85+5.7*u,beam=Math.pow(Math.max(0,sin(Math.PI*u)),.66);
+            sailboat.point(x,.73+.08*t,side*(1.08*beam+.025),brass);
+          });
+        }
+        // Bow sprit, boom and wheel create depth beyond the two canvas sails.
+        sailboat.grid(7,8,(t,u)=>{
+          const a=tau*u;
+          sailboat.point(2.2+2.15*t,1.04+.07*cos(a),.07*sin(a),navy);
+        });
+        sailboat.grid(7,8,(t,u)=>{
+          const a=tau*u;
+          sailboat.point(-.35+2.7*t,1.33+.045*cos(a),.08*sin(a),brass);
+        });
+        sailboat.oval(-2.05,1.04,0,.10,.42,.42,0x64442f,12);
         for(const side of [-1,1]){
           sailboat.grid(1,12,(t,u)=>sailboat.point(-2.25+4.5*u,.83+side*.1,side*(.72+.16*sin(Math.PI*u)),brass));
           sailboat.grid(1,6,(t,u)=>sailboat.point(side*.52,1.2+u*1.4,.16+u*.04,ivory));
@@ -2464,9 +2540,25 @@
         const glow=makeMat({diffuse:'#FF8A00',emissive:'#FF8C00',emissiveIntensity:.65,useLighting:false,cull:pc.CULLFACE_NONE});
         const mist=makeMat({diffuse:'#FFF7B8',useLighting:false,blend:pc.BLEND_ADDITIVEALPHA,opacity:.15,cull:pc.CULLFACE_NONE});
         const wreck=new Surface();
-        wreck.oval(0,0,0,.65,.34,.72,0x4c382c,10);
-        for(let i=0;i<6;i++)wreck.oval((i-2.5)*.22,.22,.1,.11,.19,.12,0x9b7851,6);
-        return {red:buoy(red),green:buoy(0x00aaa1),tower:tower.finish(),towerDetails:towerDetails.finish(),boat:sailboat.finish(),wreck:wreck.finish(),
+        for(let i=0;i<6;i++){
+          const z=(i-2.5)*.23;
+          wreck.oval(.05*sin(i*3),.04+i*.008,z,.78-.08*(i%3),.105,.115,
+            i%2?0x6b4227:0x9c6840,10);
+          wreck.oval(-.65+.04*i,.07,z,.08,.09,.12,0x332419,7);
+        }
+        for(const x of [-.52,.48]) wreck.oval(x,.15,0,.095,.1,.76,0x3b2c22,10);
+        for(const side of [-1,1]){
+          wreck.grid(3,8,(t,u)=>wreck.point(-.6+1.2*u,.26+.05*t,side*(.55+.08*sin(Math.PI*u)),
+            t<.35?0x443127:0xaa8051));
+          for(let i=0;i<4;i++)wreck.oval(-.42+i*.28,.31,side*.58,.035,.025,.025,0xc0a276,6);
+        }
+        const warningFlag=new Surface();
+        warningFlag.grid(5,12,(t,u)=>{
+          const tip=1-.3*Math.max(0,(u-.72)/.28);
+          warningFlag.point(u*1.05,-t*.56*tip,.07*sin(u*8+t*3),
+            t>.82?0xf9c95d:u>.72?0xb7201b:0xe9402c);
+        });
+        return {red:buoy(red),green:buoy(0x00aaa1),tower:tower.finish(),towerDetails:towerDetails.finish(),boat:sailboat.finish(),wreck:wreck.finish(),flag:warningFlag.finish(),
           rocks:rocks.finish(),hoop:hoop.finish(),shaft:shaft.finish(),glow,mist};
       }
 
@@ -2539,9 +2631,10 @@
         const m=portMeshes;
         if(row%3!==2 && (side>0 || Math.abs(row*14-TOURS[state.tourIdx].length-24)>8)){
           const boat=addMesh('Sailboat',m.boat,plantMat,dynamicRoot,false);
-          boat.setPosition(side*8.4,0,z);
-          boat.setLocalScale(1.3,1.3,1.3);
-          boat.setEulerAngles(0,side*26,0);
+          boat.setPosition(side*7.5,0,z);
+          boat.setLocalScale(1.4,1.4,1.4);
+          boat.setEulerAngles(0,side*35,0);
+          boat.boatMotion={baseX:side*7.5,phase:row*1.618,speed:side>0?-3.5:4.5};
           activeProps.push(boat);
         }
         if(row%6<3){
@@ -3133,12 +3226,26 @@
           wood.setLocalPosition(0,-2.12,0);
           wood.setLocalScale(2.4,2.4,2.4);
           const warning=addMesh('WarningStripe',geoBox,goldLidMat,e,false);
-          warning.setLocalPosition(0,-1.5,.68);warning.setLocalScale(1.6,.2,.18);
+          warning.setLocalPosition(0,-1.6,.68);warning.setLocalScale(1.6,.2,.18);
           const post=addMesh('HazardPost',geoCyl,barkMat,e,false);
           post.setLocalPosition(0,-.92,0);post.setLocalScale(.12,2.75,.12);
-          const flag=addMesh('HazardFlag',geoBox,bannerRedMat,e,false);
-          flag.setLocalPosition(.42,.15,0);flag.setLocalScale(.8,.5,.08);
+          const flag=addMesh('HazardFlag',portMeshes.flag,plantMat,e,false);
+          flag.setLocalPosition(0,.35,0);
           rad=1.65;
+        } else if (kind === 'cargo') {
+          // A partly submerged shipping crate gives the sea route a second,
+          // clearly different collision silhouette.
+          const crate=addMesh('FloatingCargo',geoBox,plankMat,e,true);
+          crate.setLocalPosition(0,-1.64,0);crate.setLocalScale(1.8,1.05,1.35);
+          for(const side of [-1,1]){
+            const strap=addMesh('CargoStrap',geoBox,metalMat,e,false);
+            strap.setLocalPosition(side*.62,-1.08,0);strap.setLocalScale(.12,.12,1.45);
+          }
+          const float=addMesh('CargoFloat',geoCyl,bannerRedMat,e,false);
+          float.setLocalPosition(0,-.48,0);float.setLocalScale(.16,1.25,.16);
+          const marker=addMesh('CargoMarker',portMeshes.flag,plantMat,e,false);
+          marker.setLocalPosition(0,.42,0);marker.setLocalScale(.8,.8,.8);
+          rad=1.5;
         } else if (kind === 'cone') {
           // Botanical 24-Scale Phyllotactic Carpathian Pinecone + Woody Stalk + Spruce Needle Tuft!
           const cn = addMesh('PC', geoSphere, leatherMat, e, true); cn.setLocalScale(0.46, 0.96, 0.46);
@@ -3431,10 +3538,16 @@
       function populateGameplayWave(z, tour) {
         if(tour.mechanicId==='harbour') {
           waveCounter++;
-          if(waveCounter%2===1){
-            const x=waveCounter%4===1 ? -2.1 : 2.1;
-            activeHazards.push(spawnHazard('driftwood',x,2.3,z-6));
-          }
+          const upcoming=state.dist-z+6;
+          const gate=seaRoute.find(([distance])=>Math.abs(distance-upcoming)<12);
+          let x=waveCounter%2 ? -2.25 : 2.25;
+          if(gate) x=gate[1]>0 ? -4.25 : 4.25;
+          activeHazards.push(spawnHazard(waveCounter%3===0?'cargo':'driftwood',x,2.3,z-6));
+          const safeX=-Math.sign(x)*.8;
+          activeCollectibles.push(spawnCollectible('nectar',safeX,2.45,z-1));
+          if(waveCounter%6===0) activeCollectibles.push(spawnCollectible('jar',safeX,2.65,z-4));
+          if(waveCounter%11===0) activeCollectibles.push(spawnCollectible('shield',safeX,2.6,z-7));
+          if(waveCounter%9===0) activeCollectibles.push(spawnCollectible('boost',safeX,2.6,z-9));
           return;
         }
         waveCounter++;
@@ -3738,6 +3851,7 @@
 
       let selectedMenuTour = 0;
       const tourGrid = document.getElementById('tourGrid');
+      tourGrid.replaceChildren();
       TOURS.forEach((t, i) => {
         const b = document.createElement('button');
         b.type = 'button';
@@ -3759,6 +3873,8 @@
       });
 
       document.getElementById('btnStartGame').addEventListener('click', () => { ensureAudio(); startTour(selectedMenuTour, false); });
+      earlyStart.disabled=false;
+      earlyStart.textContent='Почати політ';
       document.getElementById('btnCloseMenu').addEventListener('click', () => {
         if (state.mode === 'paused') {
           resetFrameStats(); state.mode = 'playing';
@@ -4122,7 +4238,7 @@
               const hf = Math.sin(elapsed * 60) * 32 + 10;
               h.wings.forEach(w => w.ent.setLocalEulerAngles(0, 0, w.side * hf));
               h.ent.setPosition(nx, ny, nz);
-            } else if (h.kind === 'driftwood') {
+            } else if (h.kind === 'driftwood' || h.kind === 'cargo') {
               h.ent.setPosition(nx,2.25+.12*Math.sin(elapsed*2+h.ph),nz);
               h.ent.setLocalEulerAngles(0,elapsed*18+h.ph*25,9*Math.sin(elapsed*1.5+h.ph));
             } else if (h.kind === 'cone') {
@@ -4190,15 +4306,18 @@
           }
           let lilyY=p.y;
           if(e.name==='Sailboat'){
-            lilyY=.085*sin(elapsed*1.6+p.x);
-            e.setLocalEulerAngles(0,Math.sign(p.x)*26,3*sin(elapsed+p.x));
+            const motion=e.boatMotion;
+            lilyY=.11*sin(elapsed*1.6+motion.phase);
+            e.setLocalEulerAngles(0,(motion.baseX>0?35:-35)+4*sin(elapsed*.36+motion.phase),
+              3*sin(elapsed*1.25+motion.phase));
+            e.setPosition(motion.baseX+.65*sin(elapsed*.28+motion.phase),lilyY,nz+motion.speed*safeDt);
           }
           if(e.name==='Lily'){
             lilyY=.025+.024*sin(elapsed*2+p.x+nz-travel);
             e.setLocalEulerAngles(3*sin(elapsed+p.x),0,2*cos(elapsed+nz-travel));
           }
           if (nz > camDepth + (['Grass','Bank','Rail','BridgeRail','Cabin'].includes(e.name)?8:4)) { e.destroy(); activeProps.splice(i, 1); }
-          else e.setPosition(p.x, lilyY, nz);
+          else if(e.name!=='Sailboat') e.setPosition(p.x, lilyY, nz);
         }
         activeWindmills = activeWindmills.filter(w => w.ent && w.ent.parent);
         activeWindmills.forEach(w => w.sails.rotateLocal(0, 0, -safeDt * 42));
