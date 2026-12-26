@@ -237,7 +237,7 @@
       <aside class="ms-rail" id="ms-rail" aria-label="Розділи адмінки">
         <div class="ms-brand-row">
           <div class="ms-brand">
-            <img class="ms-logo" id="admin-brand-logo" src="/assets/logo_medar.png?v=honey3d1" width="76" height="47" alt="Медар" />
+            <img class="ms-logo" id="admin-brand-logo" src="/assets/logo_medar.webp?v=honey3d2" width="76" height="47" alt="Медар" />
             <span class="ms-brand-caption"><span>Одеса ·</span> <span>Онлайн-магазин</span></span>
           </div>
           <button class="ms-icon-button ms-close-menu" type="button" aria-label="Закрити меню" id="ms-close"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-x"></use></svg></button>
@@ -284,7 +284,7 @@
         <div class="ms-top-in">
           <div class="ms-mobile-brand">
             <button type="button" class="ms-icon-button" id="ms-open" aria-controls="ms-menu-dialog" aria-expanded="false" aria-haspopup="dialog" aria-label="Відкрити меню"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-menu"></use></svg></button>
-            <img class="ms-mobile-logo" id="admin-brand-mobile" width="54" height="34" src="/assets/logo_medar.png?v=honey3d1" alt="Медар" />
+            <img class="ms-mobile-logo" id="admin-brand-mobile" width="54" height="34" src="/assets/logo_medar.webp?v=honey3d2" alt="Медар" />
           </div>
           <nav class="ms-crumb" aria-label="Розташування"><span id="ms-crumb-group"></span><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-chevron"></use></svg><span id="ms-crumb-tab" aria-current="page"></span></nav>
           <span class="ms-mode"><svg aria-hidden="true" focusable="false" class="ms-icon" viewBox="0 0 24 24"><use href="#mi-lock"></use></svg><span>Закритий вхід</span></span>
@@ -724,7 +724,7 @@
             <div class="settings-card">
               <h2>Логотип вітрини та адмін-панелі</h2>
               <div class="row" style="margin-top:1rem">
-                <img id="pay-logo-preview" src="/assets/logo_medar.png?v=honey3d1" alt="Медар™" />
+                <img id="pay-logo-preview" src="/assets/logo_medar.webp?v=honey3d2" alt="Медар™" />
                 <button type="button" onclick="openLogoModal()">Змінити логотип</button>
               </div>
             </div>
@@ -946,7 +946,7 @@
       </div>
 
       <div class="rounded-2xl border border-dashed border-[#D4D4D8] bg-[#FAF9F6] p-6 flex flex-col items-center justify-center gap-2 min-h-[120px]">
-        <img id="logo-preview-img" src="/assets/logo_medar.png?v=honey3d1" alt="Поточний логотип Медар™" class="max-h-20 w-auto max-w-full object-contain" />
+        <img id="logo-preview-img" src="/assets/logo_medar.webp?v=honey3d2" alt="Поточний логотип Медар™" class="max-h-20 w-auto max-w-full object-contain" />
         <span class="text-[11px] text-[#71717A]">Попередній перегляд у вітрині та адмін-панелі</span>
       </div>
 
@@ -959,7 +959,7 @@
         <div class="space-y-1.5">
           <label for="logo-url-input" class="block text-[11px] font-semibold text-[#71717A]">Або вкажіть посилання (URL / Data URI)</label>
           <div class="flex gap-2">
-            <input id="logo-url-input" type="text" placeholder="https://... або ./assets/logo_medar.png?v=honey3d1"
+            <input id="logo-url-input" type="text" placeholder="https://... або ./assets/logo_medar.webp?v=honey3d2"
               class="flex-1 rounded-xl border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs focus:outline-none focus:border-[#C87A14]" />
             <button type="button" onclick="saveLogoUrl()" class="btn-amber px-4 py-2.5 rounded-xl font-bold cursor-pointer shrink-0">Зберегти логотип</button>
           </div>
@@ -1303,7 +1303,10 @@
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({ logoUrl: logoUrl || null })
         });
-        if (r.ok) return { ok: true };
+        if (r.ok) {
+          window.MedarStore?.notifyAdminSync?.('branding');
+          return { ok: true };
+        }
         const err = await r.json().catch(() => ({}));
         return { ok: false, error: err?.error || ('HTTP ' + r.status) };
       } catch {

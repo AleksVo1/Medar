@@ -502,6 +502,7 @@ async function saveDiscount(id,pct){
   if(r.ok){
    const data=await r.json();
    if(data&&typeof data.discounts==='object'&&data.discounts){discountsMap=data.discounts;persistLocalDiscounts();}
+   window.MedarStore?.notifyAdminSync?.('discounts');
    return true;
   }
   const err=await r.json().catch(()=>({}));
@@ -540,6 +541,7 @@ async function saveTranslation(id,nameRu,descriptionRu){
   if(r.ok){
    if(cleanName||cleanDesc)translationsMap[id]={nameRu:cleanName,descriptionRu:cleanDesc};
    else delete translationsMap[id];
+   window.MedarStore?.notifyAdminSync?.('translations');
    return true;
   }
   const err=await r.json().catch(()=>({}));
@@ -735,6 +737,7 @@ async function update(p,body,method,focus,fromModal=false,photoSnapshot=null){
    if(supportsInventory(updated))warehouse.set(p.id,updated.stockQuantityMilli);else warehouse.delete(p.id);
   }
   success=true;
+  window.MedarStore?.notifyAdminSync?.('catalog');
   if(method==='DELETE')toast(`Товар «${p.name}» видалено з каталогу.`);
   else if(focus==='site')toast(body.published?'Товар показано на сайті.':'Товар приховано з сайту.');
   else toast(`Товар «${p.name}» збережено.`);

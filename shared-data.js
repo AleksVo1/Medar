@@ -1,8 +1,10 @@
 // Shared live state & catalog store for Medar Storefront (/) and Standalone Admin (/admin.html)
 (function (global) {
   const STORAGE_KEY = 'medar_platform_state_v5';
-  const FREE_SHIPPING = 1100;
-  const DEFAULT_LOGO = './assets/logo_medar.png?v=honey3d1';
+  const FREE_SHIPPING = 1000;
+  const DEFAULT_LOGO = './assets/logo_medar.webp?v=honey3d2';
+  const SYNC_KEY = 'medar_admin_sync_v1';
+  const SYNC_CHANNEL = 'medar_admin_sync';
 
   const CATEGORIES = [
     { id: 'honey', label: 'Мед натуральний' },
@@ -96,7 +98,9 @@
       delete parsed.apiSettings.geminiApiKey;
       delete parsed.apiSettings.openaiApiKey;
       delete parsed.adminAuth;
-      if (!parsed.branding || !parsed.branding.logoUrl) parsed.branding = { logoUrl: DEFAULT_LOGO };
+      if (!parsed.branding || !parsed.branding.logoUrl || /(?:^|\/)logo_medar\.png(?:\?v=honey3d1)?$/i.test(String(parsed.branding.logoUrl).trim())) {
+        parsed.branding = { logoUrl: DEFAULT_LOGO };
+      }
       return parsed;
     } catch (e) {
       return clone(DEFAULT_STATE);
@@ -479,8 +483,59 @@
     }
   ];
 
+  function notifyAdminSync(section = 'all') {
+    const payload = { section: String(section || 'all'), ts: Date.now() };
+    try {
+      localStorage.setItem(SYNC_KEY, JSON.stringify(payload));
+    } catch (e) {}
+    try {
+      if (typeof BroadcastChannel === 'function') {
+        const ch = new BroadcastChannel(SYNC_CHANNEL);
+        ch.postMessage(payload);
+        ch.close();
+      }
+    } catch (e) {}
+  }
+
+  function onAdminSync(callback) {
+    if (typeof callback !== 'function') return () => {};
+    let ch = null;
+    const handleStorage = (e) => {
+      if (e.key === SYNC_KEY && e.newValue) {
+        try {
+          callback(JSON.parse(e.newValue));
+        } catch (err) {
+          callback({ section: 'all', ts: Date.now() });
+        }
+      }
+    };
+    const handleMessage = (e) => {
+      callback(e?.data && typeof e.data === 'object' ? e.data : { section: 'all', ts: Date.now() });
+    };
+    try {
+      if (typeof global.addEventListener === 'function') {
+        global.addEventListener('storage', handleStorage);
+      }
+    } catch (e) {}
+    try {
+      if (typeof BroadcastChannel === 'function') {
+        ch = new BroadcastChannel(SYNC_CHANNEL);
+        ch.addEventListener('message', handleMessage);
+      }
+    } catch (e) {}
+    return () => {
+      try {
+        if (typeof global.removeEventListener === 'function') {
+          global.removeEventListener('storage', handleStorage);
+        }
+      } catch (e) {}
+      try { ch?.close(); } catch (e) {}
+    };
+  }
+
   global.MedarStore = {
     STORAGE_KEY,
+    SYNC_KEY,
     FREE_SHIPPING,
     DEFAULT_LOGO,
     CATEGORIES,
@@ -491,7 +546,9 @@
     getProduct,
     getStock,
     deduct,
-    restore
+    restore,
+    notifyAdminSync,
+    onAdminSync
   };
 
   global.MedarDeliveryAPI = {

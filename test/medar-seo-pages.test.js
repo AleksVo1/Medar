@@ -205,3 +205,28 @@ test('long product titles are cleanly capped to <= 60 chars', async () => {
   assert.ok(m && m[1].length <= 60, `Expected <=60 chars, got ${m?.[1]?.length}: ${m?.[1]}`);
   assert.match(m[1], /\| Медар$/);
 });
+
+test('SSR product page applies Admin free_shipping_kop and product_discounts from medar_store_settings', async () => {
+  const settingsFetch = url => {
+    const s = String(url);
+    if (s.includes('medar_store_settings')) {
+      return Promise.resolve({
+        ok: true,
+        json: async () => [{
+          free_shipping_kop: 95000,
+          product_discounts: {'prom-12345': 10},
+          novaposhta: true,
+          ukrposhta: true,
+          pickup: true
+        }]
+      });
+    }
+    return Promise.resolve({ok: true, json: async () => sampleCatalog});
+  };
+  const handler = handlerFactory(env, settingsFetch);
+  const res = mockRes();
+  await handler({method: 'GET', url: '/product/prom-12345/'}, res);
+  assert.equal(res.statusCode, 200);
+  assert.match(res.body, /"price":"279"/);
+  assert.match(res.body, /950 ₴/);
+});

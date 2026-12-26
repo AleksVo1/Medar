@@ -89,6 +89,7 @@ async function persistLocalSets(sets){
   if(r.ok){
    const data=await r.json();
    if(Array.isArray(data?.sets)){localSets=data.sets;writeLocalSets(localSets);}
+   window.MedarStore?.notifyAdminSync?.('gift-sets');
    return {ok:true};
   }
   const err=await r.json().catch(()=>({}));

@@ -80,6 +80,69 @@ async function attachRuTranslations(catalog, env, request = fetch) {
   };
 }
 
+const DEFAULT_SETTINGS = Object.freeze({
+  freeShippingUah: 1000,
+  productDiscounts: {},
+  delivery: {novaposhta: true, ukrposhta: true, pickup: true}
+});
+
+async function fetchStoreSettings(env, request = fetch) {
+  const url = env.SUPABASE_URL?.replace(/\/$/, '');
+  const secret = env.MEDAR_DB_SECRET_KEY;
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) || !secret?.startsWith('sb_secret_')) {
+    return DEFAULT_SETTINGS;
+  }
+  try {
+    const response = await request(url + '/rest/v1/medar_store_settings?select=free_shipping_kop,product_discounts,novaposhta,ukrposhta,pickup&id=eq.1', {
+      method: 'GET',
+      headers: {apikey: secret, Accept: 'application/json'},
+      redirect: 'error',
+      signal: AbortSignal.timeout(4000)
+    });
+    if (!response?.ok) return DEFAULT_SETTINGS;
+    const rows = await response.json().catch(() => null);
+    if (!Array.isArray(rows) || rows.length !== 1 || !rows[0] || typeof rows[0] !== 'object' || Array.isArray(rows[0].products)) {
+      return DEFAULT_SETTINGS;
+    }
+    const r = rows[0];
+    const freeShippingUah = Number.isInteger(r.free_shipping_kop) && r.free_shipping_kop >= 0 && r.free_shipping_kop <= 10000000
+      ? Math.round(r.free_shipping_kop / 100)
+      : DEFAULT_SETTINGS.freeShippingUah;
+    const productDiscounts = {};
+    if (r.product_discounts && typeof r.product_discounts === 'object' && !Array.isArray(r.product_discounts)) {
+      for (const [k, v] of Object.entries(r.product_discounts)) {
+        const n = Number(v);
+        if (/^[A-Za-z0-9_-]{1,64}$/.test(k) && Number.isInteger(n) && n >= 1 && n <= 99) productDiscounts[k] = n;
+      }
+    }
+    const delivery = {
+      novaposhta: typeof r.novaposhta === 'boolean' ? r.novaposhta : true,
+      ukrposhta: typeof r.ukrposhta === 'boolean' ? r.ukrposhta : true,
+      pickup: typeof r.pickup === 'boolean' ? r.pickup : true
+    };
+    return {freeShippingUah, productDiscounts, delivery};
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+function applyProductDiscounts(catalog, productDiscounts) {
+  if (!catalog || !productDiscounts || !Object.keys(productDiscounts).length) return catalog;
+  return {
+    ...catalog,
+    products: catalog.products.map(p => {
+      const pct = Number(productDiscounts[p.id]);
+      if (!Number.isInteger(pct) || pct < 1 || pct > 99 || !Number.isSafeInteger(p.priceMinor) || p.priceMinor < 1) return p;
+      return {
+        ...p,
+        oldPriceMinor: p.priceMinor,
+        discountPercent: pct,
+        priceMinor: Math.max(1, Math.round(p.priceMinor * (100 - pct) / 100))
+      };
+    })
+  };
+}
+
 function handlerFactory(env = process.env, request = fetch) {
   return async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -131,7 +194,9 @@ function handlerFactory(env = process.env, request = fetch) {
 
     try {
       if (view === 'home' && lang === 'ru') {
-        return send(200, renderHomeRu(env));
+        const settings = await fetchStoreSettings(env, request);
+        const body = renderHomeRu(env).replaceAll('1 100', settings.freeShippingUah.toLocaleString('uk-UA'));
+        return send(200, body);
       }
       if (view === 'product' && !match(productId, id)) {
         return send(404, renderNotFound(env, lang), 'no-store');
@@ -140,7 +205,11 @@ function handlerFactory(env = process.env, request = fetch) {
         return send(404, renderNotFound(env, lang), 'no-store');
       }
 
-      let catalog = await fetchPublishedCatalog(env, request);
+      const [rawCatalog, settings] = await Promise.all([
+        fetchPublishedCatalog(env, request),
+        view === 'sitemap' ? Promise.resolve(DEFAULT_SETTINGS) : fetchStoreSettings(env, request)
+      ]);
+      let catalog = rawCatalog;
       if (view === 'sitemap') {
         const origin = getOrigin(env);
         const escXml = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
@@ -157,17 +226,20 @@ function handlerFactory(env = process.env, request = fetch) {
       }
       if (!catalog) {
         if (view === 'catalog') {
-          return send(200, renderCatalog({categories: [], products: []}, env, lang), 'no-store');
+          const html = renderCatalog({categories: [], products: []}, env, lang).replaceAll('1 100', settings.freeShippingUah.toLocaleString('uk-UA'));
+          return send(200, html, 'no-store');
         }
         return send(503, renderNotFound(env, lang), 'no-store');
       }
 
+      catalog = applyProductDiscounts(catalog, settings.productDiscounts);
       if (lang === 'ru') {
         catalog = await attachRuTranslations(catalog, env, request);
       }
 
+      const freeStr = settings.freeShippingUah.toLocaleString('uk-UA');
       if (view === 'catalog') {
-        return send(200, renderCatalog(catalog, env, lang));
+        return send(200, renderCatalog(catalog, env, lang).replaceAll('1 100', freeStr));
       }
 
       const found = catalog.products.find(p => p.id === id);
@@ -180,7 +252,7 @@ function handlerFactory(env = process.env, request = fetch) {
         .sort((a, b) => Number(b.categoryId === found.categoryId) - Number(a.categoryId === found.categoryId))
         .slice(0, 4);
 
-      return send(200, renderProduct(found, {categories: catalog.categories, related}, env, lang));
+      return send(200, renderProduct(found, {categories: catalog.categories, related}, env, lang).replaceAll('1 100', freeStr));
     } catch {
       return send(503, renderNotFound(env, lang), 'no-store');
     }
@@ -191,3 +263,4 @@ module.exports = handlerFactory();
 module.exports.handlerFactory = handlerFactory;
 module.exports.fetchPublishedCatalog = fetchPublishedCatalog;
 module.exports.attachRuTranslations = attachRuTranslations;
+module.exports.fetchStoreSettings = fetchStoreSettings;

@@ -31,9 +31,39 @@
 
   // Match the site's existing shortcuts to the published category tree.
   const shortcuts = [
-    ['honey', /^мед натуральний/iu], ['cream', /^крем[- ]мед/iu],
-    ['gifts', /^подарунков|^бокс/iu], ['apitherapy', /^настоянк|^апітерапі/iu]
+    ['honey', /^мед\b/iu], ['cream', /^крем[- ]мед/iu],
+    ['gifts', /^подарунков|^бокс/iu],
+    ['apitherapy', /^настоянк|^апітерапі|^мазі|^фітосироп|^бджолиний підмор|^прополіс|^фітосвічк|^свічки ректальні/iu]
   ];
+  const CATEGORY_FIXES = [
+    [/^карпатські\s+трав['’ʼ]?яні\s+яні\s+чаї$/iu, 'Карпатські трав’яні чаї'],
+    [/^прополіс\s+та\s+продукти\s+з\s+них$/iu, 'Прополіс та продукти з нього'],
+    [/^маткові\s+та\s+трутневе\s+молочко$/iu, 'Маткове та трутневе молочко'],
+    [/^свічки\s+ректальні$/iu, 'Фітосвічки апітерапевтичні'],
+    [/^крем[- ]мед\s+молочний\s*\(натуральні медові десерти\)$/iu, 'Крем-мед молочний'],
+    [/^крем[- ]мед\s+шоколадний\s*\(натуральні медові десерти\)$/iu, 'Крем-мед шоколадний'],
+    [/^крем[- ]мед\s+з\s+ягодами\s*\(натуральні медові десерти\)$/iu, 'Крем-мед з ягодами'],
+    [/^косметичні\s+засоби\s+натуральні,\s*на\s+основі\s+бджолопродуктів$/iu, 'Косметичні засоби з бджолопродуктів']
+  ];
+  function cleanCategoryDisplayName(raw) {
+    let s = text(raw).replace(/\s+/g, ' ');
+    if (!s) return '';
+    for (const [re, replacement] of CATEGORY_FIXES) {
+      if (re.test(s)) return replacement;
+    }
+    const letters = s.replace(/[^A-Za-zА-Яа-яІіЇїЄєҐґ]/g, '');
+    const upper = letters.replace(/[^A-ZА-ЯІЇЄҐ]/g, '');
+    if (letters.length >= 4 && upper.length / letters.length > 0.45) {
+      s = s.replace(/[А-ЯІЇЄҐ]{3,}/gu, w => w.toLowerCase());
+      s = s[0].toUpperCase() + s.slice(1);
+    }
+    return s;
+  }
+  function cleanProductDisplayName(raw) {
+    return text(raw)
+      .replace(/^([^(]+?)\s+у\s+рамці\)/iu, '$1 (у рамці)')
+      .replace(/\s+/g, ' ');
+  }
   function readCatalog(data) {
     if (!Array.isArray(data?.categories) || !Array.isArray(data?.products)) return false;
     const signature = JSON.stringify(data);
@@ -44,7 +74,7 @@
       if (!row || typeof row !== 'object') return false;
       const {id, parentId, name}=row;
       if (typeof id === 'string' && /^\d+$/.test(id) && text(name))
-        tree.set(id, {id, parentId, name, children:[]});
+        tree.set(id, {id, parentId, name: cleanCategoryDisplayName(name), rawName: text(name), children:[]});
     }
     const roots = [];
     for (const group of tree.values()) (tree.get(group.parentId)?.children || roots).push(group);
@@ -53,7 +83,7 @@
       if (visited.has(group.id)) return;
       visited.add(group.id);
       const categories = [...path, group.id];
-      if (!path.length) aliases = shortcuts.filter(([,pattern]) => pattern.test(group.name)).map(([id]) => id);
+      if (!path.length) aliases = shortcuts.filter(([,pattern]) => pattern.test(group.rawName) || pattern.test(group.name)).map(([id]) => id);
       group.filterIds = [...categories, ...aliases];
       nextGroups.push({id:group.id, label:escape(group.name), depth:path.length});
       for (const child of group.children) visit(child, categories, aliases);
@@ -68,7 +98,7 @@
       const features = Array.isArray(row.characteristics) ? row.characteristics
         .filter(entry => text(entry?.name) && text(entry.value))
         .map(entry => escape(entry.name + ': ' + entry.value + (text(entry.unit) ? ' ' + entry.unit : ''))) : [];
-      const name = text(row.name), sku = text(row.sku), description = text(row.description);
+      const name = cleanProductDisplayName(row.name), sku = text(row.sku), description = text(row.description);
       const product = {
         id:row.id, name:escape(name), sku:escape(sku), desc:escape(description), sub:'',
         cat:group.id, catName:escape(group.name), ch:{site:true}, reviews:[],
@@ -79,7 +109,7 @@
         name, sku, description, title:text(row.seoTitleUk) || name,
         summary:text(row.seoDescriptionUk) || (description || name).slice(0,160),
         availableUnits:Number.isSafeInteger(row.availableUnits) && row.availableUnits>=0 ? row.availableUnits : null,
-        inStock:row.inStock===true, categories:group.filterIds, search:[name, sku, group.name].join(' ').toLowerCase()
+        inStock:row.inStock===true, categories:group.filterIds, search:[name, sku, group.name, group.rawName].join(' ').toLowerCase()
       });
       nextProducts.set(row.id, product);
     }

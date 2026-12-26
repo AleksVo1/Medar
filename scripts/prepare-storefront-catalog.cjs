@@ -33,26 +33,34 @@ when('                <button onclick="document.getElementById(\'home-box-builde
 when('      <!-- 3. COMPACT GIFT BOX BUILDER','      <!-- 4. MOTIVATION','showBox');
 swap('        if (!p) return \'\';\n        const qty = getStock(p, 0);',
      '        if (!p?.ch?.site || !p.variants?.length) return \'\';\n        const qty = getStock(p, 0);');
-// Keep the image carousel usable, without any demo offer when its item is absent.
+// Keep the image carousel usable, falling back to live in-stock catalog items when demo slides are absent.
 when('            <div class="absolute inset-x-4 bottom-4 z-10">',
      '          </div>\n        </div>\n      </section>',
-     'heroSlides.some(slide => getP(slide.prodId)?.ch?.site && getP(slide.prodId)?.variants?.[slide.vIdx])');
+     'heroSlides.some(slide => getP(slide.prodId)?.ch?.site && getP(slide.prodId)?.variants?.[slide.vIdx]) || getHomeBestsellers().length > 0');
 swap(`      document.getElementById('hero-spot-label').textContent = s.label;
       document.getElementById('hero-spot-title').textContent = s.title;
       document.getElementById('hero-spot-sub').textContent = s.sub;
       document.getElementById('hero-spot-price').textContent = s.price;
       document.getElementById('hero-spot-link').href = \`#/product/\${s.prodId}\`;`, `      const link = document.getElementById('hero-spot-link');
       const spot = link?.parentElement?.parentElement;
-      const product = getP(s.prodId);
-      const variant = product?.ch?.site && product.variants?.[s.vIdx];
+      const heroFallback = getHomeBestsellers();
+      const rawHero = getP(s.prodId);
+      const product = (rawHero?.ch?.site && rawHero.variants?.[s.vIdx] ? rawHero : null) || heroFallback[ui.heroSlide] || heroFallback[0] || null;
+      const vIdx = product?.id === s.prodId && product.variants?.[s.vIdx] ? s.vIdx : 0;
+      const variant = product?.ch?.site && product.variants?.[vIdx];
       if (spot) spot.hidden = !variant;
       if (link && variant) {
-        document.getElementById('hero-spot-label').textContent = s.label;
+        const spotPrice = effectiveUnitPrice(product, variant);
+        document.getElementById('hero-spot-label').textContent = product.id === s.prodId ? s.label : (product.catName || 'Вибір тижня');
         document.getElementById('hero-spot-title').textContent = product.name;
-        document.getElementById('hero-spot-sub').textContent = variant.label;
-        document.getElementById('hero-spot-price').textContent = variant.price + ' ₴';
-        link.href = \`#/product/\${s.prodId}\`;
+        document.getElementById('hero-spot-sub').textContent = variant.label || (canRequest(product, vIdx, 1) ? 'В наявності' : '');
+        document.getElementById('hero-spot-price').textContent = spotPrice + ' ₴';
+        link.href = \`#/product/\${encodeURIComponent(product.id)}\`;
+        link.dataset.heroProdId = product.id;
+        link.dataset.heroVIdx = String(vIdx);
       }`);
+swap('    function addHeroSpotToCart() { const s = heroSlides[ui.heroSlide]; addProductToCart(s.prodId, s.vIdx); }',
+     '    function addHeroSpotToCart() {\n      const link = document.getElementById(\'hero-spot-link\');\n      const s = heroSlides[ui.heroSlide];\n      const pid = link?.dataset?.heroProdId || s.prodId;\n      const vi = link?.dataset?.heroVIdx != null ? Number(link.dataset.heroVIdx) : s.vIdx;\n      addProductToCart(pid, vi);\n    }');
 swap("    function emptyCatalogHtml() {\n      return `<div",
   '    function emptyCatalogHtml() {\n      if (!store.products.some(p=>p.ch?.site)) return '+JSON.stringify(
     '<div class="sm:col-span-2 xl:col-span-3 bento-surface rounded-[28px] p-8 text-center"><p class="text-base font-extrabold">У каталозі поки немає товарів.</p></div>'
@@ -112,9 +120,9 @@ swap("      const total=section.querySelector('[data-catalog-count]');\n      if
 // The featured and basket suggestion tiles have their own renderer. Keep their
 // handlers; quantity controls still use plus/minus.
 swap('<button onclick="addHeroSpotToCart()" class="btn-ink w-10 h-10 rounded-full flex items-center justify-center text-lg font-medium cursor-pointer" title="Додати у кошик">+</button>',
-     '<button type="button" onclick="addHeroSpotToCart()" class="btn-ink medar-mini-add rounded-full cursor-pointer" title="Додати у кошик">Додати</button>');
+     '<button type="button" onclick="addHeroSpotToCart()" class="btn-ink medar-mini-add rounded-full cursor-pointer" title="Додати у кошик" aria-label="Додати у кошик">Додати</button>');
 swap('class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer" title="Додати">+</button>',
-     'class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer flex items-center justify-center leading-none" title="Додати">+</button>');
+     'class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer flex items-center justify-center leading-none" title="Додати" aria-label="Додати у кошик">+</button>');
 require('./connect-repeat-order.cjs')(swap);
 require('./connect-restock.cjs')(swap);
 fs.writeFileSync(target,html);

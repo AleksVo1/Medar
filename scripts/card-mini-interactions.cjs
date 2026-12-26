@@ -267,13 +267,23 @@ module.exports = function installMedarMiniCard() {
     variantsLabel.hidden = variantsBox.hidden = p.variants.length < 2;
     const focusVariant = variantsBox.contains(document.activeElement)?document.activeElement.dataset.qv:null;
     variantsBox.innerHTML = '';
-    p.variants.forEach((vr,i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.qv = i; b.setAttribute('aria-pressed', String(i === vi)); b.textContent = decode(String(vr.label || '')) + ' · ' + currency(vr.price); variantsBox.appendChild(b); });
+    const extPct = Number(window.medarDiscounts?.[p.id]);
+    const pctRaw = Number.isFinite(extPct) && extPct > 0 ? extPct : Number(p.discountPercent);
+    const pctField = Number.isFinite(pctRaw) ? Math.max(0, Math.min(99, Math.round(pctRaw))) : 0;
+    const calcPrice = vr => (pctField > 0 && !(Number.isFinite(vr.old) && vr.old > vr.price))
+      ? Math.max(0, Math.round(vr.price * (100 - pctField)) / 100)
+      : vr.price;
+    const calcOld = vr => pctField > 0
+      ? (Number.isFinite(vr.old) && vr.old > vr.price ? vr.old : vr.price)
+      : (Number.isFinite(vr.old) && vr.old > vr.price ? vr.old : 0);
+    p.variants.forEach((vr,i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.qv = i; b.setAttribute('aria-pressed', String(i === vi)); b.textContent = decode(String(vr.label || '')) + ' · ' + currency(calcPrice(vr)); variantsBox.appendChild(b); });
     if (focusVariant != null && !variantsBox.hidden) {
       [...variantsBox.children].find(b=>b.dataset.qv===focusVariant)?.focus({preventScroll:true});
     }
-    oldPrice.hidden = !(Number.isFinite(variant.old) && variant.old > variant.price);
-    oldPrice.textContent = oldPrice.hidden ? '' : currency(variant.old);
-    price.textContent = currency(variant.price);
+    const effPrice = calcPrice(variant), effOld = calcOld(variant);
+    oldPrice.hidden = !(effOld > effPrice);
+    oldPrice.textContent = oldPrice.hidden ? '' : currency(effOld);
+    price.textContent = currency(effPrice);
     unit.textContent = /^шт\.?$/iu.test(variant.label || '') ? '' : decode(variant.label || '');
     unit.hidden = !unit.textContent;
     stock.textContent = label;

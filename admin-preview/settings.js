@@ -149,6 +149,7 @@
       const updated=credentials?.[provider];
       if(updated?.source!==(operation==='set'?'admin':'none')||updated.revision!==revision+1||updated.configured!==(operation==='set'))throw Error('credentials unavailable');
       credentialNotice(notice,operation==='set'?'Ключ збережено':'Ключ вимкнено');
+      window.MedarStore?.notifyAdminSync?.('settings');
     }catch(e){
       const denied=e.status===403;
       const inputError=e.status===400;
@@ -184,6 +185,7 @@
       const data = await call(paymentUrl,options);
       renderPayment(data);
       payText(write ? 'Збережено' : '');
+      if (write) window.MedarStore?.notifyAdminSync?.('settings');
     } catch (e) {
       paymentStale = true;
       if (e.status === 409) {
@@ -248,6 +250,7 @@
       switches.forEach(el => {el.checked = saved.delivery[el.name];});
       if (freeInput) freeInput.value = String(savedFree());
       message(write ? 'Збережено' : '');
+      if (write) window.MedarStore?.notifyAdminSync?.('settings');
     } catch (e) {
       if (e.status === 409) {
         stale = true;
@@ -351,6 +354,7 @@
       f.code.value=v.code;f.enabled.checked=v.enabled;f.percent.value=String(v.percent);
       promoSavedCode=v.code;
       promoRevision=v.revision;promoStatus.textContent=remove?'Промокод видалено':write?'Збережено':'';
+      if(write)window.MedarStore?.notifyAdminSync?.('settings');
     }catch(e){
       promoRevision=null;promoStatus.textContent=e.status===409?'Налаштування змінилися. Оновіть дані.':'Налаштування недоступні.';
     }finally{promoBusy=false;promoSync();}
@@ -366,7 +370,7 @@
     bannerSt=byId('promo-banner-status');
   const bannerPresets={
     holiday:{badge:'ВАЖЛИВО',text:'Святковий графік: замовлення після 30 грудня відправимо 2 січня',linkText:'Детальніше →',linkUrl:'#/contacts',badgeRu:'ВАЖНО',textRu:'Праздничный график: заказы после 30 декабря отправим 2 января',linkTextRu:'Подробнее →',closable:true,showDot:true},
-    shipping:{badge:'АКЦІЯ',text:'Безкоштовна доставка Новою Поштою та Укрпоштою при замовленні від 1 100 ₴',linkText:'До каталогу →',linkUrl:'#/catalog',badgeRu:'АКЦИЯ',textRu:'Бесплатная доставка Новой Почтой и Укрпочтой при заказе от 1 100 ₴',linkTextRu:'В каталог →',closable:true,showDot:true},
+    shipping:{badge:'АКЦІЯ',text:'Безкоштовна доставка Новою Поштою та Укрпоштою при замовленні від 1 000 ₴',linkText:'До каталогу →',linkUrl:'#/catalog',badgeRu:'АКЦИЯ',textRu:'Бесплатная доставка Новой Почтой и Укрпочтой при заказе от 1 000 ₴',linkTextRu:'В каталог →',closable:true,showDot:true},
     boxes:{badge:'ХІТ',text:'Зберіть подарунковий бокс з улюблених сортів меду та крем-меду',linkText:'Обрати бокс →',linkUrl:'#/catalog?cat=gifts',badgeRu:'ХИТ',textRu:'Соберите подарочный бокс из любимых сортов мёда и крем-мёда',linkTextRu:'Выбрать бокс →',closable:true,showDot:true},
     tech:{badge:'ІНФО',text:'Оновлюємо каталог та ціни — оформлення замовлень працює у звичайному режимі',linkText:'Перейти в каталог →',linkUrl:'#/catalog',badgeRu:'ИНФО',textRu:'Обновляем каталог и цены — оформление заказов работает в обычном режиме',linkTextRu:'Перейти в каталог →',closable:true,showDot:true}
   };

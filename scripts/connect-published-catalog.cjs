@@ -4,7 +4,7 @@
 module.exports = function connectPublishedCatalog(swap, when) {
   swap('<script src="./shared-data.js"></script>', `<script src="./shared-data.js"></script>
   <script src="./assets/shared-stock.js"></script>
-  <script src="./assets/prom-catalog.js?v=photos1"></script>
+  <script src="./assets/prom-catalog.js?v=photos2"></script>
   <link rel="stylesheet" href="./assets/prom-catalog.css" />
   <link rel="stylesheet" href="./assets/card-mini-dialog.css?v=2" />`);
   swap('    let store = MedarStore.load();', `    let store = MedarStore.load();
@@ -15,13 +15,20 @@ module.exports = function connectPublishedCatalog(swap, when) {
     function mergeCatalog() {
       const previousMax = published.maxPrice(store.products);
       store.products = published.merge(localProducts);
+      if (window.MedarI18n?.getLang?.() === 'ru') window.MedarI18n.applyProductTranslations('ru');
       if (ui.filters.maxPrice === previousMax) ui.filters.maxPrice = published.maxPrice(store.products);
     }
     function refreshCatalog() {
       mergeCatalog();
+      if (typeof syncGiftNavVisibility === 'function') syncGiftNavVisibility();
       const {path} = parseRoute();
-      if(path==='/') { refreshHomeBestsellers();updateNavCartCount(); }
-      else if (['/cart', '/checkout', '/catalog'].includes(path) || path.startsWith('/product/')) renderRoute();
+      if(path==='/') { refreshHomeBestsellers(); if(typeof refreshHomeGiftSets==='function')refreshHomeGiftSets(); if(typeof renderHeroSlideDom==='function')renderHeroSlideDom(); updateNavCartCount(); }
+      else if (['/cart', '/checkout', '/catalog'].includes(path) || path.startsWith('/product/')) {
+        const typing = document.activeElement?.matches?.('input, textarea, select, [contenteditable="true"]');
+        if (path === '/catalog') renderCatalogGridOnly();
+        else if (!typing || path !== '/checkout') renderRoute();
+        else updateNavCartCount();
+      }
       else updateNavCartCount();
       if (!document.getElementById('search-modal')?.classList.contains('hidden')) renderSearchModal();
       if (!document.getElementById('filter-drawer')?.classList.contains('hidden')) openFilterDrawer();
@@ -68,9 +75,20 @@ module.exports = function connectPublishedCatalog(swap, when) {
       if (Date.now()-lastCatalogRefresh<(path==='/'?30000:1000))return;
       lastCatalogRefresh=Date.now();
       void published.load().then(changed=>{if(changed&&!catalogPending)refreshCatalog();});
+      if (typeof refreshAllStorefrontSettings === 'function') refreshAllStorefrontSettings();
     }
     window.addEventListener('focus',refreshOpenedCatalog);
     window.addEventListener('pageshow',event=>{if(event.persisted)refreshOpenedCatalog();});
+    window.MedarStore?.onAdminSync?.((payload)=>{
+      lastCatalogRefresh=0;
+      const section=payload?.section||'all';
+      if(['all','catalog','discounts'].includes(section)){
+        void published.load().then(()=>{catalogPending=false;refreshCatalog();});
+        refreshSharedStock(true);
+      }
+      if(typeof refreshAllStorefrontSettings==='function')refreshAllStorefrontSettings(section);
+      if(['all','translations','catalog'].includes(section))window.MedarI18n?.reloadTranslations?.();
+    });
     if (store.products.length) void window.MedarComments?.loadProducts().then(loaded => {
       if (loaded) refreshCatalog();
     });`);

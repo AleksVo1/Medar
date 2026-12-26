@@ -104,7 +104,7 @@
             "name": "Як швидко відправляєте замовлення і які способи оплати?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата: карткою онлайн. Від 1 100 ₴ — доставка безкоштовна."
+              "text": "Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата: карткою онлайн, післяплата при отриманні або при самовивозі в Одесі. Від 1 000 ₴ — доставка безкоштовна."
             }
           },
           {
@@ -717,7 +717,28 @@
   <script src="./checkout/card-checkout.js"></script>
   <script src="./comments/comments.js" data-comments-enabled="true" data-comments-local-auth="false"></script>
   <link rel="stylesheet" href="./assets/medar-i18n.css?v=3" />
-  <script defer src="./assets/medar-i18n.js?v=33"></script>
+  <script defer src="./assets/medar-i18n.js?v=34"></script>
+  <style id="medar-missing-utilities-css">
+    .bg-\[\#391E0C\] { background-color: #391E0C; }
+    .bg-\[\#F1E8DA\] { background-color: #F1E8DA; }
+    .bg-\[\#EFEAE2\] { background-color: #EFEAE2; }
+    .bg-\[\#ECFDF5\] { background-color: #ECFDF5; }
+    .border-\[\#D1FAE5\] { border-color: #D1FAE5; }
+    .p-\[1px\] { padding: 1px; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .max-w-\[820px\] { max-width: 820px; }
+    .max-w-\[920px\] { max-width: 920px; }
+    .max-w-\[1240px\] { max-width: 1240px; }
+    .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+    .py-12 { padding-top: 3rem; padding-bottom: 3rem; }
+    .py-16 { padding-top: 4rem; padding-bottom: 4rem; }
+    @media (min-width: 640px) {
+      .sm\:truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+    }
+    @media (min-width: 1280px) {
+      .xl\:col-span-3 { grid-column: span 3 / span 3; }
+    }
+  </style>
   <style>
     * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     html { scroll-behavior: smooth; }
@@ -1039,7 +1060,7 @@
             <path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
           </svg>
           <span class="hidden sm:inline">Кошик</span>
-          <span id="nav-cart-count" class="tabular px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15">2</span>
+          <span id="nav-cart-count" class="tabular px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15">0</span>
         </a>
         <button onclick="toggleMobileNav()" class="md:hidden w-9 h-9 rounded-full bg-black/[0.05] flex items-center justify-center text-[#111113] cursor-pointer" aria-label="Меню">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -1078,7 +1099,7 @@
       <h1 class="display-title text-3xl sm:text-5xl font-extrabold text-[#111113]">Медова крамничка «Медар» — натуральний мед в Одесі та по Україні</h1>
       <p class="text-base text-[#52525B] leading-relaxed">Сирий натуральний мед без цукру, нагрівання та ультрафільтрації з 2018 року: акацієвий і гречаний мед, повітряний крем-мед, горіхи в меді, подарункові бокси та бджолопродукти.</p>
       <ul class="text-sm text-[#52525B] space-y-1">
-        <li><strong>Доставка:</strong> Нова Пошта та Укрпошта по Україні (відправка в день замовлення до 16:00, безкоштовно від 1 100 ₴).</li>
+        <li><strong>Доставка:</strong> Нова Пошта та Укрпошта по Україні (відправка в день замовлення до 16:00, безкоштовно від 1 000 ₴).</li>
         <li><strong>Самовивіз в Одесі:</strong> просп. Князя Володимира Великого, 137г (Пн–Сб 09:00–18:00, Нд 09:00–17:00).</li>
         <li><strong>Телефон:</strong> <a href="tel:+380996235283">+380 99 623 52 83</a></li>
       </ul>
@@ -1161,7 +1182,7 @@
   </footer>
 
   <!-- SPOTLIGHT LIVE SEARCH MODAL -->
-  <div id="search-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-start justify-center p-4 pt-16 sm:pt-24" onclick="if(event.target===this)closeSearchModal()">
+  <div id="search-modal" role="dialog" aria-modal="true" aria-label="Пошук товарів" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-md flex items-start justify-center p-4 pt-16 sm:pt-24" onclick="if(event.target===this)closeSearchModal()">
     <div class="liquid-glass-card bg-white/95 rounded-[32px] max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4">
       <div class="flex items-center gap-3 pb-3 border-b border-black/[0.07]">
         <svg class="w-5 h-5 text-[#6E6E73] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -1169,14 +1190,14 @@
           class="flex-1 bg-transparent text-sm sm:text-base font-medium text-[#111113] placeholder-[#8E8E93] focus:outline-none" />
         <button id="clear-search-btn" onclick="document.getElementById('global-search-input').value='';renderSearchModal();document.getElementById('global-search-input').focus();"
           class="hidden text-xs font-semibold text-[#6E6E73] hover:text-[#111113] px-2 py-1 cursor-pointer">Очистити</button>
-        <button onclick="closeSearchModal()" class="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-black/10 flex items-center justify-center text-xs font-bold cursor-pointer">✕</button>
+        <button type="button" onclick="closeSearchModal()" aria-label="Закрити пошук" class="w-8 h-8 rounded-full bg-[#F5F5F7] hover:bg-black/10 flex items-center justify-center text-xs font-bold cursor-pointer">✕</button>
       </div>
       <div id="search-modal-body" class="max-h-[62vh] overflow-y-auto space-y-3"></div>
     </div>
   </div>
 
   <!-- MOBILE FILTER BOTTOM SHEET MODAL FOR CATALOG -->
-  <div id="filter-drawer" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this)closeFilterDrawer()">
+  <div id="filter-drawer" role="dialog" aria-modal="true" aria-label="Фільтри каталогу" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target===this)closeFilterDrawer()">
     <div class="bg-[#FAF9F7] w-full sm:max-w-md rounded-t-[32px] sm:rounded-[32px] max-h-[86vh] flex flex-col shadow-2xl border border-black/[0.06] overflow-hidden">
       <div class="pt-3 pb-1 flex justify-center sm:hidden">
         <span class="w-10 h-1 rounded-full bg-black/15"></span>
@@ -1329,7 +1350,7 @@
                   <div class="text-xs text-[#6E6E73] truncate">${v.label} • ${p.sub}</div>
                 </a>
                 <div class="flex flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-2.5 shrink-0">
-                  <span class="text-[13px] sm:text-sm font-extrabold tabular text-[#111113] whitespace-nowrap leading-none">${v.price} ₴</span>
+                  <span class="text-[13px] sm:text-sm font-extrabold tabular text-[#111113] whitespace-nowrap leading-none">${(()=>{const ep=effectiveUnitPrice(p,v),pct=productDiscountPct(p),ho=Number.isFinite(v.old)&&v.old>v.price,ou=pct>0?(ho?v.old:v.price):(ho?v.old:0);return `${ou>ep?`<s class="text-[11px] font-medium text-[#8E8E93] mr-1">${ou} ₴</s>`:''}${ep} ₴`;})()}</span>
                   <button type="button" aria-label="Додати у кошик" ${!canRequest(p,0,1) ? 'disabled' : ''} onclick="addProductToCart('${p.id}', 0)" class="btn-ink inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:h-auto sm:px-3.5 sm:py-2 rounded-full text-base sm:text-xs font-bold leading-none cursor-pointer"><span class="sm:hidden">+</span><span class="hidden sm:inline">+ У кошик</span></button>
                 </div>
               </div>`;
@@ -1354,6 +1375,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeSearchModal();
+        closeFilterDrawer();
         if (ui.openDd) { ui.openDd = null; closeOpenMenusDom(); }
       }
     });
@@ -1439,18 +1461,36 @@
         return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
       } catch { return {}; }
     })();
-    (async function loadStorefrontDiscounts(){
-      try {
-        const r = await fetch('/api/medar-settings?section=discounts', { cache: 'no-store' });
-        if (!r.ok) return;
-        const data = await r.json();
-        if (data && typeof data.discounts === 'object' && data.discounts && data.persistent) {
-          window.medarDiscounts = data.discounts;
-          try { localStorage.setItem(MEDAR_DISC_KEY, JSON.stringify(data.discounts)); } catch {}
-          if (typeof renderRoute === 'function') renderRoute();
-        }
-      } catch {}
-    })();
+    let discountsRequest = null;
+    async function loadStorefrontDiscounts(){
+      if (discountsRequest || !/^https?:$/i.test(location.protocol) || /(^|\.)github\.io$/.test(location.hostname)) return discountsRequest;
+      discountsRequest = (async () => {
+        try {
+          const r = await fetch('/api/medar-settings?section=discounts', { cache: 'no-store' });
+          if (!r.ok) return;
+          const data = await r.json();
+          if (data && typeof data.discounts === 'object' && data.discounts && data.persistent) {
+            const changed = JSON.stringify(window.medarDiscounts) !== JSON.stringify(data.discounts);
+            window.medarDiscounts = data.discounts;
+            try { localStorage.setItem(MEDAR_DISC_KEY, JSON.stringify(data.discounts)); } catch {}
+            if (!changed) return;
+            const path = typeof parseRoute === 'function' ? parseRoute().path : '';
+            const typing = document.activeElement?.matches?.('input, textarea, select, [contenteditable="true"]');
+            if (path === '/' && typeof refreshHomeBestsellers === 'function') {
+              refreshHomeBestsellers();
+              if (typeof renderHeroSlideDom === 'function') renderHeroSlideDom();
+            } else if (path === '/catalog' && typeof renderCatalogGridOnly === 'function') {
+              renderCatalogGridOnly();
+            } else if (!typing && typeof renderRoute === 'function') {
+              renderRoute();
+            }
+          }
+        } catch {}
+        finally { discountsRequest = null; }
+      })();
+      return discountsRequest;
+    }
+    void loadStorefrontDiscounts();
 
     function productDiscountPct(prod) {
       if (!prod) return 0;
@@ -1596,9 +1636,10 @@
       if (footImg && footImg.getAttribute('src') !== url) footImg.setAttribute('src', url);
       if (statusImg && statusImg.getAttribute('src') !== url) statusImg.setAttribute('src', url);
     }
-    (function loadServerLogo() {
-      if (!/^https?:$/i.test(location.protocol) || /(^|\.)github\.io$/.test(location.hostname)) return;
-      fetch('/api/medar-settings?section=branding', { method: 'GET', cache: 'no-store', credentials: 'omit', headers: { Accept: 'application/json' } })
+    let serverLogoRequest = null;
+    function loadServerLogo() {
+      if (serverLogoRequest || !/^https?:$/i.test(location.protocol) || /(^|\.)github\.io$/.test(location.hostname)) return serverLogoRequest;
+      serverLogoRequest = fetch('/api/medar-settings?section=branding', { method: 'GET', cache: 'no-store', credentials: 'omit', headers: { Accept: 'application/json' } })
         .then(r => (r.ok ? r.json() : null))
         .then(data => {
           if (data && data.persistent) {
@@ -1608,11 +1649,15 @@
             syncBrandLogos();
           }
         })
-        .catch(() => {});
-    })();
+        .catch(() => {})
+        .finally(() => { serverLogoRequest = null; });
+      return serverLogoRequest;
+    }
+    void loadServerLogo();
 
     const GIFT_SETS_LS_KEY = 'medar_custom_gift_sets_v1';
     let serverGiftSets = null;
+    let serverGiftSetsRequest = null;
     function escGiftHtml(v) {
       return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
@@ -1630,16 +1675,71 @@
         return hay.includes(q);
       });
     }
+    function giftSetStockCheck(s, includeCart = false) {
+      if (!Array.isArray(store.products) || !store.products.length) {
+        return { ready: false, inStock: true, missing: [], needs: new Map() };
+      }
+      const needs = new Map();
+      const labels = new Map();
+      for (const it of s.items || []) {
+        if (!it?.productId) continue;
+        const qty = Math.max(1, Math.round(Number(it.qty) || 1));
+        needs.set(it.productId, (needs.get(it.productId) || 0) + qty);
+        if (!labels.has(it.productId)) labels.set(it.productId, it.name || it.productId);
+      }
+      const missing = [];
+      for (const [pid, needQty] of needs) {
+        const prod = getP(pid);
+        const existing = includeCart
+          ? (store.cart.find(c => c.type === 'prod' && c.prodId === pid && c.vIdx === 0)?.qty || 0)
+          : 0;
+        if (!prod || !canRequest(prod, 0, existing + needQty)) {
+          missing.push(labels.get(pid) || pid);
+        }
+      }
+      return { ready: true, inStock: missing.length === 0, missing, needs };
+    }
+    function hasAvailableGiftBoxes() {
+      if (getPublishedGiftSets().length > 0) return true;
+      return store.products.some(p => p.ch?.site && (p.cat === 'gifts' || window.MedarPublished?.matches?.(p, 'gifts')));
+    }
+    function syncGiftNavVisibility() {
+      const pending = typeof catalogPending === 'boolean' ? catalogPending : false;
+      const show = pending || serverGiftSets === null || hasAvailableGiftBoxes();
+      document.querySelectorAll('[data-nav="gifts"], #mobile-nav a[href="#/catalog?cat=gifts"]').forEach(el => {
+        el.hidden = !show;
+        el.style.display = show ? '' : 'none';
+      });
+      const homeGiftLink = document.getElementById('home-gift-guide-link');
+      if (homeGiftLink) {
+        homeGiftLink.setAttribute('href', show ? '#/catalog?cat=gifts' : '#/contacts');
+      }
+    }
+    function refreshHomeGiftSets() {
+      const section = document.getElementById('home-gift-sets-section');
+      const grid = document.getElementById('home-gift-sets-grid');
+      if (!section || !grid) return;
+      const sets = getPublishedGiftSets();
+      section.hidden = !sets.length;
+      grid.innerHTML = sets.length ? sets.map(customGiftSetCardHtml).join('') : '';
+    }
     function customGiftSetCardHtml(s) {
       const isRu = document.documentElement.lang === 'ru' || (typeof window.MedarI18n?.getLang === 'function' && window.MedarI18n.getLang() === 'ru');
       const boxStyle = ['kraft', 'wood', 'espresso', 'vector'].includes(s.boxStyle) ? s.boxStyle : 'kraft';
       const title = (isRu && s.nameRu) ? s.nameRu : s.name;
       const desc = (isRu && s.descriptionRu) ? s.descriptionRu : (s.description || '');
       const badgeText = (isRu && s.badgeRu) ? s.badgeRu : (s.badge || (isRu ? 'ПОДАРОЧНЫЙ НАБОР' : 'ПОДАРУНКОВИЙ НАБІР'));
-      const retail = Math.round(Number(s.retailTotal) || 0);
+      const liveRetail = (s.items || []).reduce((sum, it) => {
+        const qty = Math.max(1, Math.round(Number(it.qty) || 1));
+        const p = getP(it.productId);
+        const unit = p?.variants?.[0] ? effectiveUnitPrice(p, p.variants[0]) : (Number(it.priceUah) || 0);
+        return sum + unit * qty;
+      }, 0);
+      const retail = Math.round((liveRetail > 0 ? liveRetail : Number(s.retailTotal)) || 0);
       const price = Math.round(Number(s.priceUah) || 0);
       const savings = retail > price ? retail - price : 0;
       const discount = retail > price && retail > 0 ? Math.round((1 - price / retail) * 100) : 0;
+      const stock = giftSetStockCheck(s, false);
       const totalUnits = (s.items || []).reduce((sum, it) => sum + Math.max(1, Math.round(Number(it.qty) || 1)), 0);
       const countLabel = isRu
         ? `${totalUnits} ${totalUnits === 1 ? 'позиция' : totalUnits < 5 ? 'позиции' : 'позиций'}`
@@ -1649,9 +1749,12 @@
         : `<div class="gift-card__media"><img src="./assets/gift_box_${boxStyle}.webp" alt="${escGiftHtml(title)}" loading="lazy" />`;
       const listHtml = (s.items || []).map(it => {
         const qty = Math.max(1, Math.round(Number(it.qty) || 1));
-        const pill = s.showItemPrices ? `${qty} × ${Math.round(Number(it.priceUah) || 0)} ₴` : `× ${qty}`;
+        const p = getP(it.productId);
+        const unit = p?.variants?.[0] ? effectiveUnitPrice(p, p.variants[0]) : (Number(it.priceUah) || 0);
+        const pill = s.showItemPrices ? `${qty} × ${Math.round(unit)} ₴` : `× ${qty}`;
         return `<li><span>${escGiftHtml(it.name)}</span><b>${pill}</b></li>`;
       }).join('');
+      const ctaLabel = !stock.inStock ? (isRu ? 'Временно нет' : 'Тимчасово немає') : (isRu ? 'В корзину' : 'У кошик');
       return `
       <article class="gift-card">
         ${media}
@@ -1676,7 +1779,7 @@
               ${savings > 0 ? `<div class="gift-card__old"><s>${retail} ₴</s> <em>−${savings} ₴</em></div>` : ''}
               <strong>${price} ₴</strong>
             </div>
-            <button type="button" onclick="addCustomGiftSetToCart('${escGiftHtml(s.id)}')" class="gift-card__cta">${isRu ? 'В корзину' : 'У кошик'}</button>
+            <button type="button" ${!stock.inStock ? 'disabled style="opacity:.5;cursor:not-allowed;"' : ''} onclick="addCustomGiftSetToCart('${escGiftHtml(s.id)}')" class="gift-card__cta">${ctaLabel}</button>
           </div>
         </div>
       </article>`;
@@ -1684,43 +1787,49 @@
     function addCustomGiftSetToCart(setId) {
       const s = getPublishedGiftSets().find(x => String(x.id) === String(setId));
       if (!s) return;
-      const missing = [];
-      let added = 0;
-      for (const it of s.items) {
-        const qty = Math.max(1, Math.round(Number(it.qty) || 1));
-        const prod = getP(it.productId);
-        if (prod && addProductToCart(it.productId, 0, qty, true)) {
-          added++;
-        } else {
-          missing.push(it.name || it.productId);
-        }
-      }
-      if (!added) {
-        toast(`Товарів із набору немає в наявності: ${missing.join(', ')}`, 'warn');
+      const check = giftSetStockCheck(s, true);
+      if (!check.ready || !check.inStock) {
+        toast(`Товарів із набору недостатньо в наявності: ${check.missing.join(', ') || s.name}`, 'warn');
         return;
       }
-      updateNavCartCount();
-      if (missing.length) {
-        toast(`Товарів із набору немає в наявності: ${missing.join(', ')}`, 'warn');
-      } else {
-        toast(`Набір «${s.name}» додано у кошик!`, 'cart');
+      for (const [pid, qty] of check.needs) {
+        addProductToCart(pid, 0, qty, true);
       }
+      updateNavCartCount();
+      toast(`Набір «${s.name}» додано у кошик!`, 'cart');
     }
-    (function loadServerGiftSets() {
-      if (!/^https?:$/i.test(location.protocol) || /(^|\.)github\.io$/.test(location.hostname)) return;
-      fetch('/api/medar-settings?section=gift-sets', { method: 'GET', cache: 'no-store', credentials: 'omit', headers: { Accept: 'application/json' } })
+    function loadServerGiftSets() {
+      if (serverGiftSetsRequest || !/^https?:$/i.test(location.protocol) || /(^|\.)github\.io$/.test(location.hostname)) return serverGiftSetsRequest;
+      serverGiftSetsRequest = fetch('/api/medar-settings?section=gift-sets', { method: 'GET', cache: 'no-store', credentials: 'omit', headers: { Accept: 'application/json' } })
         .then(r => (r.ok ? r.json() : null))
         .then(data => {
           if (data && data.persistent && Array.isArray(data.sets)) {
             serverGiftSets = data.sets;
             try { localStorage.setItem(GIFT_SETS_LS_KEY, JSON.stringify(data.sets)); } catch {}
+            syncGiftNavVisibility();
+            refreshHomeGiftSets();
             if (typeof renderCatalogGridOnly === 'function' && document.getElementById('catalog-grid')) {
               renderCatalogGridOnly();
             }
           }
         })
-        .catch(() => {});
-    })();
+        .catch(() => {})
+        .finally(() => { serverGiftSetsRequest = null; });
+      return serverGiftSetsRequest;
+    }
+    void loadServerGiftSets();
+    function refreshAllStorefrontSettings(section = 'all') {
+      if (section === 'all' || section === 'settings') {
+        paymentAvailable = null;
+        codAvailable = null;
+        catalogAvailable = null;
+        sharedCardAvailable = null;
+        void refreshDeliverySettings();
+      }
+      if (section === 'all' || section === 'discounts') void loadStorefrontDiscounts();
+      if (section === 'all' || section === 'gift-sets') void loadServerGiftSets();
+      if (section === 'all' || section === 'branding') void loadServerLogo();
+    }
 
     let renderedRoutePath = null;
 
@@ -1794,7 +1903,7 @@
         desc = 'Умови публічної оферти, оформлення та виконання замовлень у медовій крамничці «Медар» в Одесі та з доставкою по Україні.';
       } else if (path === '/payment-returns') {
         title = 'Оплата, доставка та повернення | Медова крамничка «Медар»';
-        desc = `Доставка Новою Поштою та Укрпоштою по Україні, безкоштовна доставка від ${freeShippingLimit().toLocaleString('uk-UA')} ₴, самовивіз в Одесі, оплата карткою онлайн.`;
+        desc = `Доставка Новою Поштою та Укрпоштою по Україні, безкоштовна доставка від ${freeShippingLimit().toLocaleString('uk-UA')} ₴, самовивіз в Одесі, оплата карткою онлайн або при отриманні.`;
       } else if (path === '/privacy') {
         title = 'Політика конфіденційності | Медова крамничка «Медар»';
         desc = 'Порядок обробки та захисту персональних даних клієнтів медової крамнички «Медар».';
@@ -1910,6 +2019,7 @@
       document.getElementById('medar-checkout-nav').hidden = path !== '/checkout';
       highlightNav(path, params);
       updateNavCartCount();
+      if (typeof syncGiftNavVisibility === 'function') syncGiftNavVisibility();
       closeMobileNav();
       ui.openDd = null;
 
@@ -1972,6 +2082,7 @@
       } else {
         main.innerHTML = viewHome();
         refreshHomeBestsellers();
+        refreshHomeGiftSets();
         renderHeroSlideDom();
         renderBoxBuilderDom();
       }
@@ -2032,11 +2143,28 @@
       </article>`;
     }
 
+    function isProductSellable(p) {
+      return Boolean(p?.variants?.some((_, i) => canRequest(p, i, 1)));
+    }
+    function isCulinaryTasteProduct(p) {
+      const cat = String(p?.catName || '').toLowerCase();
+      const name = String(p?.name || '').toLowerCase();
+      if (/космет|крем під повіки|крем для рук|мазі|мазь|свічки ректаль|фітосвіч|літератур|борошно|шрот|віск|свічк|підмор|настоянк/u.test(cat + ' ' + name)) return false;
+      return /мед|крем-мед|горіх|сухофрукт|суміш|бокс|набір|пряник|цукерк|перг|пилк|забрус|чай|чаї/u.test(cat + ' ' + name);
+    }
+
     function getHomeBestsellers() {
       const siteProds = store.products.filter(p => p.ch.site);
-      const primary = siteProds.filter(p => p.bestseller);
-      const rest = siteProds.filter(p => !p.bestseller);
-      return [...primary, ...rest].slice(0, 8);
+      return siteProds
+        .slice()
+        .sort((a, b) => {
+          const bestDiff = Number(Boolean(b.bestseller)) - Number(Boolean(a.bestseller));
+          if (bestDiff) return bestDiff;
+          const stockDiff = Number(isProductSellable(b)) - Number(isProductSellable(a));
+          if (stockDiff) return stockDiff;
+          return Number(isCulinaryTasteProduct(b)) - Number(isCulinaryTasteProduct(a));
+        })
+        .slice(0, 8);
     }
 
     function refreshHomeBestsellers() {
@@ -2081,7 +2209,7 @@
       const faqs = [
         { q: 'Чи не розіб’ється скляна банка під час доставки Новою Поштою або Укрпоштою?', a: 'Кожну скляну банку ми загортаємо у багатошаровий повітряний захист та щільний гофрокартон із фіксаторами. Якщо банка все ж пошкодиться в дорозі — безкоштовно надішлемо нову в той же день.' },
         { q: 'Звідки мед і чи справді він без цукру та нагрівання?', a: 'Працюємо з 2018 року та відбираємо чистий сирий мед без цукру, нагрівання й фільтрації, з контролем вологості та смаку кожної партії.' },
-        { q: 'Як швидко відправляєте замовлення і які способи оплати?', a: `Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата: карткою онлайн. Від ${freeShippingLimit().toLocaleString('uk-UA')} ₴ — доставка безкоштовна.` },
+        { q: 'Як швидко відправляєте замовлення і які способи оплати?', a: `Замовлення, оформлені до 16:00, відправляємо в той же день Новою Поштою або Укрпоштою. Оплата: карткою онлайн, післяплата при отриманні або при самовивозі в Одесі. Від ${freeShippingLimit().toLocaleString('uk-UA')} ₴ — доставка безкоштовна.` },
         { q: 'Чи можна забрати замовлення самовивозом у магазині в Одесі?', a: 'Так! У нашій фірмовій крамничці на просп. Князя Володимира Великого, 137г (колишн. Добровольського) з понеділка по суботу 09:00–18:00, а в неділю 09:00–17:00 можна безкоштовно забрати замовлення вже за 15 хвилин після оформлення або обрати готовий подарунковий бокс на місці.' }
       ];
 
@@ -2206,6 +2334,20 @@
         </div>
       </section>
 
+      <!-- 2.5 PUBLISHED GIFT SETS SHOWCASE (Synced with Admin) -->
+      <section id="home-gift-sets-section" hidden class="max-w-[1320px] mx-auto px-4 sm:px-6 pb-14 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Готові подарунки</span>
+            <h2 class="section-title text-3xl sm:text-4xl font-extrabold text-[#111113] mt-1">Подарункові медові бокси</h2>
+          </div>
+          <a href="#/catalog?cat=gifts" class="inline-flex items-center gap-1.5 text-sm font-bold text-[#111113] hover:text-[#B45309] transition">
+            <span>Усі бокси</span><span aria-hidden="true">→</span>
+          </a>
+        </div>
+        <div id="home-gift-sets-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
       <!-- 3. COMPACT GIFT BOX BUILDER (RIGHT AFTER BESTSELLERS, MOBILE-FIRST SINGLE-SCREEN UX) -->
       <section id="home-box-builder" class="scroll-mt-24 max-w-[1320px] mx-auto px-4 sm:px-6 pb-14">
         <div class="rounded-[32px] bento-surface p-4 sm:p-6 lg:p-7 space-y-4">
@@ -2273,7 +2415,7 @@
           <div class="bento-surface rounded-[28px] p-6 space-y-3">
             <div class="w-10 h-10 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#B45309] font-extrabold text-sm">03</div>
             <h3 class="text-base font-extrabold text-[#111113]">Зручна оплата без ризику</h3>
-            <p class="text-xs text-[#52525B] leading-relaxed">Оплата карткою онлайн.</p>
+            <p class="text-xs text-[#52525B] leading-relaxed">Оплата карткою онлайн (Visa / Mastercard), післяплата при отриманні або розрахунок у крамничці в Одесі.</p>
           </div>
           <div class="bento-surface rounded-[28px] p-6 space-y-3">
             <div class="w-10 h-10 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#B45309] font-extrabold text-sm">04</div>
@@ -2309,7 +2451,7 @@
             </div>
             <span class="text-xs font-bold text-[#B45309] group-hover:translate-x-1 transition inline-block">Обрати смак →</span>
           </a>
-          <a href="#/catalog?cat=gifts" class="group bento-product rounded-[28px] p-6 flex flex-col justify-between gap-5">
+          <a id="home-gift-guide-link" href="#/catalog?cat=gifts" class="group bento-product rounded-[28px] p-6 flex flex-col justify-between gap-5">
             <div class="space-y-2">
               <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white text-[#111113]">На подарунок</span>
               <h3 class="text-lg font-extrabold text-[#111113] pt-1">Естетичні бокси −10%</h3>
@@ -2321,7 +2463,7 @@
             <div class="space-y-2">
               <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-white">Хіт Prom.ua</span>
               <h3 class="text-lg font-extrabold text-white pt-1">Природна апітерапія</h3>
-              <p class="text-xs text-white/70">Карпатська фітовитяжка для суглобів (49 відгуків) та настоянка підмору курсами на 30 днів.</p>
+              <p class="text-xs text-white/70">Настоянки прополісу, воскової молі та бджолиного підмору, натуральні мазі й фітосиропи.</p>
             </div>
             <span class="text-xs font-bold text-[#F59E0B] group-hover:translate-x-1 transition inline-block">Дивитись курси →</span>
           </a>
@@ -2647,9 +2789,27 @@
         if (f.inStockOnly && !p.variants.some((v, i) => getStock(p, i) > 0)) return false;
         return true;
       });
-      if (f.sort === 'price_asc') list.sort((a, b) => a.variants[0].price - b.variants[0].price);
-      else if (f.sort === 'price_desc') list.sort((a, b) => b.variants[0].price - a.variants[0].price);
-      else if (f.sort === 'rating') list.sort((a, b) => (b.reviewsCount || 0) - (a.reviewsCount || 0));
+      if (f.sort === 'price_asc') {
+        list.sort((a, b) => {
+          const s = Number(isProductSellable(b)) - Number(isProductSellable(a));
+          if (s) return s;
+          return effectiveUnitPrice(a, a.variants[0]) - effectiveUnitPrice(b, b.variants[0]);
+        });
+      } else if (f.sort === 'price_desc') {
+        list.sort((a, b) => {
+          const s = Number(isProductSellable(b)) - Number(isProductSellable(a));
+          if (s) return s;
+          return effectiveUnitPrice(b, b.variants[0]) - effectiveUnitPrice(a, a.variants[0]);
+        });
+      } else if (f.sort === 'rating') {
+        list.sort((a, b) => {
+          const rDiff = ((b.reviews?.length || 0) + (b.reviewsCount || 0)) - ((a.reviews?.length || 0) + (a.reviewsCount || 0));
+          if (rDiff) return rDiff;
+          return Number(isProductSellable(b)) - Number(isProductSellable(a));
+        });
+      } else {
+        list.sort((a, b) => Number(isProductSellable(b)) - Number(isProductSellable(a)));
+      }
       return list;
     }
 
@@ -2774,9 +2934,12 @@
 
     function emptyCatalogHtml() {
       return `<div class="sm:col-span-2 xl:col-span-3 bento-surface text-center space-y-3" style="grid-column:1 / -1;width:100%;padding:48px 24px;border-radius:28px;border:1px solid #EAE0D2;background:#FFFFFF;box-shadow:0 10px 28px -16px rgba(84,49,12,0.12);">
-        <div class="text-base font-extrabold text-[#111113]">За обраними фільтрами товарів не знайдено</div>
-        <p class="text-xs text-[#6E6E73]">Збільште діапазон ціни або скиньте фільтр фасування.</p>
-        <button onclick="resetFilters()" class="btn-ink px-5 py-2.5 rounded-full text-xs font-bold cursor-pointer">Скинути фільтри</button>
+        <div class="text-base font-extrabold text-[#111113]">${ui.filters.cat === 'gifts' ? 'Подарункові бокси зараз оновлюються' : 'За обраними фільтрами товарів не знайдено'}</div>
+        <p class="text-xs text-[#6E6E73]">${ui.filters.cat === 'gifts' ? 'Оберіть улюблені сорти меду в каталозі або напишіть нам — зберемо подарунковий набір індивідуально.' : 'Збільште діапазон ціни або скиньте фільтр фасування.'}</p>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button onclick="resetFilters()" class="btn-ink px-5 py-2.5 rounded-full text-xs font-bold cursor-pointer">${ui.filters.cat === 'gifts' ? 'Перейти до всього каталогу' : 'Скинути фільтри'}</button>
+          ${ui.filters.cat === 'gifts' ? '<a href="#/contacts" class="btn-glass px-5 py-2.5 rounded-full text-xs font-bold">Замовити індивідуальний бокс</a>' : ''}
+        </div>
       </div>`;
     }
 
@@ -2979,13 +3142,14 @@
           </div>` : ''}
         </div>`;
       } else if (ui.prodDetailTab === 'delivery') {
+        const postalOn = deliverySettings.novaposhta || deliverySettings.ukrposhta;
         tabBody = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-[#57534E]">
           <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D9] space-y-1.5">
             <div class="font-bold text-[#1C1917] text-sm">Доставка по Україні</div>
-            <div>• <strong>Нова Пошта:</strong> відділення, поштомат, кур’єр (1–2 дні, від 70 ₴)</div>
-            <div>• <strong>Укрпошта:</strong> Експрес або Стандарт (2–4 дні, від 45 ₴)</div>
-            <div>• <strong>Самовивіз Одеса:</strong> 0 ₴ (просп. Кн. Володимира Великого, 137г)</div>
-            <div class="text-[#047857] font-bold pt-1">Безкоштовна доставка від ${freeShippingLimit().toLocaleString('uk-UA')} ₴!</div>
+            ${deliverySettings.novaposhta ? '<div>• <strong>Нова Пошта:</strong> відділення, поштомат, кур’єр (1–2 дні, від 70 ₴)</div>' : ''}
+            ${deliverySettings.ukrposhta ? '<div>• <strong>Укрпошта:</strong> Експрес або Стандарт (2–4 дні, від 45 ₴)</div>' : ''}
+            ${deliverySettings.pickup ? '<div>• <strong>Самовивіз Одеса:</strong> 0 ₴ (просп. Кн. Володимира Великого, 137г)</div>' : ''}
+            ${postalOn ? `<div class="text-[#047857] font-bold pt-1">Безкоштовна доставка від ${freeShippingLimit().toLocaleString('uk-UA')} ₴!</div>` : ''}
           </div>
           <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EAE3D9] space-y-1.5">
             <div class="font-bold text-[#1C1917] text-sm">Крамничка в Одесі та оплата</div>
@@ -3092,18 +3256,18 @@
 
             <!-- Delivery & Trust Grid (Zero Dead Space) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <div class="bg-white/90 border border-[#EAE3D9] rounded-2xl p-3.5 flex items-start gap-3">
+              ${(deliverySettings.novaposhta || deliverySettings.ukrposhta) ? `<div class="${deliverySettings.pickup ? '' : 'sm:col-span-2 '}bg-white/90 border border-[#EAE3D9] rounded-2xl p-3.5 flex items-start gap-3">
                 <div class="w-8 h-8 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9] flex items-center justify-center shrink-0 text-[#B86B14]">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
                 </div>
-                <div><div class="font-bold text-[#1C1917]">Нова Пошта · Укрпошта</div><div class="text-[#6B625B] mt-0.5">Відправка щодня, ударостійке пакування. Безкоштовно від ${freeShippingLimit().toLocaleString('uk-UA')} ₴.</div></div>
-              </div>
-              <div class="bg-white/90 border border-[#EAE3D9] rounded-2xl p-3.5 flex items-start gap-3">
+                <div><div class="font-bold text-[#1C1917]">${[deliverySettings.novaposhta && 'Нова Пошта', deliverySettings.ukrposhta && 'Укрпошта'].filter(Boolean).join(' · ')}</div><div class="text-[#6B625B] mt-0.5">Відправка щодня, ударостійке пакування. Безкоштовно від ${freeShippingLimit().toLocaleString('uk-UA')} ₴.</div></div>
+              </div>` : ''}
+              ${deliverySettings.pickup ? `<div class="${(deliverySettings.novaposhta || deliverySettings.ukrposhta) ? '' : 'sm:col-span-2 '}bg-white/90 border border-[#EAE3D9] rounded-2xl p-3.5 flex items-start gap-3">
                 <div class="w-8 h-8 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9] flex items-center justify-center shrink-0 text-[#B86B14]">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 </div>
                 <div><div class="font-bold text-[#1C1917]">Самовивіз · Одеса</div><div class="text-[#6B625B] mt-0.5">Крамничка на просп. Кн. Володимира Великого, 137г.</div></div>
-              </div>
+              </div>` : ''}
               <div class="sm:col-span-2 bg-white/90 border border-[#EAE3D9] rounded-2xl p-3.5 flex items-start gap-3">
                 <div class="w-8 h-8 rounded-xl bg-[#FAF7F2] border border-[#EAE3D9] flex items-center justify-center shrink-0 text-[#B86B14]">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -3215,7 +3379,7 @@
               <div class="bento-surface rounded-[24px] p-5 space-y-1.5">
                 <div class="text-xs font-bold text-[#6E6E73]">Доставка та оплата</div>
                 <div class="text-sm font-extrabold text-[#111113]">Нова Пошта • Укрпошта</div>
-                <div class="text-xs text-[#6E6E73]">Картка онлайн</div>
+                <div class="text-xs text-[#6E6E73]">Картка онлайн · Післяплата · Самовивіз</div>
               </div>
             </div>
           </div>
@@ -3369,8 +3533,11 @@
 
       const { subtotal, discount, promoDiscount, giftDiscount, afterDiscount } = cartTotals();
       const limit = freeShippingLimit();
-      const rem = limit > 0 ? Math.max(0, Math.round((limit - afterDiscount)*100)/100) : 0;
-      const pct = limit > 0 ? Math.min(100, Math.round(afterDiscount / limit * 100)) : 100;
+      const postalOn = deliverySettings.novaposhta || deliverySettings.ukrposhta;
+      const carrierShort = [deliverySettings.novaposhta && 'НП', deliverySettings.ukrposhta && 'УП'].filter(Boolean).join(' / ');
+      const carrierFull = [deliverySettings.novaposhta && 'Нова Пошта', deliverySettings.ukrposhta && 'Укрпошта', deliverySettings.pickup && 'самовивіз'].filter(Boolean).join(', ');
+      const rem = postalOn && limit > 0 ? Math.max(0, Math.round((limit - afterDiscount)*100)/100) : 0;
+      const pct = postalOn && limit > 0 ? Math.min(100, Math.round(afterDiscount / limit * 100)) : 100;
       const inCartIds = new Set(store.cart.filter(it => it.type === 'prod').map(it => it.prodId));
       const priorityIds = ['wax-candle', 'cream-seabuck', 'nuts-mix', 'cream-berry', 'cream-choco', 'api-extract', 'honey-acacia', 'honey-buckwheat', 'set-family'];
       const priorityProds = priorityIds.map(getP).filter(p => p && p.ch.site && !inCartIds.has(p.id));
@@ -3390,7 +3557,7 @@
             <!-- Free Shipping Progress -->
             <div class="bento-surface rounded-[24px] p-5 space-y-2.5">
               <div class="flex justify-between text-xs sm:text-sm font-bold">
-                <span>${rem > 0 ? `Додайте ще на ${rem} ₴ для безкоштовної доставки НП / Укрпоштою` : '✓ Ви отримали безкоштовну доставку по Україні!'}</span>
+                <span>${!postalOn ? '✓ Безкоштовний самовивіз із крамнички в Одесі!' : (rem > 0 ? `Додайте ще на ${rem} ₴ для безкоштовної доставки ${carrierShort}` : '✓ Ви отримали безкоштовну доставку по Україні!')}</span>
                 <span class="tabular">${pct}%</span>
               </div>
               <div class="h-2 rounded-full bg-[#F1E8DA] overflow-hidden p-[1px]">
@@ -3464,7 +3631,7 @@
                     <div class="min-w-0 flex-1">
                       <a href="#/product/${cp.id}" class="block text-xs font-semibold text-[#1D1814] hover:text-[#B86B14] leading-tight" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${cp.name}</a>
                       <div class="mt-1.5 flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold tabular text-[#B86B14] whitespace-nowrap">${cp.variants[vi].price} ₴</span>
+                        <span class="text-xs font-bold tabular text-[#B86B14] whitespace-nowrap">${(()=>{const v=cp.variants[vi],ep=effectiveUnitPrice(cp,v),pct=productDiscountPct(cp),ho=Number.isFinite(v.old)&&v.old>v.price,ou=pct>0?(ho?v.old:v.price):(ho?v.old:0);return `${ou>ep?`<s class="text-[10px] font-medium text-[#9E9185] mr-1">${ou} ₴</s>`:''}${ep} ₴`;})()}</span>
                         <button onclick="addProductToCart('${cp.id}',${vi});renderRoute()" class="btn-ink w-8 h-8 rounded-full text-sm font-bold shrink-0 cursor-pointer" title="Додати">+</button>
                       </div>
                     </div>
@@ -3492,14 +3659,14 @@
               <div class="flex justify-between text-[#6E6359]"><span>Товари</span><span class="font-semibold text-[#1D1814]">${subtotal} ₴</span></div>
               ${giftDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за набором</span><span class="font-semibold">−${giftDiscount} ₴</span></div>` : ''}
               ${promoDiscount > 0 ? `<div class="flex justify-between text-[#047857]"><span>Знижка за промокодом${ui.promoPercent ? ` (−${ui.promoPercent}%)` : ''}</span><span class="font-semibold">−${promoDiscount} ₴</span></div>` : ''}
-              <div class="flex justify-between text-[#6E6359]"><span>Доставка</span><span class="font-semibold text-[#1D1814]">${rem === 0 ? 'Безкоштовно' : 'За тарифами НП / УП'}</span></div>
+              <div class="flex justify-between text-[#6E6359]"><span>Доставка</span><span class="font-semibold text-[#1D1814]">${!postalOn ? 'Самовивіз (0 ₴)' : (rem === 0 ? 'Безкоштовно' : `За тарифами ${carrierShort}`)}</span></div>
               <div class="flex justify-between items-baseline text-[19px] font-extrabold text-[#1D1814] pt-3 mt-1 border-t border-[#EAE0D2]">
                 <span class="text-sm font-bold">До сплати</span><span>${afterDiscount} ₴</span>
               </div>
             </div>
 
             <a href="#/checkout" class="hidden lg:flex items-center justify-center gap-2 w-full h-12 rounded-2xl text-white text-sm font-bold">Перейти до оформлення →</a>
-            <div class="text-[11px] text-[#6E6359] text-center leading-relaxed">Доставка: Нова Пошта, Укрпошта, самовивіз · Оплата карткою або при отриманні</div>
+            <div class="text-[11px] text-[#6E6359] text-center leading-relaxed">Доставка: ${carrierFull} · Оплата карткою або при отриманні</div>
           </aside>
         </div>
 
@@ -4224,7 +4391,7 @@
                         <div class="text-[11px] font-bold text-[#1C1917] leading-snug" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${up.name}</div>
                       </div>
                       <div class="flex flex-col items-end gap-1 shrink-0">
-                        <span class="text-xs font-extrabold text-[#1C1917] tabular whitespace-nowrap">${up.variants[0].price} ₴</span>
+                        <span class="text-xs font-extrabold text-[#1C1917] tabular whitespace-nowrap">${(()=>{const v=up.variants[0],ep=effectiveUnitPrice(up,v),pct=productDiscountPct(up),ho=Number.isFinite(v.old)&&v.old>v.price,ou=pct>0?(ho?v.old:v.price):(ho?v.old:0);return `${ou>ep?`<s class="text-[10px] font-medium text-[#78716C] mr-1">${ou} ₴</s>`:''}${ep} ₴`;})()}</span>
                         <button type="button" onclick="addProductToCart('${up.id}', 0, 1);renderRoute()" aria-label="Додати ${up.name}" title="Додати" class="w-7 h-7 rounded-full bg-[#1C1917] hover:bg-[#B86B14] text-white text-base font-bold flex items-center justify-center leading-none cursor-pointer transition">+</button>
                       </div>
                     </div>`).join('')}
@@ -4299,26 +4466,32 @@
     function freeShippingLimit() { return freeShippingThreshold; }
     let deliverySettingsRequest=null;
     async function refreshDeliverySettings() {
-      if(deliverySettingsRequest || location.hostname.endsWith('.github.io')) return;
-      deliverySettingsRequest=fetch('/api/medar-settings',{cache:'no-store',mode:'same-origin',signal:AbortSignal.timeout(6500)})
-        .then(r=>r.ok?r.json():null).catch(()=>null);
-      const settings=(await deliverySettingsRequest)?.delivery;
-      if(!settings || !Object.keys(deliverySettings).every(key=>typeof settings[key]==='boolean') ||
-          !Object.keys(deliverySettings).some(key=>settings[key])) return;
-      let changed = !Object.keys(deliverySettings).every(key=>deliverySettings[key]===settings[key]);
-      if (Number.isInteger(settings.freeShippingUah) && settings.freeShippingUah >= 0 && settings.freeShippingUah <= 100000 &&
-          settings.freeShippingUah !== freeShippingThreshold) {
-        freeShippingThreshold = settings.freeShippingUah;
-        changed = true;
-      }
-      if(!changed)return;
-      deliverySettings=Object.fromEntries(Object.keys(deliverySettings).map(key=>[key,settings[key]]));
-      if(!deliverySettings[ui.checkout.carrier]) {
-        ui.checkout.carrier=Object.keys(deliverySettings).find(key=>deliverySettings[key]);
-        ui.checkout.step=1;
-      }
-      const p = parseRoute().path;
-      if(p==='/' || p==='/checkout' || p==='/cart' || p==='/payment-returns' || p.startsWith('/product/')) renderRoute();
+      if(deliverySettingsRequest || location.hostname.endsWith('.github.io')) return deliverySettingsRequest;
+      deliverySettingsRequest = (async () => {
+        try {
+          const r = await fetch('/api/medar-settings',{cache:'no-store',mode:'same-origin',signal:AbortSignal.timeout(6500)});
+          const settings = r.ok ? (await r.json())?.delivery : null;
+          if(!settings || !Object.keys(deliverySettings).every(key=>typeof settings[key]==='boolean') ||
+              !Object.keys(deliverySettings).some(key=>settings[key])) return;
+          let changed = !Object.keys(deliverySettings).every(key=>deliverySettings[key]===settings[key]);
+          if (Number.isInteger(settings.freeShippingUah) && settings.freeShippingUah >= 0 && settings.freeShippingUah <= 100000 &&
+              settings.freeShippingUah !== freeShippingThreshold) {
+            freeShippingThreshold = settings.freeShippingUah;
+            changed = true;
+          }
+          if(!changed)return;
+          deliverySettings=Object.fromEntries(Object.keys(deliverySettings).map(key=>[key,settings[key]]));
+          if(!deliverySettings[ui.checkout.carrier]) {
+            ui.checkout.carrier=Object.keys(deliverySettings).find(key=>deliverySettings[key]);
+            ui.checkout.step=1;
+          }
+          const typing = document.activeElement?.matches?.('input, textarea, select, [contenteditable="true"]');
+          const p = parseRoute().path;
+          if(!typing && (p==='/' || p==='/checkout' || p==='/cart' || p==='/payment-returns' || p.startsWith('/product/'))) renderRoute();
+        } catch {}
+        finally { deliverySettingsRequest = null; }
+      })();
+      return deliverySettingsRequest;
     }
     void refreshDeliverySettings();
 
@@ -4367,8 +4540,7 @@
         available!==true?(cod?'Замовлення без передоплати поки недоступне.':'Онлайн-оплата ще недоступна.'):
         sharedCartKind()==='shared' && store.cart.some(it=>!canRequest(getP(it.prodId),it.vIdx,it.qty))?'Немає в наявності':
         !eligible?'':
-        cod?'':
-          'Кошти не списуються. Не використовуйте реальну картку. Замовлення не відправляється.');
+        '');
       note.hidden=!note.textContent;
     }
     async function refreshCheckoutAvailability() {
@@ -4820,7 +4992,7 @@
 
             <h2>4. Ціна товару, порядок розрахунків та доставка</h2>
             <p>4.1. Усі ціни на сайті вказані в національній валюті України — гривні (₴). Ціна на вже підтверджене Замовлення фіксується та не змінюється.</p>
-            <p>4.2. Онлайн-оплата здійснюється платіжною карткою.</p>
+            <p>4.2. Оплата здійснюється банківською карткою онлайн (Visa / Mastercard), післяплатою при отриманні у відділенні перевізника або готівкою/карткою при самовивозі в Одесі.</p>
             <p>4.3. Передача Замовлення службі доставки здійснюється щодня (при оформленні до 16:00 — у день замовлення; після 16:00 — наступного дня). Ризик випадкового знищення або пошкодження Товару переходить до Покупця з моменту фактичного отримання та підписання товарно-транспортної накладної.</p>
 
             <h2>5. Права та обов’язки сторін</h2>
@@ -4844,7 +5016,7 @@
           updated: 'Актуальна редакція 2026 • ЗУ «Про захист прав споживачів» № 1023-XII та Постанова КМУ № 172',
           bodyHtml: `
             <h2>1. Способи оплати та фіскалізація</h2>
-            <p>1.1. Онлайн-оплата банківською карткою здійснюється у гривнях.</p>
+            <p>1.1. Оплата здійснюється у гривнях банківською карткою онлайн (Visa / Mastercard), післяплатою при отриманні або готівкою/карткою при самовивозі в Одесі.</p>
 
 
             <h2>2. Умови та строки доставки</h2>

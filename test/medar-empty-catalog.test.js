@@ -25,3 +25,14 @@ test('exact demo ID/SKU retires stale lines but preserves real products, orders 
  assert.equal(x.orders[0].items[0].prodId,'nuts-mix');
  assert.equal(x.logs[0].id,'own-log');
 });
+test('DEFAULT_LOGO uses WebP, FREE_SHIPPING is 1000, and load() normalizes legacy PNG logo without writing',()=>{
+ const ctx={window:{},localStorage:{getItem:()=>null,setItem:()=>{throw Error('load must not write');}}};
+ vm.runInNewContext(source,ctx);
+ assert.equal(ctx.window.MedarStore.DEFAULT_LOGO,'./assets/logo_medar.webp?v=honey3d2');
+ assert.equal(ctx.window.MedarStore.FREE_SHIPPING,1000);
+ const legacy=state({products:[],branding:{logoUrl:'./assets/logo_medar.png?v=honey3d1'}});
+ assert.equal(legacy.branding.logoUrl,'./assets/logo_medar.webp?v=honey3d2');
+ const customUrl='https://cdn.example.org/custom-logo.png';
+ const custom=state({products:[],branding:{logoUrl:customUrl}});
+ assert.equal(custom.branding.logoUrl,customUrl);
+});
