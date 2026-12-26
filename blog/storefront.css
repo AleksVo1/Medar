@@ -15,12 +15,12 @@
       inset: 0;
       z-index: -1;
       pointer-events: none;
-      background: #FAF7F2 url('/assets/bg_medar_subtle.webp') center / cover no-repeat;
+      background: #FAF7F2 url('../assets/bg_medar_subtle.webp') center / cover no-repeat;
       opacity: 0.92;
     }
     @media (max-width: 768px) {
       body::before {
-        background-image: url('/assets/bg_medar_subtle_mobile.webp');
+        background-image: url('../assets/bg_medar_subtle_mobile.webp');
         background-position: center;
         background-size: cover;
       }

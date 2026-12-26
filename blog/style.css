@@ -59,3 +59,28 @@ figcaption{padding:7px 16px;color:#52525B;font-size:12px;overflow-wrap:anywhere}
  .blog-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn-glass{transition:none}}
+
+.blog-header {
+  background: #fffaf2;
+  border: 1px solid rgba(120,53,15,.08);
+  border-radius: 32px;
+  padding: clamp(24px,4vw,52px);
+}
+@media (min-width:768px) {
+  .blog-header {
+    padding-right: 38%;
+    background: linear-gradient(90deg,#fffaf2 58%,rgba(255,250,242,0) 78%),
+      #fffaf2 url('../assets/hero_tabletop.webp') right center / 42% auto no-repeat;
+  }
+}
+@media (min-width:768px) and (max-width:1199px) {
+  #medar-store-nav nav > .md\:flex { display:none }
+  #medar-store-nav button[aria-controls] { display:flex }
+  #blog-mobile-nav:not(.hidden) { display:block }
+}
+@media (max-width:374px) {
+  #medar-store-nav nav { gap:2px;padding-inline:6px }
+  #medar-store-nav nav img { max-width:96px }
+  #medar-store-nav nav > div:last-child { flex-shrink:0;gap:2px }
+  #medar-store-nav nav .btn-ink { padding:8px }
+}
